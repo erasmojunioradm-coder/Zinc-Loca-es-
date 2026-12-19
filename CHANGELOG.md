@@ -1,5 +1,24 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.9.0] — 2026-12-19
+### Adicionado
+- **Locação avançada (Prompt 11)** em `src/modules/locacao/advanced/` (integrada na aba **Aditivos** de Locação):
+  - **Termos Aditivos (`ADT-AAAA-NNNN`)**: acrescentar/retirar item, prorrogar devolução (com taxa automática configurada em Administração), mudar local e ajustar valor; atualiza total, saldo, data e versão do contrato assinado (`v2`, `v3`... → status `aditado`).
+  - **Opções com prazo** (liberação rápida para o estoque) e **Lista de espera** com aviso pronto para **WhatsApp**.
+  - **Locais de evento** com regras de montagem, acesso caminhão/elevador, restrições e sugestão de equipe.
+  - **Simulador de cancelamento escalonado** (faixas 30d+/15d/<7d e remarcações grátis) e **Tabela de danos** com tolerância de quebra e exigência de foto acima do limite.
+  - Testes automatizados em `tests/advancedRentals.test.ts`.
+
+## [1.8.0] — 2026-12-19
+### Adicionado
+- **Contrato completo e assinatura (Prompt 10)** em `src/modules/contratos/`:
+  - **4 modelos prontos e editáveis** em **Administração > Modelos** (**Retirada pelo cliente, Entrega e montagem, Kit / tema e Locação rápida de balcão**), com versionamento, cláusulas numeradas ligáveis/desligáveis, inserção de variáveis automáticas, pré-visualização preenchida e aviso fixo *"Modelo de partida. Revise com um advogado antes de usar."*
+  - **Contrato completo com 16 cláusulas e 4 anexos automáticos** (A: Romaneio de saída, B: Tabela de danos e valores de reposição, C: Termo de devolução, D: Política de cancelamento) e numeração **`CTR-AAAA-NNNN`**.
+  - **3 caminhos de assinatura eletrônica simples:** desenhar na tela (mouse/dedo), anexar foto/PDF assinado em papel ou anexar PDF assinado externamente (ex.: gov.br), com registro de data/hora, testemunhas opcionais, código de verificação e **hash SHA-256 real**.
+  - **Trava pós-assinatura e verificação de integridade:** impede edição direta após assinatura (exigindo Aditivo — Prompt 11) e exibe alerta vermelho caso o arquivo seja adulterado fora do sistema.
+  - **Impressão / PDF A4** com páginas separadas (`Página X de Y`), espaço de rubrica em cada página, envio de resumo por **WhatsApp** e abertura de **E-mail**.
+  - Testes automatizados em `tests/contracts.test.ts`.
+
 ## [1.7.0] — 2026-12-19
 ### Adicionado
 - **Locação (Contrato): o núcleo (Prompt 9)** em `src/modules/locacao/`:

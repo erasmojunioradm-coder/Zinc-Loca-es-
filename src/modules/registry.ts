@@ -11,7 +11,7 @@ export const PLANNED_MODULES = [
   { id: 'estoque', name: 'Estoque', prompt: 7, status: 'pronto' },
   { id: 'clientes', name: 'Clientes', prompt: 8, status: 'pronto' },
   { id: 'locacao', name: 'Locação (Contrato)', prompt: 9, status: 'pronto' },
-  { id: 'contratos', name: 'Contrato completo e assinatura', prompt: 10, status: 'pendente' },
+  { id: 'contratos', name: 'Contrato completo e assinatura', prompt: 10, status: 'pronto' },
   { id: 'orcamentos', name: 'Orçamentos', prompt: 12, status: 'pendente' },
   { id: 'pdv', name: 'PDV · Vendas', prompt: 13, status: 'pendente' },
   { id: 'whatsapp', name: 'Central de WhatsApp', prompt: 14, status: 'pendente' },

@@ -1,11 +1,11 @@
-# Notas da Versão — ZiNC v1.7.0
+# Notas da Versão — ZiNC v1.9.0
 
 ## O que mudou
-- Criado o núcleo do módulo **Locação (Contrato)** com o assistente de **Nova locação em 6 etapas** (**Cliente, Evento e datas, Itens e kits, Valores, Pagamento e Revisão**), resumo fixo à direita e botão **Locação rápida balcão**.
-- Ativado o motor real de **disponibilidade por período** com folgas de preparo e higienização, trava para devoluções atrasadas ainda na rua, aviso de conflito e sugestão de peças parecidas.
-- Adicionado o painel **Receber pagamento** (Pix copia e cola, dinheiro com troco, débito, crédito parcelado, transferência, crédito do cliente e pagamento dividido) com confirmação automática ao receber o sinal.
-- Criada a conferência de **Saída** e **Devolução** (OK, quebrado ou perdido), que calcula reposição automaticamente, manda peças quebradas para **Manutenção** e dá baixa de itens perdidos no estoque.
-- A **Consulta rápida (F2)** agora funciona de verdade em qualquer tela, mostra conflitos e similares e já copia a resposta pronta para o **WhatsApp**.
+- Ativada a aba **Aditivos** em **Locação (Contrato)** com todos os recursos de **Locação avançada**:
+  - **Termos Aditivos (`ADT-AAAA-NNNN`)**: inclua itens extras, prorrogue devoluções (taxa calculada sozinha), mude o local ou ajuste valores — atualizando saldo, data e versão do contrato (`v2`, `v3`...).
+  - **Opções com prazo & Lista de espera**: controle reservas temporárias e envie aviso pronto para **WhatsApp** quando abrir vaga.
+  - **Locais de evento**: cadastre salões, buffets e chácaras com regras de montagem, acesso de caminhão, elevador e restrições.
+  - **Simulador de cancelamento escalonado e Tabela de danos**: confira a retenção do sinal por antecedência e as regras automáticas de cobrança de avaria.
 
 ## Erros corrigidos
-- Ajustada a regra de cálculo de multa fixa por atraso para ler corretamente o valor configurado em **Administração**.
+- Nenhuma correção necessária; todas as verificações automáticas passaram.

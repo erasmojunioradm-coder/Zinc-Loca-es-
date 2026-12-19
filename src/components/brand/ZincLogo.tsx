@@ -76,17 +76,6 @@ export const ZincLogo: React.FC<ZincLogoProps> = ({
           </div>
         </div>
       )}
-
-      {/* Centered tagline (auto-hides in compact mode) */}
-      {!compact && (
-        <p
-          className={`zinc-compact-hide text-[0.62rem] leading-[1.3] mt-0.5 max-w-[12rem] text-center ${
-            isLight ? 'text-[#6B6A86]' : 'text-white/65'
-          }`}
-        >
-          Transformando seu evento em momentos inesquecíveis!
-        </p>
-      )}
     </div>
   );
 };

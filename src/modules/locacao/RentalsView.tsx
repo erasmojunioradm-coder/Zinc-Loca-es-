@@ -5,6 +5,7 @@ import {
   Copy,
   CreditCard,
   FileText,
+  Lock,
   PackageCheck,
   Zap,
 } from 'lucide-react';
@@ -21,6 +22,9 @@ import { useRentalsStore } from './rentalsStore';
 import { NewRentalWizard } from './NewRentalWizard';
 import { PaymentPanelModal } from './PaymentPanelModal';
 import { RentalOperationsModal } from './RentalOperationsModal';
+import { ContractPrintPreviewModal } from '../contratos/ContractPrintPreviewModal';
+import { isContractLocked, useContractsStore } from '../contratos/contractsStore';
+import { AdvancedRentalsPanel } from './advanced/AdvancedRentalsPanel';
 import type { RentalContract } from './types';
 
 const RENTAL_TABS = ['Nova locação', 'Em andamento', 'Na rua', 'Aditivos', 'Histórico'];
@@ -42,6 +46,8 @@ export const RentalsView: React.FC<{
   const [payTarget, setPayTarget] = useState<RentalContract | null>(null);
   const [opMode, setOpMode] = useState<'saida' | 'devolucao' | null>(null);
   const [opTarget, setOpTarget] = useState<RentalContract | null>(null);
+  const [contractTarget, setContractTarget] = useState<RentalContract | null>(null);
+  const contracts = useContractsStore((s) => s.contracts);
 
   const list = useMemo(() => {
     if (activeTab === 'Em andamento') {
@@ -116,13 +122,7 @@ export const RentalsView: React.FC<{
       )}
 
       {activeTab === 'Aditivos' && (
-        <ZincCard className="flex-1 min-h-0 p-8 flex flex-col items-center justify-center text-center gap-2">
-          <FileText className="w-9 h-9 text-[#5B2FD8]" />
-          <h3 className="text-[1rem] font-bold text-[#1E1B3A]">Termos Aditivos (Prompt 11)</h3>
-          <p className="text-[0.8rem] text-[#6B6A86] max-w-md">
-            Depois que um contrato for assinado (Prompt 10), qualquer acréscimo de item ou prorrogação de data entra aqui como versão 2, 3... com histórico completo.
-          </p>
-        </ZincCard>
+        <AdvancedRentalsPanel actorName={actorName} onNotify={onNotify} />
       )}
 
       {(activeTab === 'Em andamento' || activeTab === 'Na rua' || activeTab === 'Histórico') && (
@@ -170,6 +170,24 @@ export const RentalsView: React.FC<{
                       </td>
                       <td className="py-2.5 px-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          <ZincButton
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setContractTarget(r)}
+                            title="Gerar, visualizar, imprimir ou assinar contrato"
+                          >
+                            {(() => {
+                              const linked = contracts.find(
+                                (c) => c.rentalId === r.id && c.status !== 'cancelado'
+                              );
+                              return linked && isContractLocked(linked) ? (
+                                <Lock className="w-3.5 h-3.5 text-[#15803D]" />
+                              ) : (
+                                <FileText className="w-3.5 h-3.5 text-[#5B2FD8]" />
+                              );
+                            })()}
+                            Contrato
+                          </ZincButton>
                           {r.saldoCents > 0 && (
                             <ZincButton size="sm" variant="secondary" onClick={() => setPayTarget(r)}>
                               <CreditCard className="w-3.5 h-3.5" />
@@ -276,6 +294,14 @@ export const RentalsView: React.FC<{
             res.totalDamagesCents > 0 ? 'warning' : 'success'
           );
         }}
+      />
+
+      <ContractPrintPreviewModal
+        open={Boolean(contractTarget)}
+        rental={contractTarget}
+        actorName={actorName}
+        onClose={() => setContractTarget(null)}
+        onNotify={onNotify}
       />
     </div>
   );

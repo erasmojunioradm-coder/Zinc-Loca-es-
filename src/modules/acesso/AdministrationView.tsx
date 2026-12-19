@@ -17,6 +17,7 @@ import {
   ZincTabs,
 } from '../../shared/ui';
 import { useAccessStore } from './accessStore';
+import { ContractTemplatesManager } from '../contratos/ContractTemplatesManager';
 
 const ADMIN_TABS = [
   'Empresa',
@@ -43,6 +44,8 @@ export const AdministrationView: React.FC<{
     restoreTrashItem,
     setWizardOpen,
   } = useAccessStore();
+
+  const [templateSection, setTemplateSection] = useState<'contratos' | 'outros'>('contratos');
 
   const [activeTab, setActiveTab] = useState('Regras da locação');
   const [selectedTplId, setSelectedTplId] = useState(templates[0]?.id ?? '');
@@ -303,50 +306,83 @@ export const AdministrationView: React.FC<{
         </ZincCard>
       )}
 
-      {activeTab === 'Modelos' && selectedTpl && (
-        <div className="flex-1 min-h-0 grid grid-cols-[18rem_1fr] gap-4">
-          <ZincCard className="p-3 flex flex-col gap-1.5">
-            {templates.map((tpl) => (
-              <button
-                key={tpl.id}
-                type="button"
-                onClick={() => setSelectedTplId(tpl.id)}
-                className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
-                  tpl.id === selectedTpl.id
-                    ? 'bg-[#EFEAFE] border-[#5B2FD8]'
-                    : 'bg-white border-[#ECEAF7] hover:bg-[#FAF9FE]'
-                }`}
-              >
-                <p className="text-[0.8rem] font-bold text-[#1E1B3A]">{tpl.nome}</p>
-                <p className="text-[0.68rem] text-[#6B6A86] uppercase mt-0.5">
-                  {tpl.tipo} · {tpl.versao}
-                </p>
-              </button>
-            ))}
-          </ZincCard>
+      {activeTab === 'Modelos' && (
+        <div className="flex-1 min-h-0 flex flex-col gap-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTemplateSection('contratos')}
+              className={`px-3 py-1.5 rounded-xl text-[0.76rem] font-bold border cursor-pointer ${
+                templateSection === 'contratos'
+                  ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
+                  : 'bg-white text-[#4B4968] border-[#DEDBF0]'
+              }`}
+            >
+              Contratos de locação (4 modelos)
+            </button>
+            <button
+              type="button"
+              onClick={() => setTemplateSection('outros')}
+              className={`px-3 py-1.5 rounded-xl text-[0.76rem] font-bold border cursor-pointer ${
+                templateSection === 'outros'
+                  ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
+                  : 'bg-white text-[#4B4968] border-[#DEDBF0]'
+              }`}
+            >
+              Orçamentos e WhatsApp
+            </button>
+          </div>
 
-          <ZincCard className="p-4 flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[0.94rem] font-bold text-[#1E1B3A]">{selectedTpl.nome}</h2>
-              <ZincStatusTag label="Variáveis: {{cliente.nome}}, {{valor_total}}" />
-            </div>
-            <textarea
-              value={selectedTpl.conteudo}
-              onChange={(e) => updateTemplate(selectedTpl.id, e.target.value)}
-              className="flex-1 min-h-0 w-full rounded-xl border border-[#DEDBF0] p-3 text-[0.82rem] text-[#1E1B3A] leading-relaxed resize-none focus:border-[#5B2FD8] focus:outline-none"
-            />
-            <div className="flex items-center justify-between">
-              <span className="text-[0.72rem] text-[#B45309] font-medium">
-                Modelo de partida. Revise com um advogado antes de usar contratos reais.
-              </span>
-              <ZincButton
-                size="sm"
-                onClick={() => onNotify('Modelo de documento atualizado!', 'success')}
-              >
-                Salvar modelo
-              </ZincButton>
-            </div>
-          </ZincCard>
+          {templateSection === 'contratos' ? (
+            <ContractTemplatesManager onNotify={onNotify} />
+          ) : (
+            selectedTpl && (
+              <div className="flex-1 min-h-0 grid grid-cols-[18rem_1fr] gap-4">
+                <ZincCard className="p-3 flex flex-col gap-1.5">
+                  {templates.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => setSelectedTplId(tpl.id)}
+                      className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                        tpl.id === selectedTpl.id
+                          ? 'bg-[#EFEAFE] border-[#5B2FD8]'
+                          : 'bg-white border-[#ECEAF7] hover:bg-[#FAF9FE]'
+                      }`}
+                    >
+                      <p className="text-[0.8rem] font-bold text-[#1E1B3A]">{tpl.nome}</p>
+                      <p className="text-[0.68rem] text-[#6B6A86] uppercase mt-0.5">
+                        {tpl.tipo} · {tpl.versao}
+                      </p>
+                    </button>
+                  ))}
+                </ZincCard>
+
+                <ZincCard className="p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[0.94rem] font-bold text-[#1E1B3A]">{selectedTpl.nome}</h2>
+                    <ZincStatusTag label="Variáveis: {{cliente.nome}}, {{valor_total}}" />
+                  </div>
+                  <textarea
+                    value={selectedTpl.conteudo}
+                    onChange={(e) => updateTemplate(selectedTpl.id, e.target.value)}
+                    className="flex-1 min-h-0 w-full rounded-xl border border-[#DEDBF0] p-3 text-[0.82rem] text-[#1E1B3A] leading-relaxed resize-none focus:border-[#5B2FD8] focus:outline-none"
+                  />
+                  <div className="flex items-center justify-between">
+                    <span className="text-[0.72rem] text-[#B45309] font-medium">
+                      Modelo de partida. Revise com um advogado antes de usar contratos reais.
+                    </span>
+                    <ZincButton
+                      size="sm"
+                      onClick={() => onNotify('Modelo de documento atualizado!', 'success')}
+                    >
+                      Salvar modelo
+                    </ZincButton>
+                  </div>
+                </ZincCard>
+              </div>
+            )
+          )}
         </div>
       )}
 

@@ -31,19 +31,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`h-full w-[clamp(220px,14.5vw,300px)] shrink-0 flex flex-col justify-between select-none transition-colors duration-200 ${
+      className={`h-screen w-[clamp(220px,14.5vw,300px)] shrink-0 flex flex-col select-none transition-colors duration-200 ${
         isLight ? 'zinc-sidebar-light' : 'zinc-sidebar-dark'
       }`}
       aria-label="Menu principal"
     >
-      {/* Logo block (centered 4:3 3D gold crown emblem, compact on shorter screens) */}
-      <div className="zinc-compact-logo-wrap pt-2.5 pb-1.5 shrink-0 w-full flex items-center justify-center">
+      {/* Logo block (fixed at top, centered 4:3 3D gold crown emblem) */}
+      <div className="zinc-compact-logo-wrap pt-2 pb-1 shrink-0 w-full flex items-center justify-center">
         <ZincLogo theme={theme} customImageUrl={customLogoUrl} />
       </div>
 
-      {/* Flat fixed-order navigation items (respects user permissions) */}
-      <nav className="flex-1 min-h-0 flex flex-col px-0 py-0.5 overflow-hidden">
-        <div className="flex flex-col min-h-0 h-full justify-start gap-[0.14rem]">
+      {/* Scrollable navigation items (respects user permissions, never clips bottom links) */}
+      <nav
+        className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-0 py-0.5 zinc-sidebar-scroll ${
+          isLight ? 'zinc-sidebar-scroll-light' : 'zinc-sidebar-scroll-dark'
+        }`}
+      >
+        <div className="flex flex-col justify-start gap-[0.06rem] pb-1.5">
           {visibleItems.map((item) => {
             const Icon = item.icon;
             const isActive = item.id === activeRoute;
@@ -55,7 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <React.Fragment key={item.id}>
                 {showSection && (
                   <div
-                    className={`zinc-compact-section px-5 pt-2 pb-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.09em] shrink-0 ${
+                    className={`zinc-compact-section px-5 pt-1.5 pb-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.09em] shrink-0 ${
                       isLight ? 'text-[#9690AE]' : 'text-[#8E8AAE]'
                     }`}
                   >
@@ -66,7 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={() => onSelectRoute(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`zinc-compact-nav-item mx-2.5 h-[2.02rem] px-2.5 rounded-[0.625rem] flex items-center justify-between gap-2 text-left transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E5B65B] ${
+                  className={`zinc-compact-nav-item mx-2.5 h-[1.82rem] px-2.5 rounded-[0.625rem] flex items-center justify-between gap-2 text-left transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E5B65B] ${
                     isActive
                       ? isLight
                         ? 'bg-[#F1E9F6] text-[#7A2A8C] font-bold'
@@ -78,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
-                      className="w-[1.08rem] h-[1.08rem] shrink-0"
+                      className="w-[1.02rem] h-[1.02rem] shrink-0"
                       strokeWidth={1.75}
                       style={
                         item.iconAccent && !(isActive && !isLight)
@@ -86,14 +90,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           : undefined
                       }
                     />
-                    <span className="text-[0.84rem] leading-none truncate">
+                    <span className="text-[0.82rem] leading-none truncate">
                       {item.label}
                     </span>
                   </span>
 
                   {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
                     <span
-                      className="w-[1.22rem] h-[1.22rem] rounded-full text-white text-[0.68rem] font-bold flex items-center justify-center shrink-0 zinc-tabular"
+                      className="w-[1.18rem] h-[1.18rem] rounded-full text-white text-[0.66rem] font-bold flex items-center justify-center shrink-0 zinc-tabular"
                       style={{
                         backgroundColor:
                           item.badgeTone === 'green' ? '#22C55E' : '#B0185A',
@@ -109,9 +113,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </nav>
 
-      {/* Subtle footer version */}
+      {/* Subtle footer version (fixed at bottom) */}
       <div
-        className={`px-4 py-2 text-center text-[0.66rem] shrink-0 ${
+        className={`px-4 py-1.5 text-center text-[0.64rem] shrink-0 ${
           isLight ? 'text-[#8E8AAE]' : 'text-white/40'
         }`}
       >

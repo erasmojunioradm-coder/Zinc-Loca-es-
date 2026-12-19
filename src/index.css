@@ -96,6 +96,35 @@ body,
   filter: blur(1px);
 }
 
+/* Smooth subtle scrollbar for the Sidebar nav list */
+.zinc-sidebar-scroll {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+}
+.zinc-sidebar-scroll-dark {
+  scrollbar-color: rgba(142, 138, 174, 0.35) transparent;
+}
+.zinc-sidebar-scroll-light {
+  scrollbar-color: rgba(142, 138, 174, 0.45) transparent;
+}
+.zinc-sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.zinc-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.zinc-sidebar-scroll-dark::-webkit-scrollbar-thumb {
+  background: rgba(142, 138, 174, 0.32);
+  border-radius: 9999px;
+}
+.zinc-sidebar-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: rgba(229, 182, 91, 0.55);
+}
+.zinc-sidebar-scroll-light::-webkit-scrollbar-thumb {
+  background: rgba(142, 138, 174, 0.4);
+  border-radius: 9999px;
+}
+
 /* Compact automatic menu adjustment for shorter windows */
 @media (max-height: 760px) {
   .zinc-compact-hide {
@@ -137,3 +166,56 @@ body,
     animation: none;
   }
 }
+
+/* Crisp A4 printing for contracts (Prompt 10) */
+@media print {
+  html,
+  body,
+  #root {
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+  }
+  .zinc-no-print {
+    display: none !important;
+  }
+  .zinc-print-overlay {
+    position: static !important;
+    inset: auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    display: block !important;
+  }
+  .zinc-print-shell {
+    max-width: none !important;
+    height: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+  }
+  .zinc-print-grid {
+    display: block !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .zinc-print-document {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .zinc-print-page {
+    border: none !important;
+    box-shadow: none !important;
+    page-break-after: always;
+    break-after: page;
+    margin: 0 !important;
+    padding: 12mm !important;
+  }
+  .zinc-print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
