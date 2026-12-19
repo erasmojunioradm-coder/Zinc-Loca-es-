@@ -1,0 +1,28 @@
+import { ZINC_SCHEMA_VERSION } from '../version';
+import { ZINC_TABLES } from './schema';
+
+export interface MigrationDef {
+  version: number;
+  name: string;
+  description: string;
+  tableCount: number;
+}
+
+/**
+ * Registro numerado de migrações do ZiNC.
+ * Regra permanente: toda alteração futura de estrutura entra como nova migração numerada,
+ * sem nunca apagar dados existentes do usuário.
+ */
+export const ZINC_MIGRATIONS: MigrationDef[] = [
+  {
+    version: ZINC_SCHEMA_VERSION,
+    name: '001_estrutura_inicial',
+    description:
+      'Cria as 49 tabelas iniciais do negócio (configurações, acesso, clientes, catálogo, estoque, locações, contratos, financeiro, PDV, WhatsApp, mídia e backups) com soft delete, auditoria e marcador de demonstração.',
+    tableCount: ZINC_TABLES.length,
+  },
+];
+
+export function getLatestMigrationVersion(): number {
+  return ZINC_MIGRATIONS[ZINC_MIGRATIONS.length - 1]?.version ?? 1;
+}

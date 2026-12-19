@@ -1,0 +1,69 @@
+# Changelog — ZiNC Decor & Festas
+
+## [1.7.0] — 2026-12-19
+### Adicionado
+- **Locação (Contrato): o núcleo (Prompt 9)** em `src/modules/locacao/`:
+  - **Motor unificado de disponibilidade** (`rentalAvailabilityEngine.ts`) com folgas de preparo e higienização, trava automática para contratos atrasados ainda na rua, lista de conflitos por contrato e sugestão de itens similares.
+  - **Precificação de valor único por locação** (`rentalPricing.ts`) com sinal, saldo, taxa líquida de cartão e multa de atraso com teto configurável (sem diária).
+  - **Assistente Nova locação em 6 etapas** sem rolagem de página (**Cliente, Evento e datas, Itens e kits, Valores, Pagamento, Revisão**) com resumo escuro fixo à direita e botão **Locação rápida balcão** (retirada hoje, devolução amanhã).
+  - **Painel reutilizável "Receber pagamento"** com Pix copia e cola, dinheiro com troco, débito, crédito parcelado com líquido, transferência, crédito do cliente e pagamento dividido em 2 formas.
+  - **Saída e Devolução** com trava de liberação excepcional (sem sinal/assinatura), conferência OK/Quebrado/Perdido, cobrança de reposição, envio automático de avarias para **Manutenção** e baixa automática de perdas no **Estoque**.
+  - **Consulta rápida global (F2)** conectada ao motor real de disponibilidade com texto pronto para **WhatsApp**, similares sugeridos e atalho **Criar locação**.
+  - Testes automatizados em `tests/rentals.test.ts`.
+### Corrigido
+- Ajustada a leitura do campo `atrasoValorCentavos` em `computeLateFeeCents` para coincidir com `RentalRules`.
+
+## [1.6.0] — 2026-12-19
+### Adicionado
+- **Clientes (Prompt 8)** em `src/modules/clientes/`:
+  - **Cliente rápido** (nome + WhatsApp em 5 segundos) reutilizável por Orçamentos, Locação e PDV.
+  - Ficha completa em abas (**Dados, Endereços, Documentos, Autorizados, Preferências, Financeiro, Histórico, LGPD**) com validação de CPF/CNPJ, busca de CEP automática (ViaCEP com fallback manual), checklist de documentos, pessoas autorizadas a retirar e marcador discreto de risco interno.
+  - Detecção automática de duplicidade por CPF/CNPJ ou telefone com opção de **mesclar** fichas.
+  - Abas de gestão: **Todos**, **Aniversariantes**, **Reativar (+3m)** e **Ranking VIP**, além de exportação e anonimização LGPD.
+  - Testes automatizados em `tests/customers.test.ts`.
+
+## [1.5.0] — 2026-12-19
+### Adicionado
+- **Estoque (Prompt 7)** em `src/modules/estoque/` com 8 abas sem rolagem de página:
+  - **Visão geral** por categoria (total, livre hoje, reservado, na rua, higienização e manutenção) + patrimônio a custo e a reposição.
+  - **Disponibilidade por data** com mapa de calor mensal, consulta por período (`livre de DD/MM a DD/MM`), detalhe de quem está usando cada dia e motor base reutilizável pelo módulo de Locação (Prompt 9).
+  - **Na rua** ordenado por urgência com atraso em dias e botão de mensagem pronta para WhatsApp.
+  - **Movimentações** paginadas com filtros e documento de origem.
+  - **Inventário** com bip/leitura de código USB, esperado × contado, aprovação com motivo obrigatório e contagens cíclicas agendadas.
+  - **Manutenção e higienização** com envio rápido, contador de lavagens em têxteis e liberação de volta ao estoque.
+  - **Reposição** com lista "A comprar", demanda perdida automática e entrada no estoque ao registrar compra.
+  - **Etiquetas e locais** com impressão de QR/EAN-13, locais do depósito e subaluguel (itens de terceiros).
+  - Testes automatizados em `tests/stock.test.ts`.
+
+## [1.4.0] — 2026-12-19
+### Adicionado
+- **Kits (Tema) e Galeria de fotos (Prompt 6)** em `src/modules/kits_galeria/`:
+  - Kits temáticos com soma automática dos itens/serviços avulsos, cálculo de economia ao cliente (R$ e %), itens obrigatórios e opcionais, capacidade de pessoas/mesas, duplicação e toggle de publicação na vitrine.
+  - Cálculo de disponibilidade real do kit mostrando exatamente qual item está limitando a montagem e visualização da expansão em linhas para separação/saída de estoque.
+  - Galeria de fotos com álbuns por evento, tema, cliente (com autorização de uso de imagem) e Montagens realizadas; envio de múltiplas fotos com compressão automática, favoritos, ordenação por arrastar, filtros e vínculo a produtos, kits, vitrine e orçamentos.
+  - Testes automatizados em `tests/kitsGallery.test.ts`.
+
+## [1.3.0] — 2026-12-19
+### Adicionado
+- **Produtos e serviços (Prompt 5)** em `src/modules/catalogo/`:
+  - Categorias e subcategorias de fábrica editáveis (Mobiliário, Louças e mesa posta, Buffet e serviço, Doces e bolos, Decoração, Kits prontos e Serviços), com folga de higienização e tolerância de quebra herdáveis.
+  - Tela paginada com visão **Tabela | Grade**, indicadores no topo (itens cadastrados, patrimônio a custo, em manutenção, estoque baixo), indicador de produtos sem foto, busca (`Ctrl+F`), novo item (`Ctrl+N`), filtros por categoria/tema/cor/status e ações em lote (status, categoria e reajuste %).
+  - Cadastro completo em abas (**Geral, Fotos, Preços, Estoque, Variações, Por peça, Similares, Histórico**) com modelo de valor único por locação, desconto por quantidade, fotos múltiplas (arrastar, Ctrl+V, câmera e marca d'água), importação de fotos em lote com vínculo automático por código ou nome, geração de etiquetas EAN-13/QR por peça e ajuste rápido de estoque.
+  - Testes automatizados em `tests/catalog.test.ts`.
+
+## [1.2.0] — 2026-12-19
+### Adicionado
+- **Acesso, Equipe Usuários, Administração e Configurações (Prompt 4)** em `src/modules/acesso/`:
+  - Login seguro com bloqueio temporário após 5 tentativas incorretas e botão rápido "Trocar usuário" na barra superior.
+  - Assistente de Primeiro Uso em 6 etapas acessível em Administração.
+  - Módulo **Equipe Usuários** com CRUD, redefinição de senha, proteção contra exclusão/desativação do último Administrador, 6 papéis prontos e matriz de permissões sensíveis ligada diretamente ao menu lateral e à busca global.
+  - Módulo **Administração** com dados da empresa, **Regras da locação** (valor único, devolução sugerida, folgas em horas, sinal, atraso sem diária, prorrogação, cancelamento escalonado e tolerância de quebra), editor de modelos, auditoria paginada, lixeira restaurável e exportação JSON.
+  - Testes automatizados em `tests/accessAndRules.test.ts`.
+
+## [1.1.0] — 2026-12-19
+### Adicionado
+- Central de Erros completa (Prompt 3).
+
+## [1.0.0] — 2026-12-19
+### Adicionado
+- Design visual com logotipo 3D dourado, base técnica dual e tela "ZiNC base OK".

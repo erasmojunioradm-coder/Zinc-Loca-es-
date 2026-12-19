@@ -1,0 +1,94 @@
+import { z } from 'zod';
+import type { ZincTableName } from './schema';
+
+export type RuntimeMode = 'preview' | 'desktop';
+
+export interface BaseRecord {
+  id: string;
+  numero?: string | null;
+  criado_em: string;
+  atualizado_em: string;
+  criado_por: string;
+  excluido_em: string | null;
+  demonstracao: boolean;
+  dados: Record<string, unknown>;
+}
+
+export interface ListOptions {
+  includeDeleted?: boolean;
+  onlyDemo?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface CreateInput {
+  numero?: string | null;
+  prefixoNumero?: string;
+  criado_por?: string;
+  demonstracao?: boolean;
+  dados: Record<string, unknown>;
+}
+
+export interface SelfTestResult {
+  ok: boolean;
+  mode: RuntimeMode;
+  engineLabel: string;
+  schemaVersion: number;
+  tableCount: number;
+  recordId: string;
+  friendlyNumber: string;
+  elapsedMs: number;
+  checkedAtIso: string;
+  error?: string;
+}
+
+export const CreateInputSchema = z.object({
+  numero: z.string().max(64).nullable().optional(),
+  prefixoNumero: z.string().max(12).optional(),
+  criado_por: z.string().max(120).optional(),
+  demonstracao: z.boolean().optional(),
+  dados: z.record(z.string(), z.unknown()),
+});
+
+export interface ZincRepository {
+  readonly mode: RuntimeMode;
+  readonly engineLabel: string;
+
+  init(): Promise<void>;
+  getSchemaVersion(): Promise<number>;
+  getTableNames(): readonly ZincTableName[];
+
+  create(table: ZincTableName, input: CreateInput): Promise<BaseRecord>;
+  getById(table: ZincTableName, id: string, includeDeleted?: boolean): Promise<BaseRecord | null>;
+  list(table: ZincTableName, options?: ListOptions): Promise<BaseRecord[]>;
+  update(
+    table: ZincTableName,
+    id: string,
+    dadosPatch: Record<string, unknown>,
+    actor?: string
+  ): Promise<BaseRecord | null>;
+  softDelete(table: ZincTableName, id: string, actor?: string): Promise<boolean>;
+  hardDeleteForTest(table: ZincTableName, id: string): Promise<boolean>;
+  nextFriendlyNumber(prefix: string, year?: number): Promise<string>;
+  runSelfTest(): Promise<SelfTestResult>;
+  clearDemoRecords(): Promise<number>;
+}
+
+/**
+ * Interface mínima exposta pelo Electron preload (window.zincDesktop).
+ */
+export interface ZincDesktopBridge {
+  isDesktop: true;
+  windowAction: (action: 'minimize' | 'maximize' | 'close') => Promise<void>;
+  repoInvoke: (channel: string, payload: unknown) => Promise<unknown>;
+  getAppInfo: () => Promise<{ version: string; platform: string; userDataPath: string }>;
+  onMainProcessError?: (
+    handler: (payload: { source: string; message: string; stack?: string }) => void
+  ) => () => void;
+}
+
+declare global {
+  interface Window {
+    zincDesktop?: ZincDesktopBridge;
+  }
+}

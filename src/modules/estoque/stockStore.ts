@@ -1,0 +1,410 @@
+import { create } from 'zustand';
+import { generateId } from '../../shared/utils/codes';
+import { useCatalogStore } from '../catalogo/catalogStore';
+import {
+  DEFAULT_ALLOCATIONS,
+  DEFAULT_CYCLIC_SCHEDULES,
+  DEFAULT_LOCATIONS,
+  DEFAULT_LOST_DEMAND,
+  DEFAULT_MAINTENANCE_ORDERS,
+  DEFAULT_ON_STREET,
+  DEFAULT_REPLENISHMENT,
+  DEFAULT_STOCK_MOVEMENTS,
+  DEFAULT_THIRD_PARTY_STOCK,
+} from './defaults';
+import type {
+  CyclicSchedule,
+  InventorySession,
+  LostDemandEntry,
+  MaintenanceOrder,
+  OnStreetContract,
+  ReplenishmentOrder,
+  StockAllocation,
+  StockLocation,
+  StockMovementRecord,
+  ThirdPartyRentalStock,
+} from './types';
+
+const STORAGE_KEY = 'zinc_estoque_v1';
+
+interface PersistedStockState {
+  allocations: StockAllocation[];
+  onStreet: OnStreetContract[];
+  movements: StockMovementRecord[];
+  maintenanceOrders: MaintenanceOrder[];
+  inventorySessions: InventorySession[];
+  cyclicSchedules: CyclicSchedule[];
+  lostDemands: LostDemandEntry[];
+  replenishments: ReplenishmentOrder[];
+  locations: StockLocation[];
+  thirdPartyItems: ThirdPartyRentalStock[];
+}
+
+function canUseStorage(): boolean {
+  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
+}
+
+function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function loadState(): PersistedStockState {
+  if (canUseStorage()) {
+    try {
+      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PersistedStockState>;
+        if (Array.isArray(parsed.allocations) && Array.isArray(parsed.maintenanceOrders)) {
+          return {
+            allocations: parsed.allocations,
+            onStreet: parsed.onStreet ?? DEFAULT_ON_STREET,
+            movements: parsed.movements ?? DEFAULT_STOCK_MOVEMENTS,
+            maintenanceOrders: parsed.maintenanceOrders,
+            inventorySessions: parsed.inventorySessions ?? [],
+            cyclicSchedules: parsed.cyclicSchedules ?? DEFAULT_CYCLIC_SCHEDULES,
+            lostDemands: parsed.lostDemands ?? DEFAULT_LOST_DEMAND,
+            replenishments: parsed.replenishments ?? DEFAULT_REPLENISHMENT,
+            locations: parsed.locations ?? DEFAULT_LOCATIONS,
+            thirdPartyItems: parsed.thirdPartyItems ?? DEFAULT_THIRD_PARTY_STOCK,
+          };
+        }
+      }
+    } catch {
+      // Fallback para dados iniciais
+    }
+  }
+  return {
+    allocations: DEFAULT_ALLOCATIONS,
+    onStreet: DEFAULT_ON_STREET,
+    movements: DEFAULT_STOCK_MOVEMENTS,
+    maintenanceOrders: DEFAULT_MAINTENANCE_ORDERS,
+    inventorySessions: [],
+    cyclicSchedules: DEFAULT_CYCLIC_SCHEDULES,
+    lostDemands: DEFAULT_LOST_DEMAND,
+    replenishments: DEFAULT_REPLENISHMENT,
+    locations: DEFAULT_LOCATIONS,
+    thirdPartyItems: DEFAULT_THIRD_PARTY_STOCK,
+  };
+}
+
+function saveState(state: PersistedStockState): void {
+  if (!canUseStorage()) return;
+  try {
+    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Mantém em memória caso localStorage esteja cheio
+  }
+}
+
+export interface StockStoreState extends PersistedStockState {
+  sendToMaintenance: (
+    order: Omit<MaintenanceOrder, 'id' | 'codigo' | 'status' | 'criadoEm'>,
+    actorName: string
+  ) => MaintenanceOrder;
+  releaseMaintenanceOrder: (orderId: string, actorName: string) => void;
+
+  startInventorySession: (nome: string, categoriaOuLocal: string) => InventorySession;
+  updateInventoryCount: (sessionId: string, productId: string, counted: number) => void;
+  incrementCountByCode: (sessionId: string, codeOrBarcode: string) => { found: boolean; productName?: string };
+  approveInventorySession: (sessionId: string, motivo: string, actorName: string) => number;
+  addCyclicSchedule: (schedule: Omit<CyclicSchedule, 'id'>) => void;
+
+  logLostDemand: (productId: string, produtoNome: string, quantidadeFaltante: number, observacao: string) => void;
+  registerPurchase: (repId: string, actorName: string) => void;
+
+  saveLocation: (loc: Omit<StockLocation, 'id'>) => void;
+  addThirdPartyStock: (entry: Omit<ThirdPartyRentalStock, 'id'>) => void;
+  resetDemoStock: () => void;
+}
+
+const initial = loadState();
+
+export const useStockStore = create<StockStoreState>((set, get) => ({
+  ...initial,
+
+  sendToMaintenance: (input, actorName) => {
+    const seq = get().maintenanceOrders.length + 11;
+    const order: MaintenanceOrder = {
+      ...input,
+      id: `os-${generateId().slice(0, 8)}`,
+      codigo: `OS-2026-${String(seq).padStart(3, '0')}`,
+      status: 'pendente',
+      criadoEm: todayIso(),
+    };
+    const mv: StockMovementRecord = {
+      id: `smv-${generateId().slice(0, 8)}`,
+      data: todayIso(),
+      productId: input.productId,
+      produtoNome: input.produtoNome,
+      tipo: input.tipo === 'higienizacao' ? 'higienizacao' : 'manutencao',
+      quantidade: -Math.max(1, input.quantidade),
+      documentoOrigem: order.codigo,
+      motivo: input.observacao || `Enviado para ${input.tipo}`,
+      usuario: actorName,
+    };
+
+    set((state) => {
+      const next: PersistedStockState = {
+        ...state,
+        maintenanceOrders: [order, ...state.maintenanceOrders],
+        movements: [mv, ...state.movements],
+      };
+      saveState(next);
+      return next;
+    });
+    return order;
+  },
+
+  releaseMaintenanceOrder: (orderId, actorName) => {
+    const order = get().maintenanceOrders.find((o) => o.id === orderId);
+    if (!order || order.status === 'concluida') return;
+
+    const mv: StockMovementRecord = {
+      id: `smv-${generateId().slice(0, 8)}`,
+      data: todayIso(),
+      productId: order.productId,
+      produtoNome: order.produtoNome,
+      tipo: 'entrada_devolucao',
+      quantidade: order.quantidade,
+      documentoOrigem: order.codigo,
+      motivo: `Liberado após ${order.tipo} (${order.responsavel})`,
+      usuario: actorName,
+    };
+
+    set((state) => {
+      const maintenanceOrders = state.maintenanceOrders.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: 'concluida' as const,
+              lavagemNumero: o.tipo === 'higienizacao' ? (o.lavagemNumero ?? 0) + 1 : o.lavagemNumero,
+            }
+          : o
+      );
+      const next: PersistedStockState = {
+        ...state,
+        maintenanceOrders,
+        movements: [mv, ...state.movements],
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  startInventorySession: (nome, categoriaOuLocal) => {
+    const products = useCatalogStore
+      .getState()
+      .items.filter((i) => !i.excluidoEm && i.tipo !== 'servico');
+
+    const session: InventorySession = {
+      id: `inv-${generateId().slice(0, 8)}`,
+      nome: nome.trim() || `Contagem ${todayIso()}`,
+      categoriaOuLocal: categoriaOuLocal || 'Geral',
+      status: 'em_andamento',
+      criadoEm: todayIso(),
+      motivoAjuste: '',
+      linhas: products.map((p) => ({
+        productId: p.id,
+        codigo: p.codigo,
+        nome: p.nome,
+        esperado: p.estoqueTotal,
+        contado: p.estoqueTotal,
+      })),
+    };
+
+    set((state) => {
+      const next: PersistedStockState = {
+        ...state,
+        inventorySessions: [session, ...state.inventorySessions],
+      };
+      saveState(next);
+      return next;
+    });
+    return session;
+  },
+
+  updateInventoryCount: (sessionId, productId, counted) => {
+    const safeVal = Math.max(0, Math.round(counted));
+    set((state) => {
+      const inventorySessions = state.inventorySessions.map((s) =>
+        s.id !== sessionId
+          ? s
+          : {
+              ...s,
+              linhas: s.linhas.map((l) =>
+                l.productId === productId ? { ...l, contado: safeVal } : l
+              ),
+            }
+      );
+      const next: PersistedStockState = { ...state, inventorySessions };
+      saveState(next);
+      return next;
+    });
+  },
+
+  incrementCountByCode: (sessionId, codeOrBarcode) => {
+    const normalized = codeOrBarcode.trim().toUpperCase();
+    if (!normalized) return { found: false };
+    const session = get().inventorySessions.find((s) => s.id === sessionId);
+    if (!session) return { found: false };
+
+    const line = session.linhas.find(
+      (l) => l.codigo.toUpperCase() === normalized || normalized.includes(l.codigo.toUpperCase())
+    );
+    if (!line) return { found: false };
+
+    get().updateInventoryCount(sessionId, line.productId, (line.contado ?? 0) + 1);
+    return { found: true, productName: line.nome };
+  },
+
+  approveInventorySession: (sessionId, motivo, actorName) => {
+    const session = get().inventorySessions.find((s) => s.id === sessionId);
+    if (!session || session.status === 'aprovada') return 0;
+
+    const newMovements: StockMovementRecord[] = [];
+    let adjustedCount = 0;
+
+    for (const line of session.linhas) {
+      if (line.contado === null) continue;
+      const diff = Math.max(0, line.contado) - line.esperado;
+      if (diff === 0) continue;
+
+      adjustedCount += 1;
+      useCatalogStore
+        .getState()
+        .adjustStock(line.productId, diff, `${session.nome}: ${motivo}`, 'ajuste', actorName);
+
+      newMovements.push({
+        id: `smv-${generateId().slice(0, 8)}`,
+        data: todayIso(),
+        productId: line.productId,
+        produtoNome: line.nome,
+        tipo: diff > 0 ? 'entrada_ajuste' : 'saida_perda',
+        quantidade: diff,
+        documentoOrigem: session.nome,
+        motivo: motivo.trim() || 'Ajuste aprovado de inventário',
+        usuario: actorName,
+      });
+    }
+
+    set((state) => {
+      const inventorySessions = state.inventorySessions.map((s) =>
+        s.id === sessionId
+          ? { ...s, status: 'aprovada' as const, aprovadaEm: todayIso(), motivoAjuste: motivo }
+          : s
+      );
+      const next: PersistedStockState = {
+        ...state,
+        inventorySessions,
+        movements: [...newMovements, ...state.movements],
+      };
+      saveState(next);
+      return next;
+    });
+    return adjustedCount;
+  },
+
+  addCyclicSchedule: (schedule) => {
+    set((state) => {
+      const next: PersistedStockState = {
+        ...state,
+        cyclicSchedules: [{ ...schedule, id: `cyc-${generateId().slice(0, 6)}` }, ...state.cyclicSchedules],
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  logLostDemand: (productId, produtoNome, quantidadeFaltante, observacao) => {
+    const entry: LostDemandEntry = {
+      id: `ld-${generateId().slice(0, 8)}`,
+      data: todayIso(),
+      productId,
+      produtoNome,
+      quantidadeFaltante: Math.max(1, Math.round(quantidadeFaltante)),
+      observacao,
+    };
+    set((state) => {
+      const next: PersistedStockState = {
+        ...state,
+        lostDemands: [entry, ...state.lostDemands],
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  registerPurchase: (repId, actorName) => {
+    const rep = get().replenishments.find((r) => r.id === repId);
+    if (!rep || rep.status === 'comprado') return;
+
+    useCatalogStore
+      .getState()
+      .adjustStock(rep.productId, rep.quantidadeSugerida, `Compra reposição (${rep.fornecedor})`, 'entrada', actorName);
+
+    const mv: StockMovementRecord = {
+      id: `smv-${generateId().slice(0, 8)}`,
+      data: todayIso(),
+      productId: rep.productId,
+      produtoNome: rep.produtoNome,
+      tipo: 'entrada_compra',
+      quantidade: rep.quantidadeSugerida,
+      documentoOrigem: `COMPRA-${rep.id.slice(-4).toUpperCase()}`,
+      motivo: `Reposição registrada · ${rep.fornecedor}`,
+      usuario: actorName,
+    };
+
+    set((state) => {
+      const replenishments = state.replenishments.map((r) =>
+        r.id === repId ? { ...r, status: 'comprado' as const } : r
+      );
+      const next: PersistedStockState = {
+        ...state,
+        replenishments,
+        movements: [mv, ...state.movements],
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  saveLocation: (loc) => {
+    set((state) => {
+      const next: PersistedStockState = {
+        ...state,
+        locations: [...state.locations, { ...loc, id: `loc-${generateId().slice(0, 6)}` }],
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  addThirdPartyStock: (entry) => {
+    set((state) => {
+      const next: PersistedStockState = {
+        ...state,
+        thirdPartyItems: [{ ...entry, id: `tp-${generateId().slice(0, 6)}` }, ...state.thirdPartyItems],
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  resetDemoStock: () => {
+    const fresh: PersistedStockState = {
+      allocations: DEFAULT_ALLOCATIONS,
+      onStreet: DEFAULT_ON_STREET,
+      movements: DEFAULT_STOCK_MOVEMENTS,
+      maintenanceOrders: DEFAULT_MAINTENANCE_ORDERS,
+      inventorySessions: [],
+      cyclicSchedules: DEFAULT_CYCLIC_SCHEDULES,
+      lostDemands: DEFAULT_LOST_DEMAND,
+      replenishments: DEFAULT_REPLENISHMENT,
+      locations: DEFAULT_LOCATIONS,
+      thirdPartyItems: DEFAULT_THIRD_PARTY_STOCK,
+    };
+    saveState(fresh);
+    set(fresh);
+  },
+}));

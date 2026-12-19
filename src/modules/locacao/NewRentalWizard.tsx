@@ -1,0 +1,748 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Plus,
+  ShieldAlert,
+  Trash2,
+  Zap,
+} from 'lucide-react';
+import {
+  ZincButton,
+  ZincCard,
+  ZincInput,
+  ZincSelect,
+  ZincStatusTag,
+} from '../../shared/ui';
+import { addDaysLocal } from '../../shared/utils/dates';
+import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { generateId } from '../../shared/utils/codes';
+import { useAccessStore } from '../acesso/accessStore';
+import { useCatalogStore } from '../catalogo/catalogStore';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
+import { useStockStore } from '../estoque/stockStore';
+import { useCustomersStore } from '../clientes/customersStore';
+import { QuickCustomerModal } from '../clientes/QuickCustomerModal';
+import { checkItemAvailabilityForRental, computeRentalBlockWindow } from './rentalAvailabilityEngine';
+import { computeRentalFinancials } from './rentalPricing';
+import { useRentalsStore } from './rentalsStore';
+import { PaymentPanelModal } from './PaymentPanelModal';
+import type { PaymentEntry, RentalContract, RentalItemLine } from './types';
+
+const STEPS = [
+  '1. Cliente',
+  '2. Evento e datas',
+  '3. Itens e kits',
+  '4. Valores',
+  '5. Pagamento',
+  '6. Revisão',
+];
+
+export const NewRentalWizard: React.FC<{
+  actorName: string;
+  quickCounterMode?: boolean;
+  onFinished: (rental: RentalContract) => void;
+  onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
+}> = ({ actorName, quickCounterMode = false, onFinished, onNotify }) => {
+  const rentalRules = useAccessStore((s) => s.rentalRules);
+  const customers = useCustomersStore((s) => s.customers);
+  const catalogItems = useCatalogStore((s) => s.items);
+  const kits = useKitsGalleryStore((s) => s.kits);
+  const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
+  const thirdPartyItems = useStockStore((s) => s.thirdPartyItems);
+  const rentals = useRentalsStore((s) => s.rentals);
+  const createRental = useRentalsStore((s) => s.createRental);
+
+  const activeCustomers = useMemo(() => customers.filter((c) => !c.anonimizado), [customers]);
+  const activeProducts = useMemo(() => catalogItems.filter((i) => !i.excluidoEm), [catalogItems]);
+
+  const [step, setStep] = useState(0);
+  const [quickCliOpen, setQuickCliOpen] = useState(false);
+  const [payModalOpen, setPayModalOpen] = useState(false);
+
+  // Step 1: Cliente
+  const [clienteId, setClienteId] = useState(activeCustomers[0]?.id ?? '');
+  const selectedCustomer = activeCustomers.find((c) => c.id === clienteId) ?? null;
+
+  // Step 2: Datas e evento (default hoje + 2 dias conforme regra)
+  const today = '2026-12-19';
+  const [eventoTipo, setEventoTipo] = useState(quickCounterMode ? 'Balcão rápido' : 'Casamento / Festa');
+  const [convidados, setConvidados] = useState(80);
+  const [dataRetirada, setDataRetirada] = useState(today);
+  const [dataEvento, setDataEvento] = useState(quickCounterMode ? today : addDaysLocal(today, 1));
+  const [dataDevolucao, setDataDevolucao] = useState(
+    quickCounterMode
+      ? addDaysLocal(today, 1)
+      : addDaysLocal(today, 1 + rentalRules.devolucaoDiasPadrao)
+  );
+  const [janelaEntrega, setJanelaEntrega] = useState('09:00 às 12:00');
+  const [localEvento, setLocalEvento] = useState('');
+  const [enderecoEntrega, setEnderecoEntrega] = useState('');
+  const [equipeResp, setEquipeResp] = useState(quickCounterMode ? 'Retirada no balcão' : 'Equipe ZiNC');
+
+  // Step 3: Itens
+  const [itemSearch, setItemSearch] = useState('');
+  const [addQty, setAddQty] = useState(10);
+  const [lines, setLines] = useState<RentalItemLine[]>([]);
+
+  // Step 4: Valores
+  const [descontoText, setDescontoText] = useState('');
+  const [freteText, setFreteText] = useState(quickCounterMode ? '' : '120,00');
+  const [montagemText, setMontagemText] = useState('');
+  const [urgenciaText, setUrgenciaText] = useState('');
+  const [caucaoText, setCaucaoText] = useState('');
+
+  // Step 5: Pagamentos iniciais
+  const [pendingPayments, setPendingPayments] = useState<Array<Omit<PaymentEntry, 'id'>>>([]);
+
+  const blockWindow = useMemo(
+    () =>
+      computeRentalBlockWindow(
+        dataRetirada,
+        dataDevolucao,
+        rentalRules.folgaPreparoHoras,
+        rentalRules.folgaHigienizacaoLoucaHoras
+      ),
+    [dataRetirada, dataDevolucao, rentalRules]
+  );
+
+  const valorPagoCents = useMemo(
+    () => pendingPayments.filter((p) => p.objetivo !== 'caucao').reduce((s, p) => s + p.valorCents, 0),
+    [pendingPayments]
+  );
+
+  const financials = useMemo(
+    () =>
+      computeRentalFinancials({
+        itens: lines,
+        descontoCents: parseBRLToCents(descontoText) ?? 0,
+        freteCents: parseBRLToCents(freteText) ?? 0,
+        montagemCents: parseBRLToCents(montagemText) ?? 0,
+        taxaUrgenciaCents: parseBRLToCents(urgenciaText) ?? 0,
+        caucaoCents: parseBRLToCents(caucaoText) ?? 0,
+        sinalPercent: rentalRules.sinalPercentPadrao,
+        valorPagoCents,
+      }),
+    [lines, descontoText, freteText, montagemText, urgenciaText, caucaoText, rentalRules.sinalPercentPadrao, valorPagoCents]
+  );
+
+  // Conflict check for every product line
+  const lineChecks = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof checkItemAvailabilityForRental>>();
+    for (const line of lines) {
+      if (line.tipo !== 'produto') continue;
+      const prod = catalogItems.find((c) => c.id === line.productId);
+      if (!prod) continue;
+      map.set(
+        line.id,
+        checkItemAvailabilityForRental(
+          prod,
+          line.quantidade,
+          dataRetirada,
+          dataDevolucao,
+          catalogItems,
+          rentals,
+          maintenanceOrders,
+          thirdPartyItems,
+          { folgaPreparoHoras: rentalRules.folgaPreparoHoras }
+        )
+      );
+    }
+    return map;
+  }, [lines, catalogItems, dataRetirada, dataDevolucao, rentals, maintenanceOrders, thirdPartyItems, rentalRules.folgaPreparoHoras]);
+
+  const hasConflict = Array.from(lineChecks.values()).some((c) => c.status !== 'disponivel');
+
+  const catalogMatches = useMemo(() => {
+    const q = itemSearch.trim().toLowerCase();
+    return activeProducts
+      .filter((p) => !q || `${p.nome} ${p.codigo}`.toLowerCase().includes(q))
+      .slice(0, 5);
+  }, [activeProducts, itemSearch]);
+
+  const addProductLine = (productId: string, qty: number) => {
+    const prod = activeProducts.find((p) => p.id === productId);
+    if (!prod || qty <= 0) return;
+    setLines((prev) => {
+      const existing = prev.find((l) => l.productId === prod.id && l.tipo !== 'kit');
+      if (existing) {
+        return prev.map((l) => (l.id === existing.id ? { ...l, quantidade: l.quantidade + qty } : l));
+      }
+      return [
+        ...prev,
+        {
+          id: `li-${generateId().slice(0, 6)}`,
+          productId: prod.id,
+          codigo: prod.codigo,
+          nome: prod.nome,
+          tipo: prod.tipo === 'servico' ? 'servico' : 'produto',
+          quantidade: qty,
+          valorUnitarioCents: prod.valorLocacaoCents,
+          valorReposicaoCents: prod.valorReposicaoCents,
+          checkedOutQty: 0,
+          returnedOkQty: 0,
+          returnedBrokenQty: 0,
+          returnedLostQty: 0,
+        },
+      ];
+    });
+  };
+
+  const handleAddKit = (kitId: string) => {
+    const kit = kits.find((k) => k.id === kitId);
+    if (!kit) return;
+    setLines((prev) => [
+      ...prev,
+      {
+        id: `li-${generateId().slice(0, 6)}`,
+        productId: kit.id,
+        codigo: kit.codigo,
+        nome: `${kit.nome} (Kit)`,
+        tipo: 'kit',
+        quantidade: 1,
+        valorUnitarioCents: kit.precoKitCents,
+        valorReposicaoCents: 0,
+        checkedOutQty: 0,
+        returnedOkQty: 0,
+        returnedBrokenQty: 0,
+        returnedLostQty: 0,
+      },
+    ]);
+    onNotify(`Kit "${kit.nome}" adicionado como 1 linha!`, 'success');
+  };
+
+  const handleSwapSimilar = (lineId: string, similarId: string) => {
+    const sim = activeProducts.find((p) => p.id === similarId);
+    if (!sim) return;
+    setLines((prev) =>
+      prev.map((l) =>
+        l.id === lineId
+          ? {
+              ...l,
+              productId: sim.id,
+              codigo: sim.codigo,
+              nome: sim.nome,
+              valorUnitarioCents: sim.valorLocacaoCents,
+              valorReposicaoCents: sim.valorReposicaoCents,
+            }
+          : l
+      )
+    );
+    onNotify(`Substituído por "${sim.nome}"!`, 'success');
+  };
+
+  const handleFinalize = () => {
+    if (!selectedCustomer) {
+      setStep(0);
+      onNotify('Selecione ou cadastre um cliente.', 'warning');
+      return;
+    }
+    if (lines.length === 0) {
+      setStep(2);
+      onNotify('Adicione pelo menos 1 produto, kit ou serviço.', 'warning');
+      return;
+    }
+
+    const statusPagamento =
+      financials.saldoCents === 0
+        ? 'pago'
+        : valorPagoCents >= financials.sinalSugeridoCents
+        ? 'sinal_pago'
+        : valorPagoCents > 0
+        ? 'parcial'
+        : 'pendente';
+
+    const created = createRental(
+      {
+        clienteId: selectedCustomer.id,
+        clienteNome: selectedCustomer.nome,
+        clienteTelefone: selectedCustomer.telefone,
+        clienteDeRisco: selectedCustomer.clienteDeRisco,
+        autorizadosResumo: selectedCustomer.autorizados.map((a) => a.nome).join(', '),
+        eventoTipo,
+        convidados,
+        dataRetirada,
+        horaRetirada: '09:00',
+        dataEvento,
+        horaEvento: '18:00',
+        dataDevolucaoPrevista: dataDevolucao,
+        horaDevolucao: '14:00',
+        janelaEntrega,
+        localEvento: localEvento || selectedCustomer.locaisFrequentes[0] || 'A definir',
+        enderecoEntrega:
+          enderecoEntrega ||
+          (selectedCustomer.enderecos[0]
+            ? `${selectedCustomer.enderecos[0].logradouro}, ${selectedCustomer.enderecos[0].numero}`
+            : ''),
+        equipeResponsavel: equipeResp,
+        itens: lines,
+        subtotalCents: financials.subtotalCents,
+        descontoCents: parseBRLToCents(descontoText) ?? 0,
+        freteCents: parseBRLToCents(freteText) ?? 0,
+        montagemCents: parseBRLToCents(montagemText) ?? 0,
+        taxaUrgenciaCents: parseBRLToCents(urgenciaText) ?? 0,
+        caucaoCents: parseBRLToCents(caucaoText) ?? 0,
+        cobrancaDanosCents: 0,
+        totalCents: financials.totalCents,
+        sinalPercent: rentalRules.sinalPercentPadrao,
+        sinalSugeridoCents: financials.sinalSugeridoCents,
+        valorPagoCents,
+        saldoCents: financials.saldoCents,
+        vencimentoSaldo: dataRetirada,
+        status: statusPagamento === 'pendente' ? 'aguardando_sinal' : 'confirmada',
+        statusPagamento,
+        contratoAssinado: false,
+        pagamentos: pendingPayments.map((p) => ({ ...p, id: `pg-${generateId().slice(0, 8)}` })),
+      },
+      actorName
+    );
+    onNotify(`Locação ${created.numero} criada com sucesso!`, 'success');
+    onFinished(created);
+  };
+
+  return (
+    <div className="flex-1 min-h-0 grid grid-cols-[1.65fr_0.95fr] gap-3 overflow-hidden">
+      {/* Esquerda: etapas do assistente */}
+      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto pb-1">
+          {STEPS.map((label, idx) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setStep(idx)}
+              className={`px-2.5 py-1.5 rounded-lg text-[0.72rem] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                step === idx
+                  ? 'bg-[#5B2FD8] text-white'
+                  : idx < step
+                  ? 'bg-[#E7F8EE] text-[#15803D]'
+                  : 'bg-[#F3F2FA] text-[#6B6A86]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+          {step === 0 && (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <ZincSelect
+                    label="Selecionar cliente"
+                    value={clienteId}
+                    onChange={(e) => setClienteId(e.target.value)}
+                    options={activeCustomers.map((c) => ({
+                      value: c.id,
+                      label: `${c.codigo} · ${c.nome} (${c.telefone})`,
+                    }))}
+                  />
+                </div>
+                <ZincButton size="sm" variant="gold" onClick={() => setQuickCliOpen(true)}>
+                  <Zap className="w-3.5 h-3.5" />
+                  Rápido
+                </ZincButton>
+              </div>
+              {selectedCustomer && (
+                <div className="p-3.5 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] text-[0.78rem] space-y-1">
+                  <p className="font-bold text-[#1E1B3A] flex items-center gap-2">
+                    {selectedCustomer.nome}
+                    {selectedCustomer.clienteDeRisco && (
+                      <span className="inline-flex items-center gap-1 text-[0.68rem] px-2 py-0.5 rounded bg-[#FEE2E2] text-[#B91C1C]">
+                        <ShieldAlert className="w-3 h-3" /> Atenção interna
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-[#4B4968]">
+                    WhatsApp: {selectedCustomer.telefone} · Doc: {selectedCustomer.documento || 'Não informado'}
+                  </p>
+                  <p className="text-[#6B6A86] text-[0.72rem]">
+                    Autorizados a retirar:{' '}
+                    <strong>
+                      {selectedCustomer.autorizados.map((a) => a.nome).join(', ') || 'Somente titular'}
+                    </strong>
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 1 && (
+            <div className="grid grid-cols-3 gap-3">
+              <ZincInput label="Tipo de evento" value={eventoTipo} onChange={(e) => setEventoTipo(e.target.value)} />
+              <ZincInput label="Convidados" type="number" value={convidados} onChange={(e) => setConvidados(Number(e.target.value))} />
+              <ZincInput label="Equipe / motorista" value={equipeResp} onChange={(e) => setEquipeResp(e.target.value)} />
+
+              <ZincInput
+                label="Retirada / entrega"
+                type="date"
+                value={dataRetirada}
+                onChange={(e) => setDataRetirada(e.target.value)}
+              />
+              <ZincInput
+                label="Data do evento"
+                type="date"
+                value={dataEvento}
+                onChange={(e) => {
+                  setDataEvento(e.target.value);
+                  setDataDevolucao(addDaysLocal(e.target.value, rentalRules.devolucaoDiasPadrao));
+                }}
+              />
+              <ZincInput
+                label="Devolução prevista (sugerida)"
+                type="date"
+                value={dataDevolucao}
+                onChange={(e) => setDataDevolucao(e.target.value)}
+              />
+
+              <div className="col-span-3 p-2.5 rounded-xl bg-[#EFEAFE]/60 border border-[#DDD4FB] text-[0.75rem] text-[#3F1F9E]">
+                O estoque ficará bloqueado por <strong>{blockWindow.blockedDays} dia(s)</strong> (de{' '}
+                {blockWindow.blockStart.split('-').reverse().join('/')} até{' '}
+                {blockWindow.blockEnd.split('-').reverse().join('/')}, incluindo folgas de preparo e higienização).
+              </div>
+
+              <ZincInput label="Janela entrega" value={janelaEntrega} onChange={(e) => setJanelaEntrega(e.target.value)} />
+              <div className="col-span-2">
+                <ZincInput label="Local do evento" placeholder="Ex.: Chácara Bela Vista" value={localEvento} onChange={(e) => setLocalEvento(e.target.value)} />
+              </div>
+              <div className="col-span-3 flex items-end gap-2">
+                <div className="flex-1">
+                  <ZincInput label="Endereço de entrega" placeholder="Rua, número, bairro..." value={enderecoEntrega} onChange={(e) => setEnderecoEntrega(e.target.value)} />
+                </div>
+                {enderecoEntrega && (
+                  <a
+                    href={`https://maps.google.com/?q=${encodeURIComponent(enderecoEntrega)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#DEDBF0] bg-white text-[0.74rem] font-semibold text-[#1D4ED8]"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Abrir mapa
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={itemSearch}
+                  onChange={(e) => setItemSearch(e.target.value)}
+                  placeholder="Buscar produto ou serviço..."
+                  className="flex-1 rounded-lg border border-[#DEDBF0] bg-[#FAF9FE] px-3 py-1.5 text-[0.78rem]"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  value={addQty}
+                  onChange={(e) => setAddQty(Math.max(1, Number(e.target.value)))}
+                  className="w-16 rounded-lg border border-[#DEDBF0] bg-white px-2 py-1.5 text-[0.78rem] text-center"
+                />
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    handleAddKit(e.target.value);
+                    e.target.value = '';
+                  }}
+                  className="rounded-lg border border-[#F5D67B] bg-[#FEF9EC] px-2.5 py-1.5 text-[0.74rem] font-semibold text-[#7A5410]"
+                >
+                  <option value="">+ Adicionar Kit...</option>
+                  {kits.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.nome} ({formatBRL(k.precoKitCents)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {catalogMatches.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => addProductLine(p.id, p.tipo === 'servico' ? 1 : addQty)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#DEDBF0] bg-white hover:border-[#5B2FD8] text-[0.72rem] font-semibold text-[#1E1B3A] cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3 text-[#5B2FD8]" />
+                    {p.nome} · {formatBRL(p.valorLocacaoCents)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+                {lines.length === 0 ? (
+                  <p className="p-6 text-center text-[0.76rem] text-[#8E8AAE]">
+                    Clique nos itens acima para montar a locação.
+                  </p>
+                ) : (
+                  lines.map((line) => {
+                    const check = lineChecks.get(line.id);
+                    return (
+                      <div key={line.id} className="p-2.5 flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2 text-[0.78rem]">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-bold text-[#1E1B3A] truncate">
+                              {line.codigo} · {line.nome}
+                            </p>
+                            <p className="text-[0.68rem] text-[#6B6A86] zinc-tabular">
+                              Valor único: {formatBRL(line.valorUnitarioCents)} × {line.quantidade} ={' '}
+                              <strong>{formatBRL(line.valorUnitarioCents * line.quantidade)}</strong>
+                            </p>
+                          </div>
+                          {check && (
+                            <ZincStatusTag
+                              label={
+                                check.status === 'disponivel'
+                                  ? `${check.availableQty} livres`
+                                  : check.status === 'parcial'
+                                  ? `Só ${check.availableQty} livre(s)`
+                                  : 'Indisponível'
+                              }
+                              bg={
+                                check.status === 'disponivel'
+                                  ? '#E7F8EE'
+                                  : check.status === 'parcial'
+                                  ? '#FEF3C7'
+                                  : '#FEE2E2'
+                              }
+                              color={
+                                check.status === 'disponivel'
+                                  ? '#15803D'
+                                  : check.status === 'parcial'
+                                  ? '#B45309'
+                                  : '#B91C1C'
+                              }
+                            />
+                          )}
+                          <input
+                            type="number"
+                            min={1}
+                            value={line.quantidade}
+                            onChange={(e) =>
+                              setLines((prev) =>
+                                prev.map((l) =>
+                                  l.id === line.id ? { ...l, quantidade: Math.max(1, Number(e.target.value)) } : l
+                                )
+                              )
+                            }
+                            className="w-16 text-center rounded border border-[#DEDBF0] px-1.5 py-0.5 text-[0.76rem]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setLines((prev) => prev.filter((l) => l.id !== line.id))}
+                            className="text-[#9896B0] hover:text-[#DC2626] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {check && check.status !== 'disponivel' && (
+                          <div className="p-2 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[0.7rem] text-[#991B1B] flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                              <AlertTriangle className="w-3 h-3 inline mr-1" />
+                              Conflito com:{' '}
+                              {check.conflicts.map((c) => `${c.contratoNumero} (${c.quantidade}un)`).join(', ') || 'manutenção/estoque'}
+                            </span>
+                            {check.suggestedSimilars[0] && (
+                              <button
+                                type="button"
+                                onClick={() => handleSwapSimilar(line.id, check.suggestedSimilars[0].id)}
+                                className="px-2 py-0.5 rounded bg-[#5B2FD8] text-white font-semibold cursor-pointer"
+                              >
+                                Trocar por {check.suggestedSimilars[0].nome}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="grid grid-cols-3 gap-3">
+              <ZincInput label="Desconto (R$)" placeholder="0,00" value={descontoText} onChange={(e) => setDescontoText(e.target.value)} />
+              <ZincInput label="Frete / entrega (R$)" placeholder="0,00" value={freteText} onChange={(e) => setFreteText(e.target.value)} />
+              <ZincInput label="Montagem / desmontagem (R$)" placeholder="0,00" value={montagemText} onChange={(e) => setMontagemText(e.target.value)} />
+              <ZincInput label="Taxa urgência / horário (R$)" placeholder="0,00" value={urgenciaText} onChange={(e) => setUrgenciaText(e.target.value)} />
+              <ZincInput label="Caução / garantia (R$)" placeholder="0,00" value={caucaoText} onChange={(e) => setCaucaoText(e.target.value)} />
+              <div className="p-3 rounded-xl bg-[#E7F8EE] border border-[#BBF7D0]">
+                <p className="text-[0.68rem] font-semibold text-[#15803D]">Lucro estimado (Admin)</p>
+                <p className="text-[1rem] font-extrabold text-[#15803D] zinc-tabular">
+                  {formatBRL(financials.estimatedProfitCents)}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="flex flex-col gap-3">
+              <div className="p-3.5 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] flex items-center justify-between">
+                <div>
+                  <p className="text-[0.76rem] font-bold text-[#1E1B3A]">
+                    Sinal sugerido ({rentalRules.sinalPercentPadrao}%): {formatBRL(financials.sinalSugeridoCents)}
+                  </p>
+                  <p className="text-[0.72rem] text-[#6B6A86]">
+                    Você pode receber agora (Pix, Dinheiro, Cartão ou Dividido) ou registrar &quot;pagar depois&quot;.
+                  </p>
+                </div>
+                <ZincButton size="sm" onClick={() => setPayModalOpen(true)}>
+                  Receber pagamento
+                </ZincButton>
+              </div>
+
+              <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+                {pendingPayments.length === 0 ? (
+                  <p className="p-5 text-center text-[0.76rem] text-[#8E8AAE]">
+                    Nenhum pagamento lançado agora — contrato ficará como <strong>Aguardando sinal</strong>.
+                  </p>
+                ) : (
+                  pendingPayments.map((p, idx) => (
+                    <div key={idx} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem]">
+                      <span className="font-semibold uppercase text-[#1E1B3A]">
+                        {p.objetivo} · {p.metodo}
+                      </span>
+                      <span className="font-bold text-[#15803D] zinc-tabular">
+                        {formatBRL(p.valorCents)}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {step === 5 && (
+            <div className="space-y-3 text-[0.8rem]">
+              <div className="p-3.5 rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] text-[#14532D] flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 shrink-0" />
+                Tudo pronto! Ao criar, o contrato fica disponível para assinatura eletrônica na aba <strong>Em andamento</strong>.
+              </div>
+              {hasConflict && (
+                <div className="p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-[0.75rem]">
+                  <strong>Aviso:</strong> há item(ns) com conflito de disponibilidade neste período. Você pode voltar na etapa 3 para trocar por similar.
+                </div>
+              )}
+              <p className="text-[#4B4968]">
+                Cliente: <strong>{selectedCustomer?.nome}</strong> · Período:{' '}
+                <strong>{dataRetirada.split('-').reverse().join('/')}</strong> até{' '}
+                <strong>{dataDevolucao.split('-').reverse().join('/')}</strong> · {lines.length} item(ns).
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between pt-3 border-t border-[#ECEAF7] shrink-0">
+          <ZincButton
+            size="sm"
+            variant="secondary"
+            disabled={step === 0}
+            onClick={() => setStep((s) => Math.max(0, s - 1))}
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Anterior
+          </ZincButton>
+          {step < STEPS.length - 1 ? (
+            <ZincButton size="sm" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>
+              Próxima etapa
+              <ArrowRight className="w-3.5 h-3.5" />
+            </ZincButton>
+          ) : (
+            <ZincButton size="sm" variant="gold" onClick={handleFinalize}>
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Criar locação
+            </ZincButton>
+          )}
+        </div>
+      </ZincCard>
+
+      {/* Direita: Resumo fixo em tempo real */}
+      <ZincCard className="p-4 flex flex-col gap-3 bg-[#1E1B3A] text-white border-[#2E295A]">
+        <div className="border-b border-white/10 pb-2.5">
+          <p className="text-[0.68rem] uppercase tracking-wider text-[#E8C670] font-bold">
+            Resumo da locação (valor único)
+          </p>
+          <p className="text-[0.95rem] font-bold truncate mt-0.5">
+            {selectedCustomer?.nome ?? 'Nenhum cliente'}
+          </p>
+          <p className="text-[0.72rem] text-white/65 zinc-tabular">
+            {dataRetirada.split('-').reverse().join('/')} → {dataDevolucao.split('-').reverse().join('/')} ({blockWindow.blockedDays}d bloqueio)
+          </p>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 text-[0.76rem]">
+          {lines.map((l) => (
+            <div key={l.id} className="flex items-center justify-between text-white/85">
+              <span className="truncate pr-2">
+                {l.quantidade}× {l.nome}
+              </span>
+              <span className="zinc-tabular shrink-0">{formatBRL(l.valorUnitarioCents * l.quantidade)}</span>
+            </div>
+          ))}
+          {lines.length === 0 && <p className="text-white/40 italic">Sem itens adicionados ainda.</p>}
+        </div>
+
+        <div className="border-t border-white/10 pt-3 space-y-1 text-[0.78rem]">
+          <div className="flex justify-between text-white/75">
+            <span>Subtotal</span>
+            <span className="zinc-tabular">{formatBRL(financials.subtotalCents)}</span>
+          </div>
+          {parseBRLToCents(freteText) ? (
+            <div className="flex justify-between text-white/75">
+              <span>Frete</span>
+              <span className="zinc-tabular">{formatBRL(parseBRLToCents(freteText) ?? 0)}</span>
+            </div>
+          ) : null}
+          {parseBRLToCents(descontoText) ? (
+            <div className="flex justify-between text-[#86EFAC]">
+              <span>Desconto</span>
+              <span className="zinc-tabular">- {formatBRL(parseBRLToCents(descontoText) ?? 0)}</span>
+            </div>
+          ) : null}
+          <div className="flex justify-between text-[1.1rem] font-extrabold text-[#E8C670] pt-1.5 border-t border-white/10">
+            <span>TOTAL</span>
+            <span className="zinc-tabular">{formatBRL(financials.totalCents)}</span>
+          </div>
+          <div className="flex justify-between text-[0.72rem] text-white/75">
+            <span>Pago agora</span>
+            <span className="zinc-tabular text-[#86EFAC]">{formatBRL(valorPagoCents)}</span>
+          </div>
+          <div className="flex justify-between text-[0.74rem] font-bold">
+            <span>Saldo a receber</span>
+            <span className="zinc-tabular text-[#FDE68A]">{formatBRL(financials.saldoCents)}</span>
+          </div>
+        </div>
+      </ZincCard>
+
+      <QuickCustomerModal
+        open={quickCliOpen}
+        onClose={() => setQuickCliOpen(false)}
+        onCreated={(c) => setClienteId(c.id)}
+        onNotify={onNotify}
+      />
+
+      <PaymentPanelModal
+        open={payModalOpen}
+        referenceCode="NOVA-LOC"
+        suggestedAmountCents={financials.sinalSugeridoCents}
+        caucaoSuggestedCents={parseBRLToCents(caucaoText) ?? 0}
+        onClose={() => setPayModalOpen(false)}
+        onConfirm={(entries) => {
+          setPendingPayments((prev) => [...prev, ...entries]);
+          onNotify('Pagamento incluído na locação!', 'success');
+        }}
+        onNotify={onNotify}
+      />
+    </div>
+  );
+};

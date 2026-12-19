@@ -1,0 +1,239 @@
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, ClipboardCheck, PackageCheck, Printer } from 'lucide-react';
+import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
+import { formatBRL } from '../../shared/utils/money';
+import type { RentalContract } from './types';
+
+export const RentalOperationsModal: React.FC<{
+  mode: 'saida' | 'devolucao' | null;
+  rental: RentalContract | null;
+  onClose: () => void;
+  onCheckout: (recebedorNome: string, excecao: boolean) => void;
+  onReturn: (
+    conference: Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>,
+    justificativa: string
+  ) => void;
+}> = ({ mode, rental, onClose, onCheckout, onReturn }) => {
+  const [recebedor, setRecebedor] = useState('');
+  const [excecao, setExcecao] = useState(false);
+  const [justificativa, setJustificativa] = useState('Item danificado/quebrado conferido na devolução');
+  const [rows, setRows] = useState<
+    Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>
+  >([]);
+
+  useEffect(() => {
+    if (!rental) return;
+    setRecebedor(rental.autorizadosResumo || rental.clienteNome);
+    setExcecao(false);
+    setRows(
+      rental.itens.map((i) => ({
+        lineId: i.id,
+        okQty: i.quantidade,
+        brokenQty: 0,
+        lostQty: 0,
+      }))
+    );
+  }, [rental, mode]);
+
+  if (!mode || !rental) return null;
+
+  const estimatedDamageCents = rental.itens.reduce((sum, line) => {
+    const r = rows.find((x) => x.lineId === line.id);
+    if (!r || line.tipo !== 'produto') return sum;
+    return sum + (r.brokenQty + r.lostQty) * line.valorReposicaoCents;
+  }, 0);
+
+  const needsException =
+    mode === 'saida' && (!rental.contratoAssinado || rental.statusPagamento === 'pendente');
+
+  return (
+    <ZincModal
+      open={Boolean(mode && rental)}
+      onClose={onClose}
+      title={
+        mode === 'saida'
+          ? `Conferência de saída · ${rental.numero}`
+          : `Conferência de devolução · ${rental.numero}`
+      }
+      subtitle={
+        mode === 'saida'
+          ? 'Confira item a item antes de liberar as peças para o cliente ou entrega.'
+          : 'Registre itens OK, quebrados (vão p/ manutenção) ou perdidos (cobram reposição).'
+      }
+      maxWidthClass="max-w-[50rem]"
+    >
+      {mode === 'saida' ? (
+        <div className="flex flex-col gap-3">
+          {needsException && (
+            <div className="p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[0.76rem] text-[#92400E]">
+              <strong>Atenção:</strong> este contrato ainda não está assinado ou está com sinal pendente. Para liberar mesmo assim, marque a autorização excepcional (fica auditada).
+              <label className="mt-1.5 flex items-center gap-2 font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={excecao}
+                  onChange={(e) => setExcecao(e.target.checked)}
+                  className="accent-[#D97706]"
+                />
+                Autorizo liberação excepcional registrada
+              </label>
+            </div>
+          )}
+
+          <ZincInput
+            label="Quem está retirando / recebendo?"
+            value={recebedor}
+            onChange={(e) => setRecebedor(e.target.value)}
+          />
+
+          <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA] max-h-48 overflow-y-auto">
+            {rental.itens.map((item) => (
+              <div key={item.id} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem]">
+                <span className="font-semibold text-[#1E1B3A]">
+                  {item.quantidade}× {item.nome}
+                </span>
+                <span className="inline-flex items-center gap-1 text-[#15803D] font-semibold">
+                  <PackageCheck className="w-3.5 h-3.5" /> Conferido OK
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-[#ECEAF7]">
+            <ZincButton size="sm" variant="secondary" onClick={() => window.print()}>
+              <Printer className="w-3.5 h-3.5" />
+              Imprimir romaneio
+            </ZincButton>
+            <div className="flex gap-2">
+              <ZincButton variant="secondary" size="sm" onClick={onClose}>
+                Cancelar
+              </ZincButton>
+              <ZincButton
+                size="sm"
+                disabled={needsException && !excecao}
+                onClick={() => {
+                  onCheckout(recebedor || rental.clienteNome, excecao);
+                  onClose();
+                }}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Liberar saída (Na rua)
+              </ZincButton>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div className="rounded-xl border border-[#ECEAF7] overflow-hidden">
+            <table className="w-full text-left border-collapse text-[0.76rem]">
+              <thead>
+                <tr className="bg-[#FAF9FE] border-b border-[#ECEAF7] text-[0.68rem] uppercase text-[#6B6A86]">
+                  <th className="py-2 px-3">Item</th>
+                  <th className="py-2 px-2 text-center">OK</th>
+                  <th className="py-2 px-2 text-center">Quebrado</th>
+                  <th className="py-2 px-2 text-center">Perdido</th>
+                  <th className="py-2 px-3 text-right">Reposição</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F3F2FA]">
+                {rental.itens.map((line) => {
+                  const r = rows.find((x) => x.lineId === line.id) ?? {
+                    lineId: line.id,
+                    okQty: line.quantidade,
+                    brokenQty: 0,
+                    lostQty: 0,
+                  };
+                  const updateRow = (patch: Partial<typeof r>) => {
+                    setRows((prev) =>
+                      prev.map((x) => (x.lineId === line.id ? { ...x, ...patch } : x))
+                    );
+                  };
+                  return (
+                    <tr key={line.id}>
+                      <td className="py-2 px-3 font-semibold text-[#1E1B3A]">
+                        {line.nome} <span className="text-[#8E8AAE]">(saiu {line.quantidade})</span>
+                      </td>
+                      <td className="py-2 px-2 text-center">
+                        <input
+                          type="number"
+                          min={0}
+                          max={line.quantidade}
+                          value={r.okQty}
+                          onChange={(e) => updateRow({ okQty: Math.max(0, Number(e.target.value)) })}
+                          className="w-14 text-center rounded border border-[#DEDBF0] px-1 py-0.5"
+                        />
+                      </td>
+                      <td className="py-2 px-2 text-center">
+                        <input
+                          type="number"
+                          min={0}
+                          max={line.quantidade}
+                          value={r.brokenQty}
+                          onChange={(e) => {
+                            const b = Math.max(0, Number(e.target.value));
+                            updateRow({
+                              brokenQty: b,
+                              okQty: Math.max(0, line.quantidade - b - r.lostQty),
+                            });
+                          }}
+                          className="w-14 text-center rounded border border-[#FCD34D] bg-[#FEF9EC] px-1 py-0.5"
+                        />
+                      </td>
+                      <td className="py-2 px-2 text-center">
+                        <input
+                          type="number"
+                          min={0}
+                          max={line.quantidade}
+                          value={r.lostQty}
+                          onChange={(e) => {
+                            const l = Math.max(0, Number(e.target.value));
+                            updateRow({
+                              lostQty: l,
+                              okQty: Math.max(0, line.quantidade - r.brokenQty - l),
+                            });
+                          }}
+                          className="w-14 text-center rounded border border-[#FCA5A5] bg-[#FEF2F2] px-1 py-0.5"
+                        />
+                      </td>
+                      <td className="py-2 px-3 text-right zinc-tabular text-[#6B6A86]">
+                        {formatBRL(line.valorReposicaoCents)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {estimatedDamageCents > 0 && (
+            <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] flex flex-col gap-2 text-[0.76rem] text-[#991B1B]">
+              <strong>
+                Cobrança de reposição apurada: {formatBRL(estimatedDamageCents)} (quebrados vão automaticamente para Manutenção).
+              </strong>
+              <ZincInput
+                label="Justificativa"
+                value={justificativa}
+                onChange={(e) => setJustificativa(e.target.value)}
+              />
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#ECEAF7]">
+            <ZincButton variant="secondary" size="sm" onClick={onClose}>
+              Cancelar
+            </ZincButton>
+            <ZincButton
+              size="sm"
+              onClick={() => {
+                onReturn(rows, justificativa);
+                onClose();
+              }}
+            >
+              <ClipboardCheck className="w-3.5 h-3.5" />
+              Concluir devolução
+            </ZincButton>
+          </div>
+        </div>
+      )}
+    </ZincModal>
+  );
+};

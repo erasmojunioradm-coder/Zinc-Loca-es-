@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-script: "Great Vibes", cursive;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-zinc-bg: #F3F2FA;
+  --color-zinc-primary: #5B2FD8;
+  --color-zinc-primary-light: #7C3AED;
+  --color-zinc-gold: #E5B65B;
+  --color-zinc-gold-light: #F3D27A;
+  --color-zinc-gold-dark: #C89B3C;
+  --color-zinc-ink: #1E1B3A;
+  --color-zinc-muted: #6B6A86;
+  --color-zinc-border: #ECEAF7;
+  --color-zinc-wine: #B0185A;
+  --color-zinc-sidebar-top: #0B0820;
+  --color-zinc-sidebar-bottom: #150C36;
+  --color-zinc-section: #8E8AAE;
+}
+
+:root {
+  --bg-app: #F3F2FA;
+  --sidebar-start: #0B0820;
+  --sidebar-end: #150C36;
+  --primary: #5B2FD8;
+  --primary-light: #7C3AED;
+  --gold: #E5B65B;
+  --gold-start: #F3D27A;
+  --gold-end: #C89B3C;
+  --text-main: #1E1B3A;
+  --text-muted: #6B6A86;
+  --card-border: #ECEAF7;
+  --card-shadow: 0 4px 16px rgba(30, 27, 58, 0.06);
+  --success: #16A34A;
+  --warning: #F59E0B;
+  --danger: #DC2626;
+  --wine: #B0185A;
+}
+
+html {
+  font-size: clamp(11px, min(calc(100vw / 104.5), calc(100vh / 58.8)), 32px);
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  background-color: var(--bg-app);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.zinc-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  border-radius: 1rem;
+}
+
+.zinc-sidebar-dark {
+  background: linear-gradient(180deg, var(--sidebar-start) 0%, #10092A 52%, var(--sidebar-end) 100%);
+}
+
+.zinc-sidebar-light {
+  background: #FFFFFF;
+  border-right: 1px solid var(--card-border);
+}
+
+.zinc-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle bokeh atmosphere for hero banner */
+.zinc-banner-bg {
+  background:
+    radial-gradient(ellipse 36% 70% at 86% 24%, rgba(232, 175, 110, 0.34), transparent 68%),
+    radial-gradient(ellipse 32% 60% at 62% 16%, rgba(190, 92, 180, 0.24), transparent 65%),
+    radial-gradient(ellipse 28% 58% at 72% 88%, rgba(243, 210, 122, 0.22), transparent 64%),
+    radial-gradient(ellipse 46% 90% at 18% 52%, rgba(76, 29, 149, 0.42), transparent 72%),
+    linear-gradient(115deg, #090617 0%, #130B2E 48%, #1C103A 100%);
+}
+
+.zinc-bokeh-dot {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(1px);
+}
+
+/* Compact automatic menu adjustment for shorter windows */
+@media (max-height: 760px) {
+  .zinc-compact-hide {
+    display: none;
+  }
+  .zinc-compact-nav-item {
+    height: 1.85rem;
+    padding-top: 0.15rem;
+    padding-bottom: 0.15rem;
+  }
+  .zinc-compact-section {
+    margin-top: 0.5rem;
+    margin-bottom: 0.15rem;
+  }
+  .zinc-compact-logo-wrap {
+    padding-top: 0.65rem;
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* Modal / toast subtle entrance */
+@keyframes zincFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.zinc-animate-in {
+  animation: zincFadeUp 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zinc-animate-in {
+    animation: none;
+  }
+}

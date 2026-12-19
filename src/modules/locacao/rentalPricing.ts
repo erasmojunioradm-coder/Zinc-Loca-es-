@@ -1,0 +1,82 @@
+import { multiplyCents, percentageOfCents, type Cents } from '../../shared/utils/money';
+import type { RentalRules } from '../acesso/types';
+import type { RentalItemLine } from './types';
+
+export interface RentalFinancialSummary {
+  subtotalCents: Cents;
+  totalCents: Cents;
+  sinalSugeridoCents: Cents;
+  saldoCents: Cents;
+  estimatedProfitCents: Cents;
+}
+
+/** Calcula totais no modelo oficial de valor único por locação (sem diária). */
+export function computeRentalFinancials(input: {
+  itens: RentalItemLine[];
+  descontoCents: Cents;
+  freteCents: Cents;
+  montagemCents: Cents;
+  taxaUrgenciaCents: Cents;
+  caucaoCents: Cents;
+  cobrancaDanosCents?: Cents;
+  sinalPercent: number;
+  valorPagoCents: Cents;
+}): RentalFinancialSummary {
+  const subtotalCents = input.itens.reduce(
+    (sum, item) => sum + multiplyCents(item.valorUnitarioCents, item.quantidade),
+    0
+  );
+  const totalBruto =
+    subtotalCents +
+    input.freteCents +
+    input.montagemCents +
+    input.taxaUrgenciaCents +
+    (input.cobrancaDanosCents ?? 0);
+
+  const totalCents = Math.max(0, totalBruto - Math.max(0, input.descontoCents));
+  const sinalSugeridoCents = percentageOfCents(totalCents, input.sinalPercent);
+  const saldoCents = Math.max(0, totalCents - input.valorPagoCents);
+  // Margem estimada simples (aprox. 62% de margem operacional após logística/higienização)
+  const estimatedProfitCents = percentageOfCents(totalCents, 62);
+
+  return {
+    subtotalCents,
+    totalCents,
+    sinalSugeridoCents,
+    saldoCents,
+    estimatedProfitCents,
+  };
+}
+
+/** Calcula multa/taxa de atraso conforme regras de Administração (sem cobrar diária). */
+export function computeLateFeeCents(
+  totalRentalCents: Cents,
+  daysLate: number,
+  rules: RentalRules
+): Cents {
+  if (daysLate <= 0) return 0;
+  const capCents = percentageOfCents(totalRentalCents, rules.atrasoTetoPercent);
+  let computed = 0;
+
+  if (rules.atrasoTipo === 'valor_unico') {
+    computed = rules.atrasoValorCentavos || 5000;
+  } else if (rules.atrasoTipo === 'percentual_dia') {
+    computed = percentageOfCents(totalRentalCents, (rules.atrasoPercentDia || 5) * daysLate);
+  } else {
+    computed = multiplyCents(rules.atrasoValorCentavos || 5000, daysLate);
+  }
+
+  return Math.min(computed, capCents > 0 ? capCents : computed);
+}
+
+/** Calcula valor líquido recebido no cartão após taxa. */
+export function computeCardNetCents(grossCents: Cents, feePercent: number): Cents {
+  const fee = percentageOfCents(grossCents, Math.max(0, feePercent));
+  return Math.max(0, grossCents - fee);
+}
+
+/** Gera código Pix "copia e cola" informativo para demonstração offline. */
+export function buildPixCopyPastePayload(chavePix: string, valorCents: Cents, ref: string): string {
+  const amt = (valorCents / 100).toFixed(2);
+  return `00020126580014BR.GOV.BCB.PIX0114${chavePix || 'zinc@decorfestas.com.br'}520400005303986540${amt.length}${amt}5802BR5916ZINC DECOR FESTAS6009SAO PAULO62070503${ref.replace(/[^A-Za-z0-9]/g, '').slice(0, 10)}6304ABCD`;
+}

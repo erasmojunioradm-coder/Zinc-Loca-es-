@@ -1,0 +1,67 @@
+import { z } from 'zod';
+import { ZINC_TABLES } from '../src/data/schema';
+
+export const ALLOWED_REPO_CHANNELS = [
+  'zinc:db:init',
+  'zinc:db:schemaVersion',
+  'zinc:db:create',
+  'zinc:db:getById',
+  'zinc:db:list',
+  'zinc:db:update',
+  'zinc:db:softDelete',
+  'zinc:db:hardDeleteForTest',
+  'zinc:db:nextNumber',
+  'zinc:db:clearDemo',
+  'zinc:db:selfTest',
+] as const;
+
+export const WindowActionSchema = z.enum(['minimize', 'maximize', 'close']);
+
+export const ZincTableSchema = z.enum(ZINC_TABLES);
+
+export const RepoCreatePayloadSchema = z.object({
+  table: ZincTableSchema,
+  input: z.object({
+    numero: z.string().max(64).nullable().optional(),
+    prefixoNumero: z.string().max(12).optional(),
+    criado_por: z.string().max(120).optional(),
+    demonstracao: z.boolean().optional(),
+    dados: z.record(z.string(), z.unknown()),
+  }),
+});
+
+export const RepoGetByIdPayloadSchema = z.object({
+  table: ZincTableSchema,
+  id: z.string().uuid(),
+  includeDeleted: z.boolean().optional(),
+});
+
+export const RepoListPayloadSchema = z.object({
+  table: ZincTableSchema,
+  options: z
+    .object({
+      includeDeleted: z.boolean().optional(),
+      onlyDemo: z.boolean().optional(),
+      limit: z.number().int().min(1).max(500).optional(),
+      offset: z.number().int().min(0).optional(),
+    })
+    .optional(),
+});
+
+export const RepoUpdatePayloadSchema = z.object({
+  table: ZincTableSchema,
+  id: z.string().uuid(),
+  dadosPatch: z.record(z.string(), z.unknown()),
+  actor: z.string().max(120).optional(),
+});
+
+export const RepoSoftDeletePayloadSchema = z.object({
+  table: ZincTableSchema,
+  id: z.string().uuid(),
+  actor: z.string().max(120).optional(),
+});
+
+export const RepoNextNumberPayloadSchema = z.object({
+  prefix: z.string().min(1).max(12),
+  year: z.number().int().min(2000).max(2100).optional(),
+});

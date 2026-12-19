@@ -1,0 +1,30 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import { ALLOWED_REPO_CHANNELS } from './ipcSchemas';
+
+const allowedSet = new Set<string>(ALLOWED_REPO_CHANNELS);
+
+/**
+ * Preload mínimo e seguro: expõe apenas os canais explicitamente autorizados.
+ */
+contextBridge.exposeInMainWorld('zincDesktop', {
+  isDesktop: true,
+  windowAction: (action: 'minimize' | 'maximize' | 'close') =>
+    ipcRenderer.invoke('zinc:window:action', action),
+  getAppInfo: () => ipcRenderer.invoke('zinc:app:info'),
+  repoInvoke: (channel: string, payload: unknown) => {
+    if (!allowedSet.has(channel)) {
+      return Promise.reject(new Error(`Canal IPC não autorizado: ${channel}`));
+    }
+    return ipcRenderer.invoke(channel, payload);
+  },
+  onMainProcessError: (
+    handler: (payload: { source: string; message: string; stack?: string }) => void
+  ) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: { source: string; message: string; stack?: string }
+    ) => handler(payload);
+    ipcRenderer.on('zinc:error:main', listener);
+    return () => ipcRenderer.removeListener('zinc:error:main', listener);
+  },
+});
