@@ -1,5 +1,32 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.14.0] — 2026-12-19
+### Adicionado
+- **Etapas do dia (Prompt 16)** em `src/modules/operacao/`:
+  - **Roteiro do dia:** linha do tempo com 11 etapas padrão editáveis (horário e responsável), % de progresso, tarefas reais geradas automaticamente a partir de locações/orçamentos/manutenção, ações *Iniciar*, *Concluir* e *Pular com justificativa*, alerta vermelho para atrasadas, **Resumo do dia (PDF/WhatsApp)** e modo **Tela da equipe** (tela grande de depósito, somente leitura).
+  - **Quadro de operação:** 11 colunas (*A separar · Separando · Conferido · Carregado · Em rota · Entregue/montado · A coletar · Coletado · A conferir · Higienização · Finalizado*), picking agrupado por local do depósito com código de barras/QR e registro de falta com sugestão de similar/WhatsApp, conferência em dupla com diferença destacada, checklist por veículo, fotos da carga e da montagem, assinatura do cliente na tela, coleta rápida, fila de higienização sincronizada com **Estoque** e relatório de **desempenho por pessoa**.
+  - **Selo dinâmico no menu lateral** mostrando o número real de etapas pendentes do dia.
+  - Testes automatizados em `tests/operation.test.ts`.
+
+## [1.13.0] — 2026-12-19
+### Adicionado
+- **Agenda (Prompt 15)** em `src/modules/agenda/`:
+  - 5 visões integradas sem rolagem de página: **Mês**, **Semana**, **Dia**, **Lista** e **Equipe (Quem faz o quê)**.
+  - 3 marcações automáticas por locação (**Retirada/entrega**, **Evento** e **Devolução prevista**, destacando atrasos em vermelho), além de **orçamentos em aberto**, **manutenções/higienizações pendentes**, **compromissos/bloqueios manuais** e **feriados nacionais brasileiros**.
+  - Legenda de cores, filtro por tipo, indicador e alerta de sobrecarga diária configurável.
+  - Painel lateral ao clicar no item com atalhos para abrir a locação, enviar **WhatsApp** (`wa.me`) e abrir rota no **Google Maps**.
+  - Exportação de calendário **`.ics`** (Google Calendar / Outlook / Apple) e botão de **Impressão**.
+  - Testes automatizados em `tests/agenda.test.ts`.
+
+## [1.12.0] — 2026-12-19 (Fim da Fase 3 — Atendimento)
+### Adicionado
+- **Orçamentos (Prompt 12)** em `src/modules/orcamentos/`: propostas em 3 opções (Básico/Completo/Premium), PDF imprimível com Pix do sinal e toggle de valor por item, opção de 24h integrada à Locação avançada, indicadores e conversão em 1 clique para Locação.
+- **PDV · Vendas (Prompt 13)** em `src/modules/pdv/`: tela cheia de balcão com atalhos (F2/F4/F8/F9), abertura/fechamento de caixa, sangria/suprimento, Pix BR Code com CRC-16 válido, pagamento dividido, baixa automática no estoque, estorno, cupom não fiscal 80mm e quitação de saldo de locação.
+- **Central de WhatsApp (Prompt 14)** em `src/modules/whatsapp/`: abstração `ProvedorWhatsApp` com links oficiais `wa.me`, fila inteligente "Hoje", funil Kanban que fecha e converte em Locação, caderno de conversas, exportação de respostas rápidas, automações com horário permitido/LGPD, roteiro do dia para o grupo da equipe e tela "O que posso/não posso".
+- Testes automatizados: `tests/quotes.test.ts`, `tests/pdv.test.ts` e `tests/whatsapp.test.ts`.
+### Ajustado
+- Barra lateral com altura fixa (`h-screen`), topo/rodapé fixos, rolagem interna suave e remoção da frase abaixo do logotipo 3D para dar mais espaço aos itens do menu.
+
 ## [1.9.0] — 2026-12-19
 ### Adicionado
 - **Locação avançada (Prompt 11)** em `src/modules/locacao/advanced/` (integrada na aba **Aditivos** de Locação):

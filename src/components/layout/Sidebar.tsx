@@ -13,6 +13,7 @@ interface SidebarProps {
   theme: SidebarTheme;
   customLogoUrl?: string | null;
   allowedRoutes?: Set<NavRouteId>;
+  badgeOverrides?: Partial<Record<NavRouteId, number>>;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -21,6 +22,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   theme,
   customLogoUrl,
   allowedRoutes,
+  badgeOverrides,
 }) => {
   const isLight = theme === 'light';
   const visibleItems = allowedRoutes
@@ -95,17 +97,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </span>
                   </span>
 
-                  {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                    <span
-                      className="w-[1.18rem] h-[1.18rem] rounded-full text-white text-[0.66rem] font-bold flex items-center justify-center shrink-0 zinc-tabular"
-                      style={{
-                        backgroundColor:
-                          item.badgeTone === 'green' ? '#22C55E' : '#B0185A',
-                      }}
-                    >
-                      {item.badgeCount}
-                    </span>
-                  )}
+                  {(() => {
+                    const count =
+                      badgeOverrides && typeof badgeOverrides[item.id] === 'number'
+                        ? badgeOverrides[item.id]
+                        : item.badgeCount;
+                    if (typeof count !== 'number' || count <= 0) return null;
+                    return (
+                      <span
+                        className="w-[1.18rem] h-[1.18rem] rounded-full text-white text-[0.66rem] font-bold flex items-center justify-center shrink-0 zinc-tabular"
+                        style={{
+                          backgroundColor:
+                            item.badgeTone === 'green' ? '#22C55E' : '#B0185A',
+                        }}
+                      >
+                        {count}
+                      </span>
+                    );
+                  })()}
                 </button>
               </React.Fragment>
             );

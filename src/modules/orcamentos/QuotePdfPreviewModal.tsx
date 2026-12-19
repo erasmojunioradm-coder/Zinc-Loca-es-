@@ -1,0 +1,180 @@
+import React from 'react';
+import { Copy, Mail, Printer, X } from 'lucide-react';
+import { ZincButton } from '../../shared/ui';
+import { formatBRL } from '../../shared/utils/money';
+import { useAccessStore } from '../acesso/accessStore';
+import { buildPixCopyPastePayload } from '../locacao/rentalPricing';
+import type { QuoteRecord } from './types';
+
+function brDate(iso: string): string {
+  const p = iso.split('-');
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+}
+
+export const QuotePdfPreviewModal: React.FC<{
+  quote: QuoteRecord | null;
+  onClose: () => void;
+  onToggleUnit: (id: string) => void;
+  onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
+}> = ({ quote, onClose, onToggleUnit, onNotify }) => {
+  const company = useAccessStore((s) => s.company);
+  const rules = useAccessStore((s) => s.rentalRules);
+
+  if (!quote) return null;
+
+  const sinalCents = Math.round((quote.totalCents * quote.sinalPercent) / 100);
+  const pixCode = buildPixCopyPastePayload(company.chavePix, sinalCents, quote.numero);
+
+  const shareText = [
+    `Olá, ${quote.clienteNome}! Segue a sua proposta *${quote.numero}* da *${company.nomeFantasia}*:`,
+    `• Evento: ${quote.eventoTipo} (${brDate(quote.dataEvento)})`,
+    `• Retirada: ${brDate(quote.dataRetirada)} · Devolução: ${brDate(quote.dataDevolucaoPrevista)}`,
+    `• Valor único da locação (sem diária): *${formatBRL(quote.totalCents)}*`,
+    `• Sinal (${quote.sinalPercent}%): ${formatBRL(sinalCents)} · Válido até ${brDate(quote.validadeAte)}`,
+    'Para aprovar, responda este WhatsApp!',
+  ].join('\n');
+
+  const copyWhatsApp = async () => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+      }
+      onNotify(`Proposta ${quote.numero} copiada para WhatsApp!`, 'success');
+    } catch {
+      onNotify('Texto pronto! Permita a área de transferência.', 'warning');
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0820]/60 p-4 zinc-print-overlay">
+      <div className="w-full max-w-[56rem] h-[90vh] bg-[#F3F2FA] rounded-2xl border border-[#ECEAF7] shadow-2xl overflow-hidden flex flex-col zinc-print-shell">
+        <div className="flex items-center justify-between px-5 py-3 bg-white border-b border-[#ECEAF7] shrink-0 zinc-no-print">
+          <div>
+            <h2 className="text-[0.98rem] font-bold text-[#1E1B3A]">
+              Proposta {quote.numero} · v{quote.versao}
+            </h2>
+            <p className="text-[0.72rem] text-[#6B6A86]">{quote.clienteNome} · {quote.eventoTipo}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#4B4968] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={quote.mostrarValorUnitario}
+                onChange={() => onToggleUnit(quote.id)}
+                className="accent-[#5B2FD8]"
+              />
+              Mostrar valor por item
+            </label>
+            <ZincButton size="sm" variant="secondary" onClick={() => void copyWhatsApp()}>
+              <Copy className="w-3.5 h-3.5" />
+              WhatsApp
+            </ZincButton>
+            <ZincButton
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                window.location.href = `mailto:?subject=${encodeURIComponent(`Orçamento ${quote.numero}`)}&body=${encodeURIComponent(shareText)}`;
+              }}
+            >
+              <Mail className="w-3.5 h-3.5" />
+              E-mail
+            </ZincButton>
+            <ZincButton size="sm" variant="gold" onClick={() => window.print()}>
+              <Printer className="w-3.5 h-3.5" />
+              Imprimir / PDF
+            </ZincButton>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-[#6B6A86] hover:bg-[#F3F2FA] cursor-pointer">
+              <X className="w-4.5 h-4.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-auto p-5 zinc-print-document">
+          <article className="bg-white rounded-xl border border-[#ECEAF7] shadow-sm p-8 space-y-5 text-[0.8rem] text-[#1E1B3A] zinc-print-page">
+            <div className="rounded-xl p-5 text-white flex items-center justify-between" style={{ background: 'linear-gradient(120deg, #0B0820 0%, #2B1760 100%)' }}>
+              <div>
+                <p className="font-serif text-[1.6rem] font-bold leading-none">
+                  ZiNC <span className="text-[#E5B65B] text-[0.95rem]">Decor &amp; Festas</span>
+                </p>
+                <p className="text-[0.76rem] text-white/80 mt-1">
+                  Proposta {quote.numero} · {quote.eventoTipo} · {quote.convidados} convidados
+                </p>
+              </div>
+              <div className="text-right text-[0.75rem]">
+                <p className="text-[#F3D27A] font-bold">Válida até {brDate(quote.validadeAte)}</p>
+                <p className="text-white/80">Local: {quote.localEvento}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] p-3">
+                <p className="text-[0.66rem] uppercase font-bold text-[#6B6A86]">Retirada / Entrega</p>
+                <p className="font-bold text-[0.9rem]">{brDate(quote.dataRetirada)}</p>
+              </div>
+              <div className="rounded-xl bg-[#EFEAFE] border border-[#DEDBF0] p-3">
+                <p className="text-[0.66rem] uppercase font-bold text-[#5B2FD8]">Data do Evento</p>
+                <p className="font-bold text-[0.9rem] text-[#5B2FD8]">{brDate(quote.dataEvento)}</p>
+              </div>
+              <div className="rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] p-3">
+                <p className="text-[0.66rem] uppercase font-bold text-[#6B6A86]">Devolução prevista</p>
+                <p className="font-bold text-[0.9rem]">{brDate(quote.dataDevolucaoPrevista)}</p>
+              </div>
+            </div>
+
+            <table className="w-full text-left border-collapse border border-[#ECEAF7] rounded-lg overflow-hidden">
+              <thead>
+                <tr className="bg-[#FAF9FE] text-[0.7rem] font-bold uppercase text-[#6B6A86] border-b border-[#ECEAF7]">
+                  <th className="py-2 px-3">Item</th>
+                  <th className="py-2 px-3 text-center">Qtd.</th>
+                  {quote.mostrarValorUnitario && <th className="py-2 px-3 text-right">Unit.</th>}
+                  {quote.mostrarValorUnitario && <th className="py-2 px-3 text-right">Subtotal</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F3F2FA]">
+                {quote.itens.map((i) => (
+                  <tr key={i.id}>
+                    <td className="py-2 px-3 font-semibold">{i.nome} <span className="text-[0.68rem] text-[#8E8AAE]">({i.codigo})</span></td>
+                    <td className="py-2 px-3 text-center zinc-tabular">{i.quantidade}</td>
+                    {quote.mostrarValorUnitario && <td className="py-2 px-3 text-right zinc-tabular">{formatBRL(i.valorUnitarioCents)}</td>}
+                    {quote.mostrarValorUnitario && <td className="py-2 px-3 text-right zinc-tabular font-semibold">{formatBRL(i.valorUnitarioCents * i.quantidade)}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="grid grid-cols-3 gap-3">
+              {quote.opcoesProposta.map((op) => (
+                <div
+                  key={op.nome}
+                  className={`rounded-xl border p-3 ${
+                    op.nome === 'Completo' ? 'border-[#5B2FD8] bg-[#EFEAFE]/50' : 'border-[#ECEAF7] bg-[#FAF9FE]'
+                  }`}
+                >
+                  <p className="font-bold text-[#1E1B3A]">{op.nome}</p>
+                  <p className="text-[0.68rem] text-[#6B6A86] mt-0.5">{op.descricao}</p>
+                  <p className="text-[1.05rem] font-extrabold text-[#5B2FD8] mt-2 zinc-tabular">
+                    {formatBRL(op.valorTotalCents)}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#ECEAF7]">
+              <div className="text-[0.72rem] text-[#4B4968] space-y-1">
+                <p className="font-bold text-[#1E1B3A]">Condições e cancelamento</p>
+                <p>• Valor único pela locação (NÃO é diária).</p>
+                <p>• Sinal de {quote.sinalPercent}% ({formatBRL(sinalCents)}) para reservar as datas.</p>
+                <p>• Cancelamento: {rules.cancelamentoFaixa30DiasPercent}% (30d+) · {rules.cancelamentoFaixa15DiasPercent}% (15d) · {rules.cancelamentoFaixa7DiasPercent}% (&lt;7d).</p>
+                <p className="font-bold text-[#5B2FD8] pt-1">Para aprovar, responda este WhatsApp!</p>
+              </div>
+              <div className="rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] p-3 text-[0.68rem]">
+                <p className="font-bold text-[#1E1B3A] mb-1">Pix copia e cola do sinal ({formatBRL(sinalCents)})</p>
+                <p className="font-mono break-all text-[#4B4968]">{pixCode}</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  );
+};

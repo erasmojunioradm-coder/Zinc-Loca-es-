@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO — ZiNC (Decor & Festas)
 
-> Atualizado em: Dezembro/2026 · Versão atual: **1.9.0** (lida de `package.json` via `src/version.ts`).
+> Atualizado em: Dezembro/2026 · Versão atual: **1.14.0** (lida de `package.json` via `src/version.ts`).
 
 ## 1. Arquitetura
 - **Interface:** React 19 + TypeScript + Vite (`sourcemap: true`) + Tailwind CSS v4 + Zustand + Zod + Recharts + lucide-react + date-fns.
@@ -14,9 +14,14 @@
 - **Locação — o núcleo (`src/modules/locacao/`):** Motor unificado de disponibilidade por período com folgas de preparo/higienização e trava de devolução atrasada, precificação de valor único por locação (sem diária), multa de atraso com teto, assistente em 6 etapas + **Locação rápida balcão**, painel reutilizável **"Receber pagamento"**, saída/devolução com envio automático de avarias para manutenção e baixa de perdas, e **Consulta rápida (F2)** global integrada com WhatsApp.
 - **Contrato completo e assinatura (`src/modules/contratos/`):** 4 modelos editáveis e versionados em português claro com 16 cláusulas numeradas e variáveis automáticas (`Administração > Modelos`), aviso jurídico fixo, anexos automáticos A–D, numeração `CTR-AAAA-NNNN`, 3 formas de assinatura (na tela com mouse/dedo, papel anexado ou PDF externo gov.br), selo SHA-256 síncrono com código de verificação, trava de edição pós-assinatura, alerta de adulteração externa e impressão A4 com rubricas e `Página X de Y`.
 - **Locação avançada (`src/modules/locacao/advanced/`):** Termos aditivos (`ADT-AAAA-NNNN`) com versionamento do contrato assinado (`v2`, `v3`...), cálculo automático de prorrogação, opções com prazo, lista de espera com aviso WhatsApp, locais de evento com restrições e sugestão de equipe, simulador de cancelamento escalonado e tabela de danos com tolerância de quebra.
+- **Orçamentos (`src/modules/orcamentos/`):** Propostas em 3 opções (Básico/Completo/Premium), PDF imprimível com Pix do sinal, opção de 24h e conversão em 1 clique para Locação checando disponibilidade.
+- **PDV · Vendas (`src/modules/pdv/`):** Frente de caixa rápida com atalhos de teclado (F2/F4/F8/F9), abertura/fechamento de caixa, sangria/suprimento, Pix BR Code com CRC-16, pagamento dividido, cupom não fiscal 80mm, estorno devolvendo estoque e quitação de saldo de locação.
+- **Central de WhatsApp (`src/modules/whatsapp/`):** Arquitetura `ProvedorWhatsApp` com links oficiais `wa.me`, fila inteligente "Hoje", funil Kanban que converte lead em locação, caderno de conversas, exportação de respostas rápidas, automações com horário permitido/LGPD, roteiro do dia da equipe e guia transparente "O que posso/não posso".
+- **Agenda (`src/modules/agenda/`):** Calendário sem rolagem em 5 visões (Mês, Semana, Dia, Lista e Quem faz o quê), 3 marcações por locação (retirada, evento e devolução prevista + atraso em vermelho), orçamentos em aberto, manutenções, bloqueios/compromissos manuais, feriados nacionais, alerta de sobrecarga diária, painel lateral com atalhos para locação/WhatsApp/Google Maps, impressão e exportação `.ics` (RFC 5545).
+- **Etapas do dia (`src/modules/operacao/`):** Duas abas (**Roteiro do dia** com 11 etapas editáveis, tarefas reais dinâmicas, progresso %, alertas de atraso, justificativa ao pular, resumo PDF/WhatsApp e modo **Tela da equipe** para o depósito; **Quadro de operação** com 11 colunas de *A separar* a *Finalizado*, picking agrupado por local com código de barras/QR e falta com similar/WhatsApp, conferência em dupla, checklist/fotos de veículo e montagem, assinatura na tela, coleta rápida, fila de higienização integrada ao Estoque e desempenho por pessoa). Selo do menu lateral conectado às etapas pendentes de hoje.
 
 ## 2. Status dos prompts
-- **Design visual + Logo 3D dourado (Prompt 2):** ✅ Pronto e preservado.
+- **Design visual + Logo 3D dourado (Prompt 2):** ✅ Pronto e preservado (sidebar rolável e sem frase abaixo da logo).
 - **Prompts 0 e 1 (Base técnica + 49 tabelas):** ✅ Concluídos.
 - **Prompt 3 (Central de Erros):** ✅ Concluído (v1.1.0).
 - **Prompt 4 (Acesso, Equipe, Administração e Configurações):** ✅ Concluído (v1.2.0).
@@ -27,7 +32,13 @@
 - **Prompt 9 (Locação / Contrato: o núcleo):** ✅ Concluído (v1.7.0).
 - **Prompt 10 (Contrato completo e assinatura):** ✅ Concluído (v1.8.0).
 - **Prompt 11 (Locação avançada):** ✅ Concluído (v1.9.0).
-- **Próximo prompt:** **Prompt 12 — Orçamentos**.
+- **Prompt 12 (Orçamentos):** ✅ Concluído (v1.10.0).
+- **Prompt 13 (PDV · Vendas):** ✅ Concluído (v1.11.0).
+- **Prompt 14 (Central de WhatsApp):** ✅ Concluído (v1.12.0).
+- **Fase 3 — Atendimento:** ✅ **100% CONCLUÍDA!**
+- **Prompt 15 (Agenda):** ✅ Concluído (v1.13.0).
+- **Prompt 16 (Etapas do dia):** ✅ Concluído (v1.14.0).
+- **Próximo prompt:** **Prompt 17 — Painel com dados reais, alertas e busca global**.
 
 ## 3. Como rodar
 - `npm run dev` · `npm run test` · `npm run typecheck` · `npm run build`

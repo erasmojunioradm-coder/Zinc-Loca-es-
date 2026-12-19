@@ -1,0 +1,377 @@
+import { create } from 'zustand';
+import { generateId } from '../../shared/utils/codes';
+import { formatBRL } from '../../shared/utils/money';
+import { useRentalsStore } from '../locacao/rentalsStore';
+import type {
+  AutomationRule,
+  ConversationNote,
+  FunnelCard,
+  FunnelStage,
+  QueueStatus,
+  WhatsAppQueueItem,
+  WhatsAppTemplate,
+} from './types';
+
+const STORAGE_KEY = 'zinc_whatsapp_v1';
+
+interface PersistedWaState {
+  queue: WhatsAppQueueItem[];
+  funnel: FunnelCard[];
+  templates: WhatsAppTemplate[];
+  automations: AutomationRule[];
+  notes: ConversationNote[];
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  dailyLimit: number;
+  businessPhone: string;
+}
+
+function canUseStorage(): boolean {
+  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
+}
+
+export const DEFAULT_WA_QUEUE: WhatsAppQueueItem[] = [
+  {
+    id: 'wa-q1',
+    clienteNome: 'Buffet Bella Vita LTDA',
+    clienteTelefone: '(11) 99876-5432',
+    motivo: 'Devolução atrasada (2 dias)',
+    categoria: 'atraso',
+    mensagem:
+      'Olá, Buffet Bella Vita! Notamos que a devolução do contrato *LOC-2026-0135* venceu em *17/12/2026*. Podemos agendar a entrega das peças hoje?',
+    status: 'pendente',
+  },
+  {
+    id: 'wa-q2',
+    clienteNome: 'Grupo Horizon Corporativo',
+    clienteTelefone: '(11) 96655-4433',
+    motivo: 'Entrega amanhã (08:00 às 11:00)',
+    categoria: 'entrega',
+    mensagem:
+      'Olá, Grupo Horizon! Passando para confirmar nossa entrega de *LOC-2026-0148* amanhã entre *08:00 e 11:00* no Auditório Horizon.',
+    status: 'pendente',
+  },
+  {
+    id: 'wa-q3',
+    clienteNome: 'Fernanda Martins',
+    clienteTelefone: '(11) 98765-3210',
+    motivo: 'Follow-up de orçamento (2 dias sem resposta)',
+    categoria: 'orcamento',
+    mensagem:
+      'Olá, Fernanda! Ficou alguma dúvida sobre o orçamento *ORC-2026-0041*? Podemos ajustar os itens se precisar!',
+    status: 'pendente',
+  },
+  {
+    id: 'wa-q4',
+    clienteNome: 'Lucas & Camila Ferreira',
+    clienteTelefone: '(11) 99123-4455',
+    motivo: 'Lembrete de devolução (21/12)',
+    categoria: 'devolucao',
+    mensagem:
+      'Olá, Lucas & Camila! Esperamos que o evento tenha sido lindo! Só lembrando que a devolução de *LOC-2026-0142* está prevista para *21/12 às 14:00*.',
+    status: 'pendente',
+  },
+];
+
+export const DEFAULT_FUNNEL: FunnelCard[] = [
+  {
+    id: 'fn-1',
+    contatoNome: 'Carolina Dias',
+    contatoTelefone: '(11) 98111-2233',
+    eventoTipo: 'Chá Revelação',
+    dataPretendida: '2027-01-24',
+    convidados: 50,
+    valorEstimadoCents: 120000,
+    origem: 'Instagram',
+    responsavel: 'Ana',
+    stage: 'novo',
+  },
+  {
+    id: 'fn-2',
+    contatoNome: 'Ricardo Alves',
+    contatoTelefone: '(11) 97222-3344',
+    eventoTipo: 'Formatura',
+    dataPretendida: '2027-02-06',
+    convidados: 120,
+    valorEstimadoCents: 380000,
+    origem: 'Indicação',
+    responsavel: 'Erasmo',
+    stage: 'atendimento',
+  },
+  {
+    id: 'fn-3',
+    contatoNome: 'Fernanda Martins',
+    contatoTelefone: '(11) 98765-3210',
+    eventoTipo: 'Aniversário 15 anos',
+    dataPretendida: '2026-12-27',
+    convidados: 100,
+    valorEstimadoCents: 110000,
+    origem: 'WhatsApp',
+    responsavel: 'Erasmo',
+    stage: 'orcamento',
+  },
+  {
+    id: 'fn-4',
+    contatoNome: 'TechCorp Eventos',
+    contatoTelefone: '(11) 96333-4455',
+    eventoTipo: 'Confraternização',
+    dataPretendida: '2027-01-16',
+    convidados: 80,
+    valorEstimadoCents: 245000,
+    origem: 'Google',
+    responsavel: 'Ana',
+    stage: 'negociacao',
+  },
+];
+
+export const DEFAULT_WA_TEMPLATES: WhatsAppTemplate[] = [
+  {
+    id: 'wt-1',
+    categoria: 'Orçamento',
+    titulo: 'Envio de orçamento',
+    conteudo: 'Olá, {{cliente}}! Segue sua proposta para {{data_evento}}. Valor único: *{{valor}}*. Para aprovar, responda esta mensagem!',
+  },
+  {
+    id: 'wt-2',
+    categoria: 'Sinal',
+    titulo: 'Pedido de sinal Pix',
+    conteudo: 'Olá, {{cliente}}! Para garantir suas peças para {{data_evento}}, segue o Pix copia e cola do sinal: {{pix_copia_e_cola}}',
+  },
+  {
+    id: 'wt-3',
+    categoria: 'Cobrança (3 tons)',
+    titulo: 'Atraso — Lembrete amigável',
+    conteudo: 'Olá, {{cliente}}! Passando para lembrar da devolução prevista em {{data_devolucao}}. Tudo certo para combinarmos o retorno?',
+  },
+  {
+    id: 'wt-4',
+    categoria: 'Pós-evento',
+    titulo: 'Agradecimento + pesquisa',
+    conteudo: 'Obrigado por escolher a ZiNC, {{cliente}}! Como foi seu evento em {{data_evento}}? De 0 a 10, quanto nos indicaria?',
+  },
+];
+
+export const DEFAULT_AUTOMATIONS: AutomationRule[] = [
+  { id: 'au-1', gatilho: 'Orçamento sem resposta há 2 dias', ativo: true, detalhe: 'Cria lembrete na fila Hoje' },
+  { id: 'au-2', gatilho: 'Véspera da entrega / retirada', ativo: true, detalhe: 'Aviso com janela de horário' },
+  { id: 'au-3', gatilho: 'Devolução atrasada (D+1, D+3, D+7)', ativo: true, detalhe: 'Cobrança em 3 tons' },
+  { id: 'au-4', gatilho: 'Aniversariantes do mês', ativo: true, detalhe: 'Mensagem de parabéns e carinho' },
+  { id: 'au-5', gatilho: 'Cliente sem locar há 90 dias', ativo: false, detalhe: 'Campanha de reativação' },
+];
+
+export const DEFAULT_NOTES: ConversationNote[] = [
+  {
+    id: 'nt-1',
+    clienteNome: 'Fernanda Martins',
+    dataHora: '18/12 16:40',
+    resumo: 'Pediu orçamento com toalhas brancas e douradas.',
+    proximoPasso: 'Confirmar cor das toalhas até sexta.',
+  },
+];
+
+function loadState(): PersistedWaState {
+  if (canUseStorage()) {
+    try {
+      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PersistedWaState>;
+        if (Array.isArray(parsed.queue) && Array.isArray(parsed.funnel)) {
+          return {
+            queue: parsed.queue,
+            funnel: parsed.funnel,
+            templates: parsed.templates ?? DEFAULT_WA_TEMPLATES,
+            automations: parsed.automations ?? DEFAULT_AUTOMATIONS,
+            notes: parsed.notes ?? DEFAULT_NOTES,
+            quietHoursStart: parsed.quietHoursStart ?? '21:00',
+            quietHoursEnd: parsed.quietHoursEnd ?? '08:00',
+            dailyLimit: parsed.dailyLimit ?? 80,
+            businessPhone: parsed.businessPhone ?? '(11) 99999-0000',
+          };
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  return {
+    queue: DEFAULT_WA_QUEUE,
+    funnel: DEFAULT_FUNNEL,
+    templates: DEFAULT_WA_TEMPLATES,
+    automations: DEFAULT_AUTOMATIONS,
+    notes: DEFAULT_NOTES,
+    quietHoursStart: '21:00',
+    quietHoursEnd: '08:00',
+    dailyLimit: 80,
+    businessPhone: '(11) 99999-0000',
+  };
+}
+
+function saveState(state: PersistedWaState): void {
+  if (!canUseStorage()) return;
+  try {
+    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Memória
+  }
+}
+
+export interface WhatsAppStoreState extends PersistedWaState {
+  setQueueStatus: (id: string, status: QueueStatus) => void;
+  moveFunnelCard: (id: string, stage: FunnelStage, motivoPerda?: string) => void;
+  convertFunnelCardToRental: (id: string, actorName: string) => { ok: boolean; rentalNumero?: string };
+  toggleAutomation: (id: string) => void;
+  addConversationNote: (clienteNome: string, resumo: string, proximoPasso: string) => void;
+  exportQuickRepliesText: () => string;
+  buildTeamDailyScript: () => string;
+  resetDemoWhatsApp: () => void;
+}
+
+const initial = loadState();
+
+export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
+  ...initial,
+
+  setQueueStatus: (id, status) => {
+    set((state) => {
+      const next = {
+        ...state,
+        queue: state.queue.map((q) => (q.id === id ? { ...q, status } : q)),
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  moveFunnelCard: (id, stage, motivoPerda) => {
+    set((state) => {
+      const next = {
+        ...state,
+        funnel: state.funnel.map((c) =>
+          c.id === id ? { ...c, stage, motivoPerda: motivoPerda ?? c.motivoPerda } : c
+        ),
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  convertFunnelCardToRental: (id, actorName) => {
+    const card = get().funnel.find((c) => c.id === id);
+    if (!card) return { ok: false };
+    const sinal = Math.round(card.valorEstimadoCents * 0.5);
+    const created = useRentalsStore.getState().createRental(
+      {
+        clienteId: `cli-wa-${card.id}`,
+        clienteNome: card.contatoNome,
+        clienteTelefone: card.contatoTelefone,
+        clienteDeRisco: false,
+        autorizadosResumo: 'A confirmar',
+        eventoTipo: card.eventoTipo,
+        convidados: card.convidados,
+        dataRetirada: card.dataPretendida,
+        horaRetirada: '09:00',
+        dataEvento: card.dataPretendida,
+        horaEvento: '18:00',
+        dataDevolucaoPrevista: card.dataPretendida,
+        horaDevolucao: '14:00',
+        janelaEntrega: '09:00 às 12:00',
+        localEvento: 'A definir com cliente',
+        enderecoEntrega: 'A definir',
+        equipeResponsavel: card.responsavel,
+        itens: [],
+        subtotalCents: card.valorEstimadoCents,
+        descontoCents: 0,
+        freteCents: 0,
+        montagemCents: 0,
+        taxaUrgenciaCents: 0,
+        caucaoCents: 0,
+        cobrancaDanosCents: 0,
+        totalCents: card.valorEstimadoCents,
+        sinalPercent: 50,
+        sinalSugeridoCents: sinal,
+        valorPagoCents: 0,
+        saldoCents: card.valorEstimadoCents,
+        vencimentoSaldo: card.dataPretendida,
+        status: 'aguardando_sinal',
+        statusPagamento: 'pendente',
+        contratoAssinado: false,
+        pagamentos: [],
+      },
+      actorName
+    );
+    set((state) => {
+      const next = {
+        ...state,
+        funnel: state.funnel.map((c) =>
+          c.id === id ? { ...c, stage: 'fechado' as const, rentalId: created.id } : c
+        ),
+      };
+      saveState(next);
+      return next;
+    });
+    return { ok: true, rentalNumero: created.numero };
+  },
+
+  toggleAutomation: (id) => {
+    set((state) => {
+      const next = {
+        ...state,
+        automations: state.automations.map((a) => (a.id === id ? { ...a, ativo: !a.ativo } : a)),
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  addConversationNote: (clienteNome, resumo, proximoPasso) => {
+    set((state) => {
+      const next = {
+        ...state,
+        notes: [
+          {
+            id: `nt-${generateId().slice(0, 6)}`,
+            clienteNome: clienteNome.trim() || 'Cliente',
+            dataHora: 'Hoje',
+            resumo: resumo.trim(),
+            proximoPasso: proximoPasso.trim(),
+          },
+          ...state.notes,
+        ],
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  exportQuickRepliesText: () =>
+    get()
+      .templates.map((t) => `[/${t.categoria.toLowerCase().replace(/\s+/g, '-')}] ${t.titulo}:\n${t.conteudo}`)
+      .join('\n\n'),
+
+  buildTeamDailyScript: () => {
+    const rentals = useRentalsStore.getState().rentals;
+    const lines = ['*ROTEIRO DO DIA — ZiNC DECOR & FESTAS*'];
+    for (const r of rentals.slice(0, 5)) {
+      lines.push(
+        `• *${r.numero}* (${r.status.replace('_', ' ')}): ${r.clienteNome} — ${r.localEvento} (${formatBRL(r.totalCents)})`
+      );
+    }
+    return lines.join('\n');
+  },
+
+  resetDemoWhatsApp: () => {
+    const fresh: PersistedWaState = {
+      queue: DEFAULT_WA_QUEUE,
+      funnel: DEFAULT_FUNNEL,
+      templates: DEFAULT_WA_TEMPLATES,
+      automations: DEFAULT_AUTOMATIONS,
+      notes: DEFAULT_NOTES,
+      quietHoursStart: '21:00',
+      quietHoursEnd: '08:00',
+      dailyLimit: 80,
+      businessPhone: '(11) 99999-0000',
+    };
+    saveState(fresh);
+    set(fresh);
+  },
+}));

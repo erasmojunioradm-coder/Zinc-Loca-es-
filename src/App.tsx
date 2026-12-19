@@ -26,6 +26,12 @@ import { StockView } from './modules/estoque/StockView';
 import { CustomersView } from './modules/clientes/CustomersView';
 import { RentalsView } from './modules/locacao/RentalsView';
 import { QuickAvailabilityModal } from './modules/locacao/QuickAvailabilityModal';
+import { QuotesView } from './modules/orcamentos/QuotesView';
+import { PdvView } from './modules/pdv/PdvView';
+import { WhatsAppView } from './modules/whatsapp/WhatsAppView';
+import { AgendaView } from './modules/agenda/AgendaView';
+import { OperationsView } from './modules/operacao/OperationsView';
+import { useOperationStore } from './modules/operacao/operationStore';
 import {
   ZincModal,
   ZincToastContainer,
@@ -45,6 +51,15 @@ export default function App() {
   const roles = useAccessStore((s) => s.roles);
   const currentUserId = useAccessStore((s) => s.currentUserId);
   const setLoginOpen = useAccessStore((s) => s.setLoginOpen);
+  const dailySteps = useOperationStore((s) => s.dailySteps);
+  const pendingDailyStepsCount = useMemo(
+    () => dailySteps.filter((s) => s.status === 'pendente' || s.status === 'em_andamento').length,
+    [dailySteps]
+  );
+  const badgeOverrides = useMemo(
+    () => ({ etapas: pendingDailyStepsCount }) as Partial<Record<NavRouteId, number>>,
+    [pendingDailyStepsCount]
+  );
 
   const currentUser = useMemo(
     () => users.find((u) => u.id === currentUserId) ?? users[0],
@@ -134,6 +149,7 @@ export default function App() {
         onSelectRoute={handleSelectRoute}
         theme={sidebarTheme}
         allowedRoutes={allowedRoutes}
+        badgeOverrides={badgeOverrides}
       />
 
       {/* Right column: TopBar + Main content */}
@@ -158,10 +174,41 @@ export default function App() {
               />
             )}
 
+            {activeRoute === 'agenda' && (
+              <AgendaView
+                onOpenRentals={() => handleSelectRoute('locacao')}
+                onNotify={notify}
+              />
+            )}
+
             {activeRoute === 'clientes' && <CustomersView onNotify={notify} />}
 
             {activeRoute === 'locacao' && (
               <RentalsView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+            )}
+
+            {activeRoute === 'orcamentos' && (
+              <QuotesView
+                actorName={currentUser?.nome ?? 'Equipe ZiNC'}
+                onOpenRentals={() => handleSelectRoute('locacao')}
+                onNotify={notify}
+              />
+            )}
+
+            {activeRoute === 'pdv' && (
+              <PdvView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+            )}
+
+            {activeRoute === 'whatsapp' && (
+              <WhatsAppView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+            )}
+
+            {activeRoute === 'etapas' && (
+              <OperationsView
+                actorName={currentUser?.nome ?? 'Equipe ZiNC'}
+                onOpenStock={() => handleSelectRoute('estoque')}
+                onNotify={notify}
+              />
             )}
 
             {activeRoute === 'estoque' && (
@@ -190,8 +237,13 @@ export default function App() {
             )}
 
             {activeRoute !== 'painel' &&
+              activeRoute !== 'agenda' &&
               activeRoute !== 'clientes' &&
               activeRoute !== 'locacao' &&
+              activeRoute !== 'orcamentos' &&
+              activeRoute !== 'pdv' &&
+              activeRoute !== 'whatsapp' &&
+              activeRoute !== 'etapas' &&
               activeRoute !== 'estoque' &&
               activeRoute !== 'produtos' &&
               activeRoute !== 'kits' &&
