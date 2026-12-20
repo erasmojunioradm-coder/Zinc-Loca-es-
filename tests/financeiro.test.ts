@@ -195,4 +195,54 @@ describe('Financeiro (Prompt 18)', () => {
     expect(ofxParsed).toHaveLength(1);
     expect(ofxParsed[0].valorCents).toBe(42000);
   });
+
+  it('normaliza datas no formato brasileiro DD/MM/AAAA em aditivos e recebíveis sem quebrar (ERR-2026-0001)', () => {
+    const fin = useFinanceStore.getState();
+    const recs = buildAllReceivables({
+      rentals: useRentalsStore.getState().rentals,
+      addendums: [
+        {
+          id: 'adt-br-1',
+          numero: 'ADT-2026-0099',
+          rentalId: 'loc-148',
+          rentalNumero: 'LOC-2026-0148',
+          clienteNome: 'Grupo Horizon Corporativo',
+          versaoContrato: 2,
+          tipo: 'acrescentar_item',
+          descricao: 'Cadeiras extras',
+          diferencaCents: 14000,
+          assinado: true,
+          criadoEm: '20/12/2026 01:05',
+          criadoPor: 'Admin',
+        },
+      ],
+      sales: [],
+      manualReceivables: [
+        {
+          id: 'rec-br-1',
+          codigo: 'REC-BR-01',
+          origem: 'manual',
+          clienteNome: 'Cliente BR',
+          descricao: 'Teste formato BR',
+          parcelaAtual: 1,
+          totalParcelas: 1,
+          vencimento: '20/12/2026',
+          valorOriginalCents: 5000,
+          valorPagoCents: 0,
+          jurosPercentMes: 0,
+          multaPercent: 0,
+          manual: true,
+        },
+      ],
+      linkedOverrides: fin.linkedOverrides,
+      rentalRules: DEFAULT_RENTAL_RULES,
+      todayIso: '2026-12-20',
+    });
+
+    const adtRec = recs.find((r) => r.codigo === 'ADT-2026-0099');
+    const brRec = recs.find((r) => r.codigo === 'REC-BR-01');
+    expect(adtRec?.vencimento).toBe('2026-12-20');
+    expect(adtRec?.status).toBe('vence_hoje');
+    expect(brRec?.vencimento).toBe('2026-12-20');
+  });
 });

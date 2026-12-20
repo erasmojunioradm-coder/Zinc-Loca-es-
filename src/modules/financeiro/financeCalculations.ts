@@ -1,4 +1,4 @@
-import { diffDaysLocal } from '../../shared/utils/dates';
+import { diffDaysLocal, isValidLocalDate, todayLocal } from '../../shared/utils/dates';
 import {
   percentageOfCents,
   roundHalfUp,
@@ -25,8 +25,24 @@ function addDaysIso(iso: string, days: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+export function normalizeLocalDate(raw: string | undefined, fallback?: string): string {
+  const safeFallback = fallback && isValidLocalDate(fallback) ? fallback : todayLocal();
+  if (!raw || typeof raw !== 'string') return safeFallback;
+  const trimmed = raw.trim();
+  if (isValidLocalDate(trimmed)) return trimmed;
+  const isoPrefix = trimmed.slice(0, 10);
+  if (isValidLocalDate(isoPrefix)) return isoPrefix;
+  const brMatch = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (brMatch) {
+    const converted = `${brMatch[3]}-${brMatch[2]}-${brMatch[1]}`;
+    if (isValidLocalDate(converted)) return converted;
+  }
+  return safeFallback;
+}
+
 export function addMonthsIso(iso: string, months: number): string {
-  const d = new Date(`${iso}T12:00:00`);
+  const safeIso = normalizeLocalDate(iso);
+  const d = new Date(`${safeIso}T12:00:00`);
   d.setMonth(d.getMonth() + months);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
@@ -65,7 +81,9 @@ export function computeReceivableState(
     };
   }
 
-  const diasAtraso = Math.max(0, diffDaysLocal(item.vencimento, todayIso));
+  const safeDue = normalizeLocalDate(item.vencimento, todayIso);
+  const safeToday = normalizeLocalDate(todayIso);
+  const diasAtraso = Math.max(0, diffDaysLocal(safeDue, safeToday));
   let jurosCents = 0;
   let multaCents = 0;
 
@@ -86,10 +104,11 @@ export function computeReceivableState(
   const valorAtualizadoCents = remainingPrincipal + multaCents + jurosCents;
   let status: FinancialEntryStatus = 'a_vencer';
   if (diasAtraso > 0) status = 'atrasado';
-  else if (item.vencimento === todayIso) status = 'vence_hoje';
+  else if (safeDue === safeToday) status = 'vence_hoje';
 
   return {
     ...item,
+    vencimento: safeDue,
     diasAtraso,
     jurosCents,
     multaCents,
@@ -107,10 +126,12 @@ export function computePayableState(item: PayableItem, todayIso: string): Comput
   if (item.statusOverride === 'pago' || saldoAbertoCents === 0) {
     return { ...item, diasAtraso: 0, saldoAbertoCents: 0, status: 'pago' };
   }
-  const diasAtraso = Math.max(0, diffDaysLocal(item.vencimento, todayIso));
+  const safeDue = normalizeLocalDate(item.vencimento, todayIso);
+  const safeToday = normalizeLocalDate(todayIso);
+  const diasAtraso = Math.max(0, diffDaysLocal(safeDue, safeToday));
   const status: FinancialEntryStatus =
-    diasAtraso > 0 ? 'atrasado' : item.vencimento === todayIso ? 'vence_hoje' : 'a_vencer';
-  return { ...item, diasAtraso, saldoAbertoCents, status };
+    diasAtraso > 0 ? 'atrasado' : safeDue === safeToday ? 'vence_hoje' : 'a_vencer';
+  return { ...item, vencimento: safeDue, diasAtraso, saldoAbertoCents, status };
 }
 
 /**
@@ -205,7 +226,8 @@ export function buildCashFlowSeries(input: {
 
   const map = new Map<string, CashFlowBucket>();
 
-  const toBucketKey = (iso: string): { key: string; label: string } => {
+  const toBucketKey = (rawIso: string): { key: string; label: string } => {
+    const iso = normalizeLocalDate(rawIso, input.todayIso);
     if (input.granularity === 'mes') {
       const ym = iso.slice(0, 7);
       const [y, m] = ym.split('-');

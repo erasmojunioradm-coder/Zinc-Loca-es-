@@ -17,7 +17,12 @@ import {
   DEFAULT_PAYABLES,
   DEFAULT_SUPPLIERS,
 } from './defaults';
-import { addMonthsIso, computePayableState, computeReceivableState } from './financeCalculations';
+import {
+  addMonthsIso,
+  computePayableState,
+  computeReceivableState,
+  normalizeLocalDate,
+} from './financeCalculations';
 import type {
   BankStatementLine,
   CommissionPayout,
@@ -156,7 +161,7 @@ export function buildAllReceivables(input: {
         descricao: `Sinal da locação (${r.eventoTipo})`,
         parcelaAtual: 1,
         totalParcelas: 2,
-        vencimento: r.criadoEm.slice(0, 10) || r.dataRetirada,
+        vencimento: normalizeLocalDate(r.criadoEm, normalizeLocalDate(r.dataRetirada, input.todayIso)),
         valorOriginalCents: sinalTarget,
         valorPagoCents: Math.min(sinalTarget, sinalPaid + (sinalMeta?.valorPagoExtraCents ?? 0)),
         jurosPercentMes: 2,
@@ -193,7 +198,7 @@ export function buildAllReceivables(input: {
         descricao: `Saldo da locação (${r.eventoTipo})`,
         parcelaAtual: 2,
         totalParcelas: 2,
-        vencimento: r.vencimentoSaldo,
+        vencimento: normalizeLocalDate(r.vencimentoSaldo, input.todayIso),
         valorOriginalCents: saldoTarget,
         valorPagoCents: Math.min(saldoTarget, saldoPaid + (saldoMeta?.valorPagoExtraCents ?? 0)),
         jurosPercentMes: 2,
@@ -225,7 +230,7 @@ export function buildAllReceivables(input: {
         descricao: `Cobrança de avarias / reposição (${r.numero})`,
         parcelaAtual: 1,
         totalParcelas: 1,
-        vencimento: r.dataDevolucaoPrevista,
+        vencimento: normalizeLocalDate(r.dataDevolucaoPrevista, input.todayIso),
         valorOriginalCents: r.cobrancaDanosCents,
         valorPagoCents: Math.min(r.cobrancaDanosCents, danoPaid + (danoMeta?.valorPagoExtraCents ?? 0)),
         jurosPercentMes: 0,
@@ -255,7 +260,7 @@ export function buildAllReceivables(input: {
       descricao: `Aditivo ${adt.numero}: ${adt.descricao}`,
       parcelaAtual: 1,
       totalParcelas: 1,
-      vencimento: adt.novaDataDevolucao ?? adt.criadoEm.slice(0, 10),
+      vencimento: normalizeLocalDate(adt.novaDataDevolucao ?? adt.criadoEm, input.todayIso),
       valorOriginalCents: adt.diferencaCents,
       valorPagoCents: Math.min(adt.diferencaCents, meta?.valorPagoExtraCents ?? 0),
       jurosPercentMes: 1,
@@ -278,9 +283,7 @@ export function buildAllReceivables(input: {
     if (fiadoTotal <= 0) continue;
     const fiadoId = `rec-pdv-${sale.id}`;
     const meta = input.linkedOverrides[fiadoId];
-    const saleDate = sale.dataHora.includes('/')
-      ? `2026-${sale.dataHora.slice(3, 5)}-${sale.dataHora.slice(0, 2)}`
-      : input.todayIso;
+    const saleDate = normalizeLocalDate(sale.dataHora, input.todayIso);
     items.push({
       id: fiadoId,
       codigo: sale.numero,
@@ -1012,5 +1015,5 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
 
 /** Helper rápido para calcular dias de atraso sem duplicar lógica nas views */
 export function getReceivableOverdueDays(vencimento: string, todayIso: string): number {
-  return Math.max(0, diffDaysLocal(vencimento, todayIso));
+  return Math.max(0, diffDaysLocal(normalizeLocalDate(vencimento, todayIso), normalizeLocalDate(todayIso)));
 }

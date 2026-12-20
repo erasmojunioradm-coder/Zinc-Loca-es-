@@ -1,7 +1,5 @@
-# Notas da Versão — ZiNC v1.16.0
+# Notas da Versão — ZiNC v1.16.1
 
-## Novidades (Prompt 18 — Financeiro)
-- **Resumo financeiro:** acompanhe receitas, despesas, saldo das contas, lucro do mês, variação em % contra o mês passado e previsão para os próximos 30 dias.
-- **Contas a receber e Caução:** sinal, saldo, aditivos, avarias e vendas fiadas do PDV aparecem automaticamente com baixa parcial/total, recibo para imprimir/PDF, cobrança pronta no WhatsApp e controle de devolução ou retenção de caução.
-- **Contas a pagar, Fornecedores e Compras:** controle despesas recorrentes por centro de custo e cadastre fornecedores ligados também ao Estoque.
-- **Fluxo de caixa, Caixas, Conciliação, Comissões e DRE:** compare previsto × realizado por conta, acompanhe caixas do PDV, importe extrato OFX/CSV, pague comissões da equipe e veja o DRE mensal simplificado.
+## Erro corrigido (`ERR-2026-0001`)
+- **Correção na abertura do Financeiro (`Data local inválida`):** corrigimos a leitura de datas que vinham no formato `dd/mm/aaaa` (como em aditivos de locação ou registros antigos) para que o módulo **Financeiro** converta tudo automaticamente e abra normalmente sem exibir erro.
+- O registro do erro anterior (`ERR-2026-0001`) também é limpo automaticamente ao abrir esta versão atualizada.

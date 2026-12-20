@@ -1,5 +1,11 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.16.1] — 2026-12-20
+### Corrigido
+- **Financeiro (`ERR-2026-0001` — `Data local inválida: 20/12/2026`):**
+  - Datas no formato brasileiro (`DD/MM/AAAA` ou `DD/MM/AAAA HH:mm`) vindas de aditivos ou registros legados agora são normalizadas automaticamente para `AAAA-MM-DD` em `financeCalculations.ts` e `financeStore.ts`, evitando qualquer erro ao abrir a tela **Financeiro**.
+  - Adicionado teste de regressão em `tests/financeiro.test.ts`.
+
 ## [1.16.0] — 2026-12-19 (Prompt 18 — Financeiro)
 ### Adicionado
 - **Módulo Financeiro completo (`src/modules/financeiro/`):**
