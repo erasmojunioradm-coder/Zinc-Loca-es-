@@ -1,5 +1,9 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.30.6] — 2026-12-20 (Nova Identidade Visual do Logotipo ZiNC)
+### Alterado
+- **Novo logotipo de luxo (`src/components/brand/ZincLogo.tsx`):** substituída a coroa anterior por uma tiara geométrica minimalista em ouro champagne escovado com tipografia serifada refinada e divisor com diamante nas versões clara e escura (menu lateral, tela de login e assistente inicial), preservando integralmente as configurações de atualização automática e empacotamento GitHub Actions.
+
 ## [1.30.5] — 2026-12-20 (Instalação Automática Real de Atualizações no Linux e Windows)
 ### Corrigido e Adicionado
 - **Linux (`pkexec dpkg -i` + reinício automático em `electron/main.ts`):** baixa o pacote `.deb` oficial da Release do GitHub para `Downloads`, solicita a autenticação nativa via `pkexec dpkg -i` para substituir o pacote instalado e executa `app.relaunch()` + `app.exit(0)` quando retorna código `0`, exibindo o erro real em caso de cancelamento ou falha.

@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO — ZiNC (Decor & Festas)
 
-> Atualizado em: Dezembro/2026 · Versão atual: **1.30.5** (lida de `package.json` via `src/version.ts`).
+> Atualizado em: Dezembro/2026 · Versão atual: **1.30.6** (lida de `package.json` via `src/version.ts`).
 
 ## 1. Arquitetura
 - **Interface:** React 19 + TypeScript + Vite (`sourcemap: true`) + Tailwind CSS v4 + Zustand + Zod + Recharts + lucide-react + date-fns.
