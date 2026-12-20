@@ -1,0 +1,150 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SqliteDatabaseManager } from '../electron/sqliteBridge';
+import { getLatestMigrationVersion } from '../src/data/migrations';
+import { ZINC_TABLES, type ZincTableName } from '../src/data/schema';
+
+interface FixtureRecord {
+  table: ZincTableName;
+  numero: string;
+  criado_por: string;
+  dados: Record<string, unknown>;
+}
+
+interface MigrationFixture {
+  fixtureVersion: string;
+  schemaVersion: number;
+  records: FixtureRecord[];
+}
+
+describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
+  const tempDirs: string[] = [];
+
+  afterEach(() => {
+    while (tempDirs.length > 0) {
+      const dir = tempDirs.pop()!;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  function createTempDbPath(): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zinc-sqlite-test-'));
+    tempDirs.push(dir);
+    return path.join(dir, 'zinc.sqlite');
+  }
+
+  it('inicializa SQLite com 49 tabelas, executa CRUD parametrizado e limpa registros de teste', () => {
+    const manager = new SqliteDatabaseManager(createTempDbPath());
+    try {
+      const selfTest = manager.runSelfTest();
+      expect(selfTest.ok).toBe(true);
+      expect(selfTest.tableCount).toBe(ZINC_TABLES.length);
+      expect(selfTest.schemaVersion).toBe(getLatestMigrationVersion());
+
+      const created = manager.create('clientes', {
+        prefixoNumero: 'CLI',
+        criado_por: 'Teste Automatizado',
+        dados: { nome: 'Cliente SQLite Real', telefone: '11988887777' },
+      });
+      expect(created.numero).toMatch(/^CLI-\d{4}-\d{4}$/);
+
+      const found = manager.getById('clientes', created.id);
+      expect(found?.dados.nome).toBe('Cliente SQLite Real');
+
+      const updated = manager.update(
+        'clientes',
+        created.id,
+        { cidade: 'São Paulo' },
+        'Teste Automatizado'
+      );
+      expect(updated?.dados.cidade).toBe('São Paulo');
+
+      expect(manager.softDelete('clientes', created.id, 'Teste')).toBe(true);
+      expect(manager.getById('clientes', created.id, false)).toBeNull();
+      expect(manager.getById('clientes', created.id, true)?.excluido_em).toBeTruthy();
+    } finally {
+      manager.close();
+    }
+  });
+
+  it('abre e migra TODOS os bancos de exemplo em tests/fixtures sem perder nenhum dado', () => {
+    const fixturesDir = path.resolve(process.cwd(), 'tests/fixtures');
+    const files = fs.readdirSync(fixturesDir).filter((f) => f.endsWith('.json'));
+    expect(files.length).toBeGreaterThan(0);
+
+    for (const file of files) {
+      const raw = fs.readFileSync(path.join(fixturesDir, file), 'utf8');
+      const fixture = JSON.parse(raw) as MigrationFixture;
+
+      const dbPath = createTempDbPath();
+      const firstOpen = new SqliteDatabaseManager(dbPath);
+      const insertedIds: Array<{ table: ZincTableName; id: string; expected: Record<string, unknown> }> = [];
+
+      try {
+        firstOpen.init();
+        for (const row of fixture.records) {
+          const rec = firstOpen.create(row.table, {
+            numero: row.numero,
+            criado_por: row.criado_por,
+            dados: row.dados,
+          });
+          insertedIds.push({ table: row.table, id: rec.id, expected: row.dados });
+        }
+      } finally {
+        firstOpen.close();
+      }
+
+      // Reabre com a versão atual do gerenciador de migrações
+      const reopened = new SqliteDatabaseManager(dbPath);
+      try {
+        reopened.init();
+        expect(reopened.getSchemaVersion()).toBe(getLatestMigrationVersion());
+        for (const item of insertedIds) {
+          const restored = reopened.getById(item.table, item.id);
+          expect(restored).not.toBeNull();
+          expect(restored?.dados).toEqual(item.expected);
+        }
+      } finally {
+        reopened.close();
+      }
+    }
+  });
+
+  it('valida configuração do instalador, ícones, fluxo do GitHub e proteção contra segredos', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
+    expect(pkg.name).toBe('zinc-decor-festas');
+    expect(pkg.productName).toBe('ZiNC Decor & Festas');
+    expect(pkg.main).toBe('dist-electron/main.cjs');
+    expect(pkg.scripts.build).toBeTruthy();
+    expect(pkg.scripts.dist).toBeTruthy();
+    expect(pkg.scripts.typecheck).toBeTruthy();
+    expect(pkg.scripts.lint).toBeTruthy();
+    expect(pkg.scripts.test).toBeTruthy();
+
+    const builderYaml = fs.readFileSync(
+      path.resolve(process.cwd(), 'electron-builder.yml'),
+      'utf8'
+    );
+    expect(builderYaml).toContain('br.com.zinc.decorfestas');
+    expect(builderYaml).toContain('ZiNC-Setup-${version}.${ext}');
+    expect(builderYaml).toContain('zinc-decor-festas_${version}_amd64.${ext}');
+    expect(builderYaml).toContain('better-sqlite3');
+    expect(builderYaml).toContain('!.env*');
+
+    const workflowYaml = fs.readFileSync(
+      path.resolve(process.cwd(), '.github/workflows/build.yml'),
+      'utf8'
+    );
+    expect(workflowYaml).toContain('npm run typecheck');
+    expect(workflowYaml).toContain('npm test');
+    expect(workflowYaml).toContain('npm run build');
+    expect(workflowYaml).toContain('npx electron-builder --publish always');
+    expect(workflowYaml).toContain('RELEASE_NOTES.md');
+
+    expect(fs.existsSync(path.resolve(process.cwd(), 'build/icon.png'))).toBe(true);
+    expect(fs.existsSync(path.resolve(process.cwd(), 'build/icons/512x512.png'))).toBe(true);
+    expect(fs.existsSync(path.resolve(process.cwd(), 'build/icons/1024x1024.png'))).toBe(true);
+  });
+});

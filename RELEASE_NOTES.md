@@ -1,6 +1,6 @@
-# Notas da Versão — ZiNC v1.19.0
+# Notas da Versão — ZiNC v1.20.0
 
-## Novidade: Backup Completo com Senha e Atualização Assistida pelo GitHub
-- **Seus dados sempre protegidos:** gere backups completos em arquivo `.zip` com 1 clique em **Administração > Backup** ou direto no Painel, com proteção opcional por **senha (AES-256)**, retenção das últimas 15 cópias e importação fácil (`.zip` ou `.json`) para trocar de computador.
-- **Restauração à prova de sustos:** antes de restaurar qualquer backup antigo, o ZiNC salva automaticamente uma cópia de segurança do estado atual e bloqueia backups feitos em versões mais novas do sistema para evitar erros.
-- **Atualização assistida em 5 passos:** quando uma nova versão sair no GitHub, o cartão roxo do Painel avisa com a lista de novidades, faz o backup obrigatório antes de baixar o instalador (`.exe` ou `.deb`) e verifica se há caixa do PDV aberto. Você também pode testar tudo agora mesmo clicando em **Simular 1.0.1**.
+## Novidade: Instaladores Automáticos (.exe e .deb) + Banco SQLite no Desktop
+- **Instalador próprio para Windows e Linux:** o ZiNC agora gera o instalador tradicional de **Windows (`ZiNC-Setup-X.Y.Z.exe`)** com atalhos e escolha de pasta, e o pacote oficial de **Linux Pop!_OS / Ubuntu (`zinc-decor-festas_X.Y.Z_amd64.deb`)** com ícone dourado no menu de aplicativos.
+- **Banco local rápido e definitivo (SQLite):** no computador instalado, todos os seus clientes, locações, contratos, caixas e estoque agora rodam no banco SQLite nativo com gravação segura em arquivo único.
+- **Publicação automática com trava de proteção:** toda vez que uma nova versão subir no GitHub, os testes automáticos e a checagem de migrações de banco rodam antes de criar a nova versão; se tudo passar, os instaladores aparecem sozinhos na aba **Releases**.

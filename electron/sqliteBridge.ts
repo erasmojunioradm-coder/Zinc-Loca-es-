@@ -1,0 +1,349 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import Database from 'better-sqlite3';
+import { ZINC_MIGRATIONS } from '../src/data/migrations';
+import { buildInitialSqliteDdl, ZINC_TABLES, type ZincTableName } from '../src/data/schema';
+import type { BaseRecord, CreateInput, ListOptions, SelfTestResult } from '../src/data/types';
+import { formatFriendlyNumber, getSequenceKey } from '../src/shared/utils/sequence';
+
+/**
+ * Gerenciador SQLite nativo (Desktop Electron) com 100% de consultas parametrizadas,
+ * transações seguras, migrações versionadas e trilha de auditoria.
+ */
+export class SqliteDatabaseManager {
+  private db: Database.Database | null = null;
+
+  constructor(private readonly dbFilePath: string) {}
+
+  private ensureOpen(): Database.Database {
+    if (this.db) return this.db;
+    const dir = path.dirname(this.dbFilePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const db = new Database(this.dbFilePath);
+    db.pragma('journal_mode = WAL');
+    db.pragma('foreign_keys = ON');
+    this.db = db;
+    return db;
+  }
+
+  private assertValidTable(table: string): ZincTableName {
+    if (!ZINC_TABLES.includes(table as ZincTableName)) {
+      throw new Error(`Tabela não autorizada: ${table}`);
+    }
+    return table as ZincTableName;
+  }
+
+  init(): void {
+    const db = this.ensureOpen();
+    const applyAll = db.transaction(() => {
+      for (const ddl of buildInitialSqliteDdl()) {
+        db.exec(ddl);
+      }
+      const now = new Date().toISOString();
+      const checkStmt = db.prepare('SELECT version FROM schema_migrations WHERE version = ?');
+      const insertStmt = db.prepare(
+        'INSERT INTO schema_migrations (id, version, name, applied_em) VALUES (?, ?, ?, ?)'
+      );
+      for (const mig of ZINC_MIGRATIONS) {
+        const exists = checkStmt.get(mig.version);
+        if (!exists) {
+          insertStmt.run(crypto.randomUUID(), mig.version, mig.name, now);
+        }
+      }
+    });
+    applyAll();
+  }
+
+  getSchemaVersion(): number {
+    this.init();
+    const db = this.ensureOpen();
+    const row = db.prepare('SELECT MAX(version) as v FROM schema_migrations').get() as
+      | { v: number | null }
+      | undefined;
+    return row?.v ?? 0;
+  }
+
+  nextFriendlyNumber(prefix: string, year = new Date().getFullYear()): string {
+    this.init();
+    const db = this.ensureOpen();
+    const key = getSequenceKey(prefix, year);
+    const now = new Date().toISOString();
+
+    const nextSeq = db.transaction(() => {
+      const current = db
+        .prepare('SELECT ultimo_valor FROM sequencias WHERE id = ?')
+        .get(key) as { ultimo_valor: number } | undefined;
+      const nextValue = (current?.ultimo_valor ?? 0) + 1;
+      db.prepare(
+        `INSERT INTO sequencias (id, prefixo, ano, ultimo_valor, atualizado_em)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET ultimo_valor = excluded.ultimo_valor, atualizado_em = excluded.atualizado_em`
+      ).run(key, prefix.toUpperCase(), year, nextValue, now);
+      return nextValue;
+    })();
+
+    return formatFriendlyNumber(prefix, year, nextSeq);
+  }
+
+  private writeAudit(
+    db: Database.Database,
+    acao: 'create' | 'update' | 'delete',
+    tabela: ZincTableName,
+    registroId: string,
+    actor: string,
+    detalhe: Record<string, unknown>
+  ): void {
+    if (tabela === 'auditoria') return;
+    const now = new Date().toISOString();
+    const dados = JSON.stringify({ acao, tabela, registro_id: registroId, ...detalhe });
+    db.prepare(
+      `INSERT INTO auditoria (id, numero, dados, criado_em, atualizado_em, criado_por, excluido_em, demonstracao)
+       VALUES (?, NULL, ?, ?, ?, ?, NULL, ?)`
+    ).run(crypto.randomUUID(), dados, now, now, actor, detalhe.demonstracao ? 1 : 0);
+  }
+
+  create(tableRaw: ZincTableName, input: CreateInput): BaseRecord {
+    this.init();
+    const table = this.assertValidTable(tableRaw);
+    const db = this.ensureOpen();
+    const now = new Date().toISOString();
+    const numero =
+      input.numero ?? (input.prefixoNumero ? this.nextFriendlyNumber(input.prefixoNumero) : null);
+    const id = crypto.randomUUID();
+    const criadoPor = input.criado_por ?? 'sistema';
+    const demonstracao = Boolean(input.demonstracao);
+
+    const record: BaseRecord = {
+      id,
+      numero,
+      criado_em: now,
+      atualizado_em: now,
+      criado_por: criadoPor,
+      excluido_em: null,
+      demonstracao,
+      dados: input.dados,
+    };
+
+    db.transaction(() => {
+      db.prepare(
+        `INSERT INTO ${table} (id, numero, dados, criado_em, atualizado_em, criado_por, excluido_em, demonstracao)
+         VALUES (?, ?, ?, ?, ?, ?, NULL, ?)`
+      ).run(
+        record.id,
+        record.numero,
+        JSON.stringify(record.dados),
+        record.criado_em,
+        record.atualizado_em,
+        record.criado_por,
+        demonstracao ? 1 : 0
+      );
+      this.writeAudit(db, 'create', table, record.id, criadoPor, {
+        numero: record.numero,
+        demonstracao,
+      });
+    })();
+
+    return record;
+  }
+
+  private mapRow(row: {
+    id: string;
+    numero: string | null;
+    dados: string;
+    criado_em: string;
+    atualizado_em: string;
+    criado_por: string;
+    excluido_em: string | null;
+    demonstracao: number;
+  }): BaseRecord {
+    return {
+      id: row.id,
+      numero: row.numero,
+      dados: JSON.parse(row.dados) as Record<string, unknown>,
+      criado_em: row.criado_em,
+      atualizado_em: row.atualizado_em,
+      criado_por: row.criado_por,
+      excluido_em: row.excluido_em,
+      demonstracao: row.demonstracao === 1,
+    };
+  }
+
+  getById(tableRaw: ZincTableName, id: string, includeDeleted = false): BaseRecord | null {
+    this.init();
+    const table = this.assertValidTable(tableRaw);
+    const db = this.ensureOpen();
+    const sql = includeDeleted
+      ? `SELECT * FROM ${table} WHERE id = ?`
+      : `SELECT * FROM ${table} WHERE id = ? AND excluido_em IS NULL`;
+    const row = db.prepare(sql).get(id) as
+      | {
+          id: string;
+          numero: string | null;
+          dados: string;
+          criado_em: string;
+          atualizado_em: string;
+          criado_por: string;
+          excluido_em: string | null;
+          demonstracao: number;
+        }
+      | undefined;
+    return row ? this.mapRow(row) : null;
+  }
+
+  list(tableRaw: ZincTableName, options?: ListOptions): BaseRecord[] {
+    this.init();
+    const table = this.assertValidTable(tableRaw);
+    const db = this.ensureOpen();
+    const clauses: string[] = [];
+    if (!options?.includeDeleted) clauses.push('excluido_em IS NULL');
+    if (options?.onlyDemo) clauses.push('demonstracao = 1');
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const limit = options?.limit ?? -1;
+    const offset = options?.offset ?? 0;
+
+    const rows = db
+      .prepare(`SELECT * FROM ${table} ${where} ORDER BY criado_em DESC LIMIT ? OFFSET ?`)
+      .all(limit, offset) as Array<{
+      id: string;
+      numero: string | null;
+      dados: string;
+      criado_em: string;
+      atualizado_em: string;
+      criado_por: string;
+      excluido_em: string | null;
+      demonstracao: number;
+    }>;
+    return rows.map((r) => this.mapRow(r));
+  }
+
+  update(
+    tableRaw: ZincTableName,
+    id: string,
+    dadosPatch: Record<string, unknown>,
+    actor = 'sistema'
+  ): BaseRecord | null {
+    this.init();
+    const table = this.assertValidTable(tableRaw);
+    const db = this.ensureOpen();
+
+    return db.transaction(() => {
+      const existing = this.getById(table, id, false);
+      if (!existing) return null;
+      const now = new Date().toISOString();
+      const mergedDados = { ...existing.dados, ...dadosPatch };
+      db.prepare(`UPDATE ${table} SET dados = ?, atualizado_em = ? WHERE id = ?`).run(
+        JSON.stringify(mergedDados),
+        now,
+        id
+      );
+      this.writeAudit(db, 'update', table, id, actor, {
+        campos: Object.keys(dadosPatch),
+        demonstracao: existing.demonstracao,
+      });
+      return {
+        ...existing,
+        atualizado_em: now,
+        dados: mergedDados,
+      };
+    })();
+  }
+
+  softDelete(tableRaw: ZincTableName, id: string, actor = 'sistema'): boolean {
+    this.init();
+    const table = this.assertValidTable(tableRaw);
+    const db = this.ensureOpen();
+
+    return db.transaction(() => {
+      const existing = this.getById(table, id, false);
+      if (!existing) return false;
+      const now = new Date().toISOString();
+      db.prepare(`UPDATE ${table} SET excluido_em = ?, atualizado_em = ? WHERE id = ?`).run(
+        now,
+        now,
+        id
+      );
+      this.writeAudit(db, 'delete', table, id, actor, {
+        numero: existing.numero,
+        demonstracao: existing.demonstracao,
+      });
+      return true;
+    })();
+  }
+
+  hardDeleteForTest(tableRaw: ZincTableName, id: string): boolean {
+    this.init();
+    const table = this.assertValidTable(tableRaw);
+    const db = this.ensureOpen();
+    db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
+    return true;
+  }
+
+  clearDemoRecords(): number {
+    this.init();
+    const db = this.ensureOpen();
+    return db.transaction(() => {
+      let removed = 0;
+      for (const table of ZINC_TABLES) {
+        const res = db.prepare(`DELETE FROM ${table} WHERE demonstracao = 1`).run();
+        removed += res.changes;
+      }
+      return removed;
+    })();
+  }
+
+  runSelfTest(): SelfTestResult {
+    const start = Date.now();
+    try {
+      this.init();
+      const created = this.create('notificacoes', {
+        prefixoNumero: 'TST',
+        criado_por: 'autoteste',
+        demonstracao: true,
+        dados: {
+          titulo: 'Autoteste SQLite Desktop ZiNC',
+          executado_em: new Date().toISOString(),
+        },
+      });
+      const readBack = this.getById('notificacoes', created.id);
+      if (!readBack || readBack.id !== created.id) {
+        throw new Error('Falha ao reler registro no SQLite.');
+      }
+      this.hardDeleteForTest('notificacoes', created.id);
+      const schemaVersion = this.getSchemaVersion();
+      return {
+        ok: true,
+        mode: 'desktop',
+        engineLabel: 'SQLite local (better-sqlite3 · IPC seguro)',
+        schemaVersion,
+        tableCount: ZINC_TABLES.length,
+        recordId: created.id,
+        friendlyNumber: created.numero ?? 'N/A',
+        elapsedMs: Date.now() - start,
+        checkedAtIso: new Date().toISOString(),
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        mode: 'desktop',
+        engineLabel: 'SQLite local (better-sqlite3 · IPC seguro)',
+        schemaVersion: 0,
+        tableCount: ZINC_TABLES.length,
+        recordId: '',
+        friendlyNumber: '',
+        elapsedMs: Date.now() - start,
+        checkedAtIso: new Date().toISOString(),
+        error: err instanceof Error ? err.message : 'Erro desconhecido no SQLite.',
+      };
+    }
+  }
+
+  close(): void {
+    if (this.db) {
+      this.db.close();
+      this.db = null;
+    }
+  }
+}

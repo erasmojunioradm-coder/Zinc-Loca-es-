@@ -1,5 +1,22 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.20.0] — 2026-12-20 (Prompt 22 — Instaladores automáticos .exe/.deb, SQLite Desktop e trava de testes)
+### Adicionado
+- **SQLite nativo no Desktop (`electron/sqliteBridge.ts` + `electron/main.ts`):**
+  - Implementação real e 100% parametrizada usando `better-sqlite3`, com transações atômicas, criação automática das 49 tabelas, sequências anuais e migrações versionadas em `userData/data/zinc.sqlite`.
+  - Empacotamento do processo principal (`dist-electron/main.cjs` e `preload.cjs`) via `scripts/build-electron.mjs` com `sourcemap: true`, `DevTools` bloqueado em produção e descompactação segura de binários nativos (`asarUnpack`).
+- **Configuração completa do `electron-builder.yml` e ícones:**
+  - Metadados oficiais (`productName: "ZiNC Decor & Festas"`, `appId: "br.com.zinc.decorfestas"`, autor e licença).
+  - Windows **NSIS x64** (`ZiNC-Setup-${version}.exe`) com escolha de pasta, atalhos na Área de Trabalho/Menu Iniciar e arquivo `latest.yml`.
+  - Linux **`.deb` x64** (`zinc-decor-festas_${version}_amd64.deb`) na categoria **Office**, dependências completas para Pop!_OS/Ubuntu e ícones gerados em `build/icon.png` e `build/icons/` (`128`, `256`, `512` e `1024px`).
+- **Robô de publicação e trava de qualidade (`.github/workflows/build.yml`):**
+  - Ao enviar código para o ramo `main`, executa primeiro `typecheck`, `lint`, `test` e `build` — se algo falhar, nenhuma release é publicada.
+  - Se a versão de `package.json` for nova, constrói automaticamente em paralelo os instaladores do **Windows** e **Linux** e publica a **Release** no GitHub com o texto de `RELEASE_NOTES.md`.
+  - Suporte opcional e seguro para assinatura digital no Windows (`CSC_LINK` / Azure Artifact Signing) sem falhar caso os segredos não estejam configurados.
+- **Testes de migração e guias em português simples:**
+  - Fixtures de versões em `tests/fixtures/` e trava automatizada em `tests/migrationGate.test.ts`.
+  - Passo a passo completo em `docs/COMO_PUBLICAR_UMA_VERSAO.md` e comparativo de assinatura digital em `docs/ASSINATURA_DIGITAL_WINDOWS.md`.
+
 ## [1.19.0] — 2026-12-20 (Prompt 21 — Backup e atualização assistida pelo GitHub)
 ### Adicionado
 - **Configuração de Atualizações (`src/config/app.config.ts` e `Configurações > Atualizações`):**

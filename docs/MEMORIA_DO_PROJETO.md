@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO — ZiNC (Decor & Festas)
 
-> Atualizado em: Dezembro/2026 · Versão atual: **1.19.0** (lida de `package.json` via `src/version.ts`).
+> Atualizado em: Dezembro/2026 · Versão atual: **1.20.0** (lida de `package.json` via `src/version.ts`).
 
 ## 1. Arquitetura
 - **Interface:** React 19 + TypeScript + Vite (`sourcemap: true`) + Tailwind CSS v4 + Zustand + Zod + Recharts + lucide-react + date-fns.
@@ -24,6 +24,7 @@
 - **Relatórios (`src/modules/relatorios/`):** 11 relatórios gerenciais sem rolagem externa (incluindo *Relatório Mensal do Dono 1 pág.*, *ROI por Peça* com sugestão de compra/descarte, *Taxa de Utilização & Parados* e *Avarias*), filtros por período (*Hoje/Semana/Mês/Ano/Personalizado*) com variação vs período anterior, gráficos adaptativos, tabelas paginadas e exportação em **PDF**, **Excel (`.xlsx` OOXML nativo)**, **CSV (UTF-8 BOM)**, **Impressão** e **WhatsApp do dono**.
 - **Vitrine Site (`src/modules/vitrine/`):** Catálogo estático mobile-first gerado pelo ZiNC (rotas curtas `/produto/*`, `/kit/*`, `/categoria/*`, `/links`, `/galeria`, `/orcamento`, `/faq`), pré-visualização interativa em moldura de celular (390px) e computador, disponibilidade aproximada de 12 meses sem expor estoque exato/clientes/custos, pedido direto para o WhatsApp com `?origem=instagram`, OpenGraph 1200×630, QR Code SVG puro, gerador de legendas, editor por item/categoria e empacotamento ZIP gratuito para Cloudflare Pages / GitHub Pages.
 - **Backup e Atualização Assistida (`src/modules/backup/` + `src/config/app.config.ts`):** Detecção automática de novas releases no GitHub (silenciosa se offline, frequência configurável e repositório público ou privado via token no cofre), Assistente de Atualização em 5 etapas (pré-verificação do PDV, backup ZIP obrigatório antes de baixar/instalar, checagem de `.exe`/`.deb` e validação de migração), backup completo com retenção das últimas `N` cópias, senha opcional **AES-256**, trava de versão de esquema para impedir abrir banco mais novo em app antigo, exportação/importação `.zip`/`.json` entre computadores e **Modo de Teste (`Simular 1.0.1`)**.
+- **Empacotamento Desktop e SQLite Real (`electron/` + `electron-builder.yml` + `.github/workflows/build.yml`):** Banco SQLite nativo (`better-sqlite3`) 100% parametrizado com transações e auditoria, compilação CJS segura do processo principal (`scripts/build-electron.mjs`), ícones gerados em `build/`, fluxo automático no GitHub Actions gerando `ZiNC-Setup-*.exe`, `latest.yml` e `*.deb` somente após aprovação da trava de testes e migrações (`tests/fixtures/`), além de suporte opcional a assinatura digital e guias completos em `docs/`.
 
 ## 2. Status dos prompts
 - **Design visual + Logo 3D dourado (Prompt 2):** ✅ Pronto e preservado (sidebar rolável e sem frase abaixo da logo).
@@ -50,7 +51,8 @@
 - **Prompt 20 (Vitrine Site / Catálogo online):** ✅ Concluído (v1.18.0).
 - **Fase 5 — Dinheiro e vitrine:** ✅ **100% CONCLUÍDA!**
 - **Prompt 21 (Backup e atualização assistida pelo GitHub):** ✅ Concluído (v1.19.0).
-- **Próximo prompt:** **Prompt 22 — Instaladores .exe (Windows) e .deb (Linux) automáticos no GitHub (Fase 6 — Proteção e entrega)**.
+- **Prompt 22 (Instaladores .exe e .deb automáticos no GitHub + trava de testes):** ✅ Concluído (v1.20.0).
+- **Próximo prompt:** **Prompt 23 — Auditoria de Segurança e Qualidade Final (Fase 6 — Proteção e entrega)**.
 
 ## 3. Como rodar
 - `npm run dev` · `npm run test` · `npm run typecheck` · `npm run build`

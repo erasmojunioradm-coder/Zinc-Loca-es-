@@ -1,0 +1,93 @@
+name: Construir e publicar instaladores
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  preparar:
+    needs: testar
+    runs-on: ubuntu-latest
+    outputs:
+      versao: ${{ steps.v.outputs.versao }}
+      publicar: ${{ steps.v.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSAO=$(node -p "require('./package.json').version")
+          echo "versao=$VERSAO" >> "$GITHUB_OUTPUT"
+          ESTADO=$(gh release view "v$VERSAO" --json isDraft -q '.isDraft' 2>/dev/null || echo "nao_existe")
+          if [ "$ESTADO" = "false" ]; then
+            echo "Versão v$VERSAO já publicada. Nada a fazer (aumente a versão para lançar outra)."
+            echo "publicar=false" >> "$GITHUB_OUTPUT"
+          else
+            if [ "$ESTADO" = "true" ]; then gh release delete "v$VERSAO" --yes || true; fi
+            if [ -f RELEASE_NOTES.md ]; then NOTAS="--notes-file RELEASE_NOTES.md"; else NOTAS="--generate-notes"; fi
+            gh release create "v$VERSAO" --draft --title "ZiNC v$VERSAO" $NOTAS
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  construir:
+    needs: preparar
+    if: needs.preparar.outputs.publicar == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Configurar assinatura opcional no Windows
+        shell: bash
+        run: |
+          if [ -z "${{ secrets.CSC_LINK }}" ] && [ -z "${{ secrets.AZURE_CLIENT_ID }}" ]; then
+            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+          fi
+      - name: Gerar instalador e anexar à release
+        run: npx electron-builder --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+
+  publicar:
+    needs: [preparar, construir]
+    if: needs.preparar.outputs.publicar == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publicar a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "v${{ needs.preparar.outputs.versao }}" --draft=false --latest

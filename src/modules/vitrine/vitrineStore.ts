@@ -11,10 +11,10 @@ import type {
 const STORAGE_KEY = 'zinc_vitrine_v1';
 
 export const VITRINE_MEDIA_ASSETS = {
-  heroBanner: '/src/assets/images/vitrine_hero_banner_1797740471584.jpg',
-  themeGold: '/src/assets/images/vitrine_theme_gold_1797740472919.jpg',
-  themeBoho: '/src/assets/images/vitrine_theme_boho_1797740471815.jpg',
-  galleryParty: '/src/assets/images/vitrine_gallery_party_1797740472188.jpg',
+  heroBanner: './src/assets/images/vitrine_hero_banner_1797740471584.jpg',
+  themeGold: './src/assets/images/vitrine_theme_gold_1797740472919.jpg',
+  themeBoho: './src/assets/images/vitrine_theme_boho_1797740471815.jpg',
+  galleryParty: './src/assets/images/vitrine_gallery_party_1797740472188.jpg',
 } as const;
 
 export const DEFAULT_VITRINE_FAQS: VitrineFaqItem[] = [

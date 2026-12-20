@@ -1,0 +1,58 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schemaVersion": 1,
+  "description": "Banco de referência da versão inicial 1.0.0 (Migração #001) para garantir compatibilidade futura sem perda de dados.",
+  "records": [
+    {
+      "table": "clientes",
+      "numero": "CLI-2026-0001",
+      "criado_por": "sistema",
+      "dados": {
+        "nome": "Mariana Souza Eventos",
+        "telefone": "(11) 99999-1000",
+        "documento": "12345678909"
+      }
+    },
+    {
+      "table": "produtos",
+      "numero": "PRD-2026-0001",
+      "criado_por": "sistema",
+      "dados": {
+        "codigo": "ZNC-001",
+        "nome": "Cadeira Tiffany Cristal",
+        "estoqueTotal": 120,
+        "valorLocacaoCents": 1800
+      }
+    },
+    {
+      "table": "locacoes",
+      "numero": "LOC-2026-0001",
+      "criado_por": "sistema",
+      "dados": {
+        "clienteNome": "Mariana Souza Eventos",
+        "dataEvento": "2026-12-25",
+        "valorTotalCents": 216000,
+        "status": "confirmada"
+      }
+    },
+    {
+      "table": "pagamentos",
+      "numero": "PAG-2026-0001",
+      "criado_por": "sistema",
+      "dados": {
+        "valorCents": 108000,
+        "forma": "pix",
+        "status": "pago"
+      }
+    },
+    {
+      "table": "backups",
+      "numero": "BKP-2026-0001",
+      "criado_por": "sistema",
+      "dados": {
+        "arquivo": "ZiNC_backup_2026-12-19_v1.0.0.zip",
+        "integro": true
+      }
+    }
+  ]
+}

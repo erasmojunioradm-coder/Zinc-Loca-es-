@@ -22,4 +22,5 @@ export const PLANNED_MODULES = [
   { id: 'relatorios', name: 'Relatórios', prompt: 19, status: 'pronto' },
   { id: 'vitrine', name: 'Vitrine Site (Catálogo)', prompt: 20, status: 'pronto' },
   { id: 'backup', name: 'Backup e atualização assistida', prompt: 21, status: 'pronto' },
+  { id: 'instaladores', name: 'Instaladores automáticos (.exe e .deb) + SQLite Desktop', prompt: 22, status: 'pronto' },
 ] as const;

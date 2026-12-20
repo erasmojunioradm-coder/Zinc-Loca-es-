@@ -1,0 +1,77 @@
+appId: br.com.zinc.decorfestas
+productName: ZiNC Decor & Festas
+copyright: Copyright © 2026 ZiNC Decor & Festas
+
+directories:
+  buildResources: build
+  output: release
+
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - "node_modules/better-sqlite3/**"
+npmRebuild: true
+
+files:
+  - "dist/**/*"
+  - "dist-electron/**/*"
+  - "package.json"
+  - "build/icon.png"
+  - "!**/*.ts"
+  - "!tests/**"
+  - "!docs/**"
+  - "!.github/**"
+  - "!.env*"
+  - "!public/assets/aistudio/**"
+  - "!dist/assets/aistudio/**"
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.png
+  artifactName: "ZiNC-Setup-${version}.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ZiNC Decor & Festas
+
+linux:
+  target:
+    - target: deb
+      arch:
+        - x64
+  category: Office
+  icon: build/icons
+  artifactName: "zinc-decor-festas_${version}_amd64.${ext}"
+  maintainer: "Erasmo Lemos Sousa Júnior <erasmojunior.adm@gmail.com>"
+  synopsis: "Sistema completo de gestão para locação de móveis e festas"
+  description: "ZiNC Decor & Festas — locação de acervo, contratos com assinatura, agenda, logística, estoque, financeiro, PDV e catálogo online."
+  desktop:
+    entry:
+      Name: ZiNC Decor & Festas
+      Comment: Gestão completa para locação de móveis e festas
+      Categories: Office;
+
+deb:
+  compression: gz
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+
+publish:
+  - provider: github
+    owner: erasmojunior
+    repo: zinc-decor-festas
+    releaseType: draft

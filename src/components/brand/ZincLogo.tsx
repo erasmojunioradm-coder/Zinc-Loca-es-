@@ -7,8 +7,8 @@ interface ZincLogoProps {
   customImageUrl?: string | null;
 }
 
-const LOGO_3D_DARK = '/src/assets/images/zinc_crown_3d_dark_v2_1797711543411.jpg';
-const LOGO_3D_LIGHT = '/src/assets/images/zinc_crown_3d_light_v2_1797711544287.jpg';
+const LOGO_3D_DARK = './src/assets/images/zinc_crown_3d_dark_v2_1797711543411.jpg';
+const LOGO_3D_LIGHT = './src/assets/images/zinc_crown_3d_light_v2_1797711544287.jpg';
 
 export const ZincLogo: React.FC<ZincLogoProps> = ({
   theme = 'dark',

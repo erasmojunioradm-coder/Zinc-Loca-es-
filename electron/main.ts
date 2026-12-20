@@ -1,12 +1,13 @@
 /**
- * Processo principal do Electron — ZiNC Decor & Festas (Prompt 1).
+ * Processo principal do Electron — ZiNC Decor & Festas (Prompts 1 e 22).
  * Segurança: contextIsolation=true, nodeIntegration=false, sandbox=true,
  * sem menu padrão, bloqueio de segunda instância, CSP restritiva,
- * bloqueio de navegação externa e DevTools desativado em produção.
+ * bloqueio de navegação externa, DevTools desativado em produção e SQLite parametrizado.
  */
 import path from 'node:path';
 import fs from 'node:fs';
 import { app, BrowserWindow, ipcMain, Menu, session, shell } from 'electron';
+import { z } from 'zod';
 import {
   ALLOWED_REPO_CHANNELS,
   WindowActionSchema,
@@ -17,11 +18,13 @@ import {
   RepoSoftDeletePayloadSchema,
   RepoUpdatePayloadSchema,
 } from './ipcSchemas';
+import { SqliteDatabaseManager } from './sqliteBridge';
 import { buildInitialSqliteDdl, ZINC_TABLES } from '../src/data/schema';
 import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
 
 const isDev = !app.isPackaged;
 let mainWindow: BrowserWindow | null = null;
+let dbManager: SqliteDatabaseManager | null = null;
 
 // Bloqueio de segunda instância
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
@@ -45,8 +48,22 @@ function getDbFilePath(): string {
   return path.join(dbDir, 'zinc.sqlite');
 }
 
+function getDbManager(): SqliteDatabaseManager {
+  if (!dbManager) {
+    dbManager = new SqliteDatabaseManager(getDbFilePath());
+  }
+  return dbManager;
+}
+
+function resolveWindowIcon(): string | undefined {
+  const candidates = [
+    path.join(__dirname, '../build/icon.png'),
+    path.join(process.resourcesPath ?? '', 'build/icon.png'),
+  ];
+  return candidates.find((p) => p && fs.existsSync(p));
+}
+
 function applySecurityPolicies(): void {
-  // CSP restritiva (permite apenas origem local e Google Fonts quando online)
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     const csp = [
       "default-src 'self'",
@@ -54,7 +71,7 @@ function applySecurityPolicies(): void {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob:",
-      "connect-src 'self'",
+      "connect-src 'self' https://api.github.com https://viacep.com.br",
       "object-src 'none'",
       "base-uri 'self'",
       "frame-ancestors 'none'",
@@ -68,7 +85,6 @@ function applySecurityPolicies(): void {
     });
   });
 
-  // Nega permissões desnecessárias por padrão
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => {
     callback(false);
   });
@@ -86,7 +102,6 @@ function writeRotatingErrorLog(source: string, err: unknown): { source: string; 
     const entry = `[${new Date().toISOString()}] [${source}] ${message}\n${stack ?? ''}\n---\n`;
     fs.appendFileSync(logFile, entry, 'utf8');
 
-    // Rotação: remove arquivos com mais de 30 dias
     const cutoff = Date.now() - 30 * 86_400_000;
     for (const file of fs.readdirSync(logsDir)) {
       if (!file.startsWith('zinc-errors-') || !file.endsWith('.log')) continue;
@@ -122,13 +137,14 @@ function createWindow(): void {
 
   mainWindow = new BrowserWindow({
     title: `ZiNC Decor & Festas v${ZINC_VERSION}`,
+    icon: resolveWindowIcon(),
     frame: false,
     show: false,
     minWidth: 1280,
     minHeight: 720,
     backgroundColor: '#0B0820',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -137,7 +153,6 @@ function createWindow(): void {
     },
   });
 
-  // Captura queda inesperada do processo de tela
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     reportMainError(
       'Electron (render-process-gone)',
@@ -145,9 +160,8 @@ function createWindow(): void {
     );
   });
 
-  // Bloqueia navegação externa e abertura de popups não autorizados
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://wa.me/')) {
+    if (url.startsWith('https://wa.me/') || url.startsWith('https://github.com/')) {
       void shell.openExternal(url);
     }
     return { action: 'deny' };
@@ -176,6 +190,11 @@ function createWindow(): void {
   });
 }
 
+const HardDeletePayloadSchema = z.object({
+  table: RepoGetByIdPayloadSchema.shape.table,
+  id: RepoGetByIdPayloadSchema.shape.id,
+});
+
 function registerIpcHandlers(): void {
   ipcMain.handle('zinc:window:action', (_event, rawAction: unknown) => {
     const action = WindowActionSchema.parse(rawAction);
@@ -198,46 +217,74 @@ function registerIpcHandlers(): void {
     ddlReady: buildInitialSqliteDdl().length > 0,
   }));
 
-  // Lista fechada de canais do repositório SQLite (conecta better-sqlite3 no Prompt 22)
   for (const channel of ALLOWED_REPO_CHANNELS) {
     ipcMain.handle(channel, (_event, payload: unknown) => {
+      const db = getDbManager();
       switch (channel) {
-        case 'zinc:db:create':
-          RepoCreatePayloadSchema.parse(payload);
-          break;
-        case 'zinc:db:getById':
-          RepoGetByIdPayloadSchema.parse(payload);
-          break;
-        case 'zinc:db:list':
-          RepoListPayloadSchema.parse(payload);
-          break;
-        case 'zinc:db:update':
-          RepoUpdatePayloadSchema.parse(payload);
-          break;
-        case 'zinc:db:softDelete':
-          RepoSoftDeletePayloadSchema.parse(payload);
-          break;
-        case 'zinc:db:nextNumber':
-          RepoNextNumberPayloadSchema.parse(payload);
-          break;
+        case 'zinc:db:init':
+          db.init();
+          return true;
+        case 'zinc:db:schemaVersion':
+          return db.getSchemaVersion();
+        case 'zinc:db:create': {
+          const parsed = RepoCreatePayloadSchema.parse(payload);
+          return db.create(parsed.table, {
+            numero: parsed.input.numero,
+            prefixoNumero: parsed.input.prefixoNumero,
+            criado_por: parsed.input.criado_por,
+            demonstracao: parsed.input.demonstracao,
+            dados: parsed.input.dados,
+          });
+        }
+        case 'zinc:db:getById': {
+          const parsed = RepoGetByIdPayloadSchema.parse(payload);
+          return db.getById(parsed.table, parsed.id, parsed.includeDeleted);
+        }
+        case 'zinc:db:list': {
+          const parsed = RepoListPayloadSchema.parse(payload);
+          return db.list(parsed.table, parsed.options);
+        }
+        case 'zinc:db:update': {
+          const parsed = RepoUpdatePayloadSchema.parse(payload);
+          return db.update(parsed.table, parsed.id, parsed.dadosPatch, parsed.actor);
+        }
+        case 'zinc:db:softDelete': {
+          const parsed = RepoSoftDeletePayloadSchema.parse(payload);
+          return db.softDelete(parsed.table, parsed.id, parsed.actor);
+        }
+        case 'zinc:db:hardDeleteForTest': {
+          const parsed = HardDeletePayloadSchema.parse(payload);
+          return db.hardDeleteForTest(parsed.table, parsed.id);
+        }
+        case 'zinc:db:nextNumber': {
+          const parsed = RepoNextNumberPayloadSchema.parse(payload);
+          return db.nextFriendlyNumber(parsed.prefix, parsed.year);
+        }
+        case 'zinc:db:clearDemo':
+          return db.clearDemoRecords();
+        case 'zinc:db:selfTest':
+          return db.runSelfTest();
         default:
-          break;
+          throw new Error(`Canal não suportado: ${channel}`);
       }
-      throw new Error(
-        `Canal ${channel} validado com sucesso. Driver nativo SQLite (better-sqlite3) será empacotado na etapa Desktop (Prompt 22).`
-      );
     });
   }
 }
 
 app.whenReady().then(() => {
   applySecurityPolicies();
+  getDbManager().init();
   registerIpcHandlers();
   createWindow();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+app.on('before-quit', () => {
+  dbManager?.close();
+  dbManager = null;
 });
 
 app.on('window-all-closed', () => {
