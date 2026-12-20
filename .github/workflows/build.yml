@@ -26,6 +26,8 @@ jobs:
   preparar:
     needs: testar
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       versao: ${{ steps.v.outputs.versao }}
       publicar: ${{ steps.v.outputs.publicar }}
@@ -52,6 +54,8 @@ jobs:
   construir:
     needs: preparar
     if: needs.preparar.outputs.publicar == 'true'
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -85,6 +89,8 @@ jobs:
     needs: [preparar, construir]
     if: needs.preparar.outputs.publicar == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Publicar a release
         env:

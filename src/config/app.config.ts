@@ -14,8 +14,8 @@ export interface AppRepositoryConfig {
  * O dono do sistema também pode ajustar esses dados em Configurações > Atualizações.
  */
 export const APP_UPDATE_CONFIG: AppRepositoryConfig = {
-  githubOwner: 'erasmojunior',
-  githubRepo: 'zinc-decor-festas',
+  githubOwner: 'erasmojunioradm-coder',
+  githubRepo: 'Zinc-Loca-es-',
   defaultPublic: true,
   defaultCheckFrequency: '6h',
   maxBackupsToKeep: 15,

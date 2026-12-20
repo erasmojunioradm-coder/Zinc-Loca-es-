@@ -72,6 +72,6 @@ deb:
 
 publish:
   - provider: github
-    owner: erasmojunior
-    repo: zinc-decor-festas
+    owner: erasmojunioradm-coder
+    repo: Zinc-Loca-es-
     releaseType: draft
