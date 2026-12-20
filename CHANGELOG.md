@@ -1,5 +1,31 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.25.0] — 2026-12-20 (Prompt 27 — Rotas & Romaneio de Entregas/Coletas)
+### Adicionado
+- **Novo módulo `Rotas & Romaneio` (`src/modules/logistica/`):**
+  - Montagem automática de **entregas**, **coletas** e **coletas atrasadas** a partir das locações ativas (ignorando canceladas e rascunhos), com opção de visualizar apenas o dia ou a semana inteira.
+  - Reordenação manual de paradas (subir/descer), marcação de paradas concluídas, consolidação automática de carga apenas para embarque e estimativa de peso total com alerta visual de **sobrecarga** do veículo.
+  - **Romaneio HTML/PDF imprimível** (em `iframe sandbox=""` e todo texto escapado contra XSS), lista de carga consolidada, espaço de assinatura por parada e envio do roteiro pronto pelo **WhatsApp** com links do Google Maps.
+  - Aba **Frota** para cadastrar e gerenciar veículos com placa, capacidade em kg e limite de peças (impedindo excluir o último veículo), persistida em `localStorage` (`zinc_logistica_v1`) e incluída nos backups ZIP.
+- **Controle de acesso e limpeza de demonstração:**
+  - Rota `logistica` adicionada logo após **Checklists** com permissões para Administrador, Gerente, Operação/Estoquista e Motorista/Entregador.
+  - `demoCleanup.ts` atualizado para limpar rotas diárias preservando os veículos reais cadastrados.
+- **Testes automatizados (`tests/logistics.test.ts`):**
+  - 5 novos testes cobrindo filtro diário/semanal, atrasos, ordenação customizada, consolidação de carga, sobrecarga de veículo, proteção contra XSS no romaneio, link Google Maps e persistência da frota.
+
+## [1.24.0] — 2026-12-20 (Prompt 26 — Simulador de Lucro & Precificação)
+### Adicionado
+- **Novo módulo `Lucro & Precificação` (`src/modules/precificacao/`):**
+  - Importação em 1 clique de qualquer **Locação** ou **Orçamento** real (além de simulação manual) para descobrir o lucro líquido e a margem real antes de conceder desconto ou parcelar.
+  - Cálculo exato em centavos de frete real (por km ida/volta ou manual), equipe/montagem, lavanderia, depreciação sobre valor de reposição, impostos, comissão e taxa de pagamento.
+  - Indicadores executivos: **Lucro líquido**, **Margem líquida (%)** com semáforo (*Saudável / Atenção / Risco*), **Ponto de equilíbrio**, **Preço sugerido** para a margem-alvo e **Desconto máximo seguro**.
+  - Gráfico horizontal interativo (*Para onde vai cada real do evento*) e tabela comparativa **Pix × Débito × Crédito 1x/3x/6x**.
+  - Abas **Cenários salvos** e **Premissas e taxas** persistidas em `localStorage` (`zinc_precificacao_v1`, incluídas nos backups ZIP) e exportação **CSV seguro** contra formula injection.
+- **Controle de acesso:**
+  - Rota `precificacao` posicionada em **Financeiro** e restrita exclusivamente a **Administrador**, **Gerente** e **Financeiro** (custos e margens nunca ficam visíveis para Atendimento, Operação ou Motorista).
+- **Testes automatizados (`tests/pricing.test.ts`):**
+  - 6 novos testes cobrindo matemática em centavos, frete automático por km, comparativo de taxas, tolerância a `NaN`, CSV seguro, controle de acesso por papel e persistência.
+
 ## [1.23.0] — 2026-12-20 (Prompt 25 — Checklists & Portal do Cliente)
 ### Adicionado
 - **Novo módulo `Checklists & Portal do Cliente` (`src/modules/checklists/`):**

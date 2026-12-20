@@ -38,7 +38,9 @@ import { WhatsAppView } from './modules/whatsapp/WhatsAppView';
 import { AgendaView } from './modules/agenda/AgendaView';
 import { OperationsView } from './modules/operacao/OperationsView';
 import { ChecklistsView } from './modules/checklists/ChecklistsView';
+import { LogisticsView } from './modules/logistica/LogisticsView';
 import { FinanceView } from './modules/financeiro/FinanceView';
+import { PricingSimulatorView } from './modules/precificacao/PricingSimulatorView';
 import { ReportsView } from './modules/relatorios/ReportsView';
 import { VitrineView } from './modules/vitrine/VitrineView';
 import { UpdateWizardModal } from './modules/backup/UpdateWizardModal';
@@ -305,6 +307,8 @@ export default function App() {
 
             {activeRoute === 'checklists' && <ChecklistsView onNotify={notify} />}
 
+            {activeRoute === 'logistica' && <LogisticsView onNotify={notify} />}
+
             {activeRoute === 'estoque' && (
               <StockView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
             )}
@@ -334,6 +338,8 @@ export default function App() {
               <FinanceView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
             )}
 
+            {activeRoute === 'precificacao' && <PricingSimulatorView onNotify={notify} />}
+
             {activeRoute === 'relatorios' && (
               <ReportsView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
             )}
@@ -352,11 +358,13 @@ export default function App() {
               activeRoute !== 'whatsapp' &&
               activeRoute !== 'etapas' &&
               activeRoute !== 'checklists' &&
+              activeRoute !== 'logistica' &&
               activeRoute !== 'estoque' &&
               activeRoute !== 'produtos' &&
               activeRoute !== 'kits' &&
               activeRoute !== 'galeria' &&
               activeRoute !== 'financeiro' &&
+              activeRoute !== 'precificacao' &&
               activeRoute !== 'relatorios' &&
               activeRoute !== 'vitrine' &&
               activeRoute !== 'equipe' &&

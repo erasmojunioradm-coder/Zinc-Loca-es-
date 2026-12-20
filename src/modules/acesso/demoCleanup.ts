@@ -21,6 +21,7 @@ import { useStockStore } from '../estoque/stockStore';
 import { useWhatsAppStore } from '../whatsapp/whatsappStore';
 import { useAgendaStore } from '../agenda/agendaStore';
 import { useChecklistsStore, CHECKLISTS_STORAGE_KEY } from '../checklists/checklistStore';
+import { useLogisticsStore, LOGISTICS_STORAGE_KEY } from '../logistica/logisticsStore';
 import { useAccessStore } from './accessStore';
 import { useErrorStore } from '../erros/errorStore';
 import { getRepository } from '../../data/repository';
@@ -235,6 +236,15 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   };
   useChecklistsStore.setState(nextChecklists);
   writeStorageJson(CHECKLISTS_STORAGE_KEY, nextChecklists);
+
+  // 13c. Logística / Rotas (chave: zinc_logistica_v1 -> preserva veículos da frota)
+  const logStore = useLogisticsStore.getState();
+  const nextLog = {
+    vehicles: logStore.vehicles,
+    routesByDate: {},
+  };
+  useLogisticsStore.setState(nextLog);
+  writeStorageJson(LOGISTICS_STORAGE_KEY, nextLog);
 
   // 14. Usuários de Acesso (mantém usuários reais + administrador atual como permanente e remove lixeira demo)
   const accessStore = useAccessStore.getState();

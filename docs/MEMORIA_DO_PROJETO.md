@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO — ZiNC (Decor & Festas)
 
-> Atualizado em: Dezembro/2026 · Versão atual: **1.23.0** (lida de `package.json` via `src/version.ts`).
+> Atualizado em: Dezembro/2026 · Versão atual: **1.25.0** (lida de `package.json` via `src/version.ts`).
 
 ## 1. Arquitetura
 - **Interface:** React 19 + TypeScript + Vite (`sourcemap: true`) + Tailwind CSS v4 + Zustand + Zod + Recharts + lucide-react + date-fns.
@@ -56,7 +56,9 @@
 - **Fase 6 — Proteção e entrega:** ✅ **100% CONCLUÍDA!**
 - **Prompt 24 (Calculadora de Eventos):** ✅ Concluído (v1.22.0) — Módulo `src/modules/calculadora/` integrado ao catálogo, estoque, orçamentos e WhatsApp.
 - **Prompt 25 (Checklists & Portal do Cliente):** ✅ Concluído (v1.23.0) — Módulo `src/modules/checklists/` com conferência em 4 fases, portal HTML autossuficiente e modelos editáveis.
-- **Próximo prompt:** **Fase 7 — Melhorias adicionais (ex.: Simulador de Lucro & Precificação por Evento ou integrações externas sob demanda)**.
+- **Prompt 26 (Simulador de Lucro & Precificação):** ✅ Concluído (v1.24.0) — Módulo `src/modules/precificacao/` com margem real, ponto de equilíbrio, gráfico e comparativo de taxas.
+- **Prompt 27 (Rotas & Romaneio de Entregas/Coletas):** ✅ Concluído (v1.25.0) — Módulo `src/modules/logistica/` com roteiro reordenável, carga consolidada, alerta de sobrecarga, romaneio HTML/PDF, WhatsApp com Google Maps e frota.
+- **Próximo prompt:** **Fase 7 — Melhorias adicionais (ex.: integrações externas oficiais sob demanda ou relatórios avançados).**
 
 ## 3. Como rodar
 - `npm run dev` · `npm run test` · `npm run typecheck` · `npm run build`

@@ -12,6 +12,8 @@ import {
   Image,
   MessageCircle,
   Package,
+  Percent,
+  Route,
   ShoppingCart,
   SlidersHorizontal,
   Store,
@@ -33,12 +35,14 @@ export type NavRouteId =
   | 'whatsapp'
   | 'etapas'
   | 'checklists'
+  | 'logistica'
   | 'estoque'
   | 'produtos'
   | 'kits'
   | 'galeria'
   | 'vitrine'
   | 'financeiro'
+  | 'precificacao'
   | 'relatorios'
   | 'equipe'
   | 'administracao'
@@ -209,6 +213,16 @@ export const NAV_ITEMS: NavItemDef[] = [
     sampleRows: [],
   },
   {
+    id: 'logistica',
+    label: 'Rotas & Romaneio',
+    icon: Route,
+    description: 'Ordem de entregas e coletas, capacidade do veículo, carga consolidada e romaneio imprimível.',
+    phaseLabel: 'Prompt 27',
+    tabs: ['Rota do dia', 'Romaneio HTML', 'Frota'],
+    columnsHint: ['Parada', 'Tipo', 'Cliente', 'Peças'],
+    sampleRows: [],
+  },
+  {
     id: 'estoque',
     label: 'Estoque',
     icon: Package,
@@ -293,6 +307,16 @@ export const NAV_ITEMS: NavItemDef[] = [
       { col1: 'Lavanderia Têxtil Express', col2: '20/12/2026', col3: 'Despesa', col4: 'R$ 640,00' },
       { col1: 'Saldo LOC-2026-0042', col2: '17/12/2026', col3: 'Receita', col4: 'R$ 3.445,00' },
     ],
+  },
+  {
+    id: 'precificacao',
+    label: 'Lucro & Precificação',
+    icon: Percent,
+    description: 'Simule custos reais, lucro líquido, desconto máximo seguro e impacto das taxas de cartão por evento.',
+    phaseLabel: 'Prompt 26',
+    tabs: ['Simulador de lucro', 'Cenários salvos', 'Premissas e taxas'],
+    columnsHint: ['Indicador', 'Valor', 'Margem'],
+    sampleRows: [],
   },
   {
     id: 'relatorios',

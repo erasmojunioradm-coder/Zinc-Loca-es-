@@ -25,4 +25,6 @@ export const PLANNED_MODULES = [
   { id: 'instaladores', name: 'Instaladores automáticos (.exe e .deb) + SQLite Desktop', prompt: 22, status: 'pronto' },
   { id: 'calculadora', name: 'Calculadora de Eventos', prompt: 24, status: 'pronto' },
   { id: 'checklists', name: 'Checklists & Portal do Cliente', prompt: 25, status: 'pronto' },
+  { id: 'precificacao', name: 'Simulador de Lucro & Precificação', prompt: 26, status: 'pronto' },
+  { id: 'logistica', name: 'Rotas & Romaneio de Entregas/Coletas', prompt: 27, status: 'pronto' },
 ] as const;
