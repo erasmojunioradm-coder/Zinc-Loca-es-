@@ -1,6 +1,7 @@
 appId: br.com.zinc.decorfestas
-productName: ZiNC Decor & Festas
-copyright: Copyright © 2026 ZiNC Decor & Festas
+productName: ZiNC Decor e Festas
+executableName: zinc-decor-festas
+copyright: Copyright © 2026 ZiNC Decor e Festas
 
 directories:
   buildResources: build
@@ -38,22 +39,21 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: ZiNC Decor & Festas
+  shortcutName: ZiNC Decor e Festas
 
 linux:
   target:
-    - target: deb
-      arch:
-        - x64
+    - deb
   category: Office
   icon: build/icons
-  artifactName: "zinc-decor-festas_${version}_amd64.${ext}"
+  executableName: zinc-decor-festas
+  artifactName: "${name}_${version}_${arch}.${ext}"
   maintainer: "Erasmo Lemos Sousa Júnior <erasmojunior.adm@gmail.com>"
   synopsis: "Sistema completo de gestão para locação de móveis e festas"
-  description: "ZiNC Decor & Festas — locação de acervo, contratos com assinatura, agenda, logística, estoque, financeiro, PDV e catálogo online."
+  description: "ZiNC Decor e Festas — locação de acervo, contratos com assinatura, agenda, logística, estoque, financeiro, PDV e catálogo online."
   desktop:
     entry:
-      Name: ZiNC Decor & Festas
+      Name: ZiNC Decor e Festas
       Comment: Gestão completa para locação de móveis e festas
       Categories: Office;
 

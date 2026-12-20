@@ -115,7 +115,8 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
   it('valida configuração do instalador, ícones, fluxo do GitHub e proteção contra segredos', () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
     expect(pkg.name).toBe('zinc-decor-festas');
-    expect(pkg.productName).toBe('ZiNC Decor & Festas');
+    expect(pkg.productName).toBe('ZiNC Decor e Festas');
+    expect(pkg.desktopName).toBe('zinc-decor-festas.desktop');
     expect(pkg.main).toBe('dist-electron/main.cjs');
     expect(pkg.scripts.build).toBeTruthy();
     expect(pkg.scripts.dist).toBeTruthy();
@@ -129,7 +130,7 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     );
     expect(builderYaml).toContain('br.com.zinc.decorfestas');
     expect(builderYaml).toContain('ZiNC-Setup-${version}.${ext}');
-    expect(builderYaml).toContain('zinc-decor-festas_${version}_amd64.${ext}');
+    expect(builderYaml).toContain('${name}_${version}_${arch}.${ext}');
     expect(builderYaml).toContain('better-sqlite3');
     expect(builderYaml).toContain('!.env*');
 
@@ -185,8 +186,19 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
   it('garante compatibilidade oficial com erasmojunioradm-coder/Zinc-Loca-es-, build Vite 8 e Electron CommonJS', () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
     expect(pkg.homepage).toContain('erasmojunioradm-coder/Zinc-Loca-es-');
-    expect(pkg.build?.publish?.[0]?.owner).toBe('erasmojunioradm-coder');
-    expect(pkg.build?.publish?.[0]?.repo).toBe('Zinc-Loca-es-');
+    expect(pkg.build?.publish).toEqual([
+      {
+        provider: 'github',
+        owner: 'erasmojunioradm-coder',
+        repo: 'Zinc-Loca-es-',
+        releaseType: 'draft',
+      },
+    ]);
+    expect(pkg.build?.executableName).toBe('zinc-decor-festas');
+    expect(pkg.build?.linux?.target).toEqual(['deb']);
+    expect(pkg.build?.linux?.category).toBe('Office');
+    expect(pkg.build?.linux?.artifactName).toBe('${name}_${version}_${arch}.${ext}');
+    expect(pkg.build?.productName).not.toContain('&');
     expect(pkg.dependencies['react-is']).toBeTruthy();
     expect(pkg.dependencies['electron-updater']).toBeTruthy();
     expect(pkg.devDependencies.esbuild).toBeTruthy();
