@@ -15,12 +15,10 @@ export function generateInternalCode(prefix: string, sequence: number): string {
 
 /** Calcula dígito verificador EAN-13 para 12 dígitos numéricos. */
 export function computeEan13CheckDigit(first12Digits: string): string {
-  if (!/^\d{12}$/.test(first12Digits)) {
-    throw new Error('EAN-13 requer exatamente 12 dígitos base.');
-  }
+  const digits = String(first12Digits ?? '').replace(/\D/g, '').padEnd(12, '0').slice(0, 12);
   let sum = 0;
   for (let i = 0; i < 12; i++) {
-    const n = Number(first12Digits[i]);
+    const n = Number(digits[i]);
     sum += i % 2 === 0 ? n : n * 3;
   }
   return String((10 - (sum % 10)) % 10);

@@ -554,7 +554,7 @@ function buildHtmlHead(input: {
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/assets/vitrine.css" />
-  <script type="application/ld+json">${JSON.stringify(input.jsonLd)}</script>
+  <script type="application/ld+json">${JSON.stringify(input.jsonLd).replace(/</g, '\\u003c')}</script>
 </head>`;
 }
 
@@ -635,7 +635,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #DEDBF0;bord
   var params=new URLSearchParams(window.location.search);
   if(params.get('origem')==='instagram'){try{sessionStorage.setItem('zinc_orig_ig','1')}catch(e){}}
   function readCart(){try{return JSON.parse(localStorage.getItem(CART_KEY)||'[]')}catch(e){return[]}}
-  function saveCart(c){try{localStorage.setItem(CART_KEY,JSON.stringify(c))}catch(e){alert('Seu navegador bloqueou o armazenamento temporário. Copie o resumo manualmente.');}}
+  function saveCart(c){try{localStorage.setItem(CART_KEY,JSON.stringify(c))}catch(e){console.warn('Armazenamento temporário indisponível.');}}
   function updateBar(){
     var c=readCart();var total=c.reduce(function(s,i){return s+(i.quantidade||1)},0);
     var el=document.getElementById('zinc-cart-count');if(el)el.textContent=String(total);

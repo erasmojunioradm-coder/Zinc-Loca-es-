@@ -13,9 +13,19 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
+export function sanitizeSpreadsheetCell(value: string | number): string {
+  if (typeof value === 'number') return String(value);
+  let s = String(value ?? '');
+  // Proteção contra CSV / Spreadsheet Formula Injection (OWASP)
+  if (/^[\=\+\-\@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
+  return s;
+}
+
 function escapeCsvCell(value: string | number): string {
-  const s = String(value ?? '');
-  if (s.includes(';') || s.includes('"') || s.includes('\n')) {
+  const s = sanitizeSpreadsheetCell(value);
+  if (s.includes(';') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
     return `"${s.replace(/"/g, '""')}"`;
   }
   return s;

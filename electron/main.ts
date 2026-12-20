@@ -161,7 +161,13 @@ function createWindow(): void {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://wa.me/') || url.startsWith('https://github.com/')) {
+    const allowedPrefixes = [
+      'https://wa.me/',
+      'https://github.com/',
+      'https://maps.google.com/',
+      'https://www.google.com/maps/',
+    ];
+    if (allowedPrefixes.some((prefix) => url.startsWith(prefix))) {
       void shell.openExternal(url);
     }
     return { action: 'deny' };

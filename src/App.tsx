@@ -31,11 +31,13 @@ import { RentalsView } from './modules/locacao/RentalsView';
 import { useRentalsStore } from './modules/locacao/rentalsStore';
 import { QuickAvailabilityModal } from './modules/locacao/QuickAvailabilityModal';
 import { QuotesView } from './modules/orcamentos/QuotesView';
+import { CalculatorView } from './modules/calculadora/CalculatorView';
 import { useQuotesStore } from './modules/orcamentos/quotesStore';
 import { PdvView } from './modules/pdv/PdvView';
 import { WhatsAppView } from './modules/whatsapp/WhatsAppView';
 import { AgendaView } from './modules/agenda/AgendaView';
 import { OperationsView } from './modules/operacao/OperationsView';
+import { ChecklistsView } from './modules/checklists/ChecklistsView';
 import { FinanceView } from './modules/financeiro/FinanceView';
 import { ReportsView } from './modules/relatorios/ReportsView';
 import { VitrineView } from './modules/vitrine/VitrineView';
@@ -277,6 +279,14 @@ export default function App() {
               />
             )}
 
+            {activeRoute === 'calculadora' && (
+              <CalculatorView
+                actorName={currentUser?.nome ?? 'Equipe ZiNC'}
+                onOpenQuotes={() => handleSelectRoute('orcamentos')}
+                onNotify={notify}
+              />
+            )}
+
             {activeRoute === 'pdv' && (
               <PdvView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
             )}
@@ -292,6 +302,8 @@ export default function App() {
                 onNotify={notify}
               />
             )}
+
+            {activeRoute === 'checklists' && <ChecklistsView onNotify={notify} />}
 
             {activeRoute === 'estoque' && (
               <StockView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
@@ -335,9 +347,11 @@ export default function App() {
               activeRoute !== 'clientes' &&
               activeRoute !== 'locacao' &&
               activeRoute !== 'orcamentos' &&
+              activeRoute !== 'calculadora' &&
               activeRoute !== 'pdv' &&
               activeRoute !== 'whatsapp' &&
               activeRoute !== 'etapas' &&
+              activeRoute !== 'checklists' &&
               activeRoute !== 'estoque' &&
               activeRoute !== 'produtos' &&
               activeRoute !== 'kits' &&

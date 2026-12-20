@@ -159,10 +159,19 @@ export class SqliteDatabaseManager {
     excluido_em: string | null;
     demonstracao: number;
   }): BaseRecord {
+    let parsedDados: Record<string, unknown> = {};
+    try {
+      const candidate = JSON.parse(row.dados) as unknown;
+      if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+        parsedDados = candidate as Record<string, unknown>;
+      }
+    } catch {
+      parsedDados = { _corrompido: true };
+    }
     return {
       id: row.id,
       numero: row.numero,
-      dados: JSON.parse(row.dados) as Record<string, unknown>,
+      dados: parsedDados,
       criado_em: row.criado_em,
       atualizado_em: row.atualizado_em,
       criado_por: row.criado_por,

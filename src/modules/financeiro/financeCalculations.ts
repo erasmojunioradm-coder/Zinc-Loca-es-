@@ -1,4 +1,4 @@
-import { diffDaysLocal, isValidLocalDate, todayLocal } from '../../shared/utils/dates';
+import { diffDaysLocal, isValidLocalDate, normalizeToLocalDate, todayLocal } from '../../shared/utils/dates';
 import {
   percentageOfCents,
   roundHalfUp,
@@ -27,17 +27,8 @@ function addDaysIso(iso: string, days: number): string {
 
 export function normalizeLocalDate(raw: string | undefined, fallback?: string): string {
   const safeFallback = fallback && isValidLocalDate(fallback) ? fallback : todayLocal();
-  if (!raw || typeof raw !== 'string') return safeFallback;
-  const trimmed = raw.trim();
-  if (isValidLocalDate(trimmed)) return trimmed;
-  const isoPrefix = trimmed.slice(0, 10);
-  if (isValidLocalDate(isoPrefix)) return isoPrefix;
-  const brMatch = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  if (brMatch) {
-    const converted = `${brMatch[3]}-${brMatch[2]}-${brMatch[1]}`;
-    if (isValidLocalDate(converted)) return converted;
-  }
-  return safeFallback;
+  if (!raw || typeof raw !== 'string' || !raw.trim()) return safeFallback;
+  return normalizeToLocalDate(raw);
 }
 
 export function addMonthsIso(iso: string, months: number): string {

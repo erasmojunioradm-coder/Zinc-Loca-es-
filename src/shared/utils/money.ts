@@ -6,9 +6,9 @@
 
 export type Cents = number;
 
-function assertIntegerCents(value: number, label = 'valor'): Cents {
-  if (!Number.isFinite(value)) {
-    throw new Error(`Valor monetário inválido (${label}).`);
+function assertIntegerCents(value: number, _label = 'valor'): Cents {
+  if (value === null || value === undefined || Number.isNaN(value) || !Number.isFinite(value)) {
+    return 0;
   }
   return Math.round(value);
 }
@@ -25,14 +25,13 @@ export function sumCents(...values: Cents[]): Cents {
 /** Multiplica valor unitário em centavos por quantidade (arredondamento half-up). */
 export function multiplyCents(unitCents: Cents, quantity: number): Cents {
   const safeUnit = assertIntegerCents(unitCents, 'unitário');
-  if (!Number.isFinite(quantity)) {
-    throw new Error('Quantidade inválida para cálculo financeiro.');
-  }
-  return roundHalfUp(safeUnit * quantity);
+  const safeQty = Number.isFinite(quantity) ? quantity : 0;
+  return roundHalfUp(safeUnit * safeQty);
 }
 
 /** Arredondamento comercial (metade para longe de zero). */
 export function roundHalfUp(value: number): number {
+  if (!Number.isFinite(value)) return 0;
   const sign = value < 0 ? -1 : 1;
   return sign * Math.floor(Math.abs(value) + 0.5 + Number.EPSILON);
 }
@@ -43,11 +42,9 @@ export function roundHalfUp(value: number): number {
  */
 export function percentageOfCents(baseCents: Cents, percent: number): Cents {
   const safeBase = assertIntegerCents(baseCents, 'base');
-  if (!Number.isFinite(percent)) {
-    throw new Error('Percentual inválido.');
-  }
+  const safePercent = Number.isFinite(percent) ? percent : 0;
   // Converte percentual para pontos base (centésimos de %) evitando imprecisão binária
-  const basisPoints = roundHalfUp(percent * 100);
+  const basisPoints = roundHalfUp(safePercent * 100);
   return roundHalfUp((safeBase * basisPoints) / 10000);
 }
 
@@ -94,11 +91,9 @@ export function parseBRLToCents(input: string): Cents | null {
 
 /** Divide um total em centavos em N parcelas, colocando eventual resto na 1ª parcela. */
 export function splitInstallmentsCents(totalCents: Cents, count: number): Cents[] {
-  if (!Number.isInteger(count) || count <= 0) {
-    throw new Error('Número de parcelas deve ser inteiro maior que zero.');
-  }
+  const safeCount = Number.isInteger(count) && count > 0 ? count : 1;
   const safeTotal = assertIntegerCents(totalCents, 'parcelamento');
-  const base = Math.trunc(safeTotal / count);
-  const remainder = safeTotal - base * count;
-  return Array.from({ length: count }, (_, idx) => (idx === 0 ? base + remainder : base));
+  const base = Math.trunc(safeTotal / safeCount);
+  const remainder = safeTotal - base * safeCount;
+  return Array.from({ length: safeCount }, (_, idx) => (idx === 0 ? base + remainder : base));
 }

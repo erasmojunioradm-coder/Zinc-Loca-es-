@@ -1,6 +1,7 @@
-# Notas da Versão — ZiNC v1.20.0
+# Notas da Versão — ZiNC v1.23.0
 
-## Novidade: Instaladores Automáticos (.exe e .deb) + Banco SQLite no Desktop
-- **Instalador próprio para Windows e Linux:** o ZiNC agora gera o instalador tradicional de **Windows (`ZiNC-Setup-X.Y.Z.exe`)** com atalhos e escolha de pasta, e o pacote oficial de **Linux Pop!_OS / Ubuntu (`zinc-decor-festas_X.Y.Z_amd64.deb`)** com ícone dourado no menu de aplicativos.
-- **Banco local rápido e definitivo (SQLite):** no computador instalado, todos os seus clientes, locações, contratos, caixas e estoque agora rodam no banco SQLite nativo com gravação segura em arquivo único.
-- **Publicação automática com trava de proteção:** toda vez que uma nova versão subir no GitHub, os testes automáticos e a checagem de migrações de banco rodam antes de criar a nova versão; se tudo passar, os instaladores aparecem sozinhos na aba **Releases**.
+## Novidade: Checklists por Evento & Portal do Cliente
+- **Conferência completa em 4 etapas:** acompanhe **Entrega e Montagem**, **Conferência de Devolução**, **Higienização e Pós-Evento** e **Orientações ao Cliente** em cada locação, com barra de progresso, itens obrigatórios e tarefas extras exclusivas do evento.
+- **Portal do Cliente em 1 clique:** baixe uma página HTML bonita, leve e pronta para abrir no celular ou imprimir em PDF com linha do tempo, lista de peças marcável, cuidados, resumo financeiro opcional, chave Pix e campo de assinatura.
+- **WhatsApp pronto:** copie ou envie direto para o cliente o resumo atualizado com datas, peças reservadas e orientações combinadas.
+- **Modelos personalizáveis:** edite sua lista padrão de tarefas em **Checklists & Portal > Modelos padrão**; tudo fica salvo automaticamente e entra nos backups.

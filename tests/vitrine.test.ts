@@ -163,4 +163,40 @@ describe('Módulo Vitrine Site — Catálogo Online (Prompt 20)', () => {
     expect(svg).toContain('<svg');
     expect(svg).toContain('</svg>');
   });
+
+  it('escapa </script> em JSON-LD e não usa alert() no código gerado', () => {
+    const prod = {
+      ...DEFAULT_CATALOG_ITEMS[0],
+      nome: 'Cadeira </script><script>alert(1)</script>',
+    };
+    const snapshot = buildVitrineSnapshot({
+      config: DEFAULT_VITRINE_CONFIG,
+      categories: DEFAULT_CATEGORIES,
+      products: [prod],
+      kits: [],
+      albums: [],
+      photos: [],
+      rentals: [],
+      maintenanceOrders: [],
+      thirdPartyItems: [],
+      rentalRules: DEFAULT_RENTAL_RULES,
+      productOverrides: {},
+      kitOverrides: {},
+      hiddenCategoryIds: [],
+      todayIso,
+      nowTimeLabel: '12:00',
+    });
+
+    const archive = buildVitrineZipArchive(snapshot);
+    const indexHtml = archive.files.find((f) => f.path === 'index.html')?.content ?? '';
+    expect(indexHtml).not.toContain('</script><script>');
+    expect(
+      archive.files
+        .filter((f) => f.path.endsWith('.js'))
+        .every((f) => !f.content.includes('alert('))
+    ).toBe(true);
+    const productHtml =
+      archive.files.find((f) => f.path.startsWith('produtos/') && f.path.endsWith('.html'))?.content ?? '';
+    expect(productHtml).not.toContain('</script><script>');
+  });
 });

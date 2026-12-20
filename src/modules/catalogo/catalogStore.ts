@@ -206,6 +206,9 @@ export const useCatalogStore = create<CatalogStoreState>((set, get) => ({
   saveItem: (input, actorName = 'Equipe ZiNC') => {
     const now = new Date().toISOString();
     const existing = input.id ? get().items.find((i) => i.id === input.id) : undefined;
+    const category = get().categories.find((c) => c.id === input.categoriaId);
+    const fallbackCode = suggestNextProductCode(get().items, category?.nome ?? 'ITM');
+    const finalCode = (input.codigo?.trim() || existing?.codigo || fallbackCode).toUpperCase();
 
     const movement: ProductMovement | null = !existing && input.tipo !== 'servico' && input.estoqueTotal > 0
       ? {
@@ -218,12 +221,15 @@ export const useCatalogStore = create<CatalogStoreState>((set, get) => ({
         }
       : null;
 
+    const baseMovs = Array.isArray(input.movimentacoes) ? input.movimentacoes : (existing?.movimentacoes ?? []);
+    const movimentacoes = movement ? [movement, ...baseMovs] : baseMovs;
+
     const saved: CatalogItem = {
       ...input,
       id: existing?.id ?? `prd-${generateId().slice(0, 8)}`,
-      nome: input.nome.trim(),
-      codigo: input.codigo.trim().toUpperCase(),
-      movimentacoes: movement ? [movement, ...input.movimentacoes] : input.movimentacoes,
+      nome: (input.nome || 'Produto sem nome').trim(),
+      codigo: finalCode,
+      movimentacoes,
       criadoEm: existing?.criadoEm ?? now,
       atualizadoEm: now,
       excluidoEm: existing?.excluidoEm ?? null,

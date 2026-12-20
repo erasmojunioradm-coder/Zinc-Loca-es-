@@ -22,19 +22,48 @@ function pad2(n: number): string {
 }
 
 export function isValidLocalDate(dateStr: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  if (typeof dateStr !== 'string') return false;
+  const trimmed = dateStr.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const [y, m, d] = trimmed.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+  return false;
+}
+
+/**
+ * Normaliza qualquer formato de data (AAAA-MM-DD, DD/MM/AAAA, ISO com hora)
+ * para a representação canônica local "AAAA-MM-DD" sem sofrer alteração de fuso.
+ */
+export function normalizeToLocalDate(raw: string): LocalDate {
+  if (!raw || typeof raw !== 'string') return todayLocal();
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+    return trimmed.slice(0, 10);
+  }
+  const brMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (brMatch) {
+    const [, d, m, y] = brMatch;
+    return `${y}-${pad2(Number(m))}-${pad2(Number(d))}`;
+  }
+  const parsed = new Date(trimmed);
+  if (!Number.isNaN(parsed.getTime())) {
+    return `${parsed.getUTCFullYear()}-${pad2(parsed.getUTCMonth() + 1)}-${pad2(parsed.getUTCDate())}`;
+  }
+  return todayLocal();
 }
 
 export function parseLocalDateToUtcMs(dateStr: LocalDate, timeStr: LocalTime = '00:00'): number {
-  if (!isValidLocalDate(dateStr)) {
-    throw new Error(`Data local inválida: ${dateStr}`);
-  }
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const [hh, mm] = timeStr.split(':').map((part) => Number(part ?? 0));
-  return Date.UTC(y, m - 1, d, Number.isFinite(hh) ? hh : 0, Number.isFinite(mm) ? mm : 0);
+  const norm = normalizeToLocalDate(dateStr);
+  const [y, m, d] = norm.split('-').map(Number);
+  const [hh, mm] = (timeStr || '00:00').split(':').map((part) => Number(part ?? 0));
+  const safeH = Number.isFinite(hh) && hh >= 0 && hh <= 23 ? hh : 0;
+  const safeM = Number.isFinite(mm) && mm >= 0 && mm <= 59 ? mm : 0;
+  return Date.UTC(y, m - 1, d, safeH, safeM);
 }
 
 export function utcMsToLocalDate(ms: number): LocalDate {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Building2,
   Download,
@@ -6,6 +6,12 @@ import {
   Save,
   Sparkles,
   Upload,
+  Trash2,
+  AlertTriangle,
+  FileSpreadsheet,
+  CheckCircle2,
+  FileJson,
+  RefreshCw,
 } from 'lucide-react';
 import {
   ZincButton,
@@ -19,6 +25,11 @@ import {
 import { useAccessStore } from './accessStore';
 import { ContractTemplatesManager } from '../contratos/ContractTemplatesManager';
 import { BackupAndUpdatePanel } from '../backup/BackupAndUpdatePanel';
+import { hasDemoData, purgeAllDemoData } from './demoCleanup';
+import { useCustomersStore } from '../clientes/customersStore';
+import { useCatalogStore } from '../catalogo/catalogStore';
+import { parseBRLToCents } from '../../shared/utils/money';
+import { todayLocal } from '../../shared/utils/dates';
 
 const ADMIN_TABS = [
   'Empresa',
@@ -29,6 +40,30 @@ const ADMIN_TABS = [
   'Importar/Exportar',
   'Backup',
 ];
+
+function parseCsvLine(line: string, separator: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === separator && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
 
 export const AdministrationView: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
@@ -44,6 +79,8 @@ export const AdministrationView: React.FC<{
     updateTemplate,
     restoreTrashItem,
     setWizardOpen,
+    logAudit,
+    persistNow,
   } = useAccessStore();
 
   const [templateSection, setTemplateSection] = useState<'contratos' | 'outros'>('contratos');
@@ -51,6 +88,21 @@ export const AdministrationView: React.FC<{
   const [activeTab, setActiveTab] = useState('Regras da locação');
   const [selectedTplId, setSelectedTplId] = useState(templates[0]?.id ?? '');
   const [auditPage, setAuditPage] = useState(1);
+
+  // Estados de importação e limpeza de demonstração
+  const [hasDemo, setHasDemo] = useState(hasDemoData());
+  const [showPurgeConfirm, setShowPurgeConfirm] = useState(false);
+  const [isPurging, setIsPurging] = useState(false);
+  const [importType, setImportType] = useState<'clientes' | 'produtos'>('clientes');
+  const [importStats, setImportStats] = useState<string | null>(null);
+  const jsonInputRef = useRef<HTMLInputElement>(null);
+  const sheetInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (activeTab === 'Importar/Exportar') {
+      setHasDemo(hasDemoData());
+    }
+  }, [activeTab]);
 
   const selectedTpl = templates.find((t) => t.id === selectedTplId) ?? templates[0];
   const auditPageSize = 7;
@@ -69,6 +121,362 @@ export const AdministrationView: React.FC<{
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     onNotify('Dados da empresa e regras exportados em JSON!', 'success');
+  };
+
+  const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const raw = evt.target?.result as string;
+        const parsed = JSON.parse(raw) as unknown;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          onNotify('Arquivo JSON inválido: esperado objeto de configurações.', 'warning');
+          return;
+        }
+        const obj = parsed as Record<string, unknown>;
+        let importedCount = 0;
+        if (obj.company && typeof obj.company === 'object' && !Array.isArray(obj.company)) {
+          const safeCompanyPatch: Record<string, unknown> = {};
+          const rawCompany = obj.company as Record<string, unknown>;
+          for (const key of Object.keys(company)) {
+            if (key in rawCompany && typeof rawCompany[key] === typeof (company as unknown as Record<string, unknown>)[key]) {
+              safeCompanyPatch[key] = rawCompany[key];
+            }
+          }
+          if (Object.keys(safeCompanyPatch).length > 0) {
+            setCompany(safeCompanyPatch as Partial<typeof company>);
+            importedCount += 1;
+          }
+        }
+        if (
+          obj.rentalRules &&
+          typeof obj.rentalRules === 'object' &&
+          !Array.isArray(obj.rentalRules)
+        ) {
+          const safeRulesPatch: Record<string, unknown> = {};
+          const rawRules = obj.rentalRules as Record<string, unknown>;
+          for (const key of Object.keys(rentalRules)) {
+            const val = rawRules[key];
+            const expectedType = typeof (rentalRules as unknown as Record<string, unknown>)[key];
+            if (
+              key in rawRules &&
+              typeof val === expectedType &&
+              (expectedType !== 'number' || Number.isFinite(val))
+            ) {
+              safeRulesPatch[key] = val;
+            }
+          }
+          if (Object.keys(safeRulesPatch).length > 0) {
+            setRentalRules(safeRulesPatch as Partial<typeof rentalRules>);
+            importedCount += 1;
+          }
+        }
+        if (Array.isArray(obj.templates)) {
+          for (const tpl of obj.templates) {
+            if (
+              tpl &&
+              typeof tpl === 'object' &&
+              typeof (tpl as { id?: unknown }).id === 'string' &&
+              typeof (tpl as { conteudo?: unknown }).conteudo === 'string'
+            ) {
+              updateTemplate(
+                (tpl as { id: string }).id,
+                (tpl as { conteudo: string }).conteudo
+              );
+              importedCount += 1;
+            }
+          }
+        }
+        if (importedCount === 0) {
+          onNotify('Nenhuma configuração válida encontrada no JSON.', 'warning');
+          return;
+        }
+        logAudit('Administração', 'Importou configurações JSON', `${importedCount} bloco(s) atualizado(s).`);
+        persistNow();
+        onNotify('Configurações da empresa, regras e modelos importados com sucesso!', 'success');
+      } catch {
+        onNotify('Arquivo JSON inválido ou corrompido.', 'warning');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleImportSheet = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const raw = (evt.target?.result as string) || '';
+        let count = 0;
+
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const list = JSON.parse(raw);
+          if (Array.isArray(list)) {
+            if (importType === 'clientes') {
+              const custStore = useCustomersStore.getState();
+              for (const row of list) {
+                if (row && typeof row === 'object' && !Array.isArray(row) && row.nome) {
+                  custStore.saveCustomer({
+                    tipo: row.tipo === 'PJ' ? 'PJ' : 'PF',
+                    nome: String(row.nome).trim(),
+                    documento: String(row.documento || '').trim(),
+                    rg: String(row.rg || '').trim(),
+                    dataNascimento: row.dataNascimento || null,
+                    telefone: String(row.telefone || '').trim(),
+                    email: String(row.email || '').trim(),
+                    instagram: String(row.instagram || '').trim(),
+                    origem: 'Outro',
+                    observacoes: String(row.observacoes || 'Importado via arquivo'),
+                    etiquetas: [],
+                    enderecos: Array.isArray(row.enderecos) ? row.enderecos : [],
+                    documentos: [],
+                    autorizados: [],
+                    locaisFrequentes: [],
+                    preferenciasEstilo: '',
+                    preferenciasCores: '',
+                    restricoes: '',
+                    clienteDeRisco: false,
+                    riscoMotivo: '',
+                    limiteCreditoCents: 0,
+                    pendenciasAbertasCents: 0,
+                    totalGastoCents: 0,
+                    locacoesCount: 0,
+                    ultimaLocacaoData: null,
+                    historico: [],
+                    lgpdConsentimento: true,
+                    lgpdDataConsentimento: todayLocal(),
+                    anonimizado: false,
+                  });
+                  count++;
+                }
+              }
+            } else {
+              const catStore = useCatalogStore.getState();
+              for (const row of list) {
+                if (row && typeof row === 'object' && !Array.isArray(row) && row.nome) {
+                  const rawValor =
+                    typeof row.valorLocacaoCents === 'number' && Number.isFinite(row.valorLocacaoCents)
+                      ? row.valorLocacaoCents
+                      : (parseBRLToCents(String(row.valor || row.preco || '0')) ?? 0);
+                  const valorCents = Math.max(0, Math.round(rawValor));
+                  const rawReposicao =
+                    typeof row.valorReposicaoCents === 'number' && Number.isFinite(row.valorReposicaoCents)
+                      ? row.valorReposicaoCents
+                      : (parseBRLToCents(String(row.reposicao || '0')) ?? valorCents * 4);
+                  const reposicaoCents = Math.max(0, Math.round(rawReposicao));
+                  const rawQtd = Number(row.estoqueTotal ?? row.quantidade ?? 1);
+                  const estoqueTotal = Math.max(1, Number.isFinite(rawQtd) ? Math.floor(rawQtd) : 1);
+                  catStore.saveItem({
+                    nome: String(row.nome).trim(),
+                    codigo: '',
+                    categoriaId: row.categoriaId || catStore.categories[0]?.id || 'cat-geral',
+                    subcategoriaId: null,
+                    descricao: String(row.descricao || 'Importado via arquivo'),
+                    tipo: 'locacao',
+                    unidade: row.unidade || 'UN',
+                    status: 'ativo',
+                    temas: [],
+                    cores: [],
+                    medidas: '',
+                    pesoKg: null,
+                    tags: [],
+                    fotos: [],
+                    valorLocacaoCents: valorCents,
+                    precoVendaCents: 0,
+                    valorReposicaoCents: reposicaoCents,
+                    custoCompraCents: 0,
+                    dataCompra: null,
+                    descontosPorQtd: [],
+                    sobConsulta: false,
+                    estoqueTotal,
+                    estoqueMinimo: 1,
+                    localDeposito: 'Geral',
+                    folgaHigienizacaoHoras: 0,
+                    naturezaItem: 'duravel',
+                    toleranciaQuebraPercent: 0,
+                    variacoes: [],
+                    controlePorPeca: false,
+                    unidades: [],
+                    modoCobrancaServico: 'fixo',
+                    duracaoHorasPadrao: null,
+                    valorPorKmCents: 0,
+                    similaresIds: [],
+                    movimentacoes: [],
+                    demonstracao: false,
+                  });
+                  count++;
+                }
+              }
+            }
+          }
+        } else {
+          const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+          if (lines.length > 1) {
+            const separator = lines[0].includes(';') ? ';' : ',';
+            const headers = parseCsvLine(lines[0].replace(/^\uFEFF/, ''), separator).map((h) =>
+              h.toLowerCase()
+            );
+            const dataRows = lines.slice(1);
+
+            if (importType === 'clientes') {
+              const custStore = useCustomersStore.getState();
+              for (const line of dataRows) {
+                const cols = parseCsvLine(line, separator);
+                const rowObj: Record<string, string> = {};
+                headers.forEach((h, i) => {
+                  rowObj[h] = cols[i] || '';
+                });
+
+                const nome = rowObj['nome'] || rowObj['cliente'] || cols[0];
+                if (nome && nome.toLowerCase() !== 'nome') {
+                  custStore.saveCustomer({
+                    tipo: 'PF',
+                    nome,
+                    documento: rowObj['documento'] || rowObj['cpf'] || rowObj['cnpj'] || '',
+                    rg: '',
+                    dataNascimento: null,
+                    telefone: rowObj['telefone'] || rowObj['whatsapp'] || rowObj['celular'] || '',
+                    email: rowObj['email'] || '',
+                    instagram: rowObj['instagram'] || '',
+                    origem: 'Outro',
+                    observacoes: 'Importado via planilha de clientes',
+                    etiquetas: [],
+                    enderecos: rowObj['endereco']
+                      ? [
+                          {
+                            id: `end-${Date.now()}-${count}`,
+                            tipo: 'residencia',
+                            apelido: 'Principal',
+                            cep: rowObj['cep'] || '',
+                            logradouro: rowObj['endereco'],
+                            numero: rowObj['numero'] || 'S/N',
+                            complemento: rowObj['complemento'] || '',
+                            bairro: rowObj['bairro'] || '',
+                            cidade: rowObj['cidade'] || 'São Paulo',
+                            uf: 'SP',
+                            pontoReferencia: '',
+                            linkMapa: '',
+                          },
+                        ]
+                      : [],
+                    documentos: [],
+                    autorizados: [],
+                    locaisFrequentes: [],
+                    preferenciasEstilo: '',
+                    preferenciasCores: '',
+                    restricoes: '',
+                    clienteDeRisco: false,
+                    riscoMotivo: '',
+                    limiteCreditoCents: 0,
+                    pendenciasAbertasCents: 0,
+                    totalGastoCents: 0,
+                    locacoesCount: 0,
+                    ultimaLocacaoData: null,
+                    historico: [],
+                    lgpdConsentimento: true,
+                    lgpdDataConsentimento: todayLocal(),
+                    anonimizado: false,
+                  });
+                  count++;
+                }
+              }
+            } else {
+              const catStore = useCatalogStore.getState();
+              for (const line of dataRows) {
+                const cols = parseCsvLine(line, separator);
+                const rowObj: Record<string, string> = {};
+                headers.forEach((h, i) => {
+                  rowObj[h] = cols[i] || '';
+                });
+
+                const nome = rowObj['nome'] || rowObj['produto'] || cols[0];
+                if (nome && nome.toLowerCase() !== 'nome') {
+                  const valorStr = rowObj['preco'] || rowObj['valor'] || rowObj['locacao'] || cols[1] || '0';
+                  const valorCents = Math.max(0, parseBRLToCents(valorStr) ?? 0);
+                  const reposicaoStr = rowObj['reposicao'] || cols[2] || '';
+                  const reposicaoCents = Math.max(0, parseBRLToCents(reposicaoStr) ?? valorCents * 4);
+                  const qtd = Math.max(1, parseInt(rowObj['quantidade'] || rowObj['qtd'] || cols[3] || '1', 10) || 1);
+
+                  catStore.saveItem({
+                    nome,
+                    codigo: '',
+                    categoriaId: catStore.categories[0]?.id || 'cat-geral',
+                    subcategoriaId: null,
+                    descricao: rowObj['descricao'] || 'Importado via planilha',
+                    tipo: 'locacao',
+                    unidade: 'UN',
+                    status: 'ativo',
+                    temas: [],
+                    cores: [],
+                    medidas: '',
+                    pesoKg: null,
+                    tags: [],
+                    fotos: [],
+                    valorLocacaoCents: valorCents,
+                    precoVendaCents: 0,
+                    valorReposicaoCents: reposicaoCents,
+                    custoCompraCents: 0,
+                    dataCompra: null,
+                    descontosPorQtd: [],
+                    sobConsulta: false,
+                    estoqueTotal: qtd,
+                    estoqueMinimo: 1,
+                    localDeposito: 'Geral',
+                    folgaHigienizacaoHoras: 0,
+                    naturezaItem: 'duravel',
+                    toleranciaQuebraPercent: 0,
+                    variacoes: [],
+                    controlePorPeca: false,
+                    unidades: [],
+                    modoCobrancaServico: 'fixo',
+                    duracaoHorasPadrao: null,
+                    valorPorKmCents: 0,
+                    similaresIds: [],
+                    movimentacoes: [],
+                    demonstracao: false,
+                  });
+                  count++;
+                }
+              }
+            }
+          }
+        }
+
+        if (count === 0) {
+          setImportStats('Nenhum registro válido encontrado no arquivo.');
+          onNotify('Nenhum registro válido encontrado para importar.', 'warning');
+          return;
+        }
+        logAudit('Administração', 'Importou planilha/JSON', `${count} registro(s) em ${importType}.`);
+        setImportStats(`${count} registro(s) importado(s) com sucesso em ${importType}!`);
+        onNotify(`${count} ${importType} importados com sucesso!`, 'success');
+      } catch {
+        onNotify('Falha ao processar arquivo. Verifique o formato CSV ou JSON.', 'warning');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleConfirmPurge = async () => {
+    setIsPurging(true);
+    try {
+      const res = await purgeAllDemoData();
+      setHasDemo(false);
+      setShowPurgeConfirm(false);
+      onNotify(
+        `Limpeza concluída! Removidos: ${res.clientesRemovidos} clientes, ${res.produtosRemovidos} produtos e ${res.locacoesRemovidas} locações demo. Sistema limpo para produção!`,
+        'success'
+      );
+    } catch {
+      onNotify('Erro ao limpar dados de demonstração.', 'warning');
+    } finally {
+      setIsPurging(false);
+    }
   };
 
   return (
@@ -142,7 +550,13 @@ export const AdministrationView: React.FC<{
             />
           </div>
           <div className="flex justify-end pt-2 border-t border-[#F3F2FA]">
-            <ZincButton onClick={() => onNotify('Dados da empresa salvos e auditados!', 'success')}>
+            <ZincButton
+              onClick={() => {
+                persistNow();
+                logAudit('Administração', 'Salvou dados da empresa', company.nomeFantasia);
+                onNotify('Dados da empresa salvos e auditados!', 'success');
+              }}
+            >
               <Save className="w-4 h-4" />
               Salvar dados
             </ZincButton>
@@ -298,7 +712,15 @@ export const AdministrationView: React.FC<{
             </span>
             <ZincButton
               size="sm"
-              onClick={() => onNotify('Regras da locação salvas e auditadas!', 'success')}
+              onClick={() => {
+                persistNow();
+                logAudit(
+                  'Regras da locação',
+                  'Salvou regras',
+                  `Devolução +${rentalRules.devolucaoDiasPadrao}d · Sinal ${rentalRules.sinalPercentPadrao}%`
+                );
+                onNotify('Regras da locação salvas e auditadas!', 'success');
+              }}
             >
               <Save className="w-3.5 h-3.5" />
               Salvar regras
@@ -375,7 +797,11 @@ export const AdministrationView: React.FC<{
                     </span>
                     <ZincButton
                       size="sm"
-                      onClick={() => onNotify('Modelo de documento atualizado!', 'success')}
+                      onClick={() => {
+                        persistNow();
+                        logAudit('Modelos', 'Salvou modelo de documento', selectedTpl.nome);
+                        onNotify('Modelo de documento atualizado!', 'success');
+                      }}
                     >
                       Salvar modelo
                     </ZincButton>
@@ -454,21 +880,208 @@ export const AdministrationView: React.FC<{
       )}
 
       {activeTab === 'Importar/Exportar' && (
-        <ZincCard className="flex-1 min-h-0 p-6 flex flex-col items-center justify-center text-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#EFEAFE] text-[#5B2FD8] flex items-center justify-center">
-            <Upload className="w-6 h-6" />
+        <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-4">
+          {/* 1. Limpar Dados de Demonstração (Começar do Zero) */}
+          <ZincCard className="p-5 flex flex-col gap-3.5 border-l-4 border-l-[#D97706]">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-[0.95rem] font-bold text-[#1E1B3A]">
+                    Limpeza de Demonstração (Começar do Zero)
+                  </h3>
+                  <p className="text-[0.76rem] text-[#6B6A86]">
+                    Purga todos os cadastros e registros fictícios de teste, deixando o sistema 100% pronto para uso real da sua empresa.
+                  </p>
+                </div>
+              </div>
+              <ZincStatusTag
+                label={hasDemo ? 'Dados de teste ativos' : 'Base limpa (Produção)'}
+                bg={hasDemo ? '#FEF3C7' : '#DCFCE7'}
+                color={hasDemo ? '#B45309' : '#15803D'}
+              />
+            </div>
+
+            <div className="bg-[#FAF9FE] border border-[#ECEAF7] rounded-xl p-3.5 text-[0.78rem] text-[#4B4968] leading-relaxed flex flex-col gap-1.5">
+              <p>
+                Ao clicar em <strong>"Limpar dados de demonstração"</strong>, todos os clientes, produtos, orçamentos, locações, contratos e registros fictícios serão excluídos.
+              </p>
+              <p className="text-[#6B6A86]">
+                <strong className="text-[#1E1B3A]">O que é preservado com total segurança:</strong> os dados da sua empresa (nome, CNPJ, Pix), suas regras de locação configuradas e o seu usuário administrador atual.
+              </p>
+            </div>
+
+            {showPurgeConfirm ? (
+              <div className="bg-[#FEF2F2] border border-[#FCA5A5] rounded-xl p-4 flex flex-col gap-3">
+                <div className="flex items-center gap-2 text-[#991B1B] text-[0.84rem] font-bold">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>Confirmação obrigatória: Deseja realmente remover todos os dados fictícios?</span>
+                </div>
+                <p className="text-[0.76rem] text-[#7F1D1D]">
+                  Esta ação não pode ser desfeita. Recomendamos exportar um backup antes caso queira guardar os exemplos.
+                </p>
+                <div className="flex items-center gap-2 justify-end">
+                  <ZincButton
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowPurgeConfirm(false)}
+                    disabled={isPurging}
+                  >
+                    Cancelar
+                  </ZincButton>
+                  <ZincButton
+                    size="sm"
+                    variant="danger"
+                    onClick={handleConfirmPurge}
+                    disabled={isPurging}
+                  >
+                    {isPurging ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        Limpando banco...
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Sim, limpar dados de demonstração
+                      </>
+                    )}
+                  </ZincButton>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[0.72rem] text-[#6B6A86]">
+                  Ação recomendada antes de cadastrar seu estoque e clientes reais.
+                </span>
+                <ZincButton
+                  size="sm"
+                  variant={hasDemo ? 'danger' : 'outline'}
+                  onClick={() => setShowPurgeConfirm(true)}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Limpar dados de demonstração
+                </ZincButton>
+              </div>
+            )}
+          </ZincCard>
+
+          {/* 2. Importação e Exportação de Configurações */}
+          <div className="grid grid-cols-2 gap-4">
+            <ZincCard className="p-4 flex flex-col justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#EFEAFE] text-[#5B2FD8] flex items-center justify-center shrink-0">
+                  <FileJson className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">
+                    Configurações da Empresa (JSON)
+                  </h3>
+                  <p className="text-[0.74rem] text-[#6B6A86]">
+                    Exportar ou restaurar regras de locação, dados cadastrais e modelos.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 pt-2 border-t border-[#F3F2FA]">
+                <ZincButton size="sm" variant="outline" onClick={handleExportJson}>
+                  <Download className="w-3.5 h-3.5" />
+                  Exportar JSON
+                </ZincButton>
+                <input
+                  type="file"
+                  ref={jsonInputRef}
+                  accept=".json,application/json"
+                  className="hidden"
+                  onChange={handleImportJson}
+                />
+                <ZincButton
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => jsonInputRef.current?.click()}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Restaurar JSON
+                </ZincButton>
+              </div>
+            </ZincCard>
+
+            {/* 3. Importador Rápido de Planilha (Clientes ou Produtos) */}
+            <ZincCard className="p-4 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
+                    <FileSpreadsheet className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">
+                      Importar Planilha (CSV ou JSON)
+                    </h3>
+                    <p className="text-[0.74rem] text-[#6B6A86]">
+                      Migre facilmente seu histórico de clientes ou produtos de outros sistemas.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 bg-[#F3F2FA] p-1 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setImportType('clientes')}
+                    className={`px-2 py-0.5 rounded text-[0.7rem] font-bold cursor-pointer ${
+                      importType === 'clientes'
+                        ? 'bg-[#5B2FD8] text-white shadow-xs'
+                        : 'text-[#6B6A86]'
+                    }`}
+                  >
+                    Clientes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setImportType('produtos')}
+                    className={`px-2 py-0.5 rounded text-[0.7rem] font-bold cursor-pointer ${
+                      importType === 'produtos'
+                        ? 'bg-[#5B2FD8] text-white shadow-xs'
+                        : 'text-[#6B6A86]'
+                    }`}
+                  >
+                    Produtos
+                  </button>
+                </div>
+              </div>
+
+              {importStats && (
+                <div className="flex items-center gap-2 text-[0.74rem] text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0] p-2 rounded-lg">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{importStats}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between pt-2 border-t border-[#F3F2FA]">
+                <span className="text-[0.7rem] text-[#6B6A86]">
+                  {importType === 'clientes'
+                    ? 'Colunas: Nome, Telefone, Email, Documento, Endereço'
+                    : 'Colunas: Nome, Preço, Reposição, Quantidade'}
+                </span>
+                <input
+                  type="file"
+                  ref={sheetInputRef}
+                  accept=".csv,.txt,.json"
+                  className="hidden"
+                  onChange={handleImportSheet}
+                />
+                <ZincButton
+                  size="sm"
+                  variant="primary"
+                  onClick={() => sheetInputRef.current?.click()}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Carregar arquivo ({importType})
+                </ZincButton>
+              </div>
+            </ZincCard>
           </div>
-          <h2 className="text-[1.05rem] font-bold text-[#1E1B3A]">
-            Importar planilha antiga e exportar configurações
-          </h2>
-          <p className="text-[0.82rem] text-[#6B6A86] max-w-[34rem]">
-            Você já pode exportar suas regras e dados da empresa em JSON. O assistente completo de importação de clientes e produtos por planilha será expandido nos Prompts 5 e 8.
-          </p>
-          <ZincButton onClick={handleExportJson}>
-            <Download className="w-4 h-4" />
-            Exportar configurações (JSON)
-          </ZincButton>
-        </ZincCard>
+        </div>
       )}
 
       {activeTab === 'Backup' && <BackupAndUpdatePanel mode="admin" onNotify={onNotify} />}

@@ -1,5 +1,54 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.23.0] — 2026-12-20 (Prompt 25 — Checklists & Portal do Cliente)
+### Adicionado
+- **Novo módulo `Checklists & Portal do Cliente` (`src/modules/checklists/`):**
+  - Checklists interativos por locação divididos em 4 etapas (**Entrega e Montagem**, **Conferência de Devolução**, **Higienização e Pós-Evento** e **Orientações ao Cliente**), com barra de progresso %, contagem de itens obrigatórios pendentes, tarefas exclusivas por evento e observações de conferência.
+  - **Portal do Cliente (HTML/PDF autossuficiente):** gera página responsiva pronta para enviar pelo WhatsApp ou imprimir em A4 com linha do tempo do evento, lista de itens com checkboxes, resumo financeiro e chave Pix opcional, cuidados, regras resumidas e área de assinatura. Todo conteúdo dinâmico é escapado contra XSS e a prévia roda em `iframe` com `sandbox=""`.
+  - **Modelos padrão editáveis** persistidos em `localStorage` (`zinc_checklists_v1`), incluídos nos backups ZIP e preservados na limpeza de demonstração (`demoCleanup.ts`).
+  - Mensagem pronta para **WhatsApp** com datas, peças reservadas, saldo e lembretes.
+- **Integração de menu e permissões:**
+  - Rota `checklists` adicionada logo após **Etapas do dia** com permissões para Administrador, Gerente, Atendimento/Vendas, Operação/Estoquista e Motorista/Entregador.
+- **Testes automatizados (`tests/checklists.test.ts`):**
+  - 5 novos testes cobrindo progresso por fase, escape contra XSS no portal HTML, privacidade de valores/Pix, formatação WhatsApp e persistência local.
+
+## [1.22.0] — 2026-12-20 (Prompt 24 — Calculadora de Eventos)
+### Adicionado
+- **Novo módulo `Calculadora de Eventos` (`src/modules/calculadora/`):**
+  - 8 tipos de evento pré-configurados (Casamento, 15 Anos, Aniversário adulto, Corporativo, Formatura, Festa infantil, Churrasco e Jantar intimista) e 4 formatos de mesas (Banquete redondo, Imperial retangular, Coquetel bistrô e Misto).
+  - Cálculo automático de mesas, cadeiras, área infantil, toalhas, guardanapos, sousplats, pratos, taças, talheres, aparadores/buffet, balcões de bar, centros de mesa e boleiras com margem de segurança ajustável.
+  - Vínculo inteligente com itens reais do catálogo, checagem em tempo real da disponibilidade no estoque pelas datas escolhidas (reutilizando `checkItemAvailabilityForRental`) e cálculo de valor único, frete, desconto, sinal e reposição.
+  - Ações rápidas: **Gerar Orçamento em 1 clique**, **Copiar/Enviar resumo no WhatsApp**, **Exportar CSV seguro** (com proteção contra formula injection) e **Imprimir lista**.
+  - Abas **Simulações salvas** e **Fórmulas e margens** com persistência automática em `localStorage` (`zinc_calculadora_v1`), incluída nos backups ZIP.
+- **Integração de menu e permissões:**
+  - Rota `calculadora` adicionada logo após **Orçamentos** com permissões para Administrador, Gerente e Atendimento/Vendas.
+  - Mesclagem automática de novas rotas em papéis já salvos no navegador (`accessStore.ts`) para atualização transparente sem perder customizações.
+- **Testes automatizados (`tests/calculator.test.ts`):**
+  - 6 novos testes cobrindo matemática de eventos, formatos especiais, entradas inválidas, vínculo com estoque, overrides manuais, CSV seguro, texto WhatsApp e persistência.
+
+## [1.21.0] — 2026-12-20 (Prompt 23 — Auditoria final de segurança, hacker ético e qualidade)
+### Adicionado
+- **Relatório Oficial de Auditoria de Segurança (`docs/RELATORIO_DE_SEGURANCA.md`):**
+  - Documento completo em português simples cobrindo o escopo auditado: isolamento do Electron, validação estrita de IPC, consultas 100% parametrizadas no SQLite, criptografia de senhas (PBKDF2/scrypt), proteção de dados pessoais (LGPD), selo criptográfico SHA-256 de contratos e plano de contingência.
+- **Limpeza de Demonstração (Começar do Zero):**
+  - Módulo centralizado `src/modules/acesso/demoCleanup.ts` com rotina `purgeAllDemoData()` que limpa clientes, itens, orçamentos, locações, contratos e registros fictícios de teste, preservando os dados reais cadastrados, as regras de negócio e a conta de administrador.
+  - Interface com confirmação obrigatória e status de ambiente na aba `Administração > Importar/Exportar`.
+- **Importador e Exportador Completo de Planilhas e Configurações:**
+  - Aba `Importar/Exportar` na Administração com importação/restauração de arquivos JSON de configuração da empresa (`zinc_configuracoes_empresa.json`).
+  - Importador rápido de planilhas CSV e JSON para histórico de clientes e produtos antigos com validação de colunas e feedback imediato.
+- **Suite Automatizada de Segurança e Resiliência (`tests/auditAndSecurity.test.ts`):**
+  - 11 novos testes automatizados cobrindo imunidade a CSV Injection, tolerância a datas brasileiras e inválidas, resiliência matemática em centavos e integridade do expurgo de demonstração.
+
+### Corrigido
+- **Proteção contra Injeção de Fórmulas em Planilhas (CSV Injection - OWASP):**
+  - Adicionada função `sanitizeSpreadsheetCell` em `src/modules/relatorios/exportHelpers.ts` neutralizando células iniciadas por `=`, `+`, `-`, `@`, `\t` ou `\r` com apóstrofo `'`.
+- **Resiliência a Formatos de Datas Locais (ERR-2026-0001):**
+  - Blindagem de `parseLocalDateToUtcMs` e normalização universal em `dates.ts` e `financeCalculations.ts`, evitando quedas do React quando aditivos ou recebíveis contêm datas brasileiras `DD/MM/AAAA`.
+- **Integridade Numérica em Centavos (`money.ts`):**
+  - Função `assertIntegerCents` agora retorna 0 de forma segura para `NaN`, `null`, `undefined` e infinitos, impedindo que cálculos financeiros quebrem a interface.
+- **Robustez em Cadastro de Produtos (`catalogStore.ts`):**
+  - Tratamento seguro de código opcional e geração de prefixo automático, corrigindo exceção de `trim()` em novos itens.
+
 ## [1.20.0] — 2026-12-20 (Prompt 22 — Instaladores automáticos .exe/.deb, SQLite Desktop e trava de testes)
 ### Adicionado
 - **SQLite nativo no Desktop (`electron/sqliteBridge.ts` + `electron/main.ts`):**

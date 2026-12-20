@@ -1,8 +1,10 @@
 import {
   BarChart3,
   Building2,
+  Calculator,
   CalendarDays,
   CircleDollarSign,
+  ClipboardCheck,
   ClipboardList,
   FileText,
   Gift,
@@ -25,10 +27,12 @@ export type NavRouteId =
   | 'agenda'
   | 'locacao'
   | 'orcamentos'
+  | 'calculadora'
   | 'pdv'
   | 'clientes'
   | 'whatsapp'
   | 'etapas'
+  | 'checklists'
   | 'estoque'
   | 'produtos'
   | 'kits'
@@ -123,6 +127,16 @@ export const NAV_ITEMS: NavItemDef[] = [
     ],
   },
   {
+    id: 'calculadora',
+    label: 'Calculadora',
+    icon: Calculator,
+    description: 'Estime mesas, cadeiras, louças e valores por tipo de evento, checando estoque real e gerando orçamento.',
+    phaseLabel: 'Prompt 24',
+    tabs: ['Calcular evento', 'Simulações salvas', 'Fórmulas e margens'],
+    columnsHint: ['Item', 'Produto', 'Qtd', 'Subtotal'],
+    sampleRows: [],
+  },
+  {
     id: 'pdv',
     label: 'PDV · Vendas',
     icon: ShoppingCart,
@@ -183,6 +197,16 @@ export const NAV_ITEMS: NavItemDef[] = [
       { col1: 'Conferência dupla', col2: 'Carlos Lima', col3: '10:00', col4: 'Em andamento' },
       { col1: 'Entregas e montagens', col2: 'Marcos Alves', col3: '13:30', col4: 'Agendado' },
     ],
+  },
+  {
+    id: 'checklists',
+    label: 'Checklists & Portal',
+    icon: ClipboardCheck,
+    description: 'Checklists de entrega, devolução e higienização por locação + resumo HTML/PDF pronto para o cliente.',
+    phaseLabel: 'Prompt 25',
+    tabs: ['Checklists por locação', 'Portal do cliente', 'Modelos padrão'],
+    columnsHint: ['Etapa', 'Item', 'Status'],
+    sampleRows: [],
   },
   {
     id: 'estoque',

@@ -153,7 +153,7 @@ export async function decodeAndVerifyBackupEnvelope(input: {
       plainObj = env.plainData;
     }
 
-    if (!plainObj || typeof plainObj !== 'object') {
+    if (!plainObj || typeof plainObj !== 'object' || Array.isArray(plainObj)) {
       return { ok: false, error: 'Conteúdo do banco vazio ou inválido.' };
     }
 

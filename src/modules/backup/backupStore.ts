@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { APP_UPDATE_CONFIG } from '../../config/app.config';
 import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
 import { generateId } from '../../shared/utils/codes';
+import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
 import { useAlertsStore } from '../painel/dashboardEngine';
 import {
@@ -366,10 +367,16 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       return { ok: false, error: verified.error };
     }
 
-    await get().createFullBackup({
+    const safety = await get().createFullBackup({
       reason: 'pre_restauracao',
       actorName: input.actorName ?? 'Importação externa',
     });
+    if (!safety.ok) {
+      return {
+        ok: false,
+        error: 'Não foi possível criar o backup de segurança pré-importação. Operação cancelada.',
+      };
+    }
     const restoredKeys = applySnapshotToStorage(verified.data);
     useAccessStore
       .getState()
@@ -443,7 +450,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
 
   dismissTestOrVersion: (mode) =>
     set((state) => {
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = todayLocal();
       const nextSkipped =
         mode === 'skip' && state.availableRelease
           ? state.availableRelease.version

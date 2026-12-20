@@ -26,6 +26,66 @@ export interface LoginResult {
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_MS = 60_000; // 60s de bloqueio temporário após 5 erros
+export const ACCESS_STORAGE_KEY = 'zinc_acesso_v1';
+
+interface PersistedAccessState {
+  users: TeamUser[];
+  roles: RoleDefinition[];
+  currentUserId: string;
+  company: CompanyInfo;
+  rentalRules: RentalRules;
+  templates: DocumentTemplate[];
+  auditLogs: AuditEntry[];
+  trashItems: TrashItem[];
+  inactivityMinutes: number;
+  maskCpfDefault: boolean;
+  printFormat: '80mm' | 'a4';
+  printHeader: string;
+  printFooter: string;
+  alertLeadHours: number;
+}
+
+function canUseAccessStorage(): boolean {
+  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
+}
+
+function saveAccessState(state: AccessStoreState): void {
+  if (!canUseAccessStorage()) return;
+  try {
+    const payload: PersistedAccessState = {
+      users: state.users,
+      roles: state.roles,
+      currentUserId: state.currentUserId,
+      company: state.company,
+      rentalRules: state.rentalRules,
+      templates: state.templates,
+      auditLogs: state.auditLogs.slice(0, 120),
+      trashItems: state.trashItems,
+      inactivityMinutes: state.inactivityMinutes,
+      maskCpfDefault: state.maskCpfDefault,
+      printFormat: state.printFormat,
+      printHeader: state.printHeader,
+      printFooter: state.printFooter,
+      alertLeadHours: state.alertLeadHours,
+    };
+    globalThis.localStorage.setItem(ACCESS_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Mantém em memória se armazenamento estiver indisponível/cheio
+  }
+}
+
+function loadAccessState(): Partial<PersistedAccessState> | null {
+  if (!canUseAccessStorage()) return null;
+  try {
+    const raw = globalThis.localStorage.getItem(ACCESS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedAccessState>;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 interface AccessStoreState {
   users: TeamUser[];
@@ -55,6 +115,7 @@ interface AccessStoreState {
   setPrintSettings: (format: '80mm' | 'a4', header: string, footer: string) => void;
   setInactivityMinutes: (minutes: number) => void;
   setAlertLeadHours: (hours: number) => void;
+  persistNow: () => void;
 
   logAudit: (modulo: string, acao: string, detalhe: string) => void;
   attemptLogin: (email: string, password: string) => LoginResult;
@@ -129,53 +190,110 @@ const initialUsers: TeamUser[] = [
   },
 ];
 
+const persistedAccess = loadAccessState();
+const hydratedUsers =
+  Array.isArray(persistedAccess?.users) && persistedAccess.users.length > 0
+    ? persistedAccess.users
+    : initialUsers;
+const hydratedCurrentUserId =
+  persistedAccess?.currentUserId &&
+  hydratedUsers.some((u) => u.id === persistedAccess.currentUserId)
+    ? persistedAccess.currentUserId
+    : hydratedUsers[0].id;
+
 export const useAccessStore = create<AccessStoreState>((set, get) => ({
-  users: initialUsers,
-  roles: DEFAULT_ROLES,
-  currentUserId: initialUsers[0].id,
-  company: DEFAULT_COMPANY_INFO,
-  rentalRules: DEFAULT_RENTAL_RULES,
-  templates: DEFAULT_TEMPLATES,
-  auditLogs: [
-    {
-      id: 'aud-1',
-      dataIso: new Date().toISOString(),
-      usuario: 'Erasmo Lemos Sousa Júnior',
-      acao: 'Configuração inicial',
-      modulo: 'Administração',
-      detalhe: 'Regras padrão da locação carregadas (valor único, devolução evento + 2 dias).',
-    },
-    {
-      id: 'aud-2',
-      dataIso: new Date(Date.now() - 3600_000).toISOString(),
-      usuario: 'Ana Paula Mendes',
-      acao: 'Login realizado',
-      modulo: 'Acesso',
-      detalhe: 'Sessão iniciada como Atendimento/Vendas.',
-    },
-  ],
-  trashItems: [
-    {
-      id: 'tr-1',
-      tabela: 'orcamentos',
-      nome: 'ORC-2026-0092 · Evento cancelado (demo)',
-      excluidoEmIso: new Date(Date.now() - 86_400_000).toISOString(),
-      excluidoPor: 'Erasmo Lemos Sousa Júnior',
-    },
-  ],
+  users: hydratedUsers,
+  roles:
+    Array.isArray(persistedAccess?.roles) && persistedAccess.roles.length > 0
+      ? persistedAccess.roles.map((savedRole) => {
+          const def = DEFAULT_ROLES.find((d) => d.id === savedRole.id);
+          if (!def) return savedRole;
+          return {
+            ...savedRole,
+            modules: { ...def.modules, ...(savedRole.modules || {}) },
+          };
+        })
+      : DEFAULT_ROLES,
+  currentUserId: hydratedCurrentUserId,
+  company:
+    persistedAccess?.company &&
+    typeof persistedAccess.company === 'object' &&
+    !Array.isArray(persistedAccess.company)
+      ? { ...DEFAULT_COMPANY_INFO, ...persistedAccess.company }
+      : DEFAULT_COMPANY_INFO,
+  rentalRules:
+    persistedAccess?.rentalRules &&
+    typeof persistedAccess.rentalRules === 'object' &&
+    !Array.isArray(persistedAccess.rentalRules)
+      ? { ...DEFAULT_RENTAL_RULES, ...persistedAccess.rentalRules }
+      : DEFAULT_RENTAL_RULES,
+  templates:
+    Array.isArray(persistedAccess?.templates) && persistedAccess.templates.length > 0
+      ? persistedAccess.templates
+      : DEFAULT_TEMPLATES,
+  auditLogs: Array.isArray(persistedAccess?.auditLogs)
+    ? persistedAccess.auditLogs
+    : [
+        {
+          id: 'aud-1',
+          dataIso: new Date().toISOString(),
+          usuario: 'Erasmo Lemos Sousa Júnior',
+          acao: 'Configuração inicial',
+          modulo: 'Administração',
+          detalhe: 'Regras padrão da locação carregadas (valor único, devolução evento + 2 dias).',
+        },
+        {
+          id: 'aud-2',
+          dataIso: new Date(Date.now() - 3600_000).toISOString(),
+          usuario: 'Ana Paula Mendes',
+          acao: 'Login realizado',
+          modulo: 'Acesso',
+          detalhe: 'Sessão iniciada como Atendimento/Vendas.',
+        },
+      ],
+  trashItems: Array.isArray(persistedAccess?.trashItems)
+    ? persistedAccess.trashItems
+    : [
+        {
+          id: 'tr-1',
+          tabela: 'orcamentos',
+          nome: 'ORC-2026-0092 · Evento cancelado (demo)',
+          excluidoEmIso: new Date(Date.now() - 86_400_000).toISOString(),
+          excluidoPor: 'Erasmo Lemos Sousa Júnior',
+        },
+      ],
   loginOpen: false,
   wizardOpen: false,
   failedAttempts: 0,
   lockedUntilMs: 0,
-  inactivityMinutes: 30,
-  maskCpfDefault: true,
-  printFormat: 'a4',
-  printHeader: 'ZiNC Decor & Festas · Excelência para o seu evento',
-  printFooter: 'Agradecemos a preferência! Siga @zincdecorfestas',
-  alertLeadHours: 24,
+  inactivityMinutes:
+    typeof persistedAccess?.inactivityMinutes === 'number'
+      ? persistedAccess.inactivityMinutes
+      : 30,
+  maskCpfDefault:
+    typeof persistedAccess?.maskCpfDefault === 'boolean'
+      ? persistedAccess.maskCpfDefault
+      : true,
+  printFormat:
+    persistedAccess?.printFormat === '80mm' || persistedAccess?.printFormat === 'a4'
+      ? persistedAccess.printFormat
+      : 'a4',
+  printHeader:
+    typeof persistedAccess?.printHeader === 'string'
+      ? persistedAccess.printHeader
+      : 'ZiNC Decor & Festas · Excelência para o seu evento',
+  printFooter:
+    typeof persistedAccess?.printFooter === 'string'
+      ? persistedAccess.printFooter
+      : 'Agradecemos a preferência! Siga @zincdecorfestas',
+  alertLeadHours:
+    typeof persistedAccess?.alertLeadHours === 'number'
+      ? persistedAccess.alertLeadHours
+      : 24,
 
   setLoginOpen: (loginOpen) => set({ loginOpen }),
   setWizardOpen: (wizardOpen) => set({ wizardOpen }),
+  persistNow: () => saveAccessState(get()),
 
   logAudit: (modulo, acao, detalhe) => {
     const user = get().users.find((u) => u.id === get().currentUserId);
@@ -367,3 +485,8 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     get().logAudit('Primeiro uso', 'Concluiu assistente inicial', `Modo: ${payload.mode}`);
   },
 }));
+
+// Persiste automaticamente qualquer alteração de acesso, empresa, regras, modelos e auditoria
+useAccessStore.subscribe((state) => {
+  saveAccessState(state);
+});
