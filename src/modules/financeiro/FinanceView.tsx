@@ -18,6 +18,7 @@ import {
   FinanceReceivablesTab,
   FinanceSuppliersTab,
 } from './FinanceReceivablesPayablesTabs';
+import { FinanceGoalsAndAgingTab } from './FinanceGoalsAndAgingTab';
 import {
   buildAllPayables,
   buildAllReceivables,
@@ -29,6 +30,7 @@ const FINANCE_TABS = [
   'Contas a receber',
   'Contas a pagar',
   'Fluxo de caixa',
+  'Metas & Cobrança',
   'Caixas',
   'Caução',
   'Fornecedores',
@@ -140,6 +142,16 @@ export const FinanceView: React.FC<{
           receivables={computedReceivables}
           payables={computedPayables}
           todayIso={todayIso}
+        />
+      )}
+
+      {activeTab === 'Metas & Cobrança' && (
+        <FinanceGoalsAndAgingTab
+          receivables={computedReceivables}
+          payables={computedPayables}
+          todayIso={todayIso}
+          actorName={actorName}
+          onNotify={onNotify}
         />
       )}
 

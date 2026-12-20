@@ -300,7 +300,7 @@ export const NAV_ITEMS: NavItemDef[] = [
     icon: CircleDollarSign,
     description: 'Contas a receber e a pagar, fluxo de caixa, caixas do PDV, caução, comissões e resultado.',
     phaseLabel: 'Prompts 18 e 28',
-    tabs: ['Resumo', 'Contas a receber', 'Contas a pagar', 'Fluxo de caixa', 'Caixas', 'Fornecedores'],
+    tabs: ['Resumo', 'Contas a receber', 'Contas a pagar', 'Fluxo de caixa', 'Metas & Cobrança', 'Caixas', 'Fornecedores'],
     columnsHint: ['Descrição', 'Vencimento', 'Tipo', 'Valor'],
     sampleRows: [
       { col1: 'Sinal LOC-2026-0041', col2: '16/12/2026', col3: 'Receita', col4: 'R$ 1.725,00' },

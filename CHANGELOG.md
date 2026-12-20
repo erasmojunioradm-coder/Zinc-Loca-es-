@@ -1,5 +1,18 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.26.0] — 2026-12-20 (Prompt 28 — Financeiro Avançado: Metas, Previsão 90d & Inadimplência)
+### Adicionado
+- **Nova aba `Metas & Cobrança` no módulo `Financeiro` (`src/modules/financeiro/`):**
+  - **Meta mensal de faturamento:** acompanhamento de realizado, a receber no mês, projeção total, barra de progresso %, semáforo (*Meta atingida / No ritmo / Atenção / Abaixo da meta*) e **ritmo diário necessário** até o fechamento do mês.
+  - **Previsão de caixa 30 / 60 / 90 dias:** consolida entradas e saídas previstas por horizonte com saldo acumulado partindo do saldo real das contas financeiras ativas.
+  - **Régua de inadimplência (Aging):** classifica títulos em atraso em 4 faixas (`1–7 dias`, `8–15 dias`, `16–30 dias` e `+30 dias`), calcula a taxa de inadimplência e destaca vencimentos de hoje.
+  - **Fila de cobrança assistida:** envio pelo **WhatsApp (`wa.me`)** com tom adaptado ao atraso (lembrete amigável, aviso inicial ou cobrança firme), registro de envio no dia para evitar cobrança duplicada e **exportação CSV segura** contra formula injection.
+  - **Despesas recorrentes:** detecta contas a pagar `mensais` e `semanais` e gera o próximo vencimento em 1 clique sem duplicar registros já existentes.
+  - **Relatório HTML/PDF executivo:** prévia segura em `iframe sandbox=""` e todo conteúdo escapado contra XSS.
+  - Persistência automática de metas e histórico de cobranças em `localStorage` (`zinc_financeiro_metas_v1`), incluída nos backups ZIP e preservada na limpeza de demonstração (`demoCleanup.ts`).
+- **Testes automatizados (`tests/financeAdvanced.test.ts`):**
+  - 6 novos testes cobrindo meta mensal e ritmo diário, régua de inadimplência, previsão 30/60/90 dias, geração de recorrências sem duplicidade, proteção CSV Injection/XSS e persistência local.
+
 ## [1.25.0] — 2026-12-20 (Prompt 27 — Rotas & Romaneio de Entregas/Coletas)
 ### Adicionado
 - **Novo módulo `Rotas & Romaneio` (`src/modules/logistica/`):**

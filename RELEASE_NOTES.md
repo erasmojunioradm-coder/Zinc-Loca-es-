@@ -1,7 +1,7 @@
-# Notas da Versão — ZiNC v1.25.0
+# Notas da Versão — ZiNC v1.26.0
 
-## Novidade: Rotas & Romaneio de Entregas e Coletas
-- **Roteiro do dia em poucos cliques:** o sistema reúne automaticamente entregas, coletas e devoluções atrasadas, permite reorganizar a ordem das paradas e marcar cada parada como concluída.
-- **Carga consolidada e alerta de capacidade:** veja a soma exata das peças que precisam sair do depósito e o peso estimado com aviso automático se a carga ultrapassar a capacidade do veículo escolhido.
-- **Romaneio imprimível e WhatsApp do motorista:** gere o romaneio pronto para impressão/PDF com campo de assinatura em cada parada e envie o roteiro completo pelo WhatsApp já com links do Google Maps.
-- **Gestão de frota:** cadastre seus veículos, placas e limites de peso/peças na aba **Frota**, com tudo salvo automaticamente e incluído nos backups.
+## Novidade: Financeiro Avançado (Metas, Previsão 90 dias & Cobrança)
+- **Meta mensal de faturamento:** defina sua meta por mês e acompanhe quanto já entrou, quanto está previsto para entrar e quanto precisa faturar por dia até o fim do mês.
+- **Previsão de caixa 30, 60 e 90 dias:** visualize o saldo acumulado projetado para os próximos 3 meses com base nas contas a receber e a pagar em aberto.
+- **Régua de inadimplência e cobrança em 1 clique:** separe atrasos por faixa de dias, exporte a planilha CSV com segurança e envie cobranças pelo WhatsApp já com o tom adequado e marcação de **Enviada hoje**.
+- **Despesas recorrentes automáticas:** gere o próximo vencimento de contas mensais ou semanais em um clique sem duplicar lançamentos, com tudo salvo automaticamente e incluído nos backups.

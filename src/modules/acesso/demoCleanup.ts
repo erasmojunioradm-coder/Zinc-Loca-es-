@@ -22,6 +22,10 @@ import { useWhatsAppStore } from '../whatsapp/whatsappStore';
 import { useAgendaStore } from '../agenda/agendaStore';
 import { useChecklistsStore, CHECKLISTS_STORAGE_KEY } from '../checklists/checklistStore';
 import { useLogisticsStore, LOGISTICS_STORAGE_KEY } from '../logistica/logisticsStore';
+import {
+  useFinanceGoalsStore,
+  FINANCE_GOALS_STORAGE_KEY,
+} from '../financeiro/financeGoalsStore';
 import { useAccessStore } from './accessStore';
 import { useErrorStore } from '../erros/errorStore';
 import { getRepository } from '../../data/repository';
@@ -175,6 +179,16 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   };
   useFinanceStore.setState(nextFin);
   writeStorageJson('zinc_financeiro_v1', nextFin);
+
+  // 8b. Metas & Cobrança (chave: zinc_financeiro_metas_v1 -> preserva metas definidas, limpa logs de cobrança)
+  const finGoalsStore = useFinanceGoalsStore.getState();
+  const nextFinGoals = {
+    monthlyGoalCentsByMonth: finGoalsStore.monthlyGoalCentsByMonth,
+    defaultMonthlyGoalCents: finGoalsStore.defaultMonthlyGoalCents,
+    collectionLogs: {},
+  };
+  useFinanceGoalsStore.setState(nextFinGoals);
+  writeStorageJson(FINANCE_GOALS_STORAGE_KEY, nextFinGoals);
 
   // 9. Estoque (chave: zinc_estoque_v1 -> objeto, preserva locais de depósito)
   const stockStore = useStockStore.getState();
