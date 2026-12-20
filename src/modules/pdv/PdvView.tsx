@@ -502,7 +502,7 @@ export const PdvView: React.FC<{
               </div>
               <p className="text-center text-[0.64rem] pt-1">SEM VALOR FISCAL — DOCUMENTO DE CONFERÊNCIA</p>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 zinc-no-print">
               <ZincButton variant="secondary" onClick={() => window.print()}>
                 <Printer className="w-3.5 h-3.5" />
                 Imprimir

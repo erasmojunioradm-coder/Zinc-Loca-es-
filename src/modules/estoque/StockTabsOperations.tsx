@@ -450,8 +450,8 @@ export const StockLabelsLocationsTab: React.FC<{
   );
 
   return (
-    <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-hidden">
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+    <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-hidden zinc-print-expand">
+      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-print-col-full zinc-print-expand">
         <div className="flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5">
             <QrCode className="w-4 h-4 text-[#5B2FD8]" />
@@ -460,6 +460,7 @@ export const StockLabelsLocationsTab: React.FC<{
           <ZincButton
             size="sm"
             variant="secondary"
+            className="zinc-no-print"
             onClick={() => {
               window.print();
               onNotify('Prévia de etiquetas enviada para impressão.', 'info');
@@ -469,7 +470,7 @@ export const StockLabelsLocationsTab: React.FC<{
             Imprimir
           </ZincButton>
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-2 zinc-print-expand">
           {products.slice(0, 6).map((p) => (
             <div key={p.id} className="p-2.5 rounded-xl border border-dashed border-[#C7C1E5] bg-[#FAF9FE] flex items-center justify-between text-[0.74rem]">
               <div>
@@ -484,7 +485,7 @@ export const StockLabelsLocationsTab: React.FC<{
         </div>
       </ZincCard>
 
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-no-print">
         <div className="flex items-center gap-1.5 shrink-0">
           <MapPin className="w-4 h-4 text-[#047857]" />
           <h3 className="text-[0.84rem] font-bold text-[#1E1B3A]">Locais no depósito</h3>
@@ -520,7 +521,7 @@ export const StockLabelsLocationsTab: React.FC<{
         </div>
       </ZincCard>
 
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-no-print">
         <h3 className="text-[0.84rem] font-bold text-[#1E1B3A] shrink-0">
           Subaluguel (itens de terceiros)
         </h3>

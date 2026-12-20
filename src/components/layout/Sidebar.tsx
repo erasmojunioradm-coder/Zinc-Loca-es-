@@ -33,7 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`h-screen w-[clamp(220px,14.5vw,300px)] shrink-0 flex flex-col select-none transition-colors duration-200 ${
+      className={`zinc-no-print h-screen w-[clamp(220px,14.5vw,300px)] shrink-0 flex flex-col select-none transition-colors duration-200 ${
         isLight ? 'zinc-sidebar-light' : 'zinc-sidebar-dark'
       }`}
       aria-label="Menu principal"

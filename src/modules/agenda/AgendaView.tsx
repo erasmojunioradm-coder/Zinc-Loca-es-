@@ -116,7 +116,7 @@ export const AgendaView: React.FC<{
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 zinc-no-print">
           <select
             value={filterKind}
             onChange={(e) => setFilterKind(e.target.value)}

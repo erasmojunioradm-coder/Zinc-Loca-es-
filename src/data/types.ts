@@ -116,10 +116,33 @@ export interface ZincDesktopBridge {
     payload: DesktopUpdateInstallPayload
   ) => Promise<DesktopUpdateInstallResult>;
   onUpdateProgress?: (handler: (progress: DesktopUpdateProgress) => void) => () => void;
+  saveBackupToExtraFolder?: (payload: {
+    targetDirectory: string;
+    fileName: string;
+    zipBase64: string;
+  }) => Promise<{ ok: boolean; savedPath?: string; error?: string }>;
+  getWhatsAppStatus?: () => Promise<{
+    configured: boolean;
+    apiVersion: string;
+    phoneNumberIdMasked: string | null;
+  }>;
+  sendWhatsAppMessage?: (payload: {
+    phone: string;
+    message: string;
+    templateName?: string;
+    languageCode?: string;
+    templateParams?: string[];
+  }) => Promise<{
+    ok: boolean;
+    configured?: boolean;
+    messageId?: string;
+    error?: string;
+  }>;
   onMainProcessError?: (
     handler: (payload: { source: string; message: string; stack?: string }) => void
   ) => () => void;
 }
+
 
 declare global {
   interface Window {

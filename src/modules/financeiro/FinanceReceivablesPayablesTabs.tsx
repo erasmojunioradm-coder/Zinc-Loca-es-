@@ -454,7 +454,7 @@ export const FinanceReceivablesTab: React.FC<{
                 <p><strong>Comprovante anexado:</strong> {receiptTarget.comprovanteNome}</p>
               )}
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 zinc-no-print">
               <ZincButton variant="outline" onClick={() => setReceiptTarget(null)}>Fechar</ZincButton>
               <ZincButton
                 onClick={() => {

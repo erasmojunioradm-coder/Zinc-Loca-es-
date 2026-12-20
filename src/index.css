@@ -179,29 +179,57 @@ body,
   }
 }
 
-/* Crisp A4 printing for contracts (Prompt 10) */
+/* Crisp printing across views and modals without app chrome or background lists */
 @media print {
   html,
   body,
-  #root {
+  #root,
+  .zinc-app-shell,
+  .zinc-app-column,
+  .zinc-app-main {
     width: auto !important;
     height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
     overflow: visible !important;
     background: #FFFFFF !important;
+    display: block !important;
   }
-  .zinc-no-print {
+
+  /* When a modal with .zinc-print-overlay is open, hide everything behind it (sidebar, topbar, lists, cards) */
+  .zinc-app-shell:has(.zinc-print-overlay)
+    *:not(:has(.zinc-print-overlay)):not(.zinc-print-overlay):not(.zinc-print-overlay *) {
     display: none !important;
   }
+
+  /* Flatten wrapper ancestors of .zinc-print-overlay so the modal prints flush without padding/height clipping */
+  .zinc-app-shell:has(.zinc-print-overlay) *:has(.zinc-print-overlay) {
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: block !important;
+  }
+
   .zinc-print-overlay {
     position: static !important;
     inset: auto !important;
     padding: 0 !important;
     background: transparent !important;
+    backdrop-filter: none !important;
     display: block !important;
   }
   .zinc-print-shell {
     max-width: none !important;
+    width: 100% !important;
     height: auto !important;
+    max-height: none !important;
     border: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
@@ -228,6 +256,21 @@ body,
   .zinc-print-page:last-child {
     page-break-after: auto;
     break-after: auto;
+  }
+  .zinc-print-expand {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .zinc-print-col-full {
+    grid-column: 1 / -1 !important;
+  }
+
+  .zinc-no-print,
+  .zinc-app-shell .zinc-no-print,
+  .zinc-app-shell:has(.zinc-print-overlay) .zinc-no-print {
+    display: none !important;
   }
 }
 

@@ -153,7 +153,7 @@ export const AdvancedRentalsPanel: React.FC<{
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
       {/* Sub-navegação interna */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-2 shrink-0 zinc-no-print">
         {[
           { id: 'aditivos', label: 'Termos Aditivos', icon: FilePlus2 },
           { id: 'espera', label: 'Opções & Lista de Espera', icon: CalendarClock },
@@ -181,8 +181,8 @@ export const AdvancedRentalsPanel: React.FC<{
 
       {/* 1. TERMOS ADITIVOS */}
       {section === 'aditivos' && (
-        <div className="flex-1 min-h-0 grid grid-cols-[23rem_1fr] gap-3">
-          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-auto">
+        <div className="flex-1 min-h-0 grid grid-cols-[23rem_1fr] gap-3 zinc-print-expand">
+          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-auto zinc-no-print">
             <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Novo Termo Aditivo</h3>
             <p className="text-[0.7rem] text-[#6B6A86]">
               Única forma de alterar contrato assinado: gera versão 2, 3... e atualiza saldo e datas.
@@ -269,17 +269,17 @@ export const AdvancedRentalsPanel: React.FC<{
             </ZincButton>
           </ZincCard>
 
-          <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
+          <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden zinc-print-col-full zinc-print-expand">
             <div className="flex items-center justify-between shrink-0">
               <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">
                 Aditivos registrados ({addendums.length})
               </h3>
-              <ZincButton size="sm" variant="secondary" onClick={() => window.print()}>
+              <ZincButton size="sm" variant="secondary" className="zinc-no-print" onClick={() => window.print()}>
                 <Printer className="w-3.5 h-3.5" />
                 Imprimir
               </ZincButton>
             </div>
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA] border border-[#ECEAF7] rounded-xl">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA] border border-[#ECEAF7] rounded-xl zinc-print-expand">
               {addendums.map((adt) => (
                 <div key={adt.id} className="p-3 flex items-center justify-between gap-3 text-[0.77rem]">
                   <div className="min-w-0">

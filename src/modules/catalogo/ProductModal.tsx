@@ -399,12 +399,12 @@ export const ProductModal: React.FC<{
       }
       maxWidthClass="max-w-[58rem]"
     >
-      <div className="flex flex-col gap-3.5 max-h-[70vh] min-h-0" onPaste={(e) => void handlePastePhoto(e)}>
-        <div className="shrink-0">
+      <div className="flex flex-col gap-3.5 max-h-[70vh] min-h-0 zinc-print-expand" onPaste={(e) => void handlePastePhoto(e)}>
+        <div className="shrink-0 zinc-no-print">
           <ZincTabs tabs={tabs} activeTab={tab} onChange={setTab} />
         </div>
 
-        <div className="flex-1 min-h-[19rem] max-h-[24rem] overflow-y-auto pr-1">
+        <div className="flex-1 min-h-[19rem] max-h-[24rem] overflow-y-auto pr-1 zinc-print-expand">
           {/* ---------- GERAL ---------- */}
           {tab === 'Geral' && (
             <div className="grid grid-cols-3 gap-3">
@@ -998,7 +998,7 @@ export const ProductModal: React.FC<{
           {/* ---------- CONTROLE POR PEÇA ---------- */}
           {tab === 'Por peça' && (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF9FE] p-3 rounded-xl border border-[#ECEAF7]">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF9FE] p-3 rounded-xl border border-[#ECEAF7] zinc-no-print">
                 <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#1E1B3A] cursor-pointer">
                   <input
                     type="checkbox"
@@ -1192,7 +1192,7 @@ export const ProductModal: React.FC<{
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[#ECEAF7] shrink-0">
+        <div className="flex items-center justify-between pt-3 border-t border-[#ECEAF7] shrink-0 zinc-no-print">
           <div>
             {editingItem && (
               <ZincButton

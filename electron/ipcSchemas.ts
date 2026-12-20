@@ -42,7 +42,24 @@ export const UpdateInstallPayloadSchema = z.object({
     .string()
     .regex(/^[a-zA-Z0-9._-]{3,160}\.(exe|deb)$/, 'Nome de instalador inválido.'),
   version: z.string().min(3).max(32),
+  expectedSha256: z.string().regex(/^[a-fA-F0-9]{64}$/).optional(),
+  expectedSha512: z.string().optional(),
 });
+
+export const ExtraFolderBackupSchema = z.object({
+  targetDirectory: z.string().min(1).max(500),
+  fileName: z.string().regex(/^[a-zA-Z0-9._-]{3,160}\.zip$/),
+  zipBase64: z.string().min(1),
+});
+
+export const WhatsAppSendPayloadSchema = z.object({
+  phone: z.string().min(8).max(24),
+  message: z.string().min(1).max(4096),
+  templateName: z.string().regex(/^[a-z0-9_]{2,128}$/).optional(),
+  languageCode: z.string().min(2).max(16).optional(),
+  templateParams: z.array(z.string().max(512)).max(10).optional(),
+});
+
 
 export const ZincTableSchema = z.enum(ZINC_TABLES);
 

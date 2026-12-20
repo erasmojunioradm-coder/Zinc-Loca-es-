@@ -5,6 +5,7 @@
  * bloqueio de navegação externa, DevTools desativado em produção e SQLite parametrizado.
  */
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { app, BrowserWindow, ipcMain, Menu, session, shell } from 'electron';
@@ -15,6 +16,8 @@ import {
   WindowActionSchema,
   UpdateCheckPayloadSchema,
   UpdateInstallPayloadSchema,
+  ExtraFolderBackupSchema,
+  WhatsAppSendPayloadSchema,
   RepoCreatePayloadSchema,
   RepoGetByIdPayloadSchema,
   RepoListPayloadSchema,
@@ -22,6 +25,7 @@ import {
   RepoSoftDeletePayloadSchema,
   RepoUpdatePayloadSchema,
 } from './ipcSchemas';
+
 import { SqliteDatabaseManager } from './sqliteBridge';
 import { buildInitialSqliteDdl, ZINC_TABLES } from '../src/data/schema';
 import { isRemoteVersionNewer, normalizeVersion } from '../src/shared/utils/semver';
@@ -284,7 +288,157 @@ function registerIpcHandlers(): void {
     ddlReady: buildInitialSqliteDdl().length > 0,
   }));
 
+  ipcMain.handle('zinc:backup:saveExtraFolder', async (event, rawPayload: unknown) => {
+    if (event.sender !== mainWindow?.webContents) {
+      throw new Error('Acesso negado: origem IPC não autorizada.');
+    }
+    const payload = ExtraFolderBackupSchema.parse(rawPayload);
+    const targetDir = path.normalize(payload.targetDirectory.trim());
+    if (!fs.existsSync(targetDir) || !fs.statSync(targetDir).isDirectory()) {
+      return { ok: false, error: 'O diretório de destino não existe ou não é uma pasta válida.' };
+    }
+    const safeFileName = path.basename(payload.fileName);
+    const finalPath = path.join(targetDir, safeFileName);
+    const tempPath = path.join(targetDir, `${safeFileName}.${Date.now()}.tmp`);
+    try {
+      const buffer = Buffer.from(payload.zipBase64, 'base64');
+      fs.writeFileSync(tempPath, buffer);
+      fs.renameSync(tempPath, finalPath);
+      return { ok: true, savedPath: finalPath };
+    } catch (err) {
+      if (fs.existsSync(tempPath)) {
+        try {
+          fs.unlinkSync(tempPath);
+        } catch {}
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      return { ok: false, error: `Falha ao gravar backup no diretório externo: ${message}` };
+    }
+  });
+
+  ipcMain.handle('zinc:whatsapp:status', (event) => {
+    if (event.sender !== mainWindow?.webContents) {
+      throw new Error('Acesso negado: origem IPC não autorizada.');
+    }
+    const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
+    const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+    const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
+    const configured = Boolean(phoneNumberId && accessToken);
+    const phoneNumberIdMasked =
+      phoneNumberId.length >= 4
+        ? `${'*'.repeat(Math.max(0, phoneNumberId.length - 4))}${phoneNumberId.slice(-4)}`
+        : phoneNumberId
+          ? '****'
+          : null;
+
+    return {
+      configured,
+      apiVersion,
+      phoneNumberIdMasked,
+    };
+  });
+
+  ipcMain.handle('zinc:whatsapp:send', async (event, rawPayload: unknown) => {
+    if (event.sender !== mainWindow?.webContents) {
+      throw new Error('Acesso negado: origem IPC não autorizada.');
+    }
+    const parsed = WhatsAppSendPayloadSchema.parse(rawPayload);
+    const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
+    const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+    const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
+
+    if (!phoneNumberId || !accessToken) {
+      return {
+        ok: false,
+        configured: false,
+        error:
+          'API Oficial do WhatsApp não configurada no ambiente desktop (WHATSAPP_PHONE_NUMBER_ID / WHATSAPP_ACCESS_TOKEN ausentes).',
+      };
+    }
+
+    const digits = parsed.phone.replace(/\D/g, '');
+    const to = digits.startsWith('55') ? digits : `55${digits}`;
+    if (to.length < 12 || to.length > 15) {
+      return {
+        ok: false,
+        error: 'Telefone inválido para padrão internacional E.164 (ex.: +55 DDD + número).',
+      };
+    }
+
+    const graphBody = parsed.templateName
+      ? {
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to,
+          type: 'template',
+          template: {
+            name: parsed.templateName,
+            language: { code: parsed.languageCode || 'pt_BR' },
+            ...(parsed.templateParams && parsed.templateParams.length > 0
+              ? {
+                  components: [
+                    {
+                      type: 'body',
+                      parameters: parsed.templateParams.map((text) => ({
+                        type: 'text',
+                        text,
+                      })),
+                    },
+                  ],
+                }
+              : {}),
+          },
+        }
+      : {
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to,
+          type: 'text',
+          text: {
+            preview_url: false,
+            body: parsed.message,
+          },
+        };
+
+    const endpoint = `https://graph.facebook.com/${encodeURIComponent(apiVersion)}/${encodeURIComponent(phoneNumberId)}/messages`;
+
+    try {
+      const upstream = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(graphBody),
+      });
+
+      const payload = (await upstream.json().catch(() => ({}))) as {
+        messages?: Array<{ id?: string }>;
+        error?: { message?: string };
+      };
+
+      if (!upstream.ok) {
+        return {
+          ok: false,
+          error: payload.error?.message || `Erro HTTP ${upstream.status} na Meta Cloud API.`,
+        };
+      }
+
+      return {
+        ok: true,
+        messageId: payload.messages?.[0]?.id,
+        status: 'sent',
+      };
+    } catch {
+      return {
+        ok: false,
+        error: 'Falha de comunicação com os servidores da Meta WhatsApp Cloud API.',
+      };
+    }
+  });
+
   ipcMain.handle('zinc:update:check', async (_event, rawPayload: unknown) => {
+
     const payload = UpdateCheckPayloadSchema.parse(rawPayload);
     const currentVersion = getInstalledDesktopVersion();
     try {
@@ -351,13 +505,64 @@ function registerIpcHandlers(): void {
       };
     }
 
-    const downloadAssetToDownloads = async (urlToDownload = payload.downloadUrl, targetFileName = payload.fileName): Promise<string> => {
+    // Busca os metadados da Release mais recente na API do GitHub para obter digest e latest.yml
+    let releaseAssets: Array<{ name: string; browser_download_url: string; digest?: string }> = [];
+    let latestYmlSha512: string | undefined = undefined;
+
+    try {
+      const apiRes = await fetch(
+        'https://api.github.com/repos/erasmojunioradm-coder/Zinc-Loca-es-/releases/latest',
+        {
+          headers: {
+            Accept: 'application/vnd.github+json',
+            'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+          },
+        }
+      );
+      if (apiRes.ok) {
+        const relJson = (await apiRes.json()) as {
+          tag_name?: string;
+          assets?: Array<{ name: string; browser_download_url: string; digest?: string }>;
+        };
+        releaseAssets = relJson.assets ?? [];
+
+        const ymlAsset = releaseAssets.find((a) => a.name.toLowerCase() === 'latest.yml');
+        if (ymlAsset?.browser_download_url) {
+          try {
+            const ymlRes = await fetch(ymlAsset.browser_download_url, {
+              headers: { 'User-Agent': `ZiNC-Desktop/${currentVersion}` },
+            });
+            if (ymlRes.ok) {
+              const ymlText = await ymlRes.text();
+              const match = /sha512:\s*([A-Za-z0-9+/=]+)/.exec(ymlText);
+              if (match?.[1]) {
+                latestYmlSha512 = match[1].trim();
+              }
+            }
+          } catch {}
+        }
+      }
+    } catch {}
+
+    const downloadAndVerifyInstaller = async (
+      urlToDownload: string,
+      targetFileName: string,
+      expectedHash?: { value: string; type: 'sha256' | 'sha512' }
+    ): Promise<string> => {
       const downloadsDir = app.getPath('downloads');
       if (!fs.existsSync(downloadsDir)) {
         fs.mkdirSync(downloadsDir, { recursive: true });
       }
       const safeName = path.basename(targetFileName);
       const destPath = path.join(downloadsDir, safeName);
+      const tempPath = path.join(downloadsDir, `${safeName}.${Date.now()}.tmp`);
+
+      // 1. Verificação se hash oficial está presente (FAIL-CLOSED)
+      if (!expectedHash?.value || !expectedHash.value.trim()) {
+        throw new Error(
+          'Instalação cancelada por segurança: o hash oficial de integridade da Release não está disponível. Por segurança, nenhum arquivo será executado.'
+        );
+      }
 
       sendStatus('downloading', `Baixando ${safeName} do GitHub Releases...`, 10);
       const response = await fetch(urlToDownload, {
@@ -379,7 +584,7 @@ function registerIpcHandlers(): void {
           chunks.push(value);
           received += value.byteLength;
           if (totalBytes > 0) {
-            const pct = Math.min(95, Math.round((received / totalBytes) * 100));
+            const pct = Math.min(92, Math.round((received / totalBytes) * 100));
             sendStatus('downloading', `Baixando ${safeName} (${pct}%)...`, pct);
           }
         }
@@ -389,14 +594,62 @@ function registerIpcHandlers(): void {
       if (buffer.byteLength === 0) {
         throw new Error('O arquivo baixado está vazio. Tente novamente.');
       }
-      fs.writeFileSync(destPath, buffer);
-      sendStatus('downloading', `Instalador salvo em ${destPath}`, 96);
+
+      fs.writeFileSync(tempPath, buffer);
+      sendStatus('downloading', `Validando integridade criptográfica (${expectedHash.type.toUpperCase()})...`, 94);
+
+      // 2. Validação Criptográfica do Hash
+      let match = false;
+      let calculatedHash = '';
+      const expectedClean = expectedHash.value.trim();
+
+      if (expectedHash.type === 'sha256') {
+        calculatedHash = crypto.createHash('sha256').update(buffer).digest('hex').toLowerCase();
+        match = calculatedHash === expectedClean.toLowerCase();
+      } else {
+        const calculatedBase64 = crypto.createHash('sha512').update(buffer).digest('base64');
+        const calculatedHex = crypto.createHash('sha512').update(buffer).digest('hex').toLowerCase();
+        match = calculatedBase64 === expectedClean || calculatedHex === expectedClean.toLowerCase();
+        calculatedHash = calculatedBase64;
+      }
+
+      if (!match) {
+        if (fs.existsSync(tempPath)) {
+          try {
+            fs.unlinkSync(tempPath);
+          } catch {}
+        }
+        throw new Error(
+          `Falha crítica de integridade: o hash do instalador baixado não confere com o hash oficial da Release. O arquivo corrompido foi excluído do disco.`
+        );
+      }
+
+      if (fs.existsSync(destPath)) {
+        try {
+          fs.unlinkSync(destPath);
+        } catch {}
+      }
+      fs.renameSync(tempPath, destPath);
+      sendStatus('downloading', `Instalador verificado com sucesso e salvo em ${destPath}`, 96);
       return destPath;
     };
 
     if (process.platform === 'linux') {
       try {
-        const destPath = await downloadAssetToDownloads();
+        const debAsset = releaseAssets.find(
+          (a) => a.name.toLowerCase().endsWith('.deb') || a.name === payload.fileName
+        );
+        const downloadUrl = debAsset?.browser_download_url || payload.downloadUrl;
+        const targetFileName = debAsset?.name || payload.fileName;
+
+        let expectedHash: { value: string; type: 'sha256' | 'sha512' } | undefined;
+        if (debAsset?.digest?.startsWith('sha256:')) {
+          expectedHash = { value: debAsset.digest.replace(/^sha256:/i, ''), type: 'sha256' };
+        } else if (payload.expectedSha256) {
+          expectedHash = { value: payload.expectedSha256, type: 'sha256' };
+        }
+
+        const destPath = await downloadAndVerifyInstaller(downloadUrl, targetFileName, expectedHash);
         sendStatus('opening', 'Solicitando senha do administrador (pkexec) para instalar pacote .deb...', 97);
 
         const installOutcome = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
@@ -529,40 +782,26 @@ function registerIpcHandlers(): void {
         let exeUrl = payload.downloadUrl;
         let exeName = payload.fileName;
 
-        try {
-          const apiRes = await fetch(
-            'https://api.github.com/repos/erasmojunioradm-coder/Zinc-Loca-es-/releases/latest',
-            {
-              headers: {
-                Accept: 'application/vnd.github+json',
-                'User-Agent': `ZiNC-Desktop/${currentVersion}`,
-              },
-            }
-          );
-          if (apiRes.ok) {
-            const relJson = (await apiRes.json()) as {
-              tag_name?: string;
-              assets?: Array<{ name: string; browser_download_url: string }>;
-            };
-            const relVer = normalizeVersion(relJson.tag_name ?? '');
-            if (relVer && !isRemoteVersionNewer(relVer, currentVersion)) {
-              const msg = `Você já está na versão mais recente (v${currentVersion}).`;
-              sendStatus('ready', msg, 100);
-              return { ok: false, mode: 'windows_silent' as const, error: msg };
-            }
-            const exeAsset = relJson.assets?.find(
-              (a) => /^ZiNC-Setup-.*\.exe$/i.test(a.name) || a.name.toLowerCase().endsWith('.exe')
-            );
-            if (exeAsset?.browser_download_url) {
-              exeUrl = exeAsset.browser_download_url;
-              exeName = exeAsset.name;
-            }
-          }
-        } catch {
-          // Mantém downloadUrl validada recebida no payload se a API falhar
+        const exeAsset = releaseAssets.find(
+          (a) => /^ZiNC-Setup-.*\.exe$/i.test(a.name) || a.name.toLowerCase().endsWith('.exe')
+        );
+        if (exeAsset?.browser_download_url) {
+          exeUrl = exeAsset.browser_download_url;
+          exeName = exeAsset.name;
         }
 
-        const destPath = await downloadAssetToDownloads(exeUrl, exeName);
+        let expectedHash: { value: string; type: 'sha256' | 'sha512' } | undefined;
+        if (exeAsset?.digest?.startsWith('sha256:')) {
+          expectedHash = { value: exeAsset.digest.replace(/^sha256:/i, ''), type: 'sha256' };
+        } else if (latestYmlSha512) {
+          expectedHash = { value: latestYmlSha512, type: 'sha512' };
+        } else if (payload.expectedSha512) {
+          expectedHash = { value: payload.expectedSha512, type: 'sha512' };
+        } else if (payload.expectedSha256) {
+          expectedHash = { value: payload.expectedSha256, type: 'sha256' };
+        }
+
+        const destPath = await downloadAndVerifyInstaller(exeUrl, exeName, expectedHash);
         sendStatus('opening', 'Executando instalador silencioso (/S) no Windows...', 99);
 
         await new Promise<void>((resolve, reject) => {
@@ -601,6 +840,7 @@ function registerIpcHandlers(): void {
         };
       }
     }
+
 
     const unsupportedMsg = `Atualização automática não suportada na plataforma ${process.platform}.`;
     sendStatus('error', unsupportedMsg);

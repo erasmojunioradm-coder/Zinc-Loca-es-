@@ -295,7 +295,7 @@ export const CalculatorView: React.FC<{
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap zinc-no-print">
           <ZincButton variant="secondary" size="sm" onClick={handleCopyWhatsApp}>
             <ClipboardCopy className="w-3.5 h-3.5" />
             Copiar resumo
@@ -319,7 +319,7 @@ export const CalculatorView: React.FC<{
         </div>
       </div>
 
-      <div className="shrink-0">
+      <div className="shrink-0 zinc-no-print">
         <ZincTabs tabs={CALC_TABS} activeTab={tab} onChange={setTab} />
       </div>
 

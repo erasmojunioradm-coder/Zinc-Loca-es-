@@ -35,6 +35,16 @@ contextBridge.exposeInMainWorld('zincDesktop', {
     }
     return ipcRenderer.invoke(channel, payload);
   },
+  saveBackupToExtraFolder: (payload: { targetDirectory: string; fileName: string; zipBase64: string }) =>
+    ipcRenderer.invoke('zinc:backup:saveExtraFolder', payload),
+  getWhatsAppStatus: () => ipcRenderer.invoke('zinc:whatsapp:status'),
+  sendWhatsAppMessage: (payload: {
+    phone: string;
+    message: string;
+    templateName?: string;
+    languageCode?: string;
+    templateParams?: string[];
+  }) => ipcRenderer.invoke('zinc:whatsapp:send', payload),
   onMainProcessError: (
     handler: (payload: { source: string; message: string; stack?: string }) => void
   ) => {
@@ -46,3 +56,4 @@ contextBridge.exposeInMainWorld('zincDesktop', {
     return () => ipcRenderer.removeListener('zinc:error:main', listener);
   },
 });
+

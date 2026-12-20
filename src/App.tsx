@@ -298,7 +298,7 @@ export default function App() {
   };
 
   return (
-    <div className="w-screen h-screen overflow-hidden flex bg-[#F3F2FA] text-[#1E1B3A]">
+    <div className="zinc-app-shell w-screen h-screen overflow-hidden flex bg-[#F3F2FA] text-[#1E1B3A]">
       {/* Fixed-order sidebar respecting permissions and live badges */}
       <Sidebar
         activeRoute={activeRoute}
@@ -309,7 +309,7 @@ export default function App() {
       />
 
       {/* Right column: TopBar + Main content */}
-      <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+      <div className="zinc-app-column flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         <TopBar
           alerts={alerts}
           unreadCount={unreadAlerts.length}
@@ -350,7 +350,7 @@ export default function App() {
           }}
         />
 
-        <main className="flex-1 min-h-0 overflow-hidden">
+        <main className="zinc-app-main flex-1 min-h-0 overflow-hidden">
           <ModuleErrorBoundary moduleName={currentNavItem.label} resetKey={activeRoute}>
             {activeRoute === 'painel' && (
               <DashboardView

@@ -85,7 +85,7 @@ export const RentalOperationsModal: React.FC<{
             onChange={(e) => setRecebedor(e.target.value)}
           />
 
-          <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA] max-h-48 overflow-y-auto">
+          <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA] max-h-48 overflow-y-auto zinc-print-expand">
             {rental.itens.map((item) => (
               <div key={item.id} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem]">
                 <span className="font-semibold text-[#1E1B3A]">
@@ -98,7 +98,7 @@ export const RentalOperationsModal: React.FC<{
             ))}
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#ECEAF7]">
+          <div className="flex items-center justify-between pt-2 border-t border-[#ECEAF7] zinc-no-print">
             <ZincButton size="sm" variant="secondary" onClick={() => window.print()}>
               <Printer className="w-3.5 h-3.5" />
               Imprimir romaneio

@@ -120,6 +120,8 @@ export class LinkWaMeProvider implements ProvedorWhatsApp {
 export class OfficialCloudApiProvider implements ProvedorWhatsApp {
   readonly kind = 'official_api' as const;
   readonly displayName = 'API Oficial WhatsApp Cloud (via servidor)';
+  private cachedCsrfToken: string | null = null;
+  private hasCheckedStatus = false;
 
   buildSendUrl(phone: string, message: string): string {
     const cleanPhone = normalizeBrPhoneForWa(phone);
@@ -130,6 +132,22 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
   }
 
   async checkServerStatus(): Promise<OfficialServerStatus> {
+    this.hasCheckedStatus = true;
+    // 1. Prioridade no Electron Desktop: canal IPC nativo (sem HTTP local)
+    if (typeof window !== 'undefined' && window.zincDesktop?.getWhatsAppStatus) {
+      try {
+        const desktopStatus = await window.zincDesktop.getWhatsAppStatus();
+        return {
+          configured: Boolean(desktopStatus.configured),
+          apiVersion: desktopStatus.apiVersion || 'v21.0',
+          phoneNumberIdMasked: desktopStatus.phoneNumberIdMasked ?? null,
+        };
+      } catch {
+        return { configured: false, apiVersion: 'v21.0', phoneNumberIdMasked: null };
+      }
+    }
+
+    // 2. Modo Web: consulta HTTP segura
     if (typeof fetch !== 'function') {
       return { configured: false, apiVersion: 'v21.0', phoneNumberIdMasked: null };
     }
@@ -138,7 +156,10 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
       if (!response.ok) {
         return { configured: false, apiVersion: 'v21.0', phoneNumberIdMasked: null };
       }
-      const data = (await response.json()) as Partial<OfficialServerStatus>;
+      const data = (await response.json()) as Partial<OfficialServerStatus> & { csrfToken?: string };
+      if (data.csrfToken) {
+        this.cachedCsrfToken = data.csrfToken;
+      }
       return {
         configured: Boolean(data.configured),
         apiVersion: data.apiVersion || 'v21.0',
@@ -157,6 +178,36 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
     templateParams?: string[];
   }): Promise<OfficialSendResponse> {
     const fallbackUrl = this.buildSendUrl(payload.phone, payload.message);
+
+    // 1. Prioridade no Electron Desktop: canal IPC nativo isolado (Zero HTTP, Zero portas de rede)
+    if (typeof window !== 'undefined' && window.zincDesktop?.sendWhatsAppMessage) {
+      try {
+        const ipcRes = await window.zincDesktop.sendWhatsAppMessage(payload);
+        if (!ipcRes.ok) {
+          return {
+            ok: false,
+            mode: 'official_api',
+            fallbackUrl,
+            error: ipcRes.error || 'Falha ao enviar mensagem via canal IPC do Electron.',
+          };
+        }
+        return {
+          ok: true,
+          mode: 'official_api',
+          messageId: ipcRes.messageId,
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return {
+          ok: false,
+          mode: 'official_api',
+          fallbackUrl,
+          error: `Erro no canal IPC do Electron: ${msg}`,
+        };
+      }
+    }
+
+    // 2. Modo Web: HTTP protegido por Cookie HttpOnly + Token Anti-CSRF
     if (typeof fetch !== 'function') {
       return {
         ok: false,
@@ -167,9 +218,21 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
     }
 
     try {
+      if (!this.hasCheckedStatus && !this.cachedCsrfToken) {
+        await this.checkServerStatus();
+      }
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (this.cachedCsrfToken) {
+        headers['X-Zinc-CSRF-Token'] = this.cachedCsrfToken;
+      }
+
       const response = await fetch('/api/whatsapp/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'same-origin',
         body: JSON.stringify(payload),
       });
       const data = (await response.json().catch(() => ({}))) as {
@@ -200,6 +263,8 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
     }
   }
 }
+
+
 
 export const defaultWhatsAppProvider: ProvedorWhatsApp = new LinkWaMeProvider();
 export const officialWhatsAppProvider = new OfficialCloudApiProvider();

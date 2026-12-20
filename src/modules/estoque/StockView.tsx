@@ -47,7 +47,7 @@ export const StockView: React.FC<{
         </div>
       </div>
 
-      <div className="shrink-0">
+      <div className="shrink-0 zinc-no-print">
         <ZincTabs tabs={STOCK_TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 

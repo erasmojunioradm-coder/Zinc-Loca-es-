@@ -1,9 +1,25 @@
 import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
+
+const INTERNAL_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
+const CSRF_TOKEN = crypto.randomBytes(32).toString('hex');
+
+function parseCookies(cookieHeader?: string): Record<string, string> {
+  const map: Record<string, string> = {};
+  if (!cookieHeader) return map;
+  for (const item of cookieHeader.split(';')) {
+    const [rawKey, ...rawVal] = item.trim().split('=');
+    if (rawKey) {
+      map[rawKey] = decodeURIComponent(rawVal.join('='));
+    }
+  }
+  return map;
+}
 
 const SendWhatsAppSchema = z.object({
   phone: z.string().min(8).max(24),
@@ -46,14 +62,68 @@ export function createWhatsAppRouter(): express.Router {
 
   router.get('/status', (_req: Request, res: Response) => {
     const cfg = getWhatsAppServerConfig();
+    res.setHeader(
+      'Set-Cookie',
+      `zinc_session=${INTERNAL_SESSION_SECRET}; Path=/api/whatsapp; HttpOnly; SameSite=Strict`
+    );
     res.json({
       configured: cfg.configured,
       apiVersion: cfg.apiVersion,
       phoneNumberIdMasked: cfg.phoneNumberIdMasked,
+      csrfToken: CSRF_TOKEN,
     });
   });
 
   router.post('/send', async (req: Request, res: Response) => {
+    // 1. Validação Anti-CSRF de Origem
+    const origin = req.headers.origin;
+    const host = req.headers.host;
+    if (origin) {
+      try {
+        const parsedOrigin = new URL(origin);
+        if (
+          host &&
+          parsedOrigin.host !== host &&
+          !['localhost:3000', '127.0.0.1:3000'].includes(parsedOrigin.host)
+        ) {
+          res.status(403).json({
+            ok: false,
+            error: 'Acesso negado: origem da requisição não autorizada (proteção anti-CSRF).',
+          });
+          return;
+        }
+      } catch {
+        res.status(403).json({
+          ok: false,
+          error: 'Acesso negado: formato de cabeçalho Origin inválido.',
+        });
+        return;
+      }
+    }
+
+    // 2. Validação de Sessão Interna Autorizada (Cookie HttpOnly ou Token Anti-CSRF)
+    const cookies = parseCookies(req.headers.cookie);
+    const sessionCookie = cookies['zinc_session'];
+    const csrfHeader = req.headers['x-zinc-csrf-token'];
+
+    const cookieValid =
+      typeof sessionCookie === 'string' &&
+      sessionCookie.length === INTERNAL_SESSION_SECRET.length &&
+      crypto.timingSafeEqual(Buffer.from(sessionCookie), Buffer.from(INTERNAL_SESSION_SECRET));
+
+    const csrfValid =
+      typeof csrfHeader === 'string' &&
+      csrfHeader.length === CSRF_TOKEN.length &&
+      crypto.timingSafeEqual(Buffer.from(csrfHeader), Buffer.from(CSRF_TOKEN));
+
+    if (!cookieValid && !csrfValid) {
+      res.status(401).json({
+        ok: false,
+        error: 'Acesso não autorizado: sessão interna ausente ou inválida.',
+      });
+      return;
+    }
+
     const parsed = SendWhatsAppSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -62,6 +132,7 @@ export function createWhatsAppRouter(): express.Router {
       });
       return;
     }
+
 
     const cfg = getWhatsAppServerConfig();
     if (!cfg.configured) {

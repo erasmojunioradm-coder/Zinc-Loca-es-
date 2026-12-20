@@ -640,10 +640,10 @@ export const OperationsView: React.FC<{
         onClose={() => setSummaryModalOpen(false)}
       >
         <div className="space-y-3">
-          <pre className="whitespace-pre-wrap text-[0.75rem] bg-[#FAF9FE] border border-[#ECEAF7] rounded-xl p-3 max-h-[45vh] overflow-y-auto font-sans text-[#1E1B3A]">
+          <pre className="whitespace-pre-wrap text-[0.75rem] bg-[#FAF9FE] border border-[#ECEAF7] rounded-xl p-3 max-h-[45vh] overflow-y-auto font-sans text-[#1E1B3A] zinc-print-expand">
             {summaryText}
           </pre>
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2 zinc-no-print">
             <ZincButton variant="secondary" size="sm" onClick={() => window.print()}>
               <Printer className="w-3.5 h-3.5" />
               Imprimir / PDF

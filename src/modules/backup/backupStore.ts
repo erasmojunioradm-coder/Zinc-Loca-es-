@@ -281,6 +281,28 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         createdAtIso,
       });
 
+      let extraFolderSynced = false;
+      const extraPath = get().settings.extraFolderPath?.trim();
+      if (extraPath && typeof window !== 'undefined' && window.zincDesktop?.saveBackupToExtraFolder) {
+        try {
+          let binary = '';
+          const bytes = new Uint8Array(zipBytes);
+          const len = bytes.byteLength;
+          for (let i = 0; i < len; i++) {
+            binary += String.fromCharCode(bytes[i]);
+          }
+          const zipBase64 = btoa(binary);
+          const saveRes = await window.zincDesktop.saveBackupToExtraFolder({
+            targetDirectory: extraPath,
+            fileName,
+            zipBase64,
+          });
+          extraFolderSynced = Boolean(saveRes?.ok);
+        } catch {
+          extraFolderSynced = false;
+        }
+      }
+
       const record: BackupRecord = {
         id: `bkp-${generateId().slice(0, 8)}`,
         fileName,
@@ -293,9 +315,10 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         integrityOk: true,
         sha256Prefix: checksum,
         reason,
-        extraFolderSynced: Boolean(get().settings.extraFolderPath.trim()),
+        extraFolderSynced,
         payloadRaw: envelopeJson,
       };
+
 
       set((state) => {
         const keepLimit = Math.max(1, state.settings.maxKeepCount);

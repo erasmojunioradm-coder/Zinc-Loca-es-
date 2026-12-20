@@ -313,7 +313,7 @@ export const ReportsView: React.FC<{
       : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]';
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F3F2FA] zinc-print-expand">
       {/* Cabeçalho com período, comparação e ações de exportação */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
@@ -326,7 +326,7 @@ export const ReportsView: React.FC<{
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 zinc-no-print">
           <div className="w-40">
             <ZincSelect
               aria-label="Período do relatório"
@@ -414,9 +414,9 @@ export const ReportsView: React.FC<{
       </div>
 
       {/* Corpo principal sem rolagem externa */}
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden zinc-print-expand">
         {/* Coluna esquerda: busca e catálogo das 11 categorias */}
-        <ZincCard className="col-span-3 min-h-0 flex flex-col p-3 overflow-hidden">
+        <ZincCard className="col-span-3 min-h-0 flex flex-col p-3 overflow-hidden zinc-no-print">
           <div className="relative mb-2.5 shrink-0">
             <Search className="w-3.5 h-3.5 text-[#8E8AAE] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -465,7 +465,7 @@ export const ReportsView: React.FC<{
         </ZincCard>
 
         {/* Coluna direita: resumo 1 linha + atenção + KPIs + gráfico + tabela paginada */}
-        <div className="col-span-9 min-h-0 flex flex-col gap-3 overflow-hidden">
+        <div className="col-span-9 min-h-0 flex flex-col gap-3 overflow-hidden zinc-print-col-full zinc-print-expand">
           <ZincCard className="p-3.5 shrink-0 flex flex-col gap-2.5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -521,8 +521,8 @@ export const ReportsView: React.FC<{
           </div>
 
           {/* Gráfico adaptativo + Tabela paginada (zero scroll) */}
-          <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden">
-            <ZincCard className="col-span-5 min-h-0 flex flex-col p-3.5 overflow-hidden">
+          <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden zinc-print-expand">
+            <ZincCard className="col-span-5 min-h-0 flex flex-col p-3.5 overflow-hidden zinc-print-expand">
               <h3 className="text-[0.82rem] font-bold text-[#1E1B3A] mb-2 shrink-0 truncate">
                 {report.chartTitle}
               </h3>
@@ -586,7 +586,7 @@ export const ReportsView: React.FC<{
               </div>
             </ZincCard>
 
-            <ZincCard className="col-span-7 min-h-0 flex flex-col p-3.5 overflow-hidden">
+            <ZincCard className="col-span-7 min-h-0 flex flex-col p-3.5 overflow-hidden zinc-print-expand">
               <div className="flex items-center justify-between mb-2 shrink-0">
                 <h3 className="text-[0.82rem] font-bold text-[#1E1B3A]">
                   Detalhamento analítico
@@ -596,7 +596,7 @@ export const ReportsView: React.FC<{
                 </span>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-x-auto">
+              <div className="flex-1 min-h-0 overflow-x-auto zinc-print-expand">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#ECEAF7] text-[0.68rem] font-bold uppercase tracking-wider text-[#6B6A86]">
@@ -626,7 +626,7 @@ export const ReportsView: React.FC<{
                 </table>
               </div>
 
-              <div className="pt-2.5 border-t border-[#ECEAF7] shrink-0">
+              <div className="pt-2.5 border-t border-[#ECEAF7] shrink-0 zinc-no-print">
                 <ZincPagination
                   page={safePage}
                   totalPages={totalPages}

@@ -167,14 +167,14 @@ export const ZincModal: React.FC<ZincModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0820]/50 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0820]/50 backdrop-blur-[2px] p-4 zinc-print-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="zinc-modal-title"
       onClick={onClose}
     >
       <div
-        className={`zinc-animate-in w-full ${maxWidthClass} bg-white rounded-2xl border border-[#ECEAF7] shadow-2xl overflow-hidden`}
+        className={`zinc-animate-in w-full ${maxWidthClass} bg-white rounded-2xl border border-[#ECEAF7] shadow-2xl overflow-hidden zinc-print-shell`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between px-5 py-4 border-b border-[#ECEAF7]">
@@ -190,7 +190,7 @@ export const ZincModal: React.FC<ZincModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar janela"
-            className="p-1.5 rounded-lg text-[#6B6A86] hover:text-[#1E1B3A] hover:bg-[#F3F2FA] transition-colors cursor-pointer"
+            className="zinc-no-print p-1.5 rounded-lg text-[#6B6A86] hover:text-[#1E1B3A] hover:bg-[#F3F2FA] transition-colors cursor-pointer"
           >
             <X className="w-4.5 h-4.5" />
           </button>
@@ -250,7 +250,7 @@ export const ZincToastContainer: React.FC<{
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-[22rem] pointer-events-none">
+    <div className="zinc-no-print fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-[22rem] pointer-events-none">
       {toasts.map((toast) => {
         const Icon =
           toast.tone === 'success'

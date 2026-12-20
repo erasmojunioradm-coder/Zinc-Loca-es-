@@ -87,6 +87,7 @@ export const RentalsView: React.FC<{
         <ZincButton
           size="sm"
           variant="gold"
+          className="zinc-no-print"
           onClick={() => {
             setQuickCounter(true);
             setActiveTab('Nova locação');
@@ -97,7 +98,7 @@ export const RentalsView: React.FC<{
         </ZincButton>
       </div>
 
-      <div className="shrink-0">
+      <div className="shrink-0 zinc-no-print">
         <ZincTabs
           tabs={RENTAL_TABS}
           activeTab={activeTab}
