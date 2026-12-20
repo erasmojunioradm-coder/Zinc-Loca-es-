@@ -1,0 +1,471 @@
+import { create } from 'zustand';
+import { APP_UPDATE_CONFIG } from '../../config/app.config';
+import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
+import { generateId } from '../../shared/utils/codes';
+import { useAccessStore } from '../acesso/accessStore';
+import { useAlertsStore } from '../painel/dashboardEngine';
+import {
+  buildBackupZipBytes,
+  decodeAndVerifyBackupEnvelope,
+  encodeBackupEnvelope,
+} from './backupCryptoAndZip';
+import {
+  createSimulatedTestRelease,
+  fetchLatestGithubRelease,
+} from './githubUpdateService';
+import type {
+  AvailableRelease,
+  BackupReason,
+  BackupRecord,
+  BackupSettings,
+  UpdateCheckState,
+} from './types';
+
+const STORAGE_KEY = 'zinc_backup_v1';
+
+// Nunca inclui o próprio histórico de backups dentro do snapshot para evitar recursão exponencial
+const EXCLUDED_KEYS = new Set<string>([STORAGE_KEY]);
+
+interface PersistedBackupState {
+  settings: BackupSettings;
+  backups: BackupRecord[];
+  skippedVersion: string | null;
+  snoozedDateIso: string | null;
+}
+
+function canUseStorage(): boolean {
+  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
+}
+
+const DEFAULT_SETTINGS: BackupSettings = {
+  githubOwner: APP_UPDATE_CONFIG.githubOwner,
+  githubRepo: APP_UPDATE_CONFIG.githubRepo,
+  isPrivateRepo: !APP_UPDATE_CONFIG.defaultPublic,
+  tokenVaultHint: '',
+  checkFrequency: APP_UPDATE_CONFIG.defaultCheckFrequency,
+  autoDailyBackup: true,
+  autoBackupTime: '19:00',
+  maxKeepCount: APP_UPDATE_CONFIG.maxBackupsToKeep,
+  extraFolderPath: APP_UPDATE_CONFIG.backupFolderLabel,
+  lastBackupAtIso: null,
+};
+
+function loadState(): PersistedBackupState {
+  if (canUseStorage()) {
+    try {
+      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PersistedBackupState>;
+        if (parsed.settings && Array.isArray(parsed.backups)) {
+          return {
+            settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
+            backups: parsed.backups,
+            skippedVersion: parsed.skippedVersion ?? null,
+            snoozedDateIso: parsed.snoozedDateIso ?? null,
+          };
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  return {
+    settings: DEFAULT_SETTINGS,
+    backups: [],
+    skippedVersion: null,
+    snoozedDateIso: null,
+  };
+}
+
+function saveState(state: PersistedBackupState): void {
+  if (!canUseStorage()) return;
+  try {
+    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Mantém os últimos 3 se o localStorage estiver próximo da cota do navegador
+    try {
+      globalThis.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ ...state, backups: state.backups.slice(0, 3) })
+      );
+    } catch {
+      // Memória
+    }
+  }
+}
+
+export function collectAllZincStoresSnapshot(): Record<string, unknown> {
+  const snapshot: Record<string, unknown> = {};
+  if (!canUseStorage()) {
+    snapshot.__memoryOnly = true;
+    return snapshot;
+  }
+  for (let i = 0; i < globalThis.localStorage.length; i += 1) {
+    const key = globalThis.localStorage.key(i);
+    if (!key || !key.startsWith('zinc_') || EXCLUDED_KEYS.has(key)) continue;
+    const raw = globalThis.localStorage.getItem(key);
+    if (raw === null) continue;
+    try {
+      snapshot[key] = JSON.parse(raw);
+    } catch {
+      snapshot[key] = raw;
+    }
+  }
+  return snapshot;
+}
+
+export function applySnapshotToStorage(data: Record<string, unknown>): number {
+  if (!canUseStorage()) return Object.keys(data).length;
+  let restoredKeys = 0;
+  for (const [key, val] of Object.entries(data)) {
+    if (!key.startsWith('zinc_') || EXCLUDED_KEYS.has(key)) continue;
+    const str = typeof val === 'string' ? val : JSON.stringify(val);
+    globalThis.localStorage.setItem(key, str);
+    restoredKeys += 1;
+  }
+  return restoredKeys;
+}
+
+function formatBackupFileStamp(d: Date): { fileStamp: string; label: string } {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return {
+    fileStamp: `${yyyy}-${mm}-${dd}_${hh}-${min}`,
+    label: `${dd}/${mm}/${yyyy} às ${hh}:${min}`,
+  };
+}
+
+// Token de acesso somente-leitura guardado em memória/session vault (nunca exportado em texto puro)
+let volatilePrivateToken = '';
+
+export interface BackupStoreState extends PersistedBackupState {
+  checkState: UpdateCheckState;
+  checkMessage: string;
+  availableRelease: AvailableRelease | null;
+  wizardOpen: boolean;
+
+  updateSettings: (patch: Partial<BackupSettings>) => void;
+  setPrivateToken: (token: string) => void;
+  setWizardOpen: (open: boolean) => void;
+
+  createFullBackup: (input?: {
+    reason?: BackupReason;
+    password?: string;
+    actorName?: string;
+  }) => Promise<{ ok: boolean; record?: BackupRecord; zipBytes?: Uint8Array; error?: string }>;
+
+  getBackupZipBytes: (backupId: string) => Uint8Array | null;
+
+  restoreBackup: (input: {
+    backupId: string;
+    password?: string;
+    actorName?: string;
+  }) => Promise<{ ok: boolean; restoredKeys?: number; safetyBackupId?: string; error?: string }>;
+
+  importExternalBackupJson: (input: {
+    envelopeJson: string;
+    password?: string;
+    actorName?: string;
+  }) => Promise<{ ok: boolean; restoredKeys?: number; error?: string }>;
+
+  deleteBackup: (backupId: string) => void;
+
+  checkForUpdates: (actorName?: string) => Promise<{
+    status: UpdateCheckState;
+    message: string;
+    release?: AvailableRelease;
+  }>;
+  simulateTestUpdate: (targetVersion?: string) => AvailableRelease;
+  dismissTestOrVersion: (mode: 'skip' | 'tomorrow' | 'clear') => void;
+}
+
+const initial = loadState();
+
+export const useBackupStore = create<BackupStoreState>((set, get) => ({
+  ...initial,
+  checkState: 'idle',
+  checkMessage: 'Verificação automática configurada.',
+  availableRelease: null,
+  wizardOpen: false,
+
+  updateSettings: (patch) =>
+    set((state) => {
+      const next: PersistedBackupState = {
+        ...state,
+        settings: {
+          ...state.settings,
+          ...patch,
+          maxKeepCount: Math.max(1, Math.min(90, patch.maxKeepCount ?? state.settings.maxKeepCount)),
+        },
+      };
+      saveState(next);
+      return next;
+    }),
+
+  setPrivateToken: (token) => {
+    volatilePrivateToken = token.trim();
+    const masked =
+      volatilePrivateToken.length > 8
+        ? `${volatilePrivateToken.slice(0, 4)}••••••••${volatilePrivateToken.slice(-4)}`
+        : volatilePrivateToken
+        ? '•••••••• (cofre)'
+        : '';
+    get().updateSettings({ tokenVaultHint: masked });
+  },
+
+  setWizardOpen: (open) => set({ wizardOpen: open }),
+
+  createFullBackup: async (input) => {
+    try {
+      const reason = input?.reason ?? 'manual';
+      const now = new Date();
+      const createdAtIso = now.toISOString();
+      const { fileStamp, label } = formatBackupFileStamp(now);
+      const data = collectAllZincStoresSnapshot();
+
+      const { envelopeJson, encrypted, checksum } = await encodeBackupEnvelope({
+        zincVersion: ZINC_VERSION,
+        schemaVersion: ZINC_SCHEMA_VERSION,
+        createdAtIso,
+        data,
+        password: input?.password,
+      });
+
+      // Testa imediatamente a abertura e integridade antes de considerar válido
+      const check = await decodeAndVerifyBackupEnvelope({
+        envelopeJson,
+        currentSchemaVersion: ZINC_SCHEMA_VERSION,
+        password: input?.password,
+      });
+      if (!check.ok) {
+        return { ok: false, error: check.error || 'Falha na verificação de integridade do backup.' };
+      }
+
+      const fileName = `ZiNC_backup_${fileStamp}_v${ZINC_VERSION}.zip`;
+      const zipBytes = buildBackupZipBytes({
+        fileNameBase: fileName,
+        envelopeJson,
+        zincVersion: ZINC_VERSION,
+        schemaVersion: ZINC_SCHEMA_VERSION,
+        createdAtIso,
+      });
+
+      const record: BackupRecord = {
+        id: `bkp-${generateId().slice(0, 8)}`,
+        fileName,
+        createdAtIso,
+        createdAtLabel: label,
+        zincVersion: ZINC_VERSION,
+        schemaVersion: ZINC_SCHEMA_VERSION,
+        sizeBytes: zipBytes.byteLength,
+        encrypted,
+        integrityOk: true,
+        sha256Prefix: checksum,
+        reason,
+        extraFolderSynced: Boolean(get().settings.extraFolderPath.trim()),
+        payloadRaw: envelopeJson,
+      };
+
+      set((state) => {
+        const keepLimit = Math.max(1, state.settings.maxKeepCount);
+        const backups = [record, ...state.backups].slice(0, keepLimit);
+        const next: PersistedBackupState = {
+          settings: { ...state.settings, lastBackupAtIso: createdAtIso },
+          backups,
+          skippedVersion: state.skippedVersion,
+          snoozedDateIso: state.snoozedDateIso,
+        };
+        saveState(next);
+        return next;
+      });
+
+      useAlertsStore.getState().recordBackupNow();
+      useAccessStore
+        .getState()
+        .logAudit(
+          'Backup',
+          'Backup completo criado e verificado',
+          `${fileName} (${encrypted ? 'AES-256' : 'Padrão'}) por ${input?.actorName ?? 'Sistema'}`
+        );
+
+      return { ok: true, record, zipBytes };
+    } catch {
+      return {
+        ok: false,
+        error: 'Erro inesperado ao montar ou verificar o arquivo de backup.',
+      };
+    }
+  },
+
+  getBackupZipBytes: (backupId) => {
+    const rec = get().backups.find((b) => b.id === backupId);
+    if (!rec) return null;
+    return buildBackupZipBytes({
+      fileNameBase: rec.fileName,
+      envelopeJson: rec.payloadRaw,
+      zincVersion: rec.zincVersion,
+      schemaVersion: rec.schemaVersion,
+      createdAtIso: rec.createdAtIso,
+    });
+  },
+
+  restoreBackup: async (input) => {
+    const target = get().backups.find((b) => b.id === input.backupId);
+    if (!target) {
+      return { ok: false, error: 'Backup selecionado não encontrado.' };
+    }
+
+    const verified = await decodeAndVerifyBackupEnvelope({
+      envelopeJson: target.payloadRaw,
+      currentSchemaVersion: ZINC_SCHEMA_VERSION,
+      password: input.password,
+    });
+
+    if (!verified.ok || !verified.data) {
+      return { ok: false, error: verified.error || 'Falha ao validar backup antes de restaurar.' };
+    }
+
+    // Backup de segurança obrigatório do estado atual antes de restaurar!
+    const safety = await get().createFullBackup({
+      reason: 'pre_restauracao',
+      actorName: input.actorName ?? 'Segurança pré-restauração',
+    });
+    if (!safety.ok) {
+      return {
+        ok: false,
+        error: 'Não foi possível criar o backup de segurança pré-restauração. Operação cancelada.',
+      };
+    }
+
+    const restoredKeys = applySnapshotToStorage(verified.data);
+    useAccessStore
+      .getState()
+      .logAudit(
+        'Backup',
+        'Restaurou backup do sistema',
+        `${target.fileName} (${restoredKeys} módulos) por ${input.actorName ?? 'Administrador'}`
+      );
+
+    return {
+      ok: true,
+      restoredKeys,
+      safetyBackupId: safety.record?.id,
+    };
+  },
+
+  importExternalBackupJson: async (input) => {
+    const verified = await decodeAndVerifyBackupEnvelope({
+      envelopeJson: input.envelopeJson,
+      currentSchemaVersion: ZINC_SCHEMA_VERSION,
+      password: input.password,
+    });
+    if (!verified.ok || !verified.data) {
+      return { ok: false, error: verified.error };
+    }
+
+    await get().createFullBackup({
+      reason: 'pre_restauracao',
+      actorName: input.actorName ?? 'Importação externa',
+    });
+    const restoredKeys = applySnapshotToStorage(verified.data);
+    useAccessStore
+      .getState()
+      .logAudit(
+        'Backup',
+        'Importou backup externo',
+        `Versão v${verified.zincVersion} (${restoredKeys} módulos) por ${input.actorName ?? 'Administrador'}`
+      );
+    return { ok: true, restoredKeys };
+  },
+
+  deleteBackup: (backupId) =>
+    set((state) => {
+      const next: PersistedBackupState = {
+        ...state,
+        backups: state.backups.filter((b) => b.id !== backupId),
+      };
+      saveState(next);
+      return next;
+    }),
+
+  checkForUpdates: async (actorName) => {
+    set({ checkState: 'checking', checkMessage: 'Consultando releases no GitHub...' });
+    const { settings, skippedVersion } = get();
+    const res = await fetchLatestGithubRelease({
+      owner: settings.githubOwner,
+      repo: settings.githubRepo,
+      currentVersion: ZINC_VERSION,
+      token: settings.isPrivateRepo ? volatilePrivateToken : undefined,
+    });
+
+    if (res.status === 'update_available' && res.release) {
+      if (skippedVersion === res.release.version) {
+        set({
+          checkState: 'up_to_date',
+          availableRelease: null,
+          checkMessage: `Versão ${res.release.tagName} pulada pelo usuário.`,
+        });
+        return { status: 'up_to_date', message: `Versão ${res.release.tagName} ignorada.` };
+      }
+      set({
+        checkState: 'update_available',
+        availableRelease: res.release,
+        checkMessage: res.message,
+      });
+      if (actorName) {
+        useAccessStore
+          .getState()
+          .logAudit('Atualizações', 'Verificou GitHub Releases', `${res.release.tagName} disponível`);
+      }
+      return { status: 'update_available', message: res.message, release: res.release };
+    }
+
+    set({
+      checkState: res.status,
+      availableRelease: res.release ?? null,
+      checkMessage: res.message,
+    });
+    return { status: res.status, message: res.message, release: res.release };
+  },
+
+  simulateTestUpdate: (targetVersion = '1.0.1') => {
+    const release = createSimulatedTestRelease(targetVersion);
+    set({
+      checkState: 'update_available',
+      availableRelease: release,
+      checkMessage: `Modo de teste: versão ${release.tagName} pronta para testar o assistente!`,
+    });
+    return release;
+  },
+
+  dismissTestOrVersion: (mode) =>
+    set((state) => {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const nextSkipped =
+        mode === 'skip' && state.availableRelease
+          ? state.availableRelease.version
+          : state.skippedVersion;
+      const nextSnooze = mode === 'tomorrow' ? todayIso : state.snoozedDateIso;
+      const next: PersistedBackupState = {
+        settings: state.settings,
+        backups: state.backups,
+        skippedVersion: nextSkipped,
+        snoozedDateIso: nextSnooze,
+      };
+      saveState(next);
+      return {
+        ...next,
+        availableRelease: null,
+        checkState: 'up_to_date',
+        checkMessage:
+          mode === 'skip'
+            ? 'Versão pulada conforme solicitado.'
+            : mode === 'tomorrow'
+            ? 'Lembraremos você amanhã.'
+            : 'Aviso recolhido.',
+      };
+    }),
+}));

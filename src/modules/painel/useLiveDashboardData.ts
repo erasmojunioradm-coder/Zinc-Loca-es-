@@ -12,6 +12,7 @@ import { useOperationStore } from '../operacao/operationStore';
 import { useQuotesStore } from '../orcamentos/quotesStore';
 import { usePdvStore } from '../pdv/pdvStore';
 import { useWhatsAppStore } from '../whatsapp/whatsappStore';
+import { useBackupStore } from '../backup/backupStore';
 import {
   buildSystemAlerts,
   computeDashboardSnapshot,
@@ -46,6 +47,7 @@ export function useLiveDashboardData(): {
   const readAlertIds = useAlertsStore((s) => s.readAlertIds);
   const enabledCategories = useAlertsStore((s) => s.enabledCategories);
   const lastBackupIso = useAlertsStore((s) => s.lastBackupIso);
+  const availableRelease = useBackupStore((s) => s.availableRelease);
 
   const nowHHMM = useMemo(() => {
     const d = new Date();
@@ -97,32 +99,8 @@ export function useLiveDashboardData(): {
     ]
   );
 
-  const alerts = useMemo(
-    () =>
-      buildSystemAlerts({
-        rentals,
-        quotes,
-        sales,
-        customers,
-        products,
-        kits,
-        maintenanceOrders,
-        allocations,
-        optionHolds,
-        waitlist,
-        waQueue,
-        dailySteps,
-        cardsByRentalId,
-        customAgendaEntries,
-        errors,
-        rentalRules,
-        lastBackupIso,
-        todayIso: '2026-12-19',
-        nowHHMM,
-        enabledCategories,
-        leadHours: alertLeadHours,
-      }),
-    [
+  const alerts = useMemo<SystemAlertItem[]>(() => {
+    const base = buildSystemAlerts({
       rentals,
       quotes,
       sales,
@@ -140,11 +118,49 @@ export function useLiveDashboardData(): {
       errors,
       rentalRules,
       lastBackupIso,
+      todayIso: '2026-12-19',
       nowHHMM,
       enabledCategories,
-      alertLeadHours,
-    ]
-  );
+      leadHours: alertLeadHours,
+    });
+    if (availableRelease && enabledCategories.includes('nova_versao')) {
+      const updateAlert: SystemAlertItem = {
+        id: `nova-versao-${availableRelease.version}`,
+        category: 'nova_versao',
+        severity: 'blue',
+        title: `Nova versão ${availableRelease.tagName} disponível!`,
+        description: availableRelease.isSimulatedTest
+          ? 'Simulação ativa no Modo de Teste · clique para abrir o assistente.'
+          : 'Backup automático + atualização assistida em 1 clique.',
+        route: 'administracao',
+        actionLabel: 'Atualizar',
+      };
+      return [updateAlert, ...base];
+    }
+    return base;
+  }, [
+    rentals,
+    quotes,
+    sales,
+    customers,
+    products,
+    kits,
+    maintenanceOrders,
+    allocations,
+    optionHolds,
+    waitlist,
+    waQueue,
+    dailySteps,
+    cardsByRentalId,
+    customAgendaEntries,
+    errors,
+    rentalRules,
+    lastBackupIso,
+    nowHHMM,
+    enabledCategories,
+    alertLeadHours,
+    availableRelease,
+  ]);
 
   const unreadAlerts = useMemo(() => {
     const readSet = new Set(readAlertIds);

@@ -21,5 +21,5 @@ export const PLANNED_MODULES = [
   { id: 'financeiro', name: 'Financeiro', prompt: 18, status: 'pronto' },
   { id: 'relatorios', name: 'Relatórios', prompt: 19, status: 'pronto' },
   { id: 'vitrine', name: 'Vitrine Site (Catálogo)', prompt: 20, status: 'pronto' },
-  { id: 'backup', name: 'Backup e atualização assistida', prompt: 21, status: 'pendente' },
+  { id: 'backup', name: 'Backup e atualização assistida', prompt: 21, status: 'pronto' },
 ] as const;

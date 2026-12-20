@@ -18,6 +18,7 @@ import {
 } from '../../shared/ui';
 import { useAccessStore } from './accessStore';
 import { ContractTemplatesManager } from '../contratos/ContractTemplatesManager';
+import { BackupAndUpdatePanel } from '../backup/BackupAndUpdatePanel';
 
 const ADMIN_TABS = [
   'Empresa',
@@ -470,16 +471,7 @@ export const AdministrationView: React.FC<{
         </ZincCard>
       )}
 
-      {activeTab === 'Backup' && (
-        <ZincCard className="flex-1 min-h-0 p-6 flex flex-col items-center justify-center text-center gap-2">
-          <h2 className="text-[1.05rem] font-bold text-[#1E1B3A]">
-            Backup e atualização assistida
-          </h2>
-          <p className="text-[0.82rem] text-[#6B6A86] max-w-[34rem]">
-            Espaço reservado para backup automático diário, restauração em 1 clique e atualização assistida via GitHub (implementação completa no <strong>Prompt 21</strong>).
-          </p>
-        </ZincCard>
-      )}
+      {activeTab === 'Backup' && <BackupAndUpdatePanel mode="admin" onNotify={onNotify} />}
     </div>
   );
 };

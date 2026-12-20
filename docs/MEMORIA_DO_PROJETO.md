@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO — ZiNC (Decor & Festas)
 
-> Atualizado em: Dezembro/2026 · Versão atual: **1.18.0** (lida de `package.json` via `src/version.ts`).
+> Atualizado em: Dezembro/2026 · Versão atual: **1.19.0** (lida de `package.json` via `src/version.ts`).
 
 ## 1. Arquitetura
 - **Interface:** React 19 + TypeScript + Vite (`sourcemap: true`) + Tailwind CSS v4 + Zustand + Zod + Recharts + lucide-react + date-fns.
@@ -23,6 +23,7 @@
 - **Financeiro (`src/modules/financeiro/`):** Resumo mensal (receitas, despesas, saldo, lucro, variação % e previsão 30 dias), **Contas a receber** ligadas a locações/aditivos/danos/PDV fiado/manuais com juros/multa em centavos sem diária, baixa parcial/total com comprovante, recibo PDF e cobrança WhatsApp; **Caução** (receber, devolver, reter com motivo); **Contas a pagar** com recorrência semanal/mensal e centros de custo; **Fornecedores** integrados ao Estoque; **Fluxo de caixa** previsto × realizado; **Caixas** (PDV + contas financeiras + conciliação + importador OFX/CSV); **Comissões** da equipe e **DRE simplificado** mensal.
 - **Relatórios (`src/modules/relatorios/`):** 11 relatórios gerenciais sem rolagem externa (incluindo *Relatório Mensal do Dono 1 pág.*, *ROI por Peça* com sugestão de compra/descarte, *Taxa de Utilização & Parados* e *Avarias*), filtros por período (*Hoje/Semana/Mês/Ano/Personalizado*) com variação vs período anterior, gráficos adaptativos, tabelas paginadas e exportação em **PDF**, **Excel (`.xlsx` OOXML nativo)**, **CSV (UTF-8 BOM)**, **Impressão** e **WhatsApp do dono**.
 - **Vitrine Site (`src/modules/vitrine/`):** Catálogo estático mobile-first gerado pelo ZiNC (rotas curtas `/produto/*`, `/kit/*`, `/categoria/*`, `/links`, `/galeria`, `/orcamento`, `/faq`), pré-visualização interativa em moldura de celular (390px) e computador, disponibilidade aproximada de 12 meses sem expor estoque exato/clientes/custos, pedido direto para o WhatsApp com `?origem=instagram`, OpenGraph 1200×630, QR Code SVG puro, gerador de legendas, editor por item/categoria e empacotamento ZIP gratuito para Cloudflare Pages / GitHub Pages.
+- **Backup e Atualização Assistida (`src/modules/backup/` + `src/config/app.config.ts`):** Detecção automática de novas releases no GitHub (silenciosa se offline, frequência configurável e repositório público ou privado via token no cofre), Assistente de Atualização em 5 etapas (pré-verificação do PDV, backup ZIP obrigatório antes de baixar/instalar, checagem de `.exe`/`.deb` e validação de migração), backup completo com retenção das últimas `N` cópias, senha opcional **AES-256**, trava de versão de esquema para impedir abrir banco mais novo em app antigo, exportação/importação `.zip`/`.json` entre computadores e **Modo de Teste (`Simular 1.0.1`)**.
 
 ## 2. Status dos prompts
 - **Design visual + Logo 3D dourado (Prompt 2):** ✅ Pronto e preservado (sidebar rolável e sem frase abaixo da logo).
@@ -48,7 +49,16 @@
 - **Prompt 19 (Relatórios):** ✅ Concluído (v1.17.0).
 - **Prompt 20 (Vitrine Site / Catálogo online):** ✅ Concluído (v1.18.0).
 - **Fase 5 — Dinheiro e vitrine:** ✅ **100% CONCLUÍDA!**
-- **Próximo prompt:** **Prompt 21 — Backup e atualização assistida pelo GitHub (Fase 6 — Proteção e entrega)**.
+- **Prompt 21 (Backup e atualização assistida pelo GitHub):** ✅ Concluído (v1.19.0).
+- **Próximo prompt:** **Prompt 22 — Instaladores .exe (Windows) e .deb (Linux) automáticos no GitHub (Fase 6 — Proteção e entrega)**.
 
 ## 3. Como rodar
 - `npm run dev` · `npm run test` · `npm run typecheck` · `npm run build`
+
+## 4. Processo de lançar nova versão (referência para o Prompt 22 e uso diário)
+1. Garantir todos os testes passando (`npm test`) e build limpo (`npm run build` / `npm run typecheck`).
+2. Atualizar o número da versão em `package.json`, adicionar as mudanças em `CHANGELOG.md` e resumir em português simples no `RELEASE_NOTES.md`.
+3. Se houver alteração de tabelas, incrementar a migração SQLite em `src/data/migrations.ts` (o sistema impede versões antigas do ZiNC de abrirem backups com migração mais nova).
+4. Criar a tag Git (`git tag vX.Y.Z`) e enviar para o GitHub (`git push origin main --tags`).
+5. O fluxo automático do GitHub (configurado no Prompt 22) compila os instaladores `.exe` e `.deb` e publica o **Release** com o texto do `RELEASE_NOTES.md`.
+6. Nos computadores da loja, o ZiNC detecta a versão no Painel/Sino, cria um backup ZIP verificado e guia a atualização com segurança.

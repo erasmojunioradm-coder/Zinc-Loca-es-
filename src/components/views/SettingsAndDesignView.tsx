@@ -6,6 +6,7 @@ import {
 } from '../../design/tokens';
 import { BaseVerificationPanel } from '../../shared/ui/BaseVerificationPanel';
 import { useAccessStore } from '../../modules/acesso/accessStore';
+import { BackupAndUpdatePanel } from '../../modules/backup/BackupAndUpdatePanel';
 import { useAlertsStore, type AlertCategory } from '../../modules/painel/dashboardEngine';
 import {
   ZincButton,
@@ -24,7 +25,15 @@ interface SettingsAndDesignViewProps {
   initialTab?: string;
 }
 
-const TABS = ['Aparência', 'Guia de Design', 'Componentes Base', 'Impressão', 'Alertas', 'Diagnóstico'];
+const TABS = [
+  'Aparência',
+  'Guia de Design',
+  'Componentes Base',
+  'Impressão',
+  'Alertas',
+  'Atualizações',
+  'Diagnóstico',
+];
 
 export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
   sidebarTheme,
@@ -66,10 +75,13 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               Configurações &amp; Design System
             </h1>
             <p className="text-[0.8rem] text-[#6B6A86]">
-              Alterne o tema do menu ao vivo e valide tokens visuais e componentes base do ZiNC.
+              Alterne o tema do menu, alertas, atualizações via GitHub e diagnóstico do ZiNC.
             </p>
           </div>
         </div>
+      </div>
+
+      <div className="shrink-0">
         <ZincTabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
@@ -262,6 +274,10 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
             </div>
           </ZincCard>
         </div>
+      )}
+
+      {activeTab === 'Atualizações' && (
+        <BackupAndUpdatePanel mode="settings" onNotify={onNotify} />
       )}
 
       {activeTab === 'Diagnóstico' && (

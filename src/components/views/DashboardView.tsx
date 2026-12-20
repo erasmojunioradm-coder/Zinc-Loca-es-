@@ -41,6 +41,9 @@ import {
 import { type NavRouteId } from '../../design/tokens';
 import { useLiveDashboardData } from '../../modules/painel/useLiveDashboardData';
 import { useWhatsAppStore } from '../../modules/whatsapp/whatsappStore';
+import { useBackupStore } from '../../modules/backup/backupStore';
+import { useAlertsStore } from '../../modules/painel/dashboardEngine';
+import { triggerFileDownload } from '../../modules/relatorios/exportHelpers';
 import { formatBRL } from '../../shared/utils/money';
 import { ZINC_VERSION } from '../../version';
 import { HeroBannerArt } from '../brand/HeroBannerArt';
@@ -100,6 +103,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const { snapshot } = useLiveDashboardData();
   const waQueue = useWhatsAppStore((s) => s.queue);
+  const availableRelease = useBackupStore((s) => s.availableRelease);
+  const backupSettings = useBackupStore((s) => s.settings);
+  const setWizardOpen = useBackupStore((s) => s.setWizardOpen);
+  const createFullBackup = useBackupStore((s) => s.createFullBackup);
+  const simulateTestUpdate = useBackupStore((s) => s.simulateTestUpdate);
+  const dismissTestOrVersion = useBackupStore((s) => s.dismissTestOrVersion);
+  const lastBackupIso = useAlertsStore((s) => s.lastBackupIso);
+
+  const effectiveBackupIso = backupSettings.lastBackupAtIso ?? lastBackupIso;
+  const backupOverdueDays = useMemo(() => {
+    if (!effectiveBackupIso) return 99;
+    return Math.floor((Date.now() - new Date(effectiveBackupIso).getTime()) / (1000 * 60 * 60 * 24));
+  }, [effectiveBackupIso]);
 
   const pendingWaToday = useMemo(
     () => waQueue.filter((q) => q.status === 'pendente').slice(0, 4),
@@ -544,37 +560,101 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 style={{ background: 'linear-gradient(135deg, #3B1A8F 0%, #6D3BF0 100%)' }}
               >
                 <div className="relative z-10 flex flex-col justify-between h-full min-w-0 flex-1">
-                  <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-white">
-                    <RefreshCw className="w-4 h-4 shrink-0" />
-                    <span>Atualização do Sistema</span>
-                  </h2>
-                  <p className="text-[0.76rem] text-white/90 leading-snug">
-                    Versão atual <strong className="text-[#F8E3A3]">v{ZINC_VERSION}</strong>.
-                    <br />
-                    Backup e verificação no GitHub prontos no Prompt 21.
-                  </p>
-                  <div className="flex items-center gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('administracao')}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-[0.75rem] font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      Fazer Backup Agora
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowUpdateCard(false);
-                        onNotify('Aviso de atualização recolhido.', 'info');
-                      }}
-                      className="px-3.5 py-1.5 rounded-lg border border-white/60 hover:bg-white/12 text-white text-[0.75rem] font-semibold transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      Depois
-                    </button>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-white truncate">
+                      <RefreshCw className="w-4 h-4 shrink-0" />
+                      <span>
+                        {availableRelease
+                          ? `Nova versão ${availableRelease.tagName}!`
+                          : 'Atualização do Sistema'}
+                      </span>
+                    </h2>
+                    {backupOverdueDays >= 7 && !availableRelease && (
+                      <span className="px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[0.65rem] font-bold shrink-0">
+                        Sem backup há +7d
+                      </span>
+                    )}
+                  </div>
+
+                  {availableRelease ? (
+                    <p className="text-[0.74rem] text-white/90 leading-snug line-clamp-2">
+                      {availableRelease.isSimulatedTest
+                        ? 'Modo de teste ativo · Backup ZIP automático antes de instalar.'
+                        : 'Atualização segura via GitHub com backup automático antes de instalar.'}
+                    </p>
+                  ) : (
+                    <p className="text-[0.75rem] text-white/90 leading-snug">
+                      Versão <strong className="text-[#F8E3A3]">v{ZINC_VERSION}</strong> ·{' '}
+                      {backupOverdueDays >= 7
+                        ? 'Recomendamos salvar seu backup hoje.'
+                        : 'Backup em dia e sistema pronto.'}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {availableRelease ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setWizardOpen(true)}
+                          className="px-3 py-1.5 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-[0.73rem] font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          Fazer backup e atualizar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            dismissTestOrVersion('tomorrow');
+                            onNotify('Lembraremos você amanhã.', 'info');
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border border-white/60 hover:bg-white/12 text-white text-[0.72rem] font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          Lembrar amanhã
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await createFullBackup({ reason: 'manual' });
+                            if (res.ok && res.record && res.zipBytes) {
+                              triggerFileDownload(res.zipBytes, res.record.fileName, 'application/zip');
+                              onNotify(`Backup "${res.record.fileName}" salvo e verificado!`, 'success');
+                            } else {
+                              onNotify(res.error || 'Falha ao gerar backup.', 'warning');
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-[0.73rem] font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          Fazer Backup Agora
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            simulateTestUpdate('1.0.1');
+                            setWizardOpen(true);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border border-white/60 hover:bg-white/12 text-white text-[0.72rem] font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          Simular 1.0.1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowUpdateCard(false);
+                            onNotify('Aviso recolhido.', 'info');
+                          }}
+                          className="px-2 py-1.5 rounded-lg hover:bg-white/12 text-white/85 text-[0.72rem] font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          Depois
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                <svg viewBox="0 0 110 86" className="w-[5.8rem] h-[4.5rem] shrink-0" aria-hidden="true">
+                <svg viewBox="0 0 110 86" className="w-[5.4rem] h-[4.2rem] shrink-0" aria-hidden="true">
                   <defs>
                     <linearGradient id="cloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
                       <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />

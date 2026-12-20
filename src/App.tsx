@@ -39,6 +39,8 @@ import { OperationsView } from './modules/operacao/OperationsView';
 import { FinanceView } from './modules/financeiro/FinanceView';
 import { ReportsView } from './modules/relatorios/ReportsView';
 import { VitrineView } from './modules/vitrine/VitrineView';
+import { UpdateWizardModal } from './modules/backup/UpdateWizardModal';
+import { useBackupStore } from './modules/backup/backupStore';
 import {
   runGlobalSearch,
   useAlertsStore,
@@ -135,6 +137,30 @@ export default function App() {
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  // Verificação silenciosa de atualização na inicialização e a cada 6h (sem travar offline)
+  const checkFrequency = useBackupStore((s) => s.settings.checkFrequency);
+  const snoozedDateIso = useBackupStore((s) => s.snoozedDateIso);
+  const checkForUpdates = useBackupStore((s) => s.checkForUpdates);
+
+  useEffect(() => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (checkFrequency === 'manual' || checkFrequency === 'nunca') return;
+    if (snoozedDateIso === todayIso) return;
+    const timer = window.setTimeout(() => {
+      void checkForUpdates().catch(() => {});
+    }, 1800);
+    let intervalId: number | undefined;
+    if (checkFrequency === '6h') {
+      intervalId = window.setInterval(() => {
+        void checkForUpdates().catch(() => {});
+      }, 6 * 60 * 60 * 1000);
+    }
+    return () => {
+      window.clearTimeout(timer);
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+    };
+  }, [checkFrequency, snoozedDateIso, checkForUpdates]);
 
   // Global keyboard shortcuts: F2 (Consulta rápida) and Ctrl+K (Busca global)
   useEffect(() => {
@@ -424,6 +450,7 @@ export default function App() {
 
       <LoginOverlay onNotify={notify} />
       <FirstRunWizardModal onNotify={notify} />
+      <UpdateWizardModal actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
       <ErrorCenterModal onNotify={notify} />
       <ErrorFloatingButton />
       <ZincToastContainer toasts={toasts} onDismiss={dismissToast} />

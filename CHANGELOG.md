@@ -1,5 +1,20 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.19.0] — 2026-12-20 (Prompt 21 — Backup e atualização assistida pelo GitHub)
+### Adicionado
+- **Configuração de Atualizações (`src/config/app.config.ts` e `Configurações > Atualizações`):**
+  - Repositório GitHub editável (`usuário/repositório`) com botão **Testar**, frequência (*ao abrir*, *a cada 6h*, *manual*, *nunca*) e opção de repositório privado com token somente-leitura guardado apenas no cofre seguro (sem expor em texto puro).
+  - Verificação silenciosa na abertura sem travar caso o computador esteja sem internet.
+- **Assistente de Atualização em 5 etapas (`src/modules/backup/UpdateWizardModal.tsx`):**
+  - Ligado ao cartão roxo **Atualização do Sistema** no Painel e ao Sino de Alertas.
+  - Verifica se há caixa do PDV aberto ou vendas suspensas antes de iniciar; cria e testa **backup ZIP completo obrigatório** antes de baixar/aplicar (se o backup falhar, a atualização é interrompida); reconhece instaladores `.exe` (Windows) e `.deb` (Linux) com mensagem amigável caso os arquivos ainda estejam sendo gerados; e valida a migração do banco em transação.
+  - Botões **Fazer backup e atualizar agora**, **Depois**, **Lembrar amanhã** e **Pular esta versão**, além do **Modo de Teste (`Simular 1.0.1`)**.
+- **Backup, Criptografia AES-256 e Troca de PC (`Administração > Backup`):**
+  - Backup completo datado (`ZiNC_backup_AAAA-MM-DD_HH-mm_vX.Y.Z.zip`), retenção automática das últimas `N` cópias (padrão 15), pasta extra (pen drive / Google Drive), proteção opcional por senha **AES-256**, alerta de backup atrasado (+7 dias), exportação/importação `.zip` ou `.json` entre computadores e **backup de segurança obrigatório (`pre_restauracao`)** antes de restaurar qualquer ponto.
+  - Trava permanente de compatibilidade impedindo que uma versão antiga do ZiNC abra backup de migração mais nova.
+  - Documentação do fluxo completo de lançamento de novas versões adicionada em `docs/MEMORIA_DO_PROJETO.md`.
+  - Testes automatizados em `tests/backupAndUpdates.test.ts`.
+
 ## [1.18.0] — 2026-12-20 (Prompt 20 — Fim da Fase 5: Dinheiro e vitrine)
 ### Adicionado
 - **Vitrine Site · Catálogo Online (`src/modules/vitrine/`):**
