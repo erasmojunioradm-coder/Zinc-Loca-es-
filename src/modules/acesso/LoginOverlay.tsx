@@ -53,15 +53,22 @@ export const LoginOverlay: React.FC<{
           <X className="w-4 h-4" />
         </button>
 
-        <div className="pt-8 pb-6 px-8 flex flex-col items-center bg-gradient-to-b from-[#FAF9FE] to-white border-b border-[#ECEAF7]">
-          <div className="p-3 rounded-2xl bg-[#0B0820] shadow-lg shadow-[#5B2FD8]/15 mb-3">
-            <ZincLogo theme="dark" compact />
+        <div className="relative h-32 w-full overflow-hidden bg-[#0B0820]">
+          <img
+            src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80"
+            alt="ZiNC Decor & Festas"
+            className="w-full h-full object-cover opacity-60 mix-blend-overlay hover:scale-105 transition-transform duration-700"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0820] via-[#0B0820]/60 to-transparent flex flex-col items-center justify-end pb-4 px-6 text-center">
+            <div className="p-2 rounded-xl bg-black/40 backdrop-blur-md border border-white/20 mb-1 shadow-md">
+              <ZincLogo theme="dark" compact />
+            </div>
+            <p className="text-[0.72rem] text-[#E5B65B] font-semibold tracking-wide uppercase">
+              Portal de Acesso Exclusivo
+            </p>
           </div>
-          <h2 className="text-[1.1rem] font-bold text-[#1E1B3A] tracking-tight">Portal de Acesso</h2>
-          <p className="text-[0.78rem] text-[#6B6A86] mt-0.5 text-center">
-            Gestão inteligente para locação e festas
-          </p>
         </div>
+
 
         <form onSubmit={handleSubmit} className="p-8 flex flex-col gap-4">
           <div className="space-y-1">

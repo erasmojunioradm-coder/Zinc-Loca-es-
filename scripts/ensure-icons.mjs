@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const BUILD_DIR = path.resolve(process.cwd(), 'build');
 const ICONS_DIR = path.join(BUILD_DIR, 'icons');
-const SOURCE_ICON = path.resolve(process.cwd(), 'public/assets/aistudio/ZiNC_icone_00360f4d.png');
+const SOURCE_ICON = path.resolve(process.cwd(), 'public/assets/aistudio/incozinc_4cb5157a.png');
 
 fs.mkdirSync(ICONS_DIR, { recursive: true });
 
@@ -19,7 +19,7 @@ if (fs.existsSync(SOURCE_ICON)) {
   for (const t of targets) {
     fs.copyFileSync(SOURCE_ICON, t);
   }
-  console.log('Custom ZiNC icon successfully applied to build/icon.png and build/icons/.');
+  console.log('New custom ZiNC icon (incozinc_4cb5157a.png) successfully applied to build/icon.png and build/icons/.');
 } else {
-  console.warn('Source custom icon not found at public/assets/aistudio/ZiNC_icone_00360f4d.png');
+  console.warn('Source custom icon not found at public/assets/aistudio/incozinc_4cb5157a.png');
 }
