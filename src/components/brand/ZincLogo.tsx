@@ -7,8 +7,8 @@ interface ZincLogoProps {
   customImageUrl?: string | null;
 }
 
-const LOGO_3D_DARK = './src/assets/images/zinc_crown_3d_dark_v2_1797711543411.jpg';
-const LOGO_3D_LIGHT = './src/assets/images/zinc_crown_3d_light_v2_1797711544287.jpg';
+const LOGO_LUXURY_DARK = './src/assets/images/zinc_logo_luxury_dark_1797787431021.jpg';
+const LOGO_LUXURY_LIGHT = './src/assets/images/zinc_logo_luxury_light_1797787431509.jpg';
 
 export const ZincLogo: React.FC<ZincLogoProps> = ({
   theme = 'light',
@@ -18,7 +18,7 @@ export const ZincLogo: React.FC<ZincLogoProps> = ({
   const isLight = theme === 'light';
   const [imgFailed, setImgFailed] = useState(false);
 
-  const src = customImageUrl ?? (isLight ? LOGO_3D_LIGHT : LOGO_3D_DARK);
+  const src = customImageUrl ?? (isLight ? LOGO_LUXURY_LIGHT : LOGO_LUXURY_DARK);
 
   useEffect(() => {
     setImgFailed(false);
