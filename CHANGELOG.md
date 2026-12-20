@@ -1,5 +1,25 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.18.0] — 2026-12-20 (Prompt 20 — Fim da Fase 5: Dinheiro e vitrine)
+### Adicionado
+- **Vitrine Site · Catálogo Online (`src/modules/vitrine/`):**
+  - **Pré-visualização interativa (Celular 390px e Computador):** navegação completa por *Início*, *Categoria* (com busca e filtros por tema/cor), *Produto* (zoom de foto, medidas, valor configurado e consulta aproximada por data), *Kits por Tema* (com economia calculada), *Montagens realizadas (Galeria)*, *Perguntas frequentes / Sobre*, *Links da bio (estilo Linktree)* e *Orçamento (Carrinho)*.
+  - **Orçamento pelo WhatsApp sem servidor:** barra fixa inferior `"Pedir orçamento no WhatsApp (N)"`, formulário do visitante, estimativa inicial sem pagamento, detecção automática de `?origem=instagram` e divisão automática caso a mensagem ultrapasse o limite do link.
+  - **Disponibilidade aproximada de 12 meses sem dados sensíveis:** calcula *Livre / Poucas unidades / Indisponível / Consulte* respeitando folgas de preparo/higienização sem jamais expor custos, fornecedores, estoque exato ou nomes de clientes; itens indisponíveis sugerem similares no carrinho.
+  - **Instagram, OpenGraph & QR Code:** gerador automático de cartão **1200×630** por item/categoria, gerador de legenda com URL curta (`/produto/slug?origem=instagram`), **QR Code SVG nativo** para Stories e impressos e texto pronto + guia da Bio.
+  - **Publicar de Graça:** editor completo de visibilidade, ordem, destaque, novidade e exibição de preço (*Mostrar valor*, *A partir de* ou *Sob consulta*); empacotamento estático completo em **ZIP** (`index.html`, `/links`, `/produto/*`, `/kit/*`, `/categoria/*`, `sitemap.xml`, `robots.txt` e JSON-LD) e assistente para **Cloudflare Pages** (automático ou manual) e **GitHub Pages** (catálogo sem loja).
+  - Testes automatizados em `tests/vitrine.test.ts` validando geração com 200 produtos e 30 kits e zero vazamento de dados internos.
+
+## [1.17.0] — 2026-12-20 (Prompt 19 — Relatórios)
+### Adicionado
+- **Módulo de Relatórios e Decisões (`src/modules/relatorios/`):**
+  - **11 relatórios gerenciais integrados:** *Relatório Mensal do Dono (1 pág.)*, *Locações e Contratos*, *Faturamento e Ticket Médio*, *Estoque, Utilização e Parados*, *ROI por Peça / Produto*, *Avarias, Quebras e Perdas*, *Clientes e Origem*, *Orçamentos e Conversão*, *Financeiro, DRE e Comissões*, *Operação, Entregas e Equipe* e *PDV · Vendas e Caixas*.
+  - **Filtros e comparativo:** busca rápida por categoria/palavra-chave, períodos (*Hoje*, *Semana*, *Mês atual*, *Ano atual* e *Personalizado*) com comparação automática em `%` contra o período anterior.
+  - **Resumo claro e ação:** cada relatório traz explicação em 1 linha, faixa de atenção, 4 indicadores com variação, gráfico adaptativo (Recharts) e tabela paginada sem rolagem externa.
+  - **ROI e utilização do acervo:** cálculo de retorno sobre investimento (compra + manutenção vs receita acumulada) com recomendação prática (*Comprar mais*, *Manter* ou *Promover ou vender/descartar*), taxa de utilização `%` e demanda perdida.
+  - **Exportações reais offline:** **PDF** (via impressão formatada), **Excel (.xlsx)** nativo em OOXML válido sem dependências externas, **CSV (UTF-8 BOM)**, **Imprimir** e **Enviar resumo do dono por WhatsApp** (`wa.me` + cópia com 1 clique).
+  - Testes automatizados em `tests/relatorios.test.ts`.
+
 ## [1.16.1] — 2026-12-20
 ### Corrigido
 - **Financeiro (`ERR-2026-0001` — `Data local inválida: 20/12/2026`):**

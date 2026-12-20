@@ -37,6 +37,8 @@ import { WhatsAppView } from './modules/whatsapp/WhatsAppView';
 import { AgendaView } from './modules/agenda/AgendaView';
 import { OperationsView } from './modules/operacao/OperationsView';
 import { FinanceView } from './modules/financeiro/FinanceView';
+import { ReportsView } from './modules/relatorios/ReportsView';
+import { VitrineView } from './modules/vitrine/VitrineView';
 import {
   runGlobalSearch,
   useAlertsStore,
@@ -294,6 +296,14 @@ export default function App() {
               <FinanceView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
             )}
 
+            {activeRoute === 'relatorios' && (
+              <ReportsView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+            )}
+
+            {activeRoute === 'vitrine' && (
+              <VitrineView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+            )}
+
             {activeRoute !== 'painel' &&
               activeRoute !== 'agenda' &&
               activeRoute !== 'clientes' &&
@@ -307,6 +317,8 @@ export default function App() {
               activeRoute !== 'kits' &&
               activeRoute !== 'galeria' &&
               activeRoute !== 'financeiro' &&
+              activeRoute !== 'relatorios' &&
+              activeRoute !== 'vitrine' &&
               activeRoute !== 'equipe' &&
               activeRoute !== 'administracao' &&
               activeRoute !== 'configuracoes' && (

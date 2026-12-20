@@ -19,7 +19,7 @@ export const PLANNED_MODULES = [
   { id: 'operacao', name: 'Etapas do dia', prompt: 16, status: 'pronto' },
   { id: 'painel', name: 'Painel com dados reais e busca', prompt: 17, status: 'pronto' },
   { id: 'financeiro', name: 'Financeiro', prompt: 18, status: 'pronto' },
-  { id: 'relatorios', name: 'Relatórios', prompt: 19, status: 'pendente' },
-  { id: 'vitrine', name: 'Vitrine Site (Catálogo)', prompt: 20, status: 'pendente' },
+  { id: 'relatorios', name: 'Relatórios', prompt: 19, status: 'pronto' },
+  { id: 'vitrine', name: 'Vitrine Site (Catálogo)', prompt: 20, status: 'pronto' },
   { id: 'backup', name: 'Backup e atualização assistida', prompt: 21, status: 'pendente' },
 ] as const;
