@@ -249,7 +249,29 @@ export default function App() {
             setSelectedSearchIdx(0);
             setGlobalSearchOpen(true);
           }}
-          onWindowAction={(msg) => notify(msg, 'info')}
+          onWindowAction={(action) => {
+            const bridge = window.zincDesktop;
+            if (bridge?.isDesktop) {
+              if (action === 'minimize') {
+                if (typeof bridge.minimizeWindow === 'function') bridge.minimizeWindow();
+                else void bridge.windowAction('minimize');
+              } else if (action === 'maximize') {
+                if (typeof bridge.toggleMaximize === 'function') bridge.toggleMaximize();
+                else if (typeof bridge.maximizeWindow === 'function') bridge.maximizeWindow();
+                else void bridge.windowAction('maximize');
+              } else if (action === 'close') {
+                if (typeof bridge.closeWindow === 'function') bridge.closeWindow();
+                else void bridge.windowAction('close');
+              }
+              return;
+            }
+            const labels: Record<'minimize' | 'maximize' | 'close', string> = {
+              minimize: 'Minimizar janela (disponível no app desktop).',
+              maximize: 'Maximizar / Restaurar janela (disponível no app desktop).',
+              close: 'Fechar aplicativo (disponível no app desktop).',
+            };
+            notify(labels[action], 'info');
+          }}
         />
 
         <main className="flex-1 min-h-0 overflow-hidden">

@@ -1,6 +1,6 @@
-# Notas da Versão — ZiNC v1.29.0
+# Notas da Versão — ZiNC v1.30.0
 
-## Novidade: WhatsApp API Oficial & Disparo Automatizado
-- **Alternância entre Link wa.me e API Oficial Meta Cloud:** escolha na aba **Configuração** da Central de WhatsApp entre continuar abrindo conversas via `wa.me` ou enviar direto pelo servidor com a API oficial da Meta.
-- **Proteções automáticas (LGPD e limite diário):** antes de disparar, o ZiNC bloqueia contatos marcados como **Não perturbe (LGPD)**, respeita o horário de silêncio configurado e controla o limite diário de mensagens.
-- **Histórico de Disparos e Fallback garantido:** acompanhe na nova aba **Disparos** o ID de cada envio pela API, eventuais bloqueios de regra e use o fallback automático via `wa.me` caso o servidor esteja offline.
+## Novidade: Pacote do Contador & Fechamento Mensal
+- **Pacote ZIP do Contador em 1 clique:** dentro de **Financeiro > Pacote do Contador**, escolha o mês e baixe um arquivo `.zip` pronto para a contabilidade com faturamento diário, formas de pagamento, despesas, clientes, cauções, DRE em Excel (`.xlsx`) e resumo de 1 página.
+- **Plano de Contas Configurável:** personalize o código e o nome de cada conta contábil do seu contador diretamente na tela ou colando uma lista CSV.
+- **Fechamento Mensal com Auditoria:** feche o mês ao enviar os arquivos para o contador e exija justificativa registrada na auditoria caso precise reabrir a competência.

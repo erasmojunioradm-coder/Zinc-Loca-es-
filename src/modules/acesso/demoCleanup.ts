@@ -26,6 +26,10 @@ import {
   useFinanceGoalsStore,
   FINANCE_GOALS_STORAGE_KEY,
 } from '../financeiro/financeGoalsStore';
+import {
+  useAccountantStore,
+  ACCOUNTANT_STORAGE_KEY,
+} from '../financeiro/accountantStore';
 import { usePurchaseStore, PURCHASES_STORAGE_KEY } from '../compras/purchaseStore';
 import { useLoyaltyStore, LOYALTY_STORAGE_KEY } from '../fidelizacao/loyaltyStore';
 import { useAccessStore } from './accessStore';
@@ -191,6 +195,17 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   };
   useFinanceGoalsStore.setState(nextFinGoals);
   writeStorageJson(FINANCE_GOALS_STORAGE_KEY, nextFinGoals);
+
+  // 8c. Pacote do Contador (chave: zinc_contador_v1 -> preserva plano de contas, limpa fechamentos e pacotes demo)
+  const accStore = useAccountantStore.getState();
+  const nextAcc = {
+    chartOfAccounts: accStore.chartOfAccounts,
+    closedMonths: {},
+    reopenHistory: [],
+    packageHistory: [],
+  };
+  useAccountantStore.setState(nextAcc);
+  writeStorageJson(ACCOUNTANT_STORAGE_KEY, nextAcc);
 
   // 9. Estoque (chave: zinc_estoque_v1 -> objeto, preserva locais de depósito)
   const stockStore = useStockStore.getState();

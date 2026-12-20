@@ -8,6 +8,10 @@ const allowedSet = new Set<string>(ALLOWED_REPO_CHANNELS);
  */
 contextBridge.exposeInMainWorld('zincDesktop', {
   isDesktop: true,
+  minimizeWindow: () => ipcRenderer.send('zinc:window:minimize'),
+  maximizeWindow: () => ipcRenderer.send('zinc:window:maximize'),
+  toggleMaximize: () => ipcRenderer.send('zinc:window:maximize'),
+  closeWindow: () => ipcRenderer.send('zinc:window:close'),
   windowAction: (action: 'minimize' | 'maximize' | 'close') =>
     ipcRenderer.invoke('zinc:window:action', action),
   getAppInfo: () => ipcRenderer.invoke('zinc:app:info'),

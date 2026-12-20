@@ -27,7 +27,7 @@ interface TopBarProps {
   onSwitchUser?: () => void;
   onOpenQuickCheck: () => void;
   onOpenGlobalSearch: () => void;
-  onWindowAction: (action: string) => void;
+  onWindowAction: (action: 'minimize' | 'maximize' | 'close') => void;
 }
 
 const WEEKDAYS_PT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -92,7 +92,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [alerts, filter]);
 
   return (
-    <header className="relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#ECEAF7]/80 px-5 flex items-center justify-between gap-4 select-none zinc-no-print">
+    <header className="zinc-titlebar-drag relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#ECEAF7]/80 px-5 flex items-center justify-between gap-4 select-none zinc-no-print">
       {/* Left: user greeting + quick switch */}
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-[2.5rem] h-[2.5rem] rounded-full bg-[#EFEAFE] border border-[#DDD4FB] flex items-center justify-center shrink-0">
@@ -111,7 +111,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={onSwitchUser}
             title="Trocar usuário"
-            className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF9FE] hover:bg-[#EFEAFE] text-[#5B2FD8] text-[0.72rem] font-semibold border border-[#E3DCFA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="zinc-titlebar-no-drag ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF9FE] hover:bg-[#EFEAFE] text-[#5B2FD8] text-[0.72rem] font-semibold border border-[#E3DCFA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <LogOut className="w-3 h-3" />
             Trocar usuário
@@ -120,7 +120,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       {/* Right: actions, alerts, clock, and frameless window controls */}
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="zinc-titlebar-no-drag flex items-center gap-2.5 shrink-0">
         <button
           type="button"
           onClick={onOpenQuickCheck}
@@ -289,29 +289,32 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         </div>
 
-        {/* Simulated Electron frameless window controls */}
-        <div className="flex items-center gap-0.5 ml-1 pl-2 border-l border-[#ECEAF7]">
+        {/* Electron frameless window controls */}
+        <div className="zinc-titlebar-no-drag flex items-center gap-0.5 ml-1 pl-2 border-l border-[#ECEAF7]">
           <button
             type="button"
-            onClick={() => onWindowAction('Minimizar janela (disponível no app desktop).')}
+            onClick={() => onWindowAction('minimize')}
             aria-label="Minimizar"
-            className="w-7 h-7 rounded-md flex items-center justify-center text-[#6B6A86] hover:bg-[#F3F2FA] hover:text-[#1E1B3A] transition-colors cursor-pointer"
+            title="Minimizar"
+            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#6B6A86] hover:bg-[#F3F2FA] hover:text-[#1E1B3A] transition-colors cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onClick={() => onWindowAction('Maximizar / Restaurar janela (disponível no app desktop).')}
+            onClick={() => onWindowAction('maximize')}
             aria-label="Maximizar"
-            className="w-7 h-7 rounded-md flex items-center justify-center text-[#6B6A86] hover:bg-[#F3F2FA] hover:text-[#1E1B3A] transition-colors cursor-pointer"
+            title="Maximizar / Restaurar"
+            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#6B6A86] hover:bg-[#F3F2FA] hover:text-[#1E1B3A] transition-colors cursor-pointer"
           >
             <Square className="w-3 h-3" />
           </button>
           <button
             type="button"
-            onClick={() => onWindowAction('Fechar aplicativo (disponível no app desktop).')}
+            onClick={() => onWindowAction('close')}
             aria-label="Fechar"
-            className="w-7 h-7 rounded-md flex items-center justify-center text-[#6B6A86] hover:bg-[#DC2626] hover:text-white transition-colors cursor-pointer"
+            title="Fechar"
+            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#6B6A86] hover:bg-[#DC2626] hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>

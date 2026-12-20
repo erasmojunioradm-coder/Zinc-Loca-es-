@@ -139,6 +139,9 @@ function createWindow(): void {
     title: `ZiNC Decor & Festas v${ZINC_VERSION}`,
     icon: resolveWindowIcon(),
     frame: false,
+    minimizable: true,
+    maximizable: true,
+    closable: true,
     show: false,
     minWidth: 1280,
     minHeight: 720,
@@ -201,16 +204,42 @@ const HardDeletePayloadSchema = z.object({
   id: RepoGetByIdPayloadSchema.shape.id,
 });
 
+function resolveTargetWindow(sender?: Electron.WebContents): BrowserWindow | null {
+  const fromSender = sender ? BrowserWindow.fromWebContents(sender) : null;
+  const win = fromSender ?? mainWindow;
+  if (!win || win.isDestroyed()) return null;
+  return win;
+}
+
 function registerIpcHandlers(): void {
-  ipcMain.handle('zinc:window:action', (_event, rawAction: unknown) => {
+  ipcMain.on('zinc:window:minimize', (event) => {
+    const win = resolveTargetWindow(event.sender);
+    win?.minimize();
+  });
+
+  ipcMain.on('zinc:window:maximize', (event) => {
+    const win = resolveTargetWindow(event.sender);
+    if (!win) return;
+    if (win.isMaximized()) win.unmaximize();
+    else win.maximize();
+  });
+
+  ipcMain.on('zinc:window:close', (event) => {
+    const win = resolveTargetWindow(event.sender);
+    if (!win) return;
+    win.close();
+  });
+
+  ipcMain.handle('zinc:window:action', (event, rawAction: unknown) => {
     const action = WindowActionSchema.parse(rawAction);
-    if (!mainWindow) return;
-    if (action === 'minimize') mainWindow.minimize();
+    const win = resolveTargetWindow(event.sender);
+    if (!win) return;
+    if (action === 'minimize') win.minimize();
     if (action === 'maximize') {
-      if (mainWindow.isMaximized()) mainWindow.unmaximize();
-      else mainWindow.maximize();
+      if (win.isMaximized()) win.unmaximize();
+      else win.maximize();
     }
-    if (action === 'close') mainWindow.close();
+    if (action === 'close') win.close();
   });
 
   ipcMain.handle('zinc:app:info', () => ({

@@ -31,4 +31,5 @@ export const PLANNED_MODULES = [
   { id: 'compras', name: 'Compras & Reposição de Estoque', prompt: 29, status: 'pronto' },
   { id: 'fidelizacao', name: 'Pós-Evento, NPS & Fidelização de Clientes', prompt: 30, status: 'pronto' },
   { id: 'whatsapp_api_oficial', name: 'WhatsApp API Oficial & Disparo Automatizado', prompt: 31, status: 'pronto' },
+  { id: 'pacote_contador', name: 'Pacote do Contador & Fechamento Mensal', prompt: 32, status: 'pronto' },
 ] as const;

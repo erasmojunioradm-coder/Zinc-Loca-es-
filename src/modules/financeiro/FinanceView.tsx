@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { CircleDollarSign, Lock } from 'lucide-react';
-import { ZincCard, ZincTabs } from '../../shared/ui';
+import { Archive, CircleDollarSign, Lock } from 'lucide-react';
+import { ZincButton, ZincCard, ZincTabs } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
@@ -19,6 +19,7 @@ import {
   FinanceSuppliersTab,
 } from './FinanceReceivablesPayablesTabs';
 import { FinanceGoalsAndAgingTab } from './FinanceGoalsAndAgingTab';
+import { FinanceAccountantTab } from './FinanceAccountantTab';
 import {
   buildAllPayables,
   buildAllReceivables,
@@ -35,6 +36,7 @@ const FINANCE_TABS = [
   'Caução',
   'Fornecedores',
   'Comissões & DRE',
+  'Pacote do Contador',
 ];
 
 export const FinanceView: React.FC<{
@@ -102,10 +104,18 @@ export const FinanceView: React.FC<{
           <div className="min-w-0">
             <h1 className="text-[1.2rem] font-bold text-[#1E1B3A] truncate">Financeiro</h1>
             <p className="text-[0.76rem] text-[#6B6A86] truncate">
-              Resumo, contas a receber/pagar, cauções, fornecedores, fluxo de caixa, caixas, comissões e DRE.
+              Resumo, contas a receber/pagar, cauções, fornecedores, fluxo de caixa, caixas, comissões, DRE e pacote contábil.
             </p>
           </div>
         </div>
+        <ZincButton
+          size="sm"
+          variant={activeTab === 'Pacote do Contador' ? 'primary' : 'gold'}
+          onClick={() => setActiveTab('Pacote do Contador')}
+        >
+          <Archive className="w-3.5 h-3.5" />
+          Pacote do contador
+        </ZincButton>
       </div>
 
       <div className="shrink-0">
@@ -178,6 +188,16 @@ export const FinanceView: React.FC<{
 
       {activeTab === 'Comissões & DRE' && (
         <FinanceDreCommissionsTab
+          receivables={computedReceivables}
+          payables={computedPayables}
+          todayIso={todayIso}
+          actorName={actorName}
+          onNotify={onNotify}
+        />
+      )}
+
+      {activeTab === 'Pacote do Contador' && (
+        <FinanceAccountantTab
           receivables={computedReceivables}
           payables={computedPayables}
           todayIso={todayIso}

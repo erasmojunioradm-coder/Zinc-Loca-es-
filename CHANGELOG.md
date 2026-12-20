@@ -1,5 +1,15 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.30.0] — 2026-12-20 (Prompt 32 — Pacote do Contador & Fechamento Mensal)
+### Adicionado
+- **Nova aba `Pacote do Contador` no `Financeiro` (`src/modules/financeiro/`):**
+  - **Consolidação exata em centavos (`accountantPackageEngine.ts`):** agrupa por competência (`AAAA-MM`) faturamento diário, recebimentos por forma de pagamento, despesas mapeadas no plano de contas, clientes faturados (com respeito a clientes anonimizados pela LGPD), cauções retidas e **DRE simplificado**, exibindo selo de conferência 100% batido.
+  - **Pacote ZIP completo + Excel + Resumo 1 página:** baixa em 1 clique um `.zip` com 8 arquivos (CSV seguro contra formula injection com UTF-8 BOM, Excel `.xlsx` nativo do DRE e HTML escapado contra XSS), além de prévia segura em `iframe sandbox=""`.
+  - **Plano de Contas Configurável & Importador CSV (`accountantStore.ts`):** edição direta de código/nome contábil por categoria e importação em lote via CSV (`categoria;codigo;nome`), persistido em `zinc_contador_v1` e preservado na limpeza de demonstração (`demoCleanup.ts`).
+  - **Fechamento e reabertura de competência:** permite fechar o mês para contabilidade e exige justificativa obrigatória para reabertura com registro na auditoria.
+- **Testes automatizados (`tests/accountantPackage.test.ts`):**
+  - Novos testes cobrindo batimento em centavos entre quadros e DRE, integridade do pacote ZIP, proteção CSV/XSS, importação do plano de contas e ciclo de fechamento/reabertura.
+
 ## [1.29.0] — 2026-12-20 (Prompt 31 — WhatsApp API Oficial & Disparo Automatizado)
 ### Adicionado
 - **Integração oficial Meta WhatsApp Cloud API (`server.ts`, `.env.example` e `src/modules/whatsapp/`):**

@@ -147,4 +147,35 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(fs.existsSync(path.resolve(process.cwd(), 'build/icons/512x512.png'))).toBe(true);
     expect(fs.existsSync(path.resolve(process.cwd(), 'build/icons/1024x1024.png'))).toBe(true);
   });
+
+  it('garante funcionamento dos botões de janela (Minimizar, Maximizar e Fechar) nas 3 camadas do Electron', () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css).toContain('-webkit-app-region: drag');
+    expect(css).toContain('-webkit-app-region: no-drag');
+    expect(css).toContain('pointer-events: auto');
+
+    const topBar = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/layout/TopBar.tsx'),
+      'utf8'
+    );
+    expect(topBar).toContain('zinc-titlebar-drag');
+    expect(topBar).toContain('zinc-titlebar-no-drag');
+    expect(topBar).toContain("onWindowAction('minimize')");
+    expect(topBar).toContain("onWindowAction('maximize')");
+    expect(topBar).toContain("onWindowAction('close')");
+
+    const preload = fs.readFileSync(path.resolve(process.cwd(), 'electron/preload.ts'), 'utf8');
+    expect(preload).toContain('minimizeWindow');
+    expect(preload).toContain('maximizeWindow');
+    expect(preload).toContain('closeWindow');
+    expect(preload).toContain("ipcRenderer.send('zinc:window:minimize')");
+    expect(preload).toContain("ipcRenderer.send('zinc:window:maximize')");
+    expect(preload).toContain("ipcRenderer.send('zinc:window:close')");
+
+    const mainTs = fs.readFileSync(path.resolve(process.cwd(), 'electron/main.ts'), 'utf8');
+    expect(mainTs).toContain("ipcMain.on('zinc:window:minimize'");
+    expect(mainTs).toContain("ipcMain.on('zinc:window:maximize'");
+    expect(mainTs).toContain("ipcMain.on('zinc:window:close'");
+  });
 });
+

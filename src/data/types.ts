@@ -79,6 +79,10 @@ export interface ZincRepository {
  */
 export interface ZincDesktopBridge {
   isDesktop: true;
+  minimizeWindow: () => void;
+  maximizeWindow: () => void;
+  toggleMaximize: () => void;
+  closeWindow: () => void;
   windowAction: (action: 'minimize' | 'maximize' | 'close') => Promise<void>;
   repoInvoke: (channel: string, payload: unknown) => Promise<unknown>;
   getAppInfo: () => Promise<{ version: string; platform: string; userDataPath: string }>;
