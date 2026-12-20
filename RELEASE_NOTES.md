@@ -1,5 +1,6 @@
-# Notas da Versão — ZiNC v1.30.4
+# Notas da Versão — ZiNC v1.30.5
 
-## Correções no Aplicativo Desktop
-- **Fim do aviso repetido de atualização:** o ZiNC agora compara corretamente a versão instalada no aplicativo (`app.getVersion()`) com a última versão do GitHub, exibindo *"Você já está na versão mais recente"* sempre que você já estiver atualizado.
-- **Tema claro padrão garantido:** tanto novas instalações quanto atualizações de versões anteriores agora iniciam no tema claro por padrão, preservando sua escolha caso você decida ativar o menu escuro em **Configurações > Aparência**.
+## Atualização Automática Real no Desktop (Linux & Windows)
+- **Linux (Pop!_OS / Ubuntu):** após o backup de segurança, o ZiNC baixa o pacote `.deb` oficial, solicita sua senha do sistema (`pkexec dpkg -i`), instala a atualização diretamente e reinicia o programa já na versão nova.
+- **Windows:** utiliza o `electron-updater` (e, em caso de falha, baixa o instalador `.exe` direto do GitHub e executa silenciosamente com `/S`), substituindo e reabrindo o aplicativo automaticamente.
+- **Tratamento real de falhas:** qualquer cancelamento ou erro no download/instalação é exibido imediatamente na tela do assistente.

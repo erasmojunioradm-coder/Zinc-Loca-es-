@@ -88,9 +88,9 @@ export interface DesktopUpdateProgress {
 
 export interface DesktopUpdateInstallResult {
   ok: boolean;
-  mode: 'windows_updater' | 'linux_deb' | 'windows_manual';
+  mode: 'windows_updater' | 'windows_silent' | 'linux_deb';
   downloadedPath?: string;
-  opened?: boolean;
+  installedAndRelaunching?: boolean;
   error?: string;
 }
 

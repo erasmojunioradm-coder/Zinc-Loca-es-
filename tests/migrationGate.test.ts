@@ -179,8 +179,12 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(mainTs).toContain("ipcMain.on('zinc:window:close'");
     expect(mainTs).toContain('resolvePreloadPath()');
     expect(mainTs).toContain("ipcMain.handle('zinc:update:install'");
-    expect(mainTs).toContain('autoUpdater');
-    expect(mainTs).toContain('shell.openPath');
+    expect(mainTs).toContain('autoUpdater.quitAndInstall(false, true)');
+    expect(mainTs).toContain("'pkexec'");
+    expect(mainTs).toContain("'dpkg', '-i'");
+    expect(mainTs).toContain('app.relaunch()');
+    expect(mainTs).toContain('app.exit(0)');
+    expect(mainTs).toContain("'/S'");
   });
 
   it('garante compatibilidade oficial com erasmojunioradm-coder/Zinc-Loca-es-, build Vite 8 e Electron CommonJS', () => {

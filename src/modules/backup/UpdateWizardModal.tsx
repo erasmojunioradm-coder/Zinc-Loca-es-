@@ -156,11 +156,12 @@ export const UpdateWizardModal: React.FC<{
         });
 
         if (!res.ok) {
-          setErrorMsg(
-            res.error || 'Não foi possível baixar ou abrir o instalador da atualização.'
-          );
+          const realErr =
+            res.error || 'A instalação da atualização falhou ou foi cancelada.';
+          setErrorMsg(realErr);
+          setInstallStatusText(realErr);
           setStage('download');
-          onNotify(res.error || 'Falha ao iniciar atualização no Desktop.', 'warning');
+          onNotify(realErr, 'warning');
           return;
         }
 
@@ -168,24 +169,29 @@ export const UpdateWizardModal: React.FC<{
           setDownloadedPath(res.downloadedPath);
         }
 
-        if (res.mode === 'windows_updater') {
-          setInstallStatusText('Atualização baixada! O ZiNC será reiniciado para concluir a instalação.');
+        if (res.mode === 'windows_updater' || res.mode === 'windows_silent') {
+          setInstallStatusText(
+            res.mode === 'windows_updater'
+              ? 'Atualização baixada pelo electron-updater! Reiniciando o ZiNC para concluir...'
+              : 'Instalador silencioso (/S) iniciado no Windows! Fechando o ZiNC para substituir a versão...'
+          );
           onNotify(
-            `Atualização v${availableRelease.version} baixada pelo electron-updater! Reiniciando...`,
+            `Atualização v${availableRelease.version} iniciada no Windows! Reiniciando...`,
             'success'
           );
         } else {
-          setStage('complete');
+          setInstallStatusText(
+            `Pacote .deb instalado via pkexec dpkg -i (${res.downloadedPath ?? matchingAsset.name}). Reiniciando o ZiNC na nova versão...`
+          );
           onNotify(
-            res.downloadedPath
-              ? `Instalador salvo em "${res.downloadedPath}" e aberto para instalação.`
-              : `Instalador v${availableRelease.version} baixado e aberto com sucesso.`,
+            `Pacote v${availableRelease.version} instalado com sucesso! Reiniciando o ZiNC...`,
             'success'
           );
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Erro inesperado ao instalar atualização.';
         setErrorMsg(msg);
+        setInstallStatusText(msg);
         setStage('download');
         onNotify(msg, 'warning');
       } finally {
@@ -352,8 +358,8 @@ export const UpdateWizardModal: React.FC<{
                 </div>
                 <p className="text-[0.74rem] text-[#6B6A86]">
                   {clientOs === 'windows'
-                    ? 'No aplicativo instalado no Windows, a atualização é baixada e aplicada automaticamente via electron-updater.'
-                    : 'No Linux (Pop!_OS / Ubuntu), o ZiNC baixa o pacote .deb da release oficial para a pasta Downloads e abre o instalador do sistema.'}
+                    ? 'No Windows, o ZiNC aplica via electron-updater (ou baixa o .exe e executa em modo silencioso /S) e reinicia.'
+                    : 'No Linux (Pop!_OS / Ubuntu), o ZiNC baixa o pacote .deb oficial, executa pkexec dpkg -i pedindo sua senha do sistema e reinicia automaticamente.'}
                 </p>
                 <div className="flex justify-end gap-2 pt-1">
                   {!availableRelease.isSimulatedTest && (

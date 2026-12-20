@@ -1,5 +1,11 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.30.5] — 2026-12-20 (Instalação Automática Real de Atualizações no Linux e Windows)
+### Corrigido e Adicionado
+- **Linux (`pkexec dpkg -i` + reinício automático em `electron/main.ts`):** baixa o pacote `.deb` oficial da Release do GitHub para `Downloads`, solicita a autenticação nativa via `pkexec dpkg -i` para substituir o pacote instalado e executa `app.relaunch()` + `app.exit(0)` quando retorna código `0`, exibindo o erro real em caso de cancelamento ou falha.
+- **Windows (`electron-updater` + fallback silencioso `/S`):** tenta o download e instalação via `autoUpdater.quitAndInstall(false, true)`; se o `autoUpdater` falhar (por exemplo, sem assinatura digital no certificado), baixa o `ZiNC-Setup-*.exe` direto da API de Releases do GitHub, inicia silenciosamente com `/S` (`detached: true`) e encerra com `app.quit()` para substituição automática.
+- **Assistente de Atualização (`UpdateWizardModal.tsx`):** exibe erros reais diretamente na tela caso download, autenticação `pkexec` ou instalação falhem, sem nunca simular conclusão falsa.
+
 ## [1.30.4] — 2026-12-20 (Correção do Loop de Atualização & Migração #002 do Tema Claro Padrão)
 ### Corrigido e Alterado
 - **Comparação SemVer definitiva e fim do loop de atualização (`src/shared/utils/semver.ts`, `electron/main.ts`, `githubUpdateService.ts`, `backupStore.ts`, `DashboardView.tsx`, `BackupAndUpdatePanel.tsx` e `UpdateWizardModal.tsx`):**

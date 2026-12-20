@@ -4,6 +4,7 @@
  * sem menu padrão, bloqueio de segunda instância, CSP restritiva,
  * bloqueio de navegação externa, DevTools desativado em produção e SQLite parametrizado.
  */
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import { app, BrowserWindow, ipcMain, Menu, session, shell } from 'electron';
@@ -350,17 +351,17 @@ function registerIpcHandlers(): void {
       };
     }
 
-    const downloadAssetToDownloads = async (): Promise<string> => {
+    const downloadAssetToDownloads = async (urlToDownload = payload.downloadUrl, targetFileName = payload.fileName): Promise<string> => {
       const downloadsDir = app.getPath('downloads');
       if (!fs.existsSync(downloadsDir)) {
         fs.mkdirSync(downloadsDir, { recursive: true });
       }
-      const safeName = path.basename(payload.fileName);
+      const safeName = path.basename(targetFileName);
       const destPath = path.join(downloadsDir, safeName);
 
       sendStatus('downloading', `Baixando ${safeName} do GitHub Releases...`, 10);
-      const response = await fetch(payload.downloadUrl, {
-        headers: { 'User-Agent': `ZiNC-Desktop/${ZINC_VERSION}` },
+      const response = await fetch(urlToDownload, {
+        headers: { 'User-Agent': `ZiNC-Desktop/${currentVersion}` },
       });
       if (!response.ok || !response.body) {
         throw new Error(`Falha ao baixar instalador (HTTP ${response.status}).`);
@@ -378,88 +379,237 @@ function registerIpcHandlers(): void {
           chunks.push(value);
           received += value.byteLength;
           if (totalBytes > 0) {
-            const pct = Math.min(99, Math.round((received / totalBytes) * 100));
+            const pct = Math.min(95, Math.round((received / totalBytes) * 100));
             sendStatus('downloading', `Baixando ${safeName} (${pct}%)...`, pct);
           }
         }
       }
 
       const buffer = Buffer.concat(chunks.map((c) => Buffer.from(c)));
+      if (buffer.byteLength === 0) {
+        throw new Error('O arquivo baixado está vazio. Tente novamente.');
+      }
       fs.writeFileSync(destPath, buffer);
-      sendStatus('downloading', `Instalador salvo em ${destPath}`, 100);
+      sendStatus('downloading', `Instalador salvo em ${destPath}`, 96);
       return destPath;
     };
 
-    if (process.platform === 'win32' && app.isPackaged) {
+    if (process.platform === 'linux') {
       try {
-        autoUpdater.autoDownload = true;
-        autoUpdater.autoInstallOnAppQuit = true;
-        autoUpdater.removeAllListeners('download-progress');
-        autoUpdater.removeAllListeners('update-downloaded');
-        autoUpdater.removeAllListeners('error');
+        const destPath = await downloadAssetToDownloads();
+        sendStatus('opening', 'Solicitando senha do administrador (pkexec) para instalar pacote .deb...', 97);
 
-        autoUpdater.on('download-progress', (progressObj) => {
-          sendStatus(
-            'downloading',
-            `Baixando atualização Windows (${Math.round(progressObj.percent)}%)...`,
-            Math.round(progressObj.percent)
-          );
+        const installOutcome = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
+          const child = spawn('pkexec', ['dpkg', '-i', destPath], {
+            stdio: ['ignore', 'pipe', 'pipe'],
+          });
+          let stderr = '';
+          let stdout = '';
+          child.stdout?.on('data', (chunk) => {
+            stdout += String(chunk);
+          });
+          child.stderr?.on('data', (chunk) => {
+            stderr += String(chunk);
+          });
+          child.on('error', (err) => {
+            resolve({ ok: false, error: `Erro ao iniciar pkexec dpkg -i: ${err.message}` });
+          });
+          child.on('close', (code) => {
+            if (code === 0) {
+              resolve({ ok: true });
+              return;
+            }
+            if (code === 126 || code === 127) {
+              resolve({
+                ok: false,
+                error: 'Autenticação cancelada pelo usuário ou pkexec indisponível no sistema.',
+              });
+              return;
+            }
+            const detail = (stderr || stdout).trim().slice(0, 300);
+            resolve({
+              ok: false,
+              error: detail
+                ? `Falha no dpkg -i (código ${code}): ${detail}`
+                : `A instalação do pacote .deb falhou com código ${code}.`,
+            });
+          });
         });
 
-        sendStatus('checking', 'Consultando atualização via electron-updater...', 5);
-        const checkResult = await autoUpdater.checkForUpdates();
-        const updaterVersion = checkResult?.updateInfo?.version
-          ? normalizeVersion(checkResult.updateInfo.version)
-          : '';
-        if (!updaterVersion || !isRemoteVersionNewer(updaterVersion, currentVersion)) {
-          const msg = `Você já está na versão mais recente (v${currentVersion}).`;
-          sendStatus('ready', msg, 100);
-          return { ok: false, mode: 'windows_updater' as const, error: msg };
+        if (!installOutcome.ok) {
+          const errMsg = installOutcome.error || 'Falha ao instalar o pacote .deb no Linux.';
+          sendStatus('error', errMsg);
+          return {
+            ok: false,
+            mode: 'linux_deb' as const,
+            downloadedPath: destPath,
+            installedAndRelaunching: false,
+            error: errMsg,
+          };
         }
-        sendStatus('downloading', `Baixando pacote v${updaterVersion} do Windows...`, 25);
-        await autoUpdater.downloadUpdate();
-        sendStatus('ready', 'Atualização pronta! Reiniciando para instalar...', 100);
+
+        sendStatus('ready', 'Pacote .deb instalado com sucesso! Reiniciando o ZiNC...', 100);
         setTimeout(() => {
-          autoUpdater.quitAndInstall(false, true);
-        }, 400);
-        return { ok: true, mode: 'windows_updater' as const };
+          app.relaunch();
+          app.exit(0);
+        }, 350);
+
+        return {
+          ok: true,
+          mode: 'linux_deb' as const,
+          downloadedPath: destPath,
+          installedAndRelaunching: true,
+        };
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        sendStatus('error', `Falha no electron-updater: ${message}`);
-        return { ok: false, mode: 'windows_updater' as const, error: message };
+        sendStatus('error', message);
+        return {
+          ok: false,
+          mode: 'linux_deb' as const,
+          installedAndRelaunching: false,
+          error: message,
+        };
       }
     }
 
-    try {
-      const destPath = await downloadAssetToDownloads();
-      sendStatus('opening', 'Abrindo instalador do sistema...', 100);
-      const openErr = await shell.openPath(destPath);
-      if (openErr) {
-        sendStatus('error', `Instalador salvo em ${destPath}, mas não pôde ser aberto automaticamente: ${openErr}`);
+    if (process.platform === 'win32') {
+      if (app.isPackaged) {
+        try {
+          autoUpdater.autoDownload = true;
+          autoUpdater.autoInstallOnAppQuit = true;
+          autoUpdater.removeAllListeners('download-progress');
+          autoUpdater.removeAllListeners('update-downloaded');
+          autoUpdater.removeAllListeners('error');
+
+          autoUpdater.on('download-progress', (progressObj) => {
+            sendStatus(
+              'downloading',
+              `Baixando atualização Windows (${Math.round(progressObj.percent)}%)...`,
+              Math.round(progressObj.percent)
+            );
+          });
+
+          sendStatus('checking', 'Consultando atualização via electron-updater...', 5);
+          const checkResult = await autoUpdater.checkForUpdates();
+          const updaterVersion = checkResult?.updateInfo?.version
+            ? normalizeVersion(checkResult.updateInfo.version)
+            : '';
+
+          if (updaterVersion && !isRemoteVersionNewer(updaterVersion, currentVersion)) {
+            const msg = `Você já está na versão mais recente (v${currentVersion}).`;
+            sendStatus('ready', msg, 100);
+            return { ok: false, mode: 'windows_updater' as const, error: msg };
+          }
+
+          if (updaterVersion && isRemoteVersionNewer(updaterVersion, currentVersion)) {
+            sendStatus('downloading', `Baixando pacote v${updaterVersion} do Windows...`, 25);
+            await autoUpdater.downloadUpdate();
+            sendStatus('ready', 'Atualização pronta! Reiniciando para instalar...', 100);
+            setTimeout(() => {
+              autoUpdater.quitAndInstall(false, true);
+            }, 400);
+            return {
+              ok: true,
+              mode: 'windows_updater' as const,
+              installedAndRelaunching: true,
+            };
+          }
+        } catch (updaterErr) {
+          const reason = updaterErr instanceof Error ? updaterErr.message : String(updaterErr);
+          sendStatus(
+            'downloading',
+            `electron-updater indisponível (${reason}). Iniciando download direto da Release no GitHub...`,
+            15
+          );
+        }
+      }
+
+      // Fallback garantido no Windows: baixa ZiNC-Setup-*.exe da Release do GitHub e executa silenciosamente com /S
+      try {
+        let exeUrl = payload.downloadUrl;
+        let exeName = payload.fileName;
+
+        try {
+          const apiRes = await fetch(
+            'https://api.github.com/repos/erasmojunioradm-coder/Zinc-Loca-es-/releases/latest',
+            {
+              headers: {
+                Accept: 'application/vnd.github+json',
+                'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+              },
+            }
+          );
+          if (apiRes.ok) {
+            const relJson = (await apiRes.json()) as {
+              tag_name?: string;
+              assets?: Array<{ name: string; browser_download_url: string }>;
+            };
+            const relVer = normalizeVersion(relJson.tag_name ?? '');
+            if (relVer && !isRemoteVersionNewer(relVer, currentVersion)) {
+              const msg = `Você já está na versão mais recente (v${currentVersion}).`;
+              sendStatus('ready', msg, 100);
+              return { ok: false, mode: 'windows_silent' as const, error: msg };
+            }
+            const exeAsset = relJson.assets?.find(
+              (a) => /^ZiNC-Setup-.*\.exe$/i.test(a.name) || a.name.toLowerCase().endsWith('.exe')
+            );
+            if (exeAsset?.browser_download_url) {
+              exeUrl = exeAsset.browser_download_url;
+              exeName = exeAsset.name;
+            }
+          }
+        } catch {
+          // Mantém downloadUrl validada recebida no payload se a API falhar
+        }
+
+        const destPath = await downloadAssetToDownloads(exeUrl, exeName);
+        sendStatus('opening', 'Executando instalador silencioso (/S) no Windows...', 99);
+
+        await new Promise<void>((resolve, reject) => {
+          try {
+            const child = spawn(destPath, ['/S'], {
+              detached: true,
+              stdio: 'ignore',
+            });
+            child.once('error', reject);
+            child.unref();
+            resolve();
+          } catch (spawnErr) {
+            reject(spawnErr);
+          }
+        });
+
+        sendStatus('ready', 'Instalador Windows iniciado! Fechando o ZiNC para concluir a atualização...', 100);
+        setTimeout(() => {
+          app.quit();
+        }, 400);
+
+        return {
+          ok: true,
+          mode: 'windows_silent' as const,
+          downloadedPath: destPath,
+          installedAndRelaunching: true,
+        };
+      } catch (fallbackErr) {
+        const message = fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
+        sendStatus('error', `Falha ao baixar ou executar instalador Windows: ${message}`);
         return {
           ok: false,
-          mode: process.platform === 'linux' ? ('linux_deb' as const) : ('windows_manual' as const),
-          downloadedPath: destPath,
-          opened: false,
-          error: openErr,
+          mode: 'windows_silent' as const,
+          installedAndRelaunching: false,
+          error: message,
         };
       }
-      sendStatus('ready', `Instalador aberto com sucesso: ${destPath}`, 100);
-      return {
-        ok: true,
-        mode: process.platform === 'linux' ? ('linux_deb' as const) : ('windows_manual' as const),
-        downloadedPath: destPath,
-        opened: true,
-      };
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      sendStatus('error', message);
-      return {
-        ok: false,
-        mode: process.platform === 'linux' ? ('linux_deb' as const) : ('windows_manual' as const),
-        error: message,
-      };
     }
+
+    const unsupportedMsg = `Atualização automática não suportada na plataforma ${process.platform}.`;
+    sendStatus('error', unsupportedMsg);
+    return {
+      ok: false,
+      mode: 'linux_deb' as const,
+      installedAndRelaunching: false,
+      error: unsupportedMsg,
+    };
   });
 
   for (const channel of ALLOWED_REPO_CHANNELS) {
