@@ -39,7 +39,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       aria-label="Menu principal"
     >
       {/* Logo block (fixed at top, centered 4:3 3D gold crown emblem) */}
-      <div className="zinc-compact-logo-wrap pt-2 pb-1 shrink-0 w-full flex items-center justify-center">
+      <div className="zinc-compact-logo-wrap pt-1 pb-0.5 shrink-0 w-full flex items-center justify-center">
         <ZincLogo theme={theme} customImageUrl={customLogoUrl} />
       </div>
 

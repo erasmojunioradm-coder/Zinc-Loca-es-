@@ -7,8 +7,8 @@ interface ZincLogoProps {
   customImageUrl?: string | null;
 }
 
-const LOGO_LUXURY_DARK = './src/assets/images/zinc_logo_luxury_dark_1797787431021.jpg';
-const LOGO_LUXURY_LIGHT = './src/assets/images/zinc_logo_luxury_light_1797787431509.jpg';
+const LOGO_LUXURY_DARK = './src/assets/images/zinc_logo_3d_dark_1797788304542.jpg';
+const LOGO_LUXURY_LIGHT = './src/assets/images/zinc_logo_3d_light_1797788303638.jpg';
 
 export const ZincLogo: React.FC<ZincLogoProps> = ({
   theme = 'light',
@@ -24,32 +24,34 @@ export const ZincLogo: React.FC<ZincLogoProps> = ({
     setImgFailed(false);
   }, [src]);
 
+  const isCustomLogo = Boolean(customImageUrl);
+
   return (
-    <div className="w-full flex flex-col items-center justify-center text-center select-none px-3">
+    <div className="w-full flex flex-col items-center justify-center text-center select-none px-2">
       {!imgFailed ? (
         <div
-          className={`w-full flex items-center justify-center ${
-            compact ? 'max-w-[9.5rem]' : 'max-w-[12.25rem]'
+          className={`w-full overflow-hidden rounded-lg flex items-center justify-center ${
+            compact ? 'max-w-[12.5rem]' : 'max-w-[14.5rem]'
           }`}
+          style={
+            isLight
+              ? undefined
+              : {
+                  WebkitMaskImage:
+                    'radial-gradient(ellipse 94% 92% at 50% 50%, #000 78%, transparent 100%)',
+                  maskImage:
+                    'radial-gradient(ellipse 94% 92% at 50% 50%, #000 78%, transparent 100%)',
+                }
+          }
         >
           <img
             src={src}
             alt="ZiNC Decor & Festas"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className={`w-full aspect-[4/3] object-contain block mx-auto rounded-lg ${
-              isLight ? 'mix-blend-multiply' : ''
-            }`}
-            style={
-              isLight
-                ? undefined
-                : {
-                    WebkitMaskImage:
-                      'radial-gradient(ellipse 88% 84% at 50% 50%, #000 72%, transparent 100%)',
-                    maskImage:
-                      'radial-gradient(ellipse 88% 84% at 50% 50%, #000 72%, transparent 100%)',
-                  }
-            }
+            className={`w-full aspect-[4/3] object-contain block mx-auto transition-transform duration-200 ${
+              isCustomLogo ? '' : 'scale-[1.54]'
+            } ${isLight ? 'mix-blend-multiply' : ''}`}
           />
         </div>
       ) : (
