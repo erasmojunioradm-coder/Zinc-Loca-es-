@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --legacy-peer-deps
+      - run: node scripts/ensure-icons.mjs
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -62,6 +63,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --legacy-peer-deps
+      - run: node scripts/ensure-icons.mjs
       - run: npm run build
       - name: Configurar assinatura opcional no Windows
         shell: bash
