@@ -1,6 +1,6 @@
-# Notas da Versão — ZiNC v1.30.2
+# Notas da Versão — ZiNC v1.30.3
 
-## Melhorias de Instalação, Janela e Atualização Automática
-- **Empacotamento Linux (.deb) corrigido:** padronizado o executável `zinc-decor-festas` com arquivo `.desktop` integrado para Pop!_OS e Ubuntu, gerando exclusivamente o instalador `.deb` junto com o instalador Windows `.exe`.
-- **Botões da janela no Desktop:** carregamento seguro do preload garantindo resposta imediata nos botões **Minimizar**, **Maximizar/Restaurar** e **Fechar** no Windows e Linux.
-- **Atualização oficial via GitHub (`erasmojunioradm-coder/Zinc-Loca-es-`):** no Windows via `electron-updater` e no Linux baixando o pacote `.deb` na pasta *Downloads* após o backup de segurança.
+## Correção de Alertas e Aparência Padrão
+- **Fim do alerta falso de conexão de desenvolvimento (ERR-2026-0001):** o sistema agora ignora desconexões internas do WebSocket de atualização de tela no modo Preview do navegador, mantendo o botão de erro focado apenas em falhas reais do sistema.
+- **Tema claro como padrão:** o ZiNC agora abre por padrão no tema claro (branco e lavanda), permitindo alternar para o menu escuro a qualquer momento em **Configurações > Aparência**.
+- **Empacotamento Linux (.deb) e Windows (.exe):** mantida toda a compatibilidade com o repositório `erasmojunioradm-coder/Zinc-Loca-es-`.

@@ -162,7 +162,7 @@ function createWindow(): void {
     show: false,
     minWidth: 1280,
     minHeight: 720,
-    backgroundColor: '#0B0820',
+    backgroundColor: '#F4F3FA',
     webPreferences: {
       preload: resolvePreloadPath(),
       contextIsolation: true,

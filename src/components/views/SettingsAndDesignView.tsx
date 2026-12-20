@@ -93,7 +93,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               <span>Tema do Menu Lateral</span>
             </h2>
             <p className="text-[0.8rem] text-[#6B6A86] leading-relaxed">
-              O tema padrão segue a identidade escura com coroa dourada e destaque roxo. Você também pode testar a opção clara em lavanda.
+              O tema padrão segue a identidade clara em branco e lavanda com destaque dourado. Você também pode alternar para o menu escuro.
             </p>
 
             <div className="grid grid-cols-2 gap-3 mt-1">
@@ -122,7 +122,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                   <span className="h-2.5 w-full rounded bg-[#5B2FD8]" />
                   <span className="h-2 w-4/5 rounded bg-white/25" />
                 </div>
-                <p className="text-[0.84rem] font-bold text-[#1E1B3A]">Menu Escuro (Padrão)</p>
+                <p className="text-[0.84rem] font-bold text-[#1E1B3A]">Menu Escuro</p>
                 <p className="text-[0.72rem] text-[#6B6A86]">#0B0820 → #150C36</p>
               </button>
 
@@ -151,7 +151,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                   <span className="h-2.5 w-full rounded bg-[#F1E9F6]" />
                   <span className="h-2 w-4/5 rounded bg-[#D7D4E8]" />
                 </div>
-                <p className="text-[0.84rem] font-bold text-[#1E1B3A]">Menu Claro</p>
+                <p className="text-[0.84rem] font-bold text-[#1E1B3A]">Menu Claro (Padrão)</p>
                 <p className="text-[0.72rem] text-[#6B6A86]">Branco + lavanda #F1E9F6</p>
               </button>
             </div>

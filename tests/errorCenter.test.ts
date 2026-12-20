@@ -20,6 +20,7 @@ import {
   isSimulatedError,
   useErrorStore,
 } from '../src/modules/erros/errorStore';
+import { shouldIgnoreGlobalError } from '../src/modules/erros/globalCapture';
 
 describe('Central de Erros (Prompt 3)', () => {
   it('remove segredos/senhas e mascara CPF/CNPJ/telefone quando ativado', () => {
@@ -150,6 +151,24 @@ describe('Central de Erros (Prompt 3)', () => {
     expect(removedCount).toBeGreaterThanOrEqual(1);
     expect(useErrorStore.getState().errors.some((e) => e.id === simErr.id)).toBe(false);
     expect(useErrorStore.getState().errors.some((e) => e.id === otherRealErr.id)).toBe(true);
+  });
+
+  it('ignora erro de WebSocket HMR do @vite/client sem suprimir erros reais da aplicação', () => {
+    const viteWsErr = new Error('WebSocket closed without opened.');
+    viteWsErr.stack =
+      'Error: WebSocket closed without opened.\n    at WebSocket.<anonymous> (https://preview.run.app/@vite/client:234:30)';
+
+    expect(shouldIgnoreGlobalError(viteWsErr)).toBe(true);
+    expect(
+      shouldIgnoreGlobalError(
+        new Error('WebSocket closed without opened.'),
+        'https://preview.run.app/@vite/client'
+      )
+    ).toBe(true);
+
+    const realAppErr = new Error('Falha ao salvar contrato no banco local');
+    realAppErr.stack = 'Error: Falha ao salvar\n    at saveRental (src/modules/locacao/rentalsStore.ts:45:10)';
+    expect(shouldIgnoreGlobalError(realAppErr)).toBe(false);
   });
 });
 

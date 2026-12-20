@@ -3,6 +3,19 @@ import { trackConsoleEntry, trackUserAction } from './tracker';
 
 let installed = false;
 
+export function shouldIgnoreGlobalError(err: unknown, filename?: string): boolean {
+  const message =
+    err instanceof Error ? err.message : typeof err === 'string' ? err : String(err ?? '');
+  const stack = err instanceof Error ? err.stack ?? '' : '';
+  const combinedSource = `${filename ?? ''} ${stack}`;
+  const isViteClient = combinedSource.includes('/@vite/client');
+  const isViteWsNoise =
+    /WebSocket closed without opened/i.test(message) ||
+    /\[vite\]\s*failed to connect to websocket/i.test(message);
+
+  return isViteWsNoise && (isViteClient || !stack || /WebSocket/i.test(stack));
+}
+
 /**
  * Instala captura global de erros, promessas rejeitadas, console.error/warn
  * e histórico das últimas 30 ações do usuário (cliques, navegação e envios).
@@ -14,6 +27,7 @@ export function installGlobalErrorCapture(): void {
   // 1. Erros não tratados na janela
   window.addEventListener('error', (event) => {
     const err = event.error ?? new Error(event.message || 'Erro de script não tratado');
+    if (shouldIgnoreGlobalError(err, event.filename)) return;
     useErrorStore.getState().captureError({
       error: err,
       moduleName: 'Sistema',
@@ -28,8 +42,10 @@ export function installGlobalErrorCapture(): void {
 
   // 2. Promises rejeitadas sem catch
   window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason ?? new Error('Promessa rejeitada sem tratamento');
+    if (shouldIgnoreGlobalError(reason)) return;
     useErrorStore.getState().captureError({
-      error: event.reason ?? new Error('Promessa rejeitada sem tratamento'),
+      error: reason,
       moduleName: 'Assíncrono',
       source: 'global',
     });
@@ -47,7 +63,9 @@ export function installGlobalErrorCapture(): void {
 
   console.error = (...args: unknown[]) => {
     const text = args.map((a) => (a instanceof Error ? a.message : String(a))).join(' ');
-    trackConsoleEntry('error', text);
+    if (!/\[vite\]\s*failed to connect to websocket/i.test(text)) {
+      trackConsoleEntry('error', text);
+    }
     origError(...args);
   };
 

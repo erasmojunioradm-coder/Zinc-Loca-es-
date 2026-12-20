@@ -1,5 +1,10 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.30.3] — 2026-12-20 (Correção ERR-2026-0001 — Ruído de WebSocket HMR do Vite no Preview & Tema Claro Padrão)
+### Corrigido e Alterado
+- **Central de Erros (`src/modules/erros/globalCapture.ts` e `errorStore.ts`):** adicionada filtragem segura (`shouldIgnoreGlobalError`) para desconexões do WebSocket de desenvolvimento (`/@vite/client` — `WebSocket closed without opened.`), impedindo alertas falsos no Preview do navegador enquanto mantém a captura integral de erros reais do ZiNC.
+- **Tema claro padrão (`App.tsx`, `store.ts`, `ZincLogo.tsx`, `SettingsAndDesignView.tsx` e `electron/main.ts`):** definido o tema claro como padrão de abertura do sistema com persistência local da escolha do usuário.
+
 ## [1.30.2] — 2026-12-20 (Correção de Empacotamento Linux .deb no electron-builder)
 ### Alterado e Corrigido
 - **Nome seguro no Linux (`package.json` e `electron-builder.yml`):** alterado `productName` para `ZiNC Decor e Festas` (removendo `&` dos caminhos de build), definidos `executableName: "zinc-decor-festas"`, `artifactName: "${name}_${version}_${arch}.${ext}"` e `"desktopName": "zinc-decor-festas.desktop"` na raiz do `package.json` para associar corretamente o ícone no Pop!_OS / Ubuntu.

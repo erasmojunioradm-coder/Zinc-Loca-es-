@@ -134,13 +134,17 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
         const d = row.dados as Record<string, unknown>;
         const status = (d.status as ErrorRecord['status']) ?? 'aberto';
         const recordVersion = typeof d.appVersion === 'string' ? d.appVersion : '';
-        // Limpa automaticamente erros já corrigidos/ignorados ou de versões anteriores do ZiNC
-        if (status !== 'aberto' || recordVersion !== ZINC_VERSION) {
+        const name = String(d.name ?? 'Error');
+        const message = String(d.message ?? 'Erro registrado');
+        // Limpa automaticamente erros já corrigidos/ignorados, de versões anteriores ou ruído de HMR do Vite
+        if (
+          status !== 'aberto' ||
+          recordVersion !== ZINC_VERSION ||
+          /WebSocket closed without opened/i.test(message)
+        ) {
           await repo.softDelete('erros', row.id, 'sistema');
           continue;
         }
-        const name = String(d.name ?? 'Error');
-        const message = String(d.message ?? 'Erro registrado');
         loaded.push({
           id: row.numero ?? row.id.slice(0, 12),
           fingerprint: String(d.fingerprint ?? buildErrorFingerprint(name, message, String(d.moduleName ?? 'sistema'))),

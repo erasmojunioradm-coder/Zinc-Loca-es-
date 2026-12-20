@@ -10,7 +10,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   activeRoute: 'painel',
-  sidebarTheme: 'dark',
+  sidebarTheme: 'light',
   setActiveRoute: (activeRoute) => set({ activeRoute }),
   setSidebarTheme: (sidebarTheme) => set({ sidebarTheme }),
 }));

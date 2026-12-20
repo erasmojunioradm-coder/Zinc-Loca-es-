@@ -62,7 +62,23 @@ import {
 export default function App() {
   const [activeRoute, setActiveRoute] = useState<NavRouteId>('painel');
   const [settingsTab, setSettingsTab] = useState<string | undefined>(undefined);
-  const [sidebarTheme, setSidebarTheme] = useState<SidebarTheme>('dark');
+  const [sidebarTheme, setSidebarThemeState] = useState<SidebarTheme>(() => {
+    try {
+      const saved = globalThis.localStorage?.getItem('zinc_sidebar_theme_v1');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // Fallback para tema claro padrão
+    }
+    return 'light';
+  });
+  const setSidebarTheme = (theme: SidebarTheme) => {
+    setSidebarThemeState(theme);
+    try {
+      globalThis.localStorage?.setItem('zinc_sidebar_theme_v1', theme);
+    } catch {
+      // Ignora erro de armazenamento local
+    }
+  };
   const [quickCheckOpen, setQuickCheckOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
