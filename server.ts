@@ -263,9 +263,13 @@ const isEntrypoint =
 
 if (isEntrypoint && !process.env.VITEST) {
   const port = Number(process.env.PORT || 3000);
+  const host =
+    process.env.HOST ||
+    (process.env.NODE_ENV === 'production' || process.env.PORT ? '0.0.0.0' : '127.0.0.1');
   void createAppServer().then((app) => {
-    app.listen(port, '0.0.0.0', () => {
-      console.log(`ZiNC server listening on http://0.0.0.0:${port}`);
+    app.listen(port, host, () => {
+      console.log(`ZiNC server listening on http://${host}:${port}`);
     });
   });
 }
+

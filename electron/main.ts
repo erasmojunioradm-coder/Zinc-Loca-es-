@@ -139,12 +139,48 @@ function writeRotatingErrorLog(source: string, err: unknown): { source: string; 
     fs.appendFileSync(logFile, entry, 'utf8');
 
     const cutoff = Date.now() - 30 * 86_400_000;
-    for (const file of fs.readdirSync(logsDir)) {
-      if (!file.startsWith('zinc-errors-') || !file.endsWith('.log')) continue;
+    const maxTotalBytes = 20 * 1024 * 1024; // Teto de 20 MB
+
+    const files = fs.readdirSync(logsDir).filter((f) => f.startsWith('zinc-errors-') && f.endsWith('.log'));
+
+    // 1. Remove por retenção de 30 dias
+    for (const file of files) {
       const fullPath = path.join(logsDir, file);
-      const stat = fs.statSync(fullPath);
-      if (stat.mtimeMs < cutoff) {
-        fs.unlinkSync(fullPath);
+      try {
+        const stat = fs.statSync(fullPath);
+        if (stat.mtimeMs < cutoff) {
+          fs.unlinkSync(fullPath);
+        }
+      } catch {}
+    }
+
+    // 2. Verifica teto de tamanho total (20 MB), removendo os mais antigos se necessário
+    let remainingFiles = fs
+      .readdirSync(logsDir)
+      .filter((f) => f.startsWith('zinc-errors-') && f.endsWith('.log'))
+      .map((f) => {
+        const fullPath = path.join(logsDir, f);
+        let mtimeMs = 0;
+        let size = 0;
+        try {
+          const st = fs.statSync(fullPath);
+          mtimeMs = st.mtimeMs;
+          size = st.size;
+        } catch {}
+        return { file: f, fullPath, mtimeMs, size };
+      })
+      .sort((a, b) => a.mtimeMs - b.mtimeMs); // Mais antigos primeiro
+
+    let totalBytes = remainingFiles.reduce((sum, f) => sum + f.size, 0);
+    while (totalBytes > maxTotalBytes && remainingFiles.length > 0) {
+      const oldest = remainingFiles.shift()!;
+      try {
+        if (fs.existsSync(oldest.fullPath)) {
+          fs.unlinkSync(oldest.fullPath);
+          totalBytes -= oldest.size;
+        }
+      } catch {
+        break;
       }
     }
   } catch {
@@ -152,6 +188,7 @@ function writeRotatingErrorLog(source: string, err: unknown): { source: string; 
   }
   return { source, message, stack };
 }
+
 
 function reportMainError(source: string, err: unknown): void {
   const payload = writeRotatingErrorLog(source, err);

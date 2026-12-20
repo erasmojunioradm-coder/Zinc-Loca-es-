@@ -156,10 +156,20 @@ export async function fetchLatestGithubRelease(input: {
       status: 'up_to_date',
       message: `Você já está na versão mais recente (v${currentVersion}).`,
     };
-  } catch {
+  } catch (err) {
+    const errMessage = err instanceof Error ? err.message : String(err);
+    const isNetwork =
+      errMessage.includes('fetch') ||
+      errMessage.includes('network') ||
+      errMessage.includes('timeout') ||
+      errMessage.includes('ENOTFOUND') ||
+      errMessage.includes('Failed to fetch');
     return {
       status: 'offline',
-      message: 'Sem conexão com o GitHub no momento (modo offline seguro).',
+      message: isNetwork
+        ? 'Não foi possível conectar ao GitHub por falha de rede. Verifique sua conexão com a internet.'
+        : 'Sem conexão com o GitHub no momento (modo offline seguro).',
     };
   }
 }
+

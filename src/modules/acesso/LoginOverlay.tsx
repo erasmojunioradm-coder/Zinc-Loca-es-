@@ -31,81 +31,91 @@ export const LoginOverlay: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[75] flex items-center justify-center p-4 backdrop-blur-md"
       style={{
         background:
-          'radial-gradient(ellipse 65% 60% at 50% 25%, rgba(91,47,216,0.34), transparent 72%), linear-gradient(155deg, #090617 0%, #130B2E 52%, #0B0820 100%)',
+          'radial-gradient(circle at 50% 25%, rgba(91,47,216,0.32) 0%, rgba(11,8,32,0.88) 60%, rgba(5,4,15,0.96) 100%)',
       }}
       role="dialog"
       aria-modal="true"
       aria-label="Entrar no ZiNC"
     >
-      <div className="zinc-animate-in relative w-full max-w-[27rem] bg-white rounded-3xl shadow-2xl border border-white/15 overflow-hidden">
+      <div className="zinc-animate-in relative w-full max-w-[28rem] bg-white/95 backdrop-blur-xl rounded-[2.2rem] shadow-[0_25px_60px_-15px_rgba(11,8,32,0.65)] border border-white/40 overflow-hidden">
+        {/* Top decorative gradient bar */}
+        <div className="h-2 w-full bg-gradient-to-r from-[#E5B65B] via-[#5B2FD8] to-[#9B72FF]" />
+
         <button
           type="button"
           onClick={() => setLoginOpen(false)}
           aria-label="Fechar tela de login"
-          className="absolute top-3.5 right-3.5 p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10 z-10 cursor-pointer"
+          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#FAF9FE] hover:bg-[#EFEAFE] text-[#4B4968] hover:text-[#1E1B3A] flex items-center justify-center transition-colors shadow-sm cursor-pointer z-10"
         >
-          <X className="w-4.5 h-4.5" />
+          <X className="w-4 h-4" />
         </button>
 
-        <div className="bg-[#0B0820] pt-5 pb-3 px-6 flex flex-col items-center">
-          <ZincLogo theme="dark" compact />
-          <p className="text-[0.74rem] text-white/65 mt-1">
-            Acesso seguro por usuário e permissões
+        <div className="pt-8 pb-6 px-8 flex flex-col items-center bg-gradient-to-b from-[#FAF9FE] to-white border-b border-[#ECEAF7]">
+          <div className="p-3 rounded-2xl bg-[#0B0820] shadow-lg shadow-[#5B2FD8]/15 mb-3">
+            <ZincLogo theme="dark" compact />
+          </div>
+          <h2 className="text-[1.1rem] font-bold text-[#1E1B3A] tracking-tight">Portal de Acesso</h2>
+          <p className="text-[0.78rem] text-[#6B6A86] mt-0.5 text-center">
+            Gestão inteligente para locação e festas
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-3.5">
-          <ZincInput
-            label="E-mail"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="seu@email.com.br"
-          />
+        <form onSubmit={handleSubmit} className="p-8 flex flex-col gap-4">
+          <div className="space-y-1">
+            <label className="text-[0.76rem] font-bold text-[#1E1B3A] block">E-mail corporativo</label>
+            <ZincInput
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="seu@email.com.br"
+              className="rounded-xl border-[#DEDBF0] bg-[#FAF9FE] focus:bg-white text-[0.85rem]"
+            />
+          </div>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-[0.76rem] font-semibold text-[#4B4968]">Senha</span>
+          <div className="space-y-1">
+            <label className="text-[0.76rem] font-bold text-[#1E1B3A] block">Senha de acesso</label>
             <div className="relative">
               <input
                 type={showPass ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-[0.65rem] border border-[#DEDBF0] bg-white pl-3 pr-10 py-2 text-[0.82rem] text-[#1E1B3A] focus:border-[#5B2FD8] focus:outline-none focus:ring-2 focus:ring-[#5B2FD8]/15"
+                placeholder="••••••••"
+                className="w-full rounded-xl border border-[#DEDBF0] bg-[#FAF9FE] focus:bg-white pl-3.5 pr-10 py-2.5 text-[0.85rem] text-[#1E1B3A] focus:border-[#5B2FD8] focus:outline-none focus:ring-2 focus:ring-[#5B2FD8]/15 transition-all"
               />
               <button
                 type="button"
                 onClick={() => setShowPass((v) => !v)}
                 aria-label={showPass ? 'Ocultar senha' : 'Mostrar senha'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B6A86] hover:text-[#5B2FD8] cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B6A86] hover:text-[#5B2FD8] cursor-pointer p-1"
               >
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-          </label>
+          </div>
 
           {errorMsg && (
-            <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-[0.74rem] text-[#991B1B] font-medium">
+            <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-2.5 text-[0.78rem] text-[#991B1B] font-medium">
               {errorMsg}
             </div>
           )}
 
-          <ZincButton type="submit" className="w-full mt-1">
+          <ZincButton type="submit" className="w-full py-3 rounded-xl font-semibold shadow-lg shadow-[#5B2FD8]/25 text-[0.88rem] mt-1 cursor-pointer">
             <Lock className="w-4 h-4" />
             Entrar no sistema
           </ZincButton>
 
-          {/* Quick demo shortcuts for easy testing */}
-          <div className="pt-3 border-t border-[#ECEAF7] flex flex-col gap-1.5">
-            <p className="text-[0.7rem] text-[#6B6A86] font-semibold flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#5B2FD8]" />
-              Contas de demonstração (clique para preencher):
+          {/* Quick demo shortcuts */}
+          <div className="pt-4 border-t border-[#ECEAF7] flex flex-col gap-2 mt-1">
+            <p className="text-[0.72rem] text-[#6B6A86] font-semibold flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#5B2FD8]" />
+              Acesso rápido de demonstração:
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -113,8 +123,9 @@ export const LoginOverlay: React.FC<{
                   setPassword('Zinc@2026');
                   setErrorMsg(null);
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-[#FAF9FE] hover:bg-[#EFEAFE] border border-[#ECEAF7] text-[0.72rem] font-semibold text-[#1E1B3A] cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-[#FAF9FE] hover:bg-[#EFEAFE] border border-[#ECEAF7] hover:border-[#5B2FD8]/30 text-[0.75rem] font-bold text-[#1E1B3A] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
               >
+                <span className="w-2 h-2 rounded-full bg-[#E5B65B]" />
                 Administrador
               </button>
               <button
@@ -124,8 +135,9 @@ export const LoginOverlay: React.FC<{
                   setPassword('Atend@2026');
                   setErrorMsg(null);
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-[#FAF9FE] hover:bg-[#EFEAFE] border border-[#ECEAF7] text-[0.72rem] font-semibold text-[#1E1B3A] cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-[#FAF9FE] hover:bg-[#EFEAFE] border border-[#ECEAF7] hover:border-[#5B2FD8]/30 text-[0.75rem] font-bold text-[#1E1B3A] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
               >
+                <span className="w-2 h-2 rounded-full bg-[#5B2FD8]" />
                 Atendimento
               </button>
             </div>

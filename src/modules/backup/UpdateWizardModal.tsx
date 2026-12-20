@@ -189,12 +189,21 @@ export const UpdateWizardModal: React.FC<{
           );
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Erro inesperado ao instalar atualização.';
+        const rawMsg = err instanceof Error ? err.message : 'Erro inesperado ao instalar atualização.';
+        const msg =
+          rawMsg.includes('fetch') ||
+          rawMsg.includes('network') ||
+          rawMsg.includes('timeout') ||
+          rawMsg.includes('ENOTFOUND') ||
+          rawMsg.includes('Failed to fetch')
+            ? 'Falha de conexão com a internet ao baixar o instalador. Verifique sua rede e tente novamente.'
+            : rawMsg;
         setErrorMsg(msg);
         setInstallStatusText(msg);
         setStage('download');
         onNotify(msg, 'warning');
       } finally {
+
         unsubscribe?.();
         setBusy(false);
       }
