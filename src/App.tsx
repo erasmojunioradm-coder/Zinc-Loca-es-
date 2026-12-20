@@ -39,6 +39,7 @@ import { AgendaView } from './modules/agenda/AgendaView';
 import { OperationsView } from './modules/operacao/OperationsView';
 import { ChecklistsView } from './modules/checklists/ChecklistsView';
 import { LogisticsView } from './modules/logistica/LogisticsView';
+import { PurchasesView } from './modules/compras/PurchasesView';
 import { FinanceView } from './modules/financeiro/FinanceView';
 import { PricingSimulatorView } from './modules/precificacao/PricingSimulatorView';
 import { ReportsView } from './modules/relatorios/ReportsView';
@@ -308,6 +309,9 @@ export default function App() {
             {activeRoute === 'checklists' && <ChecklistsView onNotify={notify} />}
 
             {activeRoute === 'logistica' && <LogisticsView onNotify={notify} />}
+            {activeRoute === 'compras' && (
+              <PurchasesView actorName={currentUser.nome} onNotify={notify} />
+            )}
 
             {activeRoute === 'estoque' && (
               <StockView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
@@ -359,6 +363,7 @@ export default function App() {
               activeRoute !== 'etapas' &&
               activeRoute !== 'checklists' &&
               activeRoute !== 'logistica' &&
+              activeRoute !== 'compras' &&
               activeRoute !== 'estoque' &&
               activeRoute !== 'produtos' &&
               activeRoute !== 'kits' &&

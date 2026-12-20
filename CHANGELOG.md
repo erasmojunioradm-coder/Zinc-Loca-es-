@@ -1,5 +1,18 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.27.0] — 2026-12-20 (Prompt 29 — Compras & Reposição de Estoque)
+### Adicionado
+- **Novo módulo `Compras & Reposição` (`src/modules/compras/`):**
+  - **Sugestões inteligentes de reposição:** calcula automaticamente itens prioritários combinando estoque abaixo do mínimo, demandas perdidas registradas e peças em manutenção.
+  - **Pedidos de compra (`CMP-AAAA-NNNN`):** criação ligada aos fornecedores cadastrados (ou avulso) com itens do catálogo, frete, desconto e total exato em centavos.
+  - **Recebimento parcial ou total integrado:** ao clicar em **Receber no estoque**, o sistema dá entrada real nas quantidades do catálogo (`adjustStock`) e pode lançar automaticamente o título em **Contas a pagar** no Financeiro.
+  - **Ordem de compra HTML/PDF, WhatsApp e CSV:** prévia segura em `iframe sandbox=""` (todo texto escapado contra XSS), mensagem pronta para o fornecedor via `wa.me` e exportação CSV protegida contra formula injection.
+  - Persistência automática em `localStorage` (`zinc_compras_v1`), incluída nos backups ZIP e limpa na rotina de demonstração (`demoCleanup.ts`).
+- **Menu e permissões:**
+  - Rota `compras` adicionada logo após **Estoque** com permissões para Administrador, Gerente, Operação/Estoquista e Financeiro.
+- **Testes automatizados (`tests/purchases.test.ts`):**
+  - 4 novos testes cobrindo sugestões priorizadas, cálculo de totais em centavos, recebimento parcial/total, proteção XSS/CSV Injection e persistência local.
+
 ## [1.26.0] — 2026-12-20 (Prompt 28 — Financeiro Avançado: Metas, Previsão 90d & Inadimplência)
 ### Adicionado
 - **Nova aba `Metas & Cobrança` no módulo `Financeiro` (`src/modules/financeiro/`):**

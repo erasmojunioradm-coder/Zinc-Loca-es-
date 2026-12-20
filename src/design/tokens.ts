@@ -14,6 +14,7 @@ import {
   Package,
   Percent,
   Route,
+  ShoppingBag,
   ShoppingCart,
   SlidersHorizontal,
   Store,
@@ -37,6 +38,7 @@ export type NavRouteId =
   | 'checklists'
   | 'logistica'
   | 'estoque'
+  | 'compras'
   | 'produtos'
   | 'kits'
   | 'galeria'
@@ -235,6 +237,16 @@ export const NAV_ITEMS: NavItemDef[] = [
       { col1: 'Mesa Redonda 1,80m', col2: '40 un', col3: '18 un', col4: '22 un' },
       { col1: 'Sousplat Dourado', col2: '240 un', col3: '90 un', col4: '150 un' },
     ],
+  },
+  {
+    id: 'compras',
+    label: 'Compras & Reposição',
+    icon: ShoppingBag,
+    description: 'Sugestões de reposição, pedidos a fornecedores, entrada automática no estoque e Contas a pagar.',
+    phaseLabel: 'Prompt 29',
+    tabs: ['Sugestões de compra', 'Pedidos', 'Novo pedido'],
+    columnsHint: ['Pedido', 'Fornecedor', 'Status', 'Total'],
+    sampleRows: [],
   },
   {
     id: 'produtos',

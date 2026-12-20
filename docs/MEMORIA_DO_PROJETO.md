@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO — ZiNC (Decor & Festas)
 
-> Atualizado em: Dezembro/2026 · Versão atual: **1.26.0** (lida de `package.json` via `src/version.ts`).
+> Atualizado em: Dezembro/2026 · Versão atual: **1.27.0** (lida de `package.json` via `src/version.ts`).
 
 ## 1. Arquitetura
 - **Interface:** React 19 + TypeScript + Vite (`sourcemap: true`) + Tailwind CSS v4 + Zustand + Zod + Recharts + lucide-react + date-fns.
@@ -59,6 +59,7 @@
 - **Prompt 26 (Simulador de Lucro & Precificação):** ✅ Concluído (v1.24.0) — Módulo `src/modules/precificacao/` com margem real, ponto de equilíbrio, gráfico e comparativo de taxas.
 - **Prompt 27 (Rotas & Romaneio de Entregas/Coletas):** ✅ Concluído (v1.25.0) — Módulo `src/modules/logistica/` com roteiro reordenável, carga consolidada, alerta de sobrecarga, romaneio HTML/PDF, WhatsApp com Google Maps e frota.
 - **Prompt 28 (Financeiro Avançado: Metas, Previsão 90d & Inadimplência):** ✅ Concluído (v1.26.0) — Aba `Metas & Cobrança` em `src/modules/financeiro/` com meta mensal, ritmo diário, previsão 30/60/90 dias, régua de inadimplência, cobrança WhatsApp, CSV seguro e recorrências em 1 clique.
+- **Prompt 29 (Compras & Reposição de Estoque):** ✅ Concluído (v1.27.0) — Módulo `src/modules/compras/` com sugestões priorizadas, pedidos `CMP-AAAA-NNNN`, recebimento real no estoque, lançamento em Contas a pagar, WhatsApp, PDF e CSV seguro.
 - **Próximo prompt:** **Fase 7 — Melhorias adicionais (ex.: API oficial WhatsApp no Prompt 31 ou integrações externas oficiais sob demanda).**
 
 ## 3. Como rodar

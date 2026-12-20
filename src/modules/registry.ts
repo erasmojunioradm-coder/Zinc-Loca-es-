@@ -28,4 +28,5 @@ export const PLANNED_MODULES = [
   { id: 'precificacao', name: 'Simulador de Lucro & Precificação', prompt: 26, status: 'pronto' },
   { id: 'logistica', name: 'Rotas & Romaneio de Entregas/Coletas', prompt: 27, status: 'pronto' },
   { id: 'financeiro_avancado', name: 'Financeiro Avançado: Metas, Previsão 90d & Inadimplência', prompt: 28, status: 'pronto' },
+  { id: 'compras', name: 'Compras & Reposição de Estoque', prompt: 29, status: 'pronto' },
 ] as const;

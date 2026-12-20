@@ -26,6 +26,7 @@ import {
   useFinanceGoalsStore,
   FINANCE_GOALS_STORAGE_KEY,
 } from '../financeiro/financeGoalsStore';
+import { usePurchaseStore, PURCHASES_STORAGE_KEY } from '../compras/purchaseStore';
 import { useAccessStore } from './accessStore';
 import { useErrorStore } from '../erros/errorStore';
 import { getRepository } from '../../data/repository';
@@ -259,6 +260,11 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   };
   useLogisticsStore.setState(nextLog);
   writeStorageJson(LOGISTICS_STORAGE_KEY, nextLog);
+
+  // 13d. Compras & Reposição (chave: zinc_compras_v1)
+  const nextPurchases = { orders: [], nextSeq: 1 };
+  usePurchaseStore.setState(nextPurchases);
+  writeStorageJson(PURCHASES_STORAGE_KEY, nextPurchases);
 
   // 14. Usuários de Acesso (mantém usuários reais + administrador atual como permanente e remove lixeira demo)
   const accessStore = useAccessStore.getState();
