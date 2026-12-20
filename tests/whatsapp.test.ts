@@ -1,12 +1,22 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRentalsStore } from '../src/modules/locacao/rentalsStore';
-import { defaultWhatsAppProvider } from '../src/modules/whatsapp/whatsappProvider';
-import { useWhatsAppStore } from '../src/modules/whatsapp/whatsappStore';
+import {
+  defaultWhatsAppProvider,
+  evaluateDispatchPolicy,
+  getWhatsAppProvider,
+  isWithinAllowedHours,
+  officialWhatsAppProvider,
+} from '../src/modules/whatsapp/whatsappProvider';
+import { countDispatchesOnDate, useWhatsAppStore } from '../src/modules/whatsapp/whatsappStore';
 
-describe('Central de WhatsApp (Prompt 14)', () => {
+describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
   beforeEach(() => {
     useRentalsStore.getState().resetDemoRentals();
     useWhatsAppStore.getState().resetDemoWhatsApp();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('gera links oficiais wa.me corretamente sem bibliotecas não oficiais', () => {
@@ -14,6 +24,7 @@ describe('Central de WhatsApp (Prompt 14)', () => {
     expect(url.startsWith('https://wa.me/5511999990000?text=')).toBe(true);
     expect(url).toContain('Ol%C3%A1');
     expect(defaultWhatsAppProvider.kind).toBe('wa_me_link');
+    expect(getWhatsAppProvider('official_api').kind).toBe('official_api');
   });
 
   it('converte cartão do funil em locação real e exporta respostas rápidas', () => {
@@ -28,5 +39,111 @@ describe('Central de WhatsApp (Prompt 14)', () => {
     const exported = store.exportQuickRepliesText();
     expect(exported).toContain('Envio de orçamento');
     expect(store.buildTeamDailyScript()).toContain('ROTEIRO DO DIA');
+  });
+
+  it('respeita janela de silêncio noturna, limite diário e opt-out LGPD antes do disparo', () => {
+    const lateNight = new Date('2026-12-20T22:30:00');
+    const earlyMorning = new Date('2026-12-20T06:45:00');
+    const businessHour = new Date('2026-12-20T14:15:00');
+
+    expect(isWithinAllowedHours('21:00', '08:00', lateNight)).toBe(false);
+    expect(isWithinAllowedHours('21:00', '08:00', earlyMorning)).toBe(false);
+    expect(isWithinAllowedHours('21:00', '08:00', businessHour)).toBe(true);
+
+    const lgpdBlocked = evaluateDispatchPolicy({
+      phone: '(11) 99999-1111',
+      doNotDisturb: true,
+      quietHoursStart: '21:00',
+      quietHoursEnd: '08:00',
+      sentTodayCount: 0,
+      dailyLimit: 80,
+      now: businessHour,
+    });
+    expect(lgpdBlocked.allowed).toBe(false);
+    expect(lgpdBlocked.code).toBe('lgpd_opt_out');
+
+    const limitBlocked = evaluateDispatchPolicy({
+      phone: '(11) 99999-1111',
+      quietHoursStart: '21:00',
+      quietHoursEnd: '08:00',
+      sentTodayCount: 80,
+      dailyLimit: 80,
+      now: businessHour,
+    });
+    expect(limitBlocked.allowed).toBe(false);
+    expect(limitBlocked.code).toBe('daily_limit');
+  });
+
+  it('envia pela API Oficial via proxy /api/whatsapp/send e oferece fallback wa.me em falhas', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          configured: true,
+          apiVersion: 'v21.0',
+          phoneNumberIdMasked: '****7890',
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          messageId: 'wamid.HBgNNTUxMTk5OTk5MDAwMBAA',
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: async () => ({
+          ok: false,
+          error: 'API Oficial não configurada no servidor.',
+        }),
+      } as Response);
+
+    const status = await officialWhatsAppProvider.checkServerStatus();
+    expect(status.configured).toBe(true);
+    expect(status.phoneNumberIdMasked).toBe('****7890');
+
+    const store = useWhatsAppStore.getState();
+    store.setProviderMode('official_api');
+    const businessHour = new Date('2026-12-20T14:00:00');
+
+    const okRes = await useWhatsAppStore
+      .getState()
+      .dispatchQueueItem('wa-q1', { now: businessHour, templateName: 'zinc_devolucao_lembrete_v1' });
+    expect(okRes.ok).toBe(true);
+    expect(okRes.status).toBe('enviado_api');
+    expect(okRes.externalMessageId).toBe('wamid.HBgNNTUxMTk5OTk5MDAwMBAA');
+
+    const failRes = await useWhatsAppStore
+      .getState()
+      .dispatchQueueItem('wa-q2', { now: businessHour });
+    expect(failRes.ok).toBe(false);
+    expect(failRes.status).toBe('falha');
+    expect(failRes.fallbackUrl).toContain('https://wa.me/5511966554433');
+
+    const logs = useWhatsAppStore.getState().dispatchLogs;
+    expect(logs.length).toBe(2);
+    expect(countDispatchesOnDate(logs, businessHour)).toBe(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('bloqueia disparo na fila quando cliente tem LGPD ativo e registra bloqueio no histórico', async () => {
+    const store = useWhatsAppStore.getState();
+    store.toggleDoNotDisturb('wa-q3');
+    const businessHour = new Date('2026-12-20T10:30:00');
+
+    const res = await useWhatsAppStore
+      .getState()
+      .dispatchQueueItem('wa-q3', { now: businessHour });
+    expect(res.ok).toBe(false);
+    expect(res.status).toBe('bloqueado_regra');
+
+    const latestLog = useWhatsAppStore.getState().dispatchLogs[0];
+    expect(latestLog.status).toBe('bloqueado_regra');
+    expect(latestLog.detail).toContain('LGPD');
   });
 });

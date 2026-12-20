@@ -42,11 +42,49 @@ export interface FunnelCard {
   rentalId?: string;
 }
 
+export type WhatsAppProviderMode = 'wa_me_link' | 'official_api';
+
+export type DispatchStatus = 'enviado_api' | 'aberto_link' | 'bloqueado_regra' | 'falha';
+
+export interface WhatsAppDispatchLog {
+  id: string;
+  timestamp: string;
+  clienteNome: string;
+  telefone: string;
+  categoria: WhatsAppQueueItem['categoria'] | 'manual' | 'campanha';
+  resumoMensagem: string;
+  providerKind: WhatsAppProviderMode;
+  status: DispatchStatus;
+  externalMessageId?: string;
+  detail: string;
+}
+
+export interface WhatsAppDispatchPolicyResult {
+  allowed: boolean;
+  reason?: string;
+  code?: 'lgpd_opt_out' | 'quiet_hours' | 'daily_limit' | 'invalid_phone';
+}
+
+export interface OfficialServerStatus {
+  configured: boolean;
+  apiVersion: string;
+  phoneNumberIdMasked: string | null;
+}
+
+export interface OfficialSendResponse {
+  ok: boolean;
+  mode: WhatsAppProviderMode;
+  messageId?: string;
+  fallbackUrl?: string;
+  error?: string;
+}
+
 export interface WhatsAppTemplate {
   id: string;
   categoria: string;
   titulo: string;
   conteudo: string;
+  templateName?: string;
 }
 
 export interface AutomationRule {
@@ -63,3 +101,4 @@ export interface ConversationNote {
   resumo: string;
   proximoPasso: string;
 }
+

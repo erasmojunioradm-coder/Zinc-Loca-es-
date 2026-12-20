@@ -1,6 +1,6 @@
-# Notas da Versão — ZiNC v1.28.0
+# Notas da Versão — ZiNC v1.29.0
 
-## Novidade: Pós-Evento, NPS & Fidelização de Clientes
-- **Pesquisa NPS pós-evento:** veja automaticamente quais eventos já terminaram, envie a pesquisa rápida de 0 a 10 pelo WhatsApp e acompanhe seu **NPS Score** e a nota média dos clientes.
-- **Cashback e níveis VIP:** o ZiNC calcula saldo de fidelidade sobre locações concluídas, classifica clientes em **Bronze, Prata, Ouro e Diamante** e permite registrar bônus por indicação ou resgate.
-- **Reativação e cupons:** encontre clientes inativos (respeitando a LGPD) para enviar mensagem pronta com saldo e cupom, crie cupons percentuais ou em reais e exporte o relatório em PDF/HTML ou CSV seguro.
+## Novidade: WhatsApp API Oficial & Disparo Automatizado
+- **Alternância entre Link wa.me e API Oficial Meta Cloud:** escolha na aba **Configuração** da Central de WhatsApp entre continuar abrindo conversas via `wa.me` ou enviar direto pelo servidor com a API oficial da Meta.
+- **Proteções automáticas (LGPD e limite diário):** antes de disparar, o ZiNC bloqueia contatos marcados como **Não perturbe (LGPD)**, respeita o horário de silêncio configurado e controla o limite diário de mensagens.
+- **Histórico de Disparos e Fallback garantido:** acompanhe na nova aba **Disparos** o ID de cada envio pela API, eventuais bloqueios de regra e use o fallback automático via `wa.me` caso o servidor esteja offline.

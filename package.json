@@ -2,7 +2,7 @@
   "name": "zinc-decor-festas",
   "productName": "ZiNC Decor & Festas",
   "private": true,
-  "version": "1.28.0",
+  "version": "1.29.0",
   "description": "Sistema completo de gestão para locação de móveis e festas (contratos, estoque, agenda, financeiro, PDV, WhatsApp e vitrine online).",
   "author": {
     "name": "Erasmo Lemos Sousa Júnior",
@@ -13,7 +13,8 @@
   "type": "module",
   "main": "dist-electron/main.cjs",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
     "build": "vite build && npm run build:electron",
     "build:electron": "node scripts/build-electron.mjs",
     "preview": "vite preview",

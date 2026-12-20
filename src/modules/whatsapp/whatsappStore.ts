@@ -5,21 +5,31 @@ import { useRentalsStore } from '../locacao/rentalsStore';
 import type {
   AutomationRule,
   ConversationNote,
+  DispatchStatus,
   FunnelCard,
   FunnelStage,
   QueueStatus,
+  WhatsAppDispatchLog,
+  WhatsAppProviderMode,
   WhatsAppQueueItem,
   WhatsAppTemplate,
 } from './types';
+import {
+  defaultWhatsAppProvider,
+  evaluateDispatchPolicy,
+  officialWhatsAppProvider,
+} from './whatsappProvider';
 
 const STORAGE_KEY = 'zinc_whatsapp_v1';
 
 interface PersistedWaState {
+  providerMode: WhatsAppProviderMode;
   queue: WhatsAppQueueItem[];
   funnel: FunnelCard[];
   templates: WhatsAppTemplate[];
   automations: AutomationRule[];
   notes: ConversationNote[];
+  dispatchLogs: WhatsAppDispatchLog[];
   quietHoursStart: string;
   quietHoursEnd: string;
   dailyLimit: number;
@@ -28,6 +38,22 @@ interface PersistedWaState {
 
 function canUseStorage(): boolean {
   return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
+}
+
+function toLocalDatePrefix(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function countDispatchesOnDate(logs: WhatsAppDispatchLog[], now: Date = new Date()): number {
+  const today = toLocalDatePrefix(now);
+  return logs.filter(
+    (log) =>
+      log.timestamp.startsWith(today) &&
+      (log.status === 'enviado_api' || log.status === 'aberto_link')
+  ).length;
 }
 
 export const DEFAULT_WA_QUEUE: WhatsAppQueueItem[] = [
@@ -129,24 +155,28 @@ export const DEFAULT_WA_TEMPLATES: WhatsAppTemplate[] = [
     id: 'wt-1',
     categoria: 'Orçamento',
     titulo: 'Envio de orçamento',
+    templateName: 'zinc_orcamento_v1',
     conteudo: 'Olá, {{cliente}}! Segue sua proposta para {{data_evento}}. Valor único: *{{valor}}*. Para aprovar, responda esta mensagem!',
   },
   {
     id: 'wt-2',
     categoria: 'Sinal',
     titulo: 'Pedido de sinal Pix',
+    templateName: 'zinc_sinal_pix_v1',
     conteudo: 'Olá, {{cliente}}! Para garantir suas peças para {{data_evento}}, segue o Pix copia e cola do sinal: {{pix_copia_e_cola}}',
   },
   {
     id: 'wt-3',
     categoria: 'Cobrança (3 tons)',
     titulo: 'Atraso — Lembrete amigável',
+    templateName: 'zinc_devolucao_lembrete_v1',
     conteudo: 'Olá, {{cliente}}! Passando para lembrar da devolução prevista em {{data_devolucao}}. Tudo certo para combinarmos o retorno?',
   },
   {
     id: 'wt-4',
     categoria: 'Pós-evento',
     titulo: 'Agradecimento + pesquisa',
+    templateName: 'zinc_pos_evento_nps_v1',
     conteudo: 'Obrigado por escolher a ZiNC, {{cliente}}! Como foi seu evento em {{data_evento}}? De 0 a 10, quanto nos indicaria?',
   },
 ];
@@ -177,14 +207,16 @@ function loadState(): PersistedWaState {
         const parsed = JSON.parse(raw) as Partial<PersistedWaState>;
         if (Array.isArray(parsed.queue) && Array.isArray(parsed.funnel)) {
           return {
+            providerMode: parsed.providerMode === 'official_api' ? 'official_api' : 'wa_me_link',
             queue: parsed.queue,
             funnel: parsed.funnel,
             templates: parsed.templates ?? DEFAULT_WA_TEMPLATES,
             automations: parsed.automations ?? DEFAULT_AUTOMATIONS,
             notes: parsed.notes ?? DEFAULT_NOTES,
+            dispatchLogs: Array.isArray(parsed.dispatchLogs) ? parsed.dispatchLogs : [],
             quietHoursStart: parsed.quietHoursStart ?? '21:00',
             quietHoursEnd: parsed.quietHoursEnd ?? '08:00',
-            dailyLimit: parsed.dailyLimit ?? 80,
+            dailyLimit: typeof parsed.dailyLimit === 'number' && parsed.dailyLimit > 0 ? parsed.dailyLimit : 80,
             businessPhone: parsed.businessPhone ?? '(11) 99999-0000',
           };
         }
@@ -194,11 +226,13 @@ function loadState(): PersistedWaState {
     }
   }
   return {
+    providerMode: 'wa_me_link',
     queue: DEFAULT_WA_QUEUE,
     funnel: DEFAULT_FUNNEL,
     templates: DEFAULT_WA_TEMPLATES,
     automations: DEFAULT_AUTOMATIONS,
     notes: DEFAULT_NOTES,
+    dispatchLogs: [],
     quietHoursStart: '21:00',
     quietHoursEnd: '08:00',
     dailyLimit: 80,
@@ -209,14 +243,48 @@ function loadState(): PersistedWaState {
 function saveState(state: PersistedWaState): void {
   if (!canUseStorage()) return;
   try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      providerMode: state.providerMode,
+      queue: state.queue,
+      funnel: state.funnel,
+      templates: state.templates,
+      automations: state.automations,
+      notes: state.notes,
+      dispatchLogs: state.dispatchLogs,
+      quietHoursStart: state.quietHoursStart,
+      quietHoursEnd: state.quietHoursEnd,
+      dailyLimit: state.dailyLimit,
+      businessPhone: state.businessPhone,
+    }));
   } catch {
     // Memória
   }
 }
 
+export interface DispatchItemResult {
+  ok: boolean;
+  status: DispatchStatus;
+  message: string;
+  fallbackUrl?: string;
+  externalMessageId?: string;
+}
+
 export interface WhatsAppStoreState extends PersistedWaState {
+  setProviderMode: (mode: WhatsAppProviderMode) => void;
+  updateSettings: (patch: {
+    quietHoursStart?: string;
+    quietHoursEnd?: string;
+    dailyLimit?: number;
+    businessPhone?: string;
+  }) => void;
   setQueueStatus: (id: string, status: QueueStatus) => void;
+  toggleDoNotDisturb: (id: string) => void;
+  addQueueItem: (item: Omit<WhatsAppQueueItem, 'id' | 'status'>) => WhatsAppQueueItem;
+  dispatchQueueItem: (
+    id: string,
+    options?: { bypassSchedule?: boolean; now?: Date; templateName?: string; templateParams?: string[] }
+  ) => Promise<DispatchItemResult>;
+  clearDispatchLogs: () => void;
   moveFunnelCard: (id: string, stage: FunnelStage, motivoPerda?: string) => void;
   convertFunnelCardToRental: (id: string, actorName: string) => { ok: boolean; rentalNumero?: string };
   toggleAutomation: (id: string) => void;
@@ -231,12 +299,218 @@ const initial = loadState();
 export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
   ...initial,
 
+  setProviderMode: (providerMode) => {
+    set((state) => {
+      const next = { ...state, providerMode };
+      saveState(next);
+      return next;
+    });
+  },
+
+  updateSettings: (patch) => {
+    set((state) => {
+      const next = {
+        ...state,
+        quietHoursStart: patch.quietHoursStart ?? state.quietHoursStart,
+        quietHoursEnd: patch.quietHoursEnd ?? state.quietHoursEnd,
+        dailyLimit:
+          typeof patch.dailyLimit === 'number' && Number.isFinite(patch.dailyLimit) && patch.dailyLimit >= 1
+            ? Math.round(patch.dailyLimit)
+            : state.dailyLimit,
+        businessPhone: patch.businessPhone ?? state.businessPhone,
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
   setQueueStatus: (id, status) => {
     set((state) => {
       const next = {
         ...state,
         queue: state.queue.map((q) => (q.id === id ? { ...q, status } : q)),
       };
+      saveState(next);
+      return next;
+    });
+  },
+
+  toggleDoNotDisturb: (id) => {
+    set((state) => {
+      const next = {
+        ...state,
+        queue: state.queue.map((q) =>
+          q.id === id ? { ...q, doNotDisturb: !q.doNotDisturb } : q
+        ),
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  addQueueItem: (item) => {
+    const created: WhatsAppQueueItem = {
+      ...item,
+      id: `wa-q-${generateId().slice(0, 6)}`,
+      status: 'pendente',
+    };
+    set((state) => {
+      const next = {
+        ...state,
+        queue: [created, ...state.queue],
+      };
+      saveState(next);
+      return next;
+    });
+    return created;
+  },
+
+  dispatchQueueItem: async (id, options) => {
+    const state = get();
+    const item = state.queue.find((q) => q.id === id);
+    if (!item) {
+      return {
+        ok: false,
+        status: 'falha',
+        message: 'Item não encontrado na fila de atendimento.',
+      };
+    }
+
+    const now = options?.now ?? new Date();
+    const timestamp = `${toLocalDatePrefix(now)} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const sentTodayCount = countDispatchesOnDate(state.dispatchLogs, now);
+
+    const policy = evaluateDispatchPolicy({
+      phone: item.clienteTelefone,
+      doNotDisturb: item.doNotDisturb,
+      quietHoursStart: state.quietHoursStart,
+      quietHoursEnd: state.quietHoursEnd,
+      sentTodayCount,
+      dailyLimit: state.dailyLimit,
+      bypassSchedule: options?.bypassSchedule,
+      now,
+    });
+
+    const appendLog = (log: Omit<WhatsAppDispatchLog, 'id'>) => {
+      const entry: WhatsAppDispatchLog = {
+        ...log,
+        id: `wa-log-${generateId().slice(0, 8)}`,
+      };
+      set((curr) => {
+        const next = {
+          ...curr,
+          dispatchLogs: [entry, ...curr.dispatchLogs].slice(0, 200),
+        };
+        saveState(next);
+        return next;
+      });
+    };
+
+    if (!policy.allowed) {
+      const reason = policy.reason || 'Disparo bloqueado pelas regras de segurança.';
+      appendLog({
+        timestamp,
+        clienteNome: item.clienteNome,
+        telefone: item.clienteTelefone,
+        categoria: item.categoria,
+        resumoMensagem: item.mensagem.slice(0, 90),
+        providerKind: state.providerMode,
+        status: 'bloqueado_regra',
+        detail: reason,
+      });
+      return {
+        ok: false,
+        status: 'bloqueado_regra',
+        message: reason,
+      };
+    }
+
+    if (state.providerMode === 'official_api') {
+      const res = await officialWhatsAppProvider.sendMessage({
+        phone: item.clienteTelefone,
+        message: item.mensagem,
+        templateName: options?.templateName,
+        templateParams: options?.templateParams,
+      });
+
+      if (res.ok) {
+        set((curr) => {
+          const next = {
+            ...curr,
+            queue: curr.queue.map((q) => (q.id === id ? { ...q, status: 'enviada' as const } : q)),
+          };
+          saveState(next);
+          return next;
+        });
+        appendLog({
+          timestamp,
+          clienteNome: item.clienteNome,
+          telefone: item.clienteTelefone,
+          categoria: item.categoria,
+          resumoMensagem: item.mensagem.slice(0, 90),
+          providerKind: 'official_api',
+          status: 'enviado_api',
+          externalMessageId: res.messageId,
+          detail: res.messageId
+            ? `Enviado via API Oficial (ID ${res.messageId})`
+            : 'Enviado via API Oficial Meta Cloud',
+        });
+        return {
+          ok: true,
+          status: 'enviado_api',
+          externalMessageId: res.messageId,
+          message: `Mensagem enviada pela API Oficial para ${item.clienteNome}!`,
+        };
+      }
+
+      appendLog({
+        timestamp,
+        clienteNome: item.clienteNome,
+        telefone: item.clienteTelefone,
+        categoria: item.categoria,
+        resumoMensagem: item.mensagem.slice(0, 90),
+        providerKind: 'official_api',
+        status: 'falha',
+        detail: res.error || 'Falha no envio oficial.',
+      });
+      return {
+        ok: false,
+        status: 'falha',
+        fallbackUrl: res.fallbackUrl,
+        message: res.error || 'Não foi possível enviar via API Oficial.',
+      };
+    }
+
+    const url = defaultWhatsAppProvider.buildSendUrl(item.clienteTelefone, item.mensagem);
+    set((curr) => {
+      const next = {
+        ...curr,
+        queue: curr.queue.map((q) => (q.id === id ? { ...q, status: 'enviada' as const } : q)),
+      };
+      saveState(next);
+      return next;
+    });
+    appendLog({
+      timestamp,
+      clienteNome: item.clienteNome,
+      telefone: item.clienteTelefone,
+      categoria: item.categoria,
+      resumoMensagem: item.mensagem.slice(0, 90),
+      providerKind: 'wa_me_link',
+      status: 'aberto_link',
+      detail: 'Link oficial wa.me preparado e liberado pelas regras de horário/LGPD.',
+    });
+    return {
+      ok: true,
+      status: 'aberto_link',
+      fallbackUrl: url,
+      message: `Link wa.me liberado para ${item.clienteNome}.`,
+    };
+  },
+
+  clearDispatchLogs: () => {
+    set((state) => {
+      const next = { ...state, dispatchLogs: [] };
       saveState(next);
       return next;
     });
@@ -361,11 +635,13 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
 
   resetDemoWhatsApp: () => {
     const fresh: PersistedWaState = {
+      providerMode: 'wa_me_link',
       queue: DEFAULT_WA_QUEUE,
       funnel: DEFAULT_FUNNEL,
       templates: DEFAULT_WA_TEMPLATES,
       automations: DEFAULT_AUTOMATIONS,
       notes: DEFAULT_NOTES,
+      dispatchLogs: [],
       quietHoursStart: '21:00',
       quietHoursEnd: '08:00',
       dailyLimit: 80,

@@ -1,5 +1,15 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.29.0] — 2026-12-20 (Prompt 31 — WhatsApp API Oficial & Disparo Automatizado)
+### Adicionado
+- **Integração oficial Meta WhatsApp Cloud API (`server.ts`, `.env.example` e `src/modules/whatsapp/`):**
+  - **Proxy seguro no servidor (`/api/whatsapp/status` e `/api/whatsapp/send`):** lê `WHATSAPP_API_VERSION`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_ACCESS_TOKEN` exclusivamente via variáveis de ambiente no servidor, sem expor tokens ao navegador e sem campos de segredo na UI.
+  - **`OfficialCloudApiProvider` sobre `ProvedorWhatsApp`:** alternância em 1 clique entre **Link oficial wa.me** e **API Oficial Meta Cloud**, preservando fallback automático para `wa.me` quando offline ou sem credenciais no servidor.
+  - **Travas automáticas de segurança (`evaluateDispatchPolicy`):** valida marcação **Não perturbe (LGPD)** por item da fila, janela de silêncio configurável (`quietHoursStart`–`quietHoursEnd`, inclusive cruzando a meia-noite), telefone válido e **limite diário de disparos**.
+  - **Aba `Disparos` e templates Meta (`zinc_*`):** histórico auditável de envios pela API, links abertos, falhas e bloqueios por regra, além da exibição dos slugs de template aprovados na aba **Modelos** e atualização em `demoCleanup.ts`.
+- **Testes automatizados (`tests/whatsapp.test.ts`):**
+  - Novos testes cobrindo janela de silêncio, limite diário, bloqueio LGPD, envio oficial via `/api/whatsapp/send` com mock de HTTP, fallback `wa.me` e histórico de disparos.
+
 ## [1.28.0] — 2026-12-20 (Prompt 30 — Pós-Evento, NPS & Fidelização de Clientes)
 ### Adicionado
 - **Novo módulo `Pós-Evento & Fidelização` (`src/modules/fidelizacao/`):**

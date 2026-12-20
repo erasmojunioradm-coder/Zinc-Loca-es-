@@ -1,11 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Clock,
   Copy,
   Info,
   MessageCircle,
   Send,
+  ShieldAlert,
   ShieldCheck,
+  Trash2,
+  Zap,
 } from 'lucide-react';
 import {
   ZincButton,
@@ -15,9 +19,12 @@ import {
   ZincTabs,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
-import type { FunnelStage } from './types';
-import { defaultWhatsAppProvider } from './whatsappProvider';
-import { useWhatsAppStore } from './whatsappStore';
+import type { FunnelStage, OfficialServerStatus, WhatsAppProviderMode } from './types';
+import {
+  getWhatsAppProvider,
+  officialWhatsAppProvider,
+} from './whatsappProvider';
+import { countDispatchesOnDate, useWhatsAppStore } from './whatsappStore';
 
 const WA_TABS = [
   'Hoje',
@@ -25,6 +32,7 @@ const WA_TABS = [
   'Conversas',
   'Modelos',
   'Automações',
+  'Disparos',
   'Configuração',
   'O que posso/não posso',
 ];
@@ -43,15 +51,23 @@ export const WhatsAppView: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onNotify }) => {
   const {
+    providerMode,
     queue,
     funnel,
     templates,
     automations,
     notes,
+    dispatchLogs,
     quietHoursStart,
     quietHoursEnd,
     dailyLimit,
+    businessPhone,
+    setProviderMode,
+    updateSettings,
     setQueueStatus,
+    toggleDoNotDisturb,
+    dispatchQueueItem,
+    clearDispatchLogs,
     moveFunnelCard,
     convertFunnelCardToRental,
     toggleAutomation,
@@ -64,8 +80,26 @@ export const WhatsAppView: React.FC<{
   const [noteClient, setNoteClient] = useState('');
   const [noteText, setNoteText] = useState('');
   const [noteNext, setNoteNext] = useState('');
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [serverStatus, setServerStatus] = useState<OfficialServerStatus>({
+    configured: false,
+    apiVersion: 'v21.0',
+    phoneNumberIdMasked: null,
+  });
 
+  useEffect(() => {
+    let active = true;
+    void officialWhatsAppProvider.checkServerStatus().then((status) => {
+      if (active) setServerStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [providerMode]);
+
+  const activeProvider = getWhatsAppProvider(providerMode);
   const pendingCount = queue.filter((q) => q.status === 'pendente').length;
+  const sentToday = countDispatchesOnDate(dispatchLogs);
 
   const copyText = async (txt: string, feedback: string) => {
     try {
@@ -78,6 +112,37 @@ export const WhatsAppView: React.FC<{
     }
   };
 
+  const handleDispatch = async (id: string, bypassSchedule = false) => {
+    setSendingId(id);
+    try {
+      const res = await dispatchQueueItem(id, { bypassSchedule });
+      if (res.ok) {
+        onNotify(res.message, 'success');
+      } else {
+        onNotify(res.message, 'warning');
+      }
+    } finally {
+      setSendingId(null);
+    }
+  };
+
+  const switchProvider = (mode: WhatsAppProviderMode) => {
+    setProviderMode(mode);
+    if (mode === 'official_api' && !serverStatus.configured) {
+      onNotify(
+        'Modo API Oficial selecionado. Configure as variáveis de servidor no .env para envio direto — links wa.me seguem ativos como fallback.',
+        'info'
+      );
+    } else {
+      onNotify(
+        mode === 'official_api'
+          ? 'Provedor alterado para API Oficial WhatsApp Cloud.'
+          : 'Provedor alterado para Link oficial wa.me.',
+        'success'
+      );
+    }
+  };
+
   return (
     <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
       <div className="flex items-center justify-between gap-3 shrink-0">
@@ -86,9 +151,34 @@ export const WhatsAppView: React.FC<{
             <MessageCircle className="w-5 h-5 text-[#16A34A]" />
           </div>
           <div>
-            <h1 className="text-[1.2rem] font-bold text-[#1E1B3A]">Central de WhatsApp</h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-[1.2rem] font-bold text-[#1E1B3A]">Central de WhatsApp</h1>
+              <ZincStatusTag
+                label={
+                  providerMode === 'official_api'
+                    ? serverStatus.configured
+                      ? 'API Oficial conectada'
+                      : 'API Oficial em espera (.env)'
+                    : 'Modo Link wa.me'
+                }
+                bg={
+                  providerMode === 'official_api'
+                    ? serverStatus.configured
+                      ? '#E7F8EE'
+                      : '#FEF3C7'
+                    : '#EFEAFE'
+                }
+                color={
+                  providerMode === 'official_api'
+                    ? serverStatus.configured
+                      ? '#15803D'
+                      : '#92400E'
+                    : '#5B2FD8'
+                }
+              />
+            </div>
             <p className="text-[0.74rem] text-[#6B6A86]">
-              Provedor atual: <strong>{defaultWhatsAppProvider.displayName}</strong> · {pendingCount} pendência(s) hoje.
+              Provedor atual: <strong>{activeProvider.displayName}</strong> · {pendingCount} pendência(s) hoje · {sentToday}/{dailyLimit} disparos hoje.
             </p>
           </div>
         </div>
@@ -111,50 +201,92 @@ export const WhatsAppView: React.FC<{
       {/* HOJE */}
       {tab === 'Hoje' && (
         <ZincCard className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA]">
-          {queue.map((item) => {
-            const url = defaultWhatsAppProvider.buildSendUrl(item.clienteTelefone, item.mensagem);
-            return (
-              <div key={item.id} className="p-3.5 flex items-center justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="font-bold text-[0.84rem] text-[#1E1B3A]">{item.clienteNome}</p>
-                    <ZincStatusTag
-                      label={item.motivo}
-                      bg={item.categoria === 'atraso' ? '#FEE2E2' : '#EFEAFE'}
-                      color={item.categoria === 'atraso' ? '#B91C1C' : '#5B2FD8'}
-                    />
+          {queue.length === 0 ? (
+            <div className="p-8 text-center text-[0.82rem] text-[#6B6A86]">
+              Nenhum atendimento pendente na fila de hoje.
+            </div>
+          ) : (
+            queue.map((item) => {
+              const url = activeProvider.buildSendUrl(item.clienteTelefone, item.mensagem);
+              const isSending = sendingId === item.id;
+              return (
+                <div key={item.id} className="p-3.5 flex items-center justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-bold text-[0.84rem] text-[#1E1B3A]">{item.clienteNome}</p>
+                      <ZincStatusTag
+                        label={item.motivo}
+                        bg={item.categoria === 'atraso' ? '#FEE2E2' : '#EFEAFE'}
+                        color={item.categoria === 'atraso' ? '#B91C1C' : '#5B2FD8'}
+                      />
+                      {item.doNotDisturb && (
+                        <ZincStatusTag
+                          label="LGPD: Não perturbe"
+                          bg="#FEE2E2"
+                          color="#B91C1C"
+                        />
+                      )}
+                    </div>
+                    <p className="text-[0.75rem] text-[#4B4968] mt-1">{item.mensagem}</p>
                   </div>
-                  <p className="text-[0.75rem] text-[#4B4968] mt-1">{item.mensagem}</p>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <ZincStatusTag
+                      label={item.status}
+                      bg={item.status === 'pendente' ? '#FEF3C7' : '#E7F8EE'}
+                      color={item.status === 'pendente' ? '#B45309' : '#15803D'}
+                    />
+                    <button
+                      type="button"
+                      title={item.doNotDisturb ? 'Remover bloqueio LGPD' : 'Marcar Não perturbe (LGPD)'}
+                      onClick={() => toggleDoNotDisturb(item.id)}
+                      className={`px-2 py-1.5 rounded-lg text-[0.7rem] font-semibold border cursor-pointer ${
+                        item.doNotDisturb
+                          ? 'bg-[#FEE2E2] border-[#FCA5A5] text-[#B91C1C]'
+                          : 'bg-white border-[#ECEAF7] text-[#6B6A86] hover:text-[#1E1B3A]'
+                      }`}
+                    >
+                      LGPD
+                    </button>
+                    {providerMode === 'official_api' && (
+                      <ZincButton
+                        size="sm"
+                        variant="gold"
+                        disabled={isSending}
+                        onClick={() => void handleDispatch(item.id)}
+                      >
+                        <Zap className="w-3.5 h-3.5" />
+                        {isSending ? 'Enviando...' : 'Disparar API'}
+                      </ZincButton>
+                    )}
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => {
+                        if (providerMode === 'wa_me_link') {
+                          void handleDispatch(item.id, true);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#16A34A] text-white text-[0.72rem] font-bold hover:bg-[#15803D]"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      Abrir WhatsApp
+                    </a>
+                    <ZincButton
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setQueueStatus(item.id, 'enviada');
+                        onNotify(`Marcado como enviada para ${item.clienteNome}.`, 'success');
+                      }}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    </ZincButton>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <ZincStatusTag
-                    label={item.status}
-                    bg={item.status === 'pendente' ? '#FEF3C7' : '#E7F8EE'}
-                    color={item.status === 'pendente' ? '#B45309' : '#15803D'}
-                  />
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#16A34A] text-white text-[0.72rem] font-bold hover:bg-[#15803D]"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    Abrir WhatsApp
-                  </a>
-                  <ZincButton
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setQueueStatus(item.id, 'enviada');
-                      onNotify(`Marcado como enviada para ${item.clienteNome}.`, 'success');
-                    }}
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  </ZincButton>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </ZincCard>
       )}
 
@@ -246,7 +378,7 @@ export const WhatsAppView: React.FC<{
       {tab === 'Modelos' && (
         <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Modelos e respostas rápidas</h3>
+            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Modelos, templates Meta e respostas rápidas</h3>
             <ZincButton
               size="sm"
               variant="gold"
@@ -260,7 +392,12 @@ export const WhatsAppView: React.FC<{
             {templates.map((t) => (
               <div key={t.id} className="rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-3 text-[0.76rem] flex flex-col justify-between gap-2">
                 <div>
-                  <ZincStatusTag label={t.categoria} bg="#EFEAFE" color="#5B2FD8" />
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <ZincStatusTag label={t.categoria} bg="#EFEAFE" color="#5B2FD8" />
+                    {t.templateName && (
+                      <ZincStatusTag label={`Meta: ${t.templateName}`} bg="#E7F8EE" color="#15803D" />
+                    )}
+                  </div>
                   <p className="font-bold text-[#1E1B3A] mt-1">{t.titulo}</p>
                   <p className="text-[#4B4968] mt-1">{t.conteudo}</p>
                 </div>
@@ -297,14 +434,151 @@ export const WhatsAppView: React.FC<{
         </ZincCard>
       )}
 
+      {/* DISPAROS (HISTÓRICO & LOGS) */}
+      {tab === 'Disparos' && (
+        <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
+          <div className="flex items-center justify-between shrink-0">
+            <div>
+              <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Registro de disparos e bloqueios de proteção</h3>
+              <p className="text-[0.72rem] text-[#6B6A86]">
+                Enviados hoje: <strong>{sentToday}</strong> de <strong>{dailyLimit}</strong> permitidos por dia.
+              </p>
+            </div>
+            {dispatchLogs.length > 0 && (
+              <ZincButton
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  clearDispatchLogs();
+                  onNotify('Histórico de disparos limpo.', 'info');
+                }}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Limpar histórico
+              </ZincButton>
+            )}
+          </div>
+          <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA]">
+            {dispatchLogs.length === 0 ? (
+              <div className="p-8 text-center text-[0.8rem] text-[#6B6A86]">
+                Nenhum disparo registrado ainda. Envie ou teste um item na aba <strong>Hoje</strong>.
+              </div>
+            ) : (
+              dispatchLogs.map((log) => {
+                const badge =
+                  log.status === 'enviado_api'
+                    ? { label: 'API Oficial', bg: '#E7F8EE', color: '#15803D' }
+                    : log.status === 'aberto_link'
+                      ? { label: 'Link wa.me', bg: '#EFEAFE', color: '#5B2FD8' }
+                      : log.status === 'bloqueado_regra'
+                        ? { label: 'Bloqueado (regra)', bg: '#FEF3C7', color: '#92400E' }
+                        : { label: 'Falha', bg: '#FEE2E2', color: '#B91C1C' };
+                return (
+                  <div key={log.id} className="py-2.5 flex items-center justify-between gap-3 text-[0.76rem]">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-[#1E1B3A]">{log.clienteNome}</span>
+                        <span className="text-[0.68rem] text-[#8E8AAE]">{log.telefone} · {log.timestamp}</span>
+                        <ZincStatusTag label={badge.label} bg={badge.bg} color={badge.color} />
+                      </div>
+                      <p className="text-[#4B4968] truncate mt-0.5">{log.detail}</p>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </ZincCard>
+      )}
+
       {/* CONFIGURAÇÃO */}
       {tab === 'Configuração' && (
-        <ZincCard className="flex-1 min-h-0 p-5 space-y-2.5 text-[0.78rem] overflow-auto">
-          <h3 className="text-[0.95rem] font-bold text-[#1E1B3A]">Guia rápido do WhatsApp Business</h3>
-          <p className="text-[#4B4968]">• Use as etiquetas iguais às colunas do funil: Novo contato, Em atendimento, Orçamento enviado, Negociação, Fechado, Perdido.</p>
-          <p className="text-[#4B4968]">• Mensagem de saudação sugerida: &quot;Olá! Bem-vindo à ZiNC Decor &amp; Festas! Qual a data e o tipo do seu evento?&quot;</p>
-          <p className="text-[#4B4968]">• Mensagem de ausência sugerida: &quot;Nosso atendimento é em horário comercial, mas deixei sua dúvida anotada para retornarmos logo!&quot;</p>
-        </ZincCard>
+        <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 overflow-auto">
+          <ZincCard className="p-4 space-y-3 text-[0.78rem]">
+            <h3 className="text-[0.95rem] font-bold text-[#1E1B3A]">Modo de envio e API Oficial (Meta Cloud)</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => switchProvider('wa_me_link')}
+                className={`p-3 rounded-xl border text-left cursor-pointer transition ${
+                  providerMode === 'wa_me_link'
+                    ? 'border-[#5B2FD8] bg-[#EFEAFE]/60'
+                    : 'border-[#ECEAF7] bg-white hover:bg-[#FAF9FE]'
+                }`}
+              >
+                <p className="font-bold text-[#1E1B3A]">Link oficial wa.me</p>
+                <p className="text-[0.7rem] text-[#6B6A86] mt-0.5">Abre no WhatsApp Web/App sem custos ou token.</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchProvider('official_api')}
+                className={`p-3 rounded-xl border text-left cursor-pointer transition ${
+                  providerMode === 'official_api'
+                    ? 'border-[#16A34A] bg-[#E7F8EE]/60'
+                    : 'border-[#ECEAF7] bg-white hover:bg-[#FAF9FE]'
+                }`}
+              >
+                <p className="font-bold text-[#1E1B3A]">API Oficial Meta Cloud</p>
+                <p className="text-[0.7rem] text-[#6B6A86] mt-0.5">Disparo direto via servidor com fallback automático.</p>
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-3 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[#1E1B3A]">Status no servidor (/api/whatsapp/status)</span>
+                <ZincStatusTag
+                  label={serverStatus.configured ? 'Configurada no servidor' : 'Aguardando variáveis .env'}
+                  bg={serverStatus.configured ? '#E7F8EE' : '#FEF3C7'}
+                  color={serverStatus.configured ? '#15803D' : '#92400E'}
+                />
+              </div>
+              <p className="text-[0.72rem] text-[#4B4968]">
+                Versão Graph API: <strong>{serverStatus.apiVersion}</strong>
+                {serverStatus.phoneNumberIdMasked ? ` · Phone ID: ${serverStatus.phoneNumberIdMasked}` : ''}
+              </p>
+              <p className="text-[0.7rem] text-[#6B6A86]">
+                Por segurança, tokens e credenciais da Meta (<code>WHATSAPP_PHONE_NUMBER_ID</code> e <code>WHATSAPP_ACCESS_TOKEN</code>) ficam apenas nas variáveis de ambiente do servidor e nunca no navegador.
+              </p>
+            </div>
+          </ZincCard>
+
+          <ZincCard className="p-4 space-y-3 text-[0.78rem]">
+            <h3 className="text-[0.95rem] font-bold text-[#1E1B3A]">Regras de horário, limite e guia</h3>
+            <div className="grid grid-cols-2 gap-2.5">
+              <ZincInput
+                label="Início do silêncio (LGPD)"
+                value={quietHoursStart}
+                onChange={(e) => updateSettings({ quietHoursStart: e.target.value })}
+                placeholder="21:00"
+              />
+              <ZincInput
+                label="Fim do silêncio"
+                value={quietHoursEnd}
+                onChange={(e) => updateSettings({ quietHoursEnd: e.target.value })}
+                placeholder="08:00"
+              />
+              <ZincInput
+                label="Limite diário de envios"
+                type="number"
+                value={String(dailyLimit)}
+                onChange={(e) => updateSettings({ dailyLimit: Number(e.target.value) || 80 })}
+              />
+              <ZincInput
+                label="WhatsApp da loja"
+                value={businessPhone}
+                onChange={(e) => updateSettings({ businessPhone: e.target.value })}
+              />
+            </div>
+            <div className="rounded-xl bg-[#EFEAFE]/70 p-3 space-y-1 text-[0.72rem] text-[#4C1D95]">
+              <p className="font-bold flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" />
+                Boas práticas do WhatsApp Business
+              </p>
+              <p>• Use as etiquetas iguais às colunas do funil: Novo contato, Orçamento enviado, Negociação, Fechado.</p>
+              <p>• Em modo API Oficial, os modelos com slug <code>zinc_*</code> podem ser aprovados no Gerenciador da Meta.</p>
+            </div>
+          </ZincCard>
+        </div>
       )}
 
       {/* O QUE POSSO / NÃO POSSO */}
@@ -313,20 +587,25 @@ export const WhatsAppView: React.FC<{
           <div className="rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] p-4 space-y-1.5">
             <h4 className="font-bold text-[#15803D] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
-              O que ESTA versão faz (sem risco de bloqueio)
+              O que a Central de WhatsApp do ZiNC já faz
             </h4>
-            <p>• Organiza a fila inteligente do dia e o funil Kanban.</p>
-            <p>• Abre a conversa no WhatsApp já com o texto preenchido (link oficial wa.me).</p>
-            <p>• Copia respostas rápidas e o roteiro do dia da equipe em 1 clique.</p>
+            <p>• Alterna entre <strong>Link oficial wa.me</strong> e <strong>API Oficial Meta Cloud</strong> na mesma interface.</p>
+            <p>• Valida horário permitido, limite diário e marcação <strong>Não perturbe (LGPD)</strong> antes de qualquer envio.</p>
+            <p>• Registra histórico completo de envios, IDs da API, falhas e bloqueios na aba <strong>Disparos</strong>.</p>
+            <p>• Mantém fallback automático para <code>wa.me</code> se o servidor estiver offline ou sem credenciais.</p>
           </div>
           <div className="rounded-xl bg-[#FEF3C7] border border-[#FCD34D] p-4 space-y-1.5">
             <h4 className="font-bold text-[#92400E] flex items-center gap-1.5">
-              <Info className="w-4 h-4" />
-              O que só a API oficial faz (opcional futuro)
+              <ShieldAlert className="w-4 h-4" />
+              Regras de segurança e limites externos
             </h4>
-            <p>• Disparo 100% automático sem clicar em enviar.</p>
-            <p>• Caixa de entrada espelhando todas as mensagens dentro do sistema.</p>
-            <p>• A arquitetura já está pronta (interface ProvedorWhatsApp) para conectar depois.</p>
+            <p>• Tokens da Meta nunca ficam salvos no navegador ou em telas — apenas no servidor (<code>.env</code>).</p>
+            <p>• Disparo proativo fora da janela de 24h na API Oficial exige template pré-aprovado pela Meta.</p>
+            <p>• Nenhuma biblioteca não oficial de automação de navegador é utilizada (zero risco de banimento por scraping).</p>
+            <p className="flex items-center gap-1 text-[0.72rem] pt-1">
+              <Info className="w-3.5 h-3.5 shrink-0" />
+              Arquitetura desacoplada pela interface <code>ProvedorWhatsApp</code>.
+            </p>
           </div>
         </ZincCard>
       )}

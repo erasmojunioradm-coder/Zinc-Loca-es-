@@ -219,14 +219,16 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   usePdvStore.setState(nextPdv);
   writeStorageJson('zinc_pdv_v1', nextPdv);
 
-  // 12. WhatsApp (chave: zinc_whatsapp_v1 -> objeto, preserva templates/regras/horários)
+  // 12. WhatsApp (chave: zinc_whatsapp_v1 -> objeto, preserva templates/regras/horários/provedor)
   const waStore = useWhatsAppStore.getState();
   const nextWa = {
+    providerMode: waStore.providerMode,
     queue: [],
     funnel: [],
     templates: waStore.templates,
     automations: waStore.automations,
     notes: [],
+    dispatchLogs: [],
     quietHoursStart: waStore.quietHoursStart,
     quietHoursEnd: waStore.quietHoursEnd,
     dailyLimit: waStore.dailyLimit,

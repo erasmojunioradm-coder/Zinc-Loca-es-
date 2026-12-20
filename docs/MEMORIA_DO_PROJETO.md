@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO — ZiNC (Decor & Festas)
 
-> Atualizado em: Dezembro/2026 · Versão atual: **1.28.0** (lida de `package.json` via `src/version.ts`).
+> Atualizado em: Dezembro/2026 · Versão atual: **1.29.0** (lida de `package.json` via `src/version.ts`).
 
 ## 1. Arquitetura
 - **Interface:** React 19 + TypeScript + Vite (`sourcemap: true`) + Tailwind CSS v4 + Zustand + Zod + Recharts + lucide-react + date-fns.
@@ -16,7 +16,7 @@
 - **Locação avançada (`src/modules/locacao/advanced/`):** Termos aditivos (`ADT-AAAA-NNNN`) com versionamento do contrato assinado (`v2`, `v3`...), cálculo automático de prorrogação, opções com prazo, lista de espera com aviso WhatsApp, locais de evento com restrições e sugestão de equipe, simulador de cancelamento escalonado e tabela de danos com tolerância de quebra.
 - **Orçamentos (`src/modules/orcamentos/`):** Propostas em 3 opções (Básico/Completo/Premium), PDF imprimível com Pix do sinal, opção de 24h e conversão em 1 clique para Locação checando disponibilidade.
 - **PDV · Vendas (`src/modules/pdv/`):** Frente de caixa rápida com atalhos de teclado (F2/F4/F8/F9), abertura/fechamento de caixa, sangria/suprimento, Pix BR Code com CRC-16, pagamento dividido, cupom não fiscal 80mm, estorno devolvendo estoque e quitação de saldo de locação.
-- **Central de WhatsApp (`src/modules/whatsapp/`):** Arquitetura `ProvedorWhatsApp` com links oficiais `wa.me`, fila inteligente "Hoje", funil Kanban que converte lead em locação, caderno de conversas, exportação de respostas rápidas, automações com horário permitido/LGPD, roteiro do dia da equipe e guia transparente "O que posso/não posso".
+- **Central de WhatsApp (`src/modules/whatsapp/` + `server.ts`):** Arquitetura `ProvedorWhatsApp` com alternância entre `LinkWaMeProvider` (`wa.me`) e `OfficialCloudApiProvider` (Meta Cloud API via proxy `/api/whatsapp/*` com credenciais apenas no servidor), fila inteligente "Hoje", trava automática de horário de silêncio/limite diário/LGPD ("Não perturbe"), aba **Disparos** com histórico e fallback automático, funil Kanban que converte lead em locação, caderno de conversas, modelos Meta (`zinc_*`), automações e roteiro do dia da equipe.
 - **Agenda (`src/modules/agenda/`):** Calendário sem rolagem em 5 visões (Mês, Semana, Dia, Lista e Quem faz o quê), 3 marcações por locação (retirada, evento e devolução prevista + atraso em vermelho), orçamentos em aberto, manutenções, bloqueios/compromissos manuais, feriados nacionais, alerta de sobrecarga diária, painel lateral com atalhos para locação/WhatsApp/Google Maps, impressão e exportação `.ics` (RFC 5545).
 - **Etapas do dia (`src/modules/operacao/`):** Duas abas (**Roteiro do dia** com 11 etapas editáveis, tarefas reais dinâmicas, progresso %, alertas de atraso, justificativa ao pular, resumo PDF/WhatsApp e modo **Tela da equipe** para o depósito; **Quadro de operação** com 11 colunas de *A separar* a *Finalizado*, picking agrupado por local com código de barras/QR e falta com similar/WhatsApp, conferência em dupla, checklist/fotos de veículo e montagem, assinatura na tela, coleta rápida, fila de higienização integrada ao Estoque e desempenho por pessoa). Selo do menu lateral conectado às etapas pendentes de hoje.
 - **Painel real, alertas e busca (`src/modules/painel/`):** KPIs reativos, gráficos **Locações por Mês** e **Produtos Mais Procurados** com dados reais, **Financeiro do Mês**, **Status da Operação** (verde/amarelo/vermelho), aba **Hoje** com atenção imediata, ocupação, peças na rua, mini-agenda e fila WhatsApp, selos dinâmicos no menu (**Locação**, **Etapas do dia** e **WhatsApp**), **Central de Alertas** no sino (filtros, marcar lida e preferências em Configurações) e **Busca Global (`Ctrl+K`)** agrupada por módulo, cliente, contrato, orçamento, produto/kit e peça respeitando permissões.
@@ -61,7 +61,8 @@
 - **Prompt 28 (Financeiro Avançado: Metas, Previsão 90d & Inadimplência):** ✅ Concluído (v1.26.0) — Aba `Metas & Cobrança` em `src/modules/financeiro/` com meta mensal, ritmo diário, previsão 30/60/90 dias, régua de inadimplência, cobrança WhatsApp, CSV seguro e recorrências em 1 clique.
 - **Prompt 29 (Compras & Reposição de Estoque):** ✅ Concluído (v1.27.0) — Módulo `src/modules/compras/` com sugestões priorizadas, pedidos `CMP-AAAA-NNNN`, recebimento real no estoque, lançamento em Contas a pagar, WhatsApp, PDF e CSV seguro.
 - **Prompt 30 (Pós-Evento, NPS & Fidelização de Clientes):** ✅ Concluído (v1.28.0) — Módulo `src/modules/fidelizacao/` com NPS pós-evento, cashback automático, níveis VIP, reativação LGPD, cupons, PDF/HTML e CSV seguro.
-- **Próximo prompt:** **Fase 7 — Melhorias adicionais (ex.: API oficial WhatsApp no Prompt 31 ou integrações externas oficiais sob demanda).**
+- **Prompt 31 (WhatsApp API Oficial & Disparo Automatizado):** ✅ Concluído (v1.29.0) — Proxy `/api/whatsapp/*` em `server.ts`, `OfficialCloudApiProvider`, travas LGPD/horário/limite diário, aba `Disparos` e fallback `wa.me`.
+- **Fase 7 — Melhorias e integrações avançadas:** ✅ **Concluída até o Prompt 31** (pronta para novos módulos sob demanda).
 
 ## 3. Como rodar
 - `npm run dev` · `npm run test` · `npm run typecheck` · `npm run build`

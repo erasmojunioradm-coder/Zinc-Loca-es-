@@ -30,4 +30,5 @@ export const PLANNED_MODULES = [
   { id: 'financeiro_avancado', name: 'Financeiro Avançado: Metas, Previsão 90d & Inadimplência', prompt: 28, status: 'pronto' },
   { id: 'compras', name: 'Compras & Reposição de Estoque', prompt: 29, status: 'pronto' },
   { id: 'fidelizacao', name: 'Pós-Evento, NPS & Fidelização de Clientes', prompt: 30, status: 'pronto' },
+  { id: 'whatsapp_api_oficial', name: 'WhatsApp API Oficial & Disparo Automatizado', prompt: 31, status: 'pronto' },
 ] as const;
