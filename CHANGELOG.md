@@ -1,5 +1,37 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.16.0] — 2026-12-19 (Prompt 18 — Financeiro)
+### Adicionado
+- **Módulo Financeiro completo (`src/modules/financeiro/`):**
+  - **Resumo:** receitas, despesas, saldo em contas, lucro do mês, variação % contra o mês anterior, gráfico de área e previsão dos próximos 30 dias.
+  - **Contas a receber:** integração automática com locações (sinal, saldo, taxas, aditivos e danos), vendas fiadas do PDV e cobranças manuais parceladas; cálculo exato de juros/multa em centavos respeitando a regra de valor único sem diária; baixa parcial/total com comprovante anexado, recibo em PDF/impressão, estorno auditado e lembrete de cobrança pelo WhatsApp.
+  - **Caução:** controle de recebimento, devolução integral e retenção parcial/total com motivo ligado à locação.
+  - **Contas a pagar e Fornecedores:** lançamentos por categoria e centro de custo (*Estoque, Frota, Marketing, Pessoal, Administrativo*), recorrência semanal/mensal automática e cadastro completo de fornecedores integrado à reposição do Estoque.
+  - **Fluxo de caixa, Caixas, Conciliação, Comissões e DRE:** previsto × realizado (dia/semana/mês) com filtro por conta financeira, junção com sessões do PDV, conciliação simples com importador OFX/CSV offline, cálculo e baixa de comissões por vendedor/atendente e DRE simplificado mensal.
+  - Testes automatizados em `tests/financeiro.test.ts`.
+
+## [1.15.2] — 2026-12-19
+### Corrigido
+- **Limpeza automática de erros corrigidos:**
+  - Ao atualizar para uma nova versão do ZiNC (como `v1.15.2`), erros gravados em versões anteriores ou já marcados como resolvidos/ignorados são limpos automaticamente do banco local e do botão vermelho ao abrir o sistema.
+  - Na **Central de Erros**, clicar em **Corrigido · Limpar** ou **Ignorar** remove imediatamente o erro da lista e do banco local.
+
+## [1.15.1] — 2026-12-19
+### Corrigido
+- **Central de Erros e Diagnóstico (`ERR-2026-0003`):**
+  - Erros resolvidos ou ignorados na Central de Erros agora salvam o novo status no banco local (não reaparecem abertos ao recarregar).
+  - Erros gerados pelos botões de **Simular um erro (apenas teste)** em **Configurações > Diagnóstico** agora são identificados como simulação, não disparam alerta falso no Painel/Sino e podem ser removidos em 1 clique pelo botão **Limpar testes**.
+
+## [1.15.0] — 2026-12-19 (Fim da Fase 4 — Operação e rotina)
+### Adicionado
+- **Painel com dados reais, alertas e busca global (Prompt 17)** em `src/modules/painel/`:
+  - **Painel > Visão Geral** ligado aos dados reais: Locações Ativas + variação %, Orçamentos em aberto, Vendas do Mês (Locações + PDV), Clientes cadastrados, gráficos **Locações por Mês** e **Produtos Mais Procurados** (com miniatura real), **Próximos Eventos**, **Financeiro do Mês**, **Status da Operação** (verde/amarelo/vermelho) e estado vazio elegante.
+  - **Painel > Hoje** com bloco **O que exige minha atenção agora** (atrasos, sem assinatura, saldos, orçamentos/opções expirando, estoque baixo, higienização, conflitos), indicadores em tempo real (peças na rua, ocupação %, saídas, a receber hoje), **Mini-agenda do dia** e **Fila WhatsApp de hoje**.
+  - **Selos dinâmicos no menu** conectados aos dados reais de **Locação**, **Etapas do dia** e **WhatsApp**.
+  - **Sino de Alertas** completo no topo com contador não lido, filtros por categoria, *Marcar como lida*, ação direta e preferências editáveis em **Configurações > Alertas**.
+  - **Busca Global (`Ctrl+K`)** agrupada por Módulos, Clientes, Contratos, Orçamentos, Produtos/Kits e Peças individuais com navegação por setas/Enter e respeito às permissões do usuário.
+  - Testes automatizados em `tests/dashboard.test.ts`.
+
 ## [1.14.0] — 2026-12-19
 ### Adicionado
 - **Etapas do dia (Prompt 16)** em `src/modules/operacao/`:

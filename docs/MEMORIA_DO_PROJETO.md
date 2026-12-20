@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO — ZiNC (Decor & Festas)
 
-> Atualizado em: Dezembro/2026 · Versão atual: **1.14.0** (lida de `package.json` via `src/version.ts`).
+> Atualizado em: Dezembro/2026 · Versão atual: **1.16.0** (lida de `package.json` via `src/version.ts`).
 
 ## 1. Arquitetura
 - **Interface:** React 19 + TypeScript + Vite (`sourcemap: true`) + Tailwind CSS v4 + Zustand + Zod + Recharts + lucide-react + date-fns.
@@ -19,6 +19,8 @@
 - **Central de WhatsApp (`src/modules/whatsapp/`):** Arquitetura `ProvedorWhatsApp` com links oficiais `wa.me`, fila inteligente "Hoje", funil Kanban que converte lead em locação, caderno de conversas, exportação de respostas rápidas, automações com horário permitido/LGPD, roteiro do dia da equipe e guia transparente "O que posso/não posso".
 - **Agenda (`src/modules/agenda/`):** Calendário sem rolagem em 5 visões (Mês, Semana, Dia, Lista e Quem faz o quê), 3 marcações por locação (retirada, evento e devolução prevista + atraso em vermelho), orçamentos em aberto, manutenções, bloqueios/compromissos manuais, feriados nacionais, alerta de sobrecarga diária, painel lateral com atalhos para locação/WhatsApp/Google Maps, impressão e exportação `.ics` (RFC 5545).
 - **Etapas do dia (`src/modules/operacao/`):** Duas abas (**Roteiro do dia** com 11 etapas editáveis, tarefas reais dinâmicas, progresso %, alertas de atraso, justificativa ao pular, resumo PDF/WhatsApp e modo **Tela da equipe** para o depósito; **Quadro de operação** com 11 colunas de *A separar* a *Finalizado*, picking agrupado por local com código de barras/QR e falta com similar/WhatsApp, conferência em dupla, checklist/fotos de veículo e montagem, assinatura na tela, coleta rápida, fila de higienização integrada ao Estoque e desempenho por pessoa). Selo do menu lateral conectado às etapas pendentes de hoje.
+- **Painel real, alertas e busca (`src/modules/painel/`):** KPIs reativos, gráficos **Locações por Mês** e **Produtos Mais Procurados** com dados reais, **Financeiro do Mês**, **Status da Operação** (verde/amarelo/vermelho), aba **Hoje** com atenção imediata, ocupação, peças na rua, mini-agenda e fila WhatsApp, selos dinâmicos no menu (**Locação**, **Etapas do dia** e **WhatsApp**), **Central de Alertas** no sino (filtros, marcar lida e preferências em Configurações) e **Busca Global (`Ctrl+K`)** agrupada por módulo, cliente, contrato, orçamento, produto/kit e peça respeitando permissões.
+- **Financeiro (`src/modules/financeiro/`):** Resumo mensal (receitas, despesas, saldo, lucro, variação % e previsão 30 dias), **Contas a receber** ligadas a locações/aditivos/danos/PDV fiado/manuais com juros/multa em centavos sem diária, baixa parcial/total com comprovante, recibo PDF e cobrança WhatsApp; **Caução** (receber, devolver, reter com motivo); **Contas a pagar** com recorrência semanal/mensal e centros de custo; **Fornecedores** integrados ao Estoque; **Fluxo de caixa** previsto × realizado; **Caixas** (PDV + contas financeiras + conciliação + importador OFX/CSV); **Comissões** da equipe e **DRE simplificado** mensal.
 
 ## 2. Status dos prompts
 - **Design visual + Logo 3D dourado (Prompt 2):** ✅ Pronto e preservado (sidebar rolável e sem frase abaixo da logo).
@@ -38,7 +40,10 @@
 - **Fase 3 — Atendimento:** ✅ **100% CONCLUÍDA!**
 - **Prompt 15 (Agenda):** ✅ Concluído (v1.13.0).
 - **Prompt 16 (Etapas do dia):** ✅ Concluído (v1.14.0).
-- **Próximo prompt:** **Prompt 17 — Painel com dados reais, alertas e busca global**.
+- **Prompt 17 (Painel com dados reais, alertas e busca global):** ✅ Concluído (v1.15.0).
+- **Fase 4 — Operação e rotina:** ✅ **100% CONCLUÍDA!**
+- **Prompt 18 (Financeiro):** ✅ Concluído (v1.16.0).
+- **Próximo prompt:** **Prompt 19 — Relatórios (Fase 5 — Dinheiro e vitrine)**.
 
 ## 3. Como rodar
 - `npm run dev` · `npm run test` · `npm run typecheck` · `npm run build`

@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   Calendar,
+  Check,
+  CheckCheck,
   LogOut,
   Minus,
   Search,
@@ -10,10 +12,16 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { DEMO_USER_NAME } from '../../design/tokens';
+import { DEMO_USER_NAME, type NavRouteId } from '../../design/tokens';
+import type { SystemAlertItem } from '../../modules/painel/dashboardEngine';
 
 interface TopBarProps {
-  alertCount: number;
+  alerts: SystemAlertItem[];
+  unreadCount: number;
+  readAlertIds: string[];
+  onMarkAlertRead: (id: string) => void;
+  onMarkAllAlertsRead: () => void;
+  onNavigateRoute: (route: NavRouteId) => void;
   userName?: string;
   roleLabel?: string;
   onSwitchUser?: () => void;
@@ -36,8 +44,15 @@ function formatClock(now: Date) {
   };
 }
 
+type AlertFilter = 'todos' | 'atrasos' | 'contratos' | 'estoque' | 'sistema';
+
 export const TopBar: React.FC<TopBarProps> = ({
-  alertCount,
+  alerts,
+  unreadCount,
+  readAlertIds,
+  onMarkAlertRead,
+  onMarkAllAlertsRead,
+  onNavigateRoute,
   userName = DEMO_USER_NAME,
   roleLabel,
   onSwitchUser,
@@ -47,20 +62,37 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const [clock, setClock] = useState(() => formatClock(new Date()));
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [filter, setFilter] = useState<AlertFilter>('todos');
 
   useEffect(() => {
     const id = window.setInterval(() => setClock(formatClock(new Date())), 30000);
     return () => window.clearInterval(id);
   }, []);
 
-  const demoAlerts = [
-    { id: '1', title: 'Sinal pendente · LOC-2026-0041', desc: 'Mariana Souza · Vence hoje' },
-    { id: '2', title: 'Evento amanhã sem separação', desc: 'Casamento · 18/12 às 14:00' },
-    { id: '3', title: 'Nova versão disponível', desc: 'ZiNC pronta para backup e atualização' },
-  ];
+  const readSet = useMemo(() => new Set(readAlertIds), [readAlertIds]);
+
+  const filteredAlerts = useMemo(() => {
+    return alerts.filter((a) => {
+      if (filter === 'todos') return true;
+      if (filter === 'atrasos') {
+        return a.category === 'atraso_devolucao' || a.category === 'pagamento_vencido';
+      }
+      if (filter === 'contratos') {
+        return (
+          a.category === 'sem_assinatura' ||
+          a.category === 'sem_separacao' ||
+          a.category === 'expirando'
+        );
+      }
+      if (filter === 'estoque') {
+        return a.category === 'estoque_minimo' || a.category === 'lista_espera';
+      }
+      return a.category === 'backup' || a.category === 'nova_versao' || a.category === 'erro_sistema';
+    });
+  }, [alerts, filter]);
 
   return (
-    <header className="relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#ECEAF7]/80 px-5 flex items-center justify-between gap-4 select-none">
+    <header className="relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#ECEAF7]/80 px-5 flex items-center justify-between gap-4 select-none zinc-no-print">
       {/* Left: user greeting + quick switch */}
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-[2.5rem] h-[2.5rem] rounded-full bg-[#EFEAFE] border border-[#DDD4FB] flex items-center justify-center shrink-0">
@@ -115,7 +147,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </kbd>
         </button>
 
-        {/* Notification bell */}
+        {/* Live Notification Bell Alert Center */}
         <div className="relative">
           <button
             type="button"
@@ -124,32 +156,122 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="relative p-2 rounded-lg text-[#4B4968] hover:bg-[#F3F2FA] hover:text-[#5B2FD8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8]"
           >
             <Bell className="w-[1.15rem] h-[1.15rem]" />
-            {alertCount > 0 && (
+            {unreadCount > 0 && (
               <span className="absolute top-0.5 right-0.5 min-w-[1rem] h-[1rem] px-0.5 rounded-full bg-[#DC2626] text-white text-[0.62rem] font-bold flex items-center justify-center zinc-tabular">
-                {alertCount}
+                {unreadCount}
               </span>
             )}
           </button>
 
           {alertsOpen && (
-            <div className="zinc-animate-in absolute right-0 top-[calc(100%+0.5rem)] w-[19rem] bg-white border border-[#ECEAF7] shadow-xl rounded-2xl overflow-hidden z-40">
+            <div className="zinc-animate-in absolute right-0 top-[calc(100%+0.5rem)] w-[24rem] bg-white border border-[#ECEAF7] shadow-xl rounded-2xl overflow-hidden z-40">
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#ECEAF7]">
-                <span className="text-[0.82rem] font-bold text-[#1E1B3A]">Alertas</span>
-                <button
-                  type="button"
-                  onClick={() => setAlertsOpen(false)}
-                  className="text-[0.72rem] text-[#5B2FD8] font-semibold cursor-pointer"
-                >
-                  Fechar
-                </button>
+                <span className="text-[0.84rem] font-bold text-[#1E1B3A]">
+                  Central de Alertas ({unreadCount} não lido(s))
+                </span>
+                <div className="flex items-center gap-2">
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={onMarkAllAlertsRead}
+                      className="text-[0.7rem] text-[#5B2FD8] font-semibold inline-flex items-center gap-1 cursor-pointer hover:underline"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" />
+                      Marcar todas
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAlertsOpen(false)}
+                    className="text-[0.72rem] text-[#6B6A86] font-semibold cursor-pointer"
+                  >
+                    Fechar
+                  </button>
+                </div>
               </div>
-              <div className="divide-y divide-[#F3F2FA]">
-                {demoAlerts.map((a) => (
-                  <div key={a.id} className="px-4 py-2.5 hover:bg-[#F8F7FC] transition-colors">
-                    <p className="text-[0.78rem] font-semibold text-[#1E1B3A]">{a.title}</p>
-                    <p className="text-[0.72rem] text-[#6B6A86] mt-0.5">{a.desc}</p>
-                  </div>
+
+              {/* Filter pills */}
+              <div className="flex items-center gap-1 px-3 py-2 bg-[#FAF9FE] border-b border-[#ECEAF7] overflow-x-auto">
+                {(
+                  [
+                    { id: 'todos', label: 'Todos' },
+                    { id: 'atrasos', label: 'Atrasos' },
+                    { id: 'contratos', label: 'Contratos' },
+                    { id: 'estoque', label: 'Estoque' },
+                    { id: 'sistema', label: 'Sistema' },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFilter(f.id)}
+                    className={`px-2 py-0.5 rounded-md text-[0.68rem] font-semibold whitespace-nowrap cursor-pointer ${
+                      filter === f.id
+                        ? 'bg-[#5B2FD8] text-white'
+                        : 'text-[#5C5B75] hover:bg-[#ECEAF7]'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
                 ))}
+              </div>
+
+              <div className="max-h-[22rem] overflow-y-auto divide-y divide-[#F3F2FA]">
+                {filteredAlerts.length === 0 ? (
+                  <div className="px-4 py-6 text-center text-[0.76rem] text-[#8E8AAE]">
+                    Nenhum alerta nesta categoria.
+                  </div>
+                ) : (
+                  filteredAlerts.map((a) => {
+                    const isRead = readSet.has(a.id);
+                    return (
+                      <div
+                        key={a.id}
+                        className={`px-4 py-2.5 flex items-start justify-between gap-2 transition-colors ${
+                          isRead ? 'bg-white opacity-60' : 'bg-[#FAF9FE]/60 hover:bg-[#F3F2FA]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`text-[0.76rem] font-bold ${
+                              a.severity === 'red'
+                                ? 'text-[#B91C1C]'
+                                : a.severity === 'amber'
+                                ? 'text-[#B45309]'
+                                : 'text-[#1D4ED8]'
+                            }`}
+                          >
+                            {a.title}
+                          </p>
+                          <p className="text-[0.7rem] text-[#6B6A86] mt-0.5">{a.description}</p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onMarkAlertRead(a.id);
+                              onNavigateRoute(a.route);
+                              setAlertsOpen(false);
+                            }}
+                            className="px-2 py-1 rounded-md bg-[#EFEAFE] text-[#5B2FD8] text-[0.68rem] font-bold hover:bg-[#E1D8FD] cursor-pointer"
+                          >
+                            {a.actionLabel}
+                          </button>
+                          {!isRead && (
+                            <button
+                              type="button"
+                              onClick={() => onMarkAlertRead(a.id)}
+                              title="Marcar como lida"
+                              className="p-1 rounded-md text-[#6B6A86] hover:bg-[#ECEAF7] cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
           )}

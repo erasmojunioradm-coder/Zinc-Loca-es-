@@ -44,6 +44,7 @@ export interface ErrorRecord {
   status: ErrorStatus;
   firstSeenIso: string;
   lastSeenIso: string;
+  appVersion?: string;
   breadcrumbs: BreadcrumbAction[];
   consoleLogs: ConsoleEntry[];
   dbCalls: DbCallEntry[];

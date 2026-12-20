@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getRepository } from '../../data/repository';
 import { generateId } from '../../shared/utils';
+import { ZINC_VERSION } from '../../version';
 import {
   buildErrorFingerprint,
   buildFriendlyHint,
@@ -34,7 +35,15 @@ interface ErrorStoreState {
   updateUserNote: (id: string, note: string) => void;
   markResolved: (id: string) => void;
   markIgnored: (id: string) => void;
+  clearSimulatedErrors: () => Promise<number>;
   clearAll: () => Promise<void>;
+}
+
+export function isSimulatedError(record: ErrorRecord): boolean {
+  if (record.contextData?.simulacaoTeste === true) return true;
+  if (record.contextData?.plataforma === 'simulado') return true;
+  const msg = record.message.toLowerCase();
+  return msg.includes('simulação') || msg.includes('simulada') || msg.includes('(simulação)');
 }
 
 let seqCounter = 1;
@@ -92,6 +101,7 @@ async function persistErrorToRepo(record: ErrorRecord): Promise<void> {
         status: record.status,
         firstSeenIso: record.firstSeenIso,
         lastSeenIso: record.lastSeenIso,
+        appVersion: record.appVersion ?? ZINC_VERSION,
         breadcrumbs: record.breadcrumbs,
         consoleLogs: record.consoleLogs,
         dbCalls: record.dbCalls,
@@ -118,12 +128,20 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
     if (get().hydrated) return;
     try {
       const repo = getRepository();
-      const rows = await repo.list('erros', { limit: 100 });
-      const loaded: ErrorRecord[] = rows.map((row) => {
+      const rows = await repo.list('erros', { limit: 150 });
+      const loaded: ErrorRecord[] = [];
+      for (const row of rows) {
         const d = row.dados as Record<string, unknown>;
+        const status = (d.status as ErrorRecord['status']) ?? 'aberto';
+        const recordVersion = typeof d.appVersion === 'string' ? d.appVersion : '';
+        // Limpa automaticamente erros já corrigidos/ignorados ou de versões anteriores do ZiNC
+        if (status !== 'aberto' || recordVersion !== ZINC_VERSION) {
+          await repo.softDelete('erros', row.id, 'sistema');
+          continue;
+        }
         const name = String(d.name ?? 'Error');
         const message = String(d.message ?? 'Erro registrado');
-        return {
+        loaded.push({
           id: row.numero ?? row.id.slice(0, 12),
           fingerprint: String(d.fingerprint ?? buildErrorFingerprint(name, message, String(d.moduleName ?? 'sistema'))),
           name,
@@ -138,14 +156,15 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
           contextData: (d.contextData as Record<string, unknown>) ?? {},
           userNote: String(d.userNote ?? ''),
           occurrences: Number(d.occurrences ?? 1),
-          status: (d.status as ErrorRecord['status']) ?? 'aberto',
+          status,
           firstSeenIso: String(d.firstSeenIso ?? row.criado_em),
           lastSeenIso: String(d.lastSeenIso ?? row.atualizado_em),
+          appVersion: recordVersion,
           breadcrumbs: (d.breadcrumbs as ErrorRecord['breadcrumbs']) ?? [],
           consoleLogs: (d.consoleLogs as ErrorRecord['consoleLogs']) ?? [],
           dbCalls: (d.dbCalls as ErrorRecord['dbCalls']) ?? [],
-        };
-      });
+        });
+      }
       if (loaded.length > 0) {
         seqCounter = loaded.length + 1;
       }
@@ -210,6 +229,7 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
       status: 'aberto',
       firstSeenIso: now,
       lastSeenIso: now,
+      appVersion: ZINC_VERSION,
       breadcrumbs: snapshots.breadcrumbs,
       consoleLogs: snapshots.consoleLogs,
       dbCalls: snapshots.dbCalls,
@@ -229,15 +249,71 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
       errors: state.errors.map((e) => (e.id === id ? { ...e, userNote: note } : e)),
     })),
 
-  markResolved: (id) =>
-    set((state) => ({
-      errors: state.errors.map((e) => (e.id === id ? { ...e, status: 'resolvido' } : e)),
-    })),
+  markResolved: (id) => {
+    set((state) => {
+      const remaining = state.errors.filter((e) => e.id !== id);
+      return {
+        errors: remaining,
+        selectedErrorId: state.selectedErrorId === id ? (remaining[0]?.id ?? null) : state.selectedErrorId,
+      };
+    });
+    void (async () => {
+      try {
+        const repo = getRepository();
+        const rows = await repo.list('erros', { limit: 200 });
+        const row = rows.find((r) => r.numero === id);
+        if (row) {
+          await repo.update('erros', row.id, { status: 'resolvido' }, 'usuario');
+          await repo.softDelete('erros', row.id, 'usuario');
+        }
+      } catch {
+        // Silencioso
+      }
+    })();
+  },
 
-  markIgnored: (id) =>
+  markIgnored: (id) => {
+    set((state) => {
+      const remaining = state.errors.filter((e) => e.id !== id);
+      return {
+        errors: remaining,
+        selectedErrorId: state.selectedErrorId === id ? (remaining[0]?.id ?? null) : state.selectedErrorId,
+      };
+    });
+    void (async () => {
+      try {
+        const repo = getRepository();
+        const rows = await repo.list('erros', { limit: 200 });
+        const row = rows.find((r) => r.numero === id);
+        if (row) {
+          await repo.update('erros', row.id, { status: 'ignorado' }, 'usuario');
+          await repo.softDelete('erros', row.id, 'usuario');
+        }
+      } catch {
+        // Silencioso
+      }
+    })();
+  },
+
+  clearSimulatedErrors: async () => {
+    const simIds = new Set(get().errors.filter(isSimulatedError).map((e) => e.id));
     set((state) => ({
-      errors: state.errors.map((e) => (e.id === id ? { ...e, status: 'ignorado' } : e)),
-    })),
+      errors: state.errors.filter((e) => !simIds.has(e.id)),
+      selectedErrorId: simIds.has(state.selectedErrorId ?? '') ? null : state.selectedErrorId,
+    }));
+    try {
+      const repo = getRepository();
+      const rows = await repo.list('erros', { limit: 500 });
+      for (const r of rows) {
+        if (r.numero && simIds.has(r.numero)) {
+          await repo.softDelete('erros', r.id, 'usuario');
+        }
+      }
+    } catch {
+      // Silencioso
+    }
+    return simIds.size;
+  },
 
   clearAll: async () => {
     set({ errors: [], selectedErrorId: null, modalOpen: false });

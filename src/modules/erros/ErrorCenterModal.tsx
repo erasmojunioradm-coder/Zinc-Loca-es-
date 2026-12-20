@@ -292,18 +292,18 @@ export const ErrorCenterModal: React.FC<{
                       variant="ghost"
                       onClick={() => {
                         markResolved(activeError.id);
-                        onNotify('Erro marcado como resolvido.', 'success');
+                        onNotify('Erro corrigido e limpo da lista.', 'success');
                       }}
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
-                      Resolver
+                      Corrigido · Limpar
                     </ZincButton>
                     <ZincButton
                       size="sm"
                       variant="ghost"
                       onClick={() => {
                         markIgnored(activeError.id);
-                        onNotify('Erro ignorado.', 'info');
+                        onNotify('Erro ignorado e limpo da lista.', 'info');
                       }}
                     >
                       <EyeOff className="w-3.5 h-3.5" />

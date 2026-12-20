@@ -17,8 +17,10 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../shared/ui';
+import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
+import { useFinanceStore } from '../financeiro/financeStore';
 import { useStockStore } from './stockStore';
 
 /* ---------- 5) INVENTÁRIO ---------- */
@@ -385,7 +387,21 @@ export const StockReplenishmentTab: React.FC<{
                   size="sm"
                   onClick={() => {
                     registerPurchase(rep.id, actorName);
-                    onNotify(`Compra registrada! +${rep.quantidadeSugerida} un entraram no estoque.`, 'success');
+                    useFinanceStore.getState().createPayable({
+                      supplierNome: rep.fornecedor,
+                      descricao: `Reposição estoque: ${rep.quantidadeSugerida}× ${rep.produtoNome}`,
+                      categoria: 'Reposição',
+                      centroCusto: 'Estoque',
+                      vencimento: todayLocal(),
+                      valorCents: rep.custoUnitarioCents * rep.quantidadeSugerida,
+                      recorrencia: 'unica',
+                      contaId: 'acc-banco',
+                      actorName,
+                    });
+                    onNotify(
+                      `Compra registrada (+${rep.quantidadeSugerida} un no estoque e lançada no Financeiro)!`,
+                      'success'
+                    );
                   }}
                 >
                   Registrar compra

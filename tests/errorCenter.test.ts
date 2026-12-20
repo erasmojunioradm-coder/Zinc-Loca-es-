@@ -15,7 +15,11 @@ import {
   trackDbCall,
   trackUserAction,
 } from '../src/modules/erros/tracker';
-import { executarComSeguranca, useErrorStore } from '../src/modules/erros/errorStore';
+import {
+  executarComSeguranca,
+  isSimulatedError,
+  useErrorStore,
+} from '../src/modules/erros/errorStore';
 
 describe('Central de Erros (Prompt 3)', () => {
   it('remove segredos/senhas e mascara CPF/CNPJ/telefone quando ativado', () => {
@@ -114,4 +118,38 @@ describe('Central de Erros (Prompt 3)', () => {
     expect(result).toBeNull();
     expect(notified).toBe(true);
   });
+
+  it('identifica e limpa erros simulados e remove erro ao marcar como corrigido (v1.15.2)', async () => {
+    const realErr = useErrorStore.getState().captureError({
+      error: new Error('Erro real de contrato'),
+      moduleName: 'Locação',
+      source: 'acao',
+    });
+    const otherRealErr = useErrorStore.getState().captureError({
+      error: new Error('Segundo erro real de teste'),
+      moduleName: 'Orçamentos',
+      source: 'acao',
+    });
+    const simErr = useErrorStore.getState().captureError({
+      error: new Error('ElectronIPCError: simulação de queda ou falha no processo principal'),
+      moduleName: 'Electron (Processo Principal)',
+      source: 'electron',
+      contextData: { simulacaoTeste: true, plataforma: 'simulado' },
+    });
+
+    expect(realErr.appVersion).toBeTruthy();
+    expect(isSimulatedError(realErr)).toBe(false);
+    expect(isSimulatedError(simErr)).toBe(true);
+
+    // Ao marcar como corrigido, o erro deve ser limpo da lista imediatamente
+    useErrorStore.getState().markResolved(realErr.id);
+    expect(useErrorStore.getState().errors.some((e) => e.id === realErr.id)).toBe(false);
+    expect(useErrorStore.getState().errors.some((e) => e.id === otherRealErr.id)).toBe(true);
+
+    const removedCount = await useErrorStore.getState().clearSimulatedErrors();
+    expect(removedCount).toBeGreaterThanOrEqual(1);
+    expect(useErrorStore.getState().errors.some((e) => e.id === simErr.id)).toBe(false);
+    expect(useErrorStore.getState().errors.some((e) => e.id === otherRealErr.id)).toBe(true);
+  });
 });
+

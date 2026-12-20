@@ -1,9 +1,7 @@
-# Notas da Versão — ZiNC v1.14.0
+# Notas da Versão — ZiNC v1.16.0
 
-## O que mudou
-- **Etapas do dia (Prompt 16):** nova tela com duas abas — **Roteiro do dia** (11 etapas guiadas com % de progresso, atrasos em vermelho, resumo para WhatsApp/PDF e modo **Tela da equipe** para o depósito) e **Quadro de operação** (11 colunas de *A separar* até *Finalizado*).
-- **Execução completa por pedido:** clique em qualquer cartão para separar itens agrupados por local do depósito, confirmar por código de barras/QR, sinalizar falta com opção similar/WhatsApp, fazer conferência em dupla, preencher checklist do veículo, anexar fotos da carga/montagem e colher assinatura na tela.
-- **Selo ao vivo no menu:** o número ao lado de **Etapas do dia** agora mostra as etapas pendentes reais de hoje.
-
-## Erros corrigidos
-- Nenhum erro pendente nesta versão.
+## Novidades (Prompt 18 — Financeiro)
+- **Resumo financeiro:** acompanhe receitas, despesas, saldo das contas, lucro do mês, variação em % contra o mês passado e previsão para os próximos 30 dias.
+- **Contas a receber e Caução:** sinal, saldo, aditivos, avarias e vendas fiadas do PDV aparecem automaticamente com baixa parcial/total, recibo para imprimir/PDF, cobrança pronta no WhatsApp e controle de devolução ou retenção de caução.
+- **Contas a pagar, Fornecedores e Compras:** controle despesas recorrentes por centro de custo e cadastre fornecedores ligados também ao Estoque.
+- **Fluxo de caixa, Caixas, Conciliação, Comissões e DRE:** compare previsto × realizado por conta, acompanhe caixas do PDV, importe extrato OFX/CSV, pague comissões da equipe e veja o DRE mensal simplificado.

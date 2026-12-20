@@ -5,6 +5,8 @@ import {
   type SidebarTheme,
 } from '../../design/tokens';
 import { BaseVerificationPanel } from '../../shared/ui/BaseVerificationPanel';
+import { useAccessStore } from '../../modules/acesso/accessStore';
+import { useAlertsStore, type AlertCategory } from '../../modules/painel/dashboardEngine';
 import {
   ZincButton,
   ZincCard,
@@ -32,6 +34,21 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState(initialTab ?? 'Aparência');
   const [demoModalOpen, setDemoModalOpen] = useState(false);
+
+  const printFormat = useAccessStore((s) => s.printFormat);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
+  const alertLeadHours = useAccessStore((s) => s.alertLeadHours);
+  const setPrintSettings = useAccessStore((s) => s.setPrintSettings);
+  const setAlertLeadHours = useAccessStore((s) => s.setAlertLeadHours);
+
+  const enabledCategories = useAlertsStore((s) => s.enabledCategories);
+  const toggleCategory = useAlertsStore((s) => s.toggleCategory);
+  const resetAlertsPrefs = useAlertsStore((s) => s.resetAlertsPrefs);
+
+  const [pFormat, setPFormat] = useState<'80mm' | 'a4'>(printFormat);
+  const [pHeader, setPHeader] = useState(printHeader);
+  const [pFooter, setPFooter] = useState(printFooter);
 
   useEffect(() => {
     if (initialTab) setActiveTab(initialTab);
@@ -251,17 +268,115 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
         <BaseVerificationPanel onNotify={onNotify} />
       )}
 
-      {(activeTab === 'Impressão' || activeTab === 'Alertas') && (
-        <ZincCard className="flex-1 min-h-0 p-6 flex flex-col items-center justify-center text-center gap-2">
-          <h2 className="text-[1rem] font-bold text-[#1E1B3A]">
-            Aba “{activeTab}”
-          </h2>
-          <p className="text-[0.82rem] text-[#6B6A86] max-w-[32rem]">
-            O layout está pronto e reservado. As configurações funcionais de {activeTab.toLowerCase()} serão conectadas no Prompt 4 do Guia Mestre.
-          </p>
-          <ZincButton size="sm" variant="secondary" onClick={() => setActiveTab('Aparência')}>
-            Voltar para Aparência
-          </ZincButton>
+      {activeTab === 'Impressão' && (
+        <ZincCard className="flex-1 min-h-0 p-5 flex flex-col gap-4 max-w-2xl">
+          <h2 className="text-[1rem] font-bold text-[#1E1B3A]">Preferências de Impressão</h2>
+          <ZincSelect
+            label="Formato padrão de cupom / recibo"
+            value={pFormat}
+            onChange={(e) => setPFormat(e.target.value as '80mm' | 'a4')}
+            options={[
+              { value: '80mm', label: 'Térmica 80mm (PDV)' },
+              { value: 'a4', label: 'Folha A4 (Contratos / Orçamentos)' },
+            ]}
+          />
+          <ZincInput
+            label="Cabeçalho padrão"
+            value={pHeader}
+            onChange={(e) => setPHeader(e.target.value)}
+          />
+          <ZincInput
+            label="Rodapé padrão"
+            value={pFooter}
+            onChange={(e) => setPFooter(e.target.value)}
+          />
+          <div className="flex justify-end">
+            <ZincButton
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setPrintSettings(pFormat, pHeader, pFooter);
+                onNotify('Configurações de impressão salvas!', 'success');
+              }}
+            >
+              Salvar impressão
+            </ZincButton>
+          </div>
+        </ZincCard>
+      )}
+
+      {activeTab === 'Alertas' && (
+        <ZincCard className="flex-1 min-h-0 p-5 flex flex-col gap-4 overflow-y-auto">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[1rem] font-bold text-[#1E1B3A]">
+                Preferências do Sino de Alertas
+              </h2>
+              <p className="text-[0.78rem] text-[#6B6A86]">
+                Escolha quais tipos de aviso aparecem no sininho do topo.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <ZincSelect
+                label="Antecedência (horas)"
+                value={String(alertLeadHours)}
+                onChange={(e) => {
+                  setAlertLeadHours(Number(e.target.value));
+                  onNotify('Antecedência de alertas atualizada.', 'success');
+                }}
+                options={[
+                  { value: '12', label: '12 horas' },
+                  { value: '24', label: '24 horas' },
+                  { value: '48', label: '48 horas' },
+                ]}
+              />
+              <ZincButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  resetAlertsPrefs();
+                  onNotify('Alertas restaurados para o padrão.', 'info');
+                }}
+              >
+                Restaurar padrão
+              </ZincButton>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {(
+              [
+                { id: 'atraso_devolucao', label: 'Devolução atrasada' },
+                { id: 'pagamento_vencido', label: 'Pagamento vencido' },
+                { id: 'sem_assinatura', label: 'Contrato sem assinatura' },
+                { id: 'sem_separacao', label: 'Evento amanhã sem separação' },
+                { id: 'expirando', label: 'Orçamento / opção expirando' },
+                { id: 'lista_espera', label: 'Lista de espera liberada' },
+                { id: 'estoque_minimo', label: 'Estoque mínimo atingido' },
+                { id: 'backup', label: 'Lembrete de backup atrasado' },
+                { id: 'nova_versao', label: 'Nova versão disponível' },
+                { id: 'erro_sistema', label: 'Erro do sistema registrado' },
+              ] as Array<{ id: AlertCategory; label: string }>
+            ).map((opt) => {
+              const checked = enabledCategories.includes(opt.id);
+              return (
+                <label
+                  key={opt.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] px-3.5 py-2.5 text-[0.8rem] font-semibold text-[#1E1B3A] cursor-pointer"
+                >
+                  <span>{opt.label}</span>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => {
+                      toggleCategory(opt.id);
+                      onNotify('Preferência de alerta atualizada.', 'info');
+                    }}
+                  />
+                </label>
+              );
+            })}
+          </div>
         </ZincCard>
       )}
 

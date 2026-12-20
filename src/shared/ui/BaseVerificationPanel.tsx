@@ -29,6 +29,14 @@ export const BaseVerificationPanel: React.FC<{
   const setMaskPersonalData = useErrorStore((s) => s.setMaskPersonalData);
   const captureError = useErrorStore((s) => s.captureError);
   const setModalOpen = useErrorStore((s) => s.setModalOpen);
+  const clearSimulatedErrors = useErrorStore((s) => s.clearSimulatedErrors);
+  const simCount = errors.filter(
+    (e) =>
+      e.contextData?.simulacaoTeste === true ||
+      e.contextData?.plataforma === 'simulado' ||
+      e.message.toLowerCase().includes('simulação') ||
+      e.message.toLowerCase().includes('simulada')
+  ).length;
 
   const totalPages = Math.max(1, Math.ceil(ZINC_TABLES.length / PAGE_SIZE));
   const pagedTables = ZINC_TABLES.slice((tablePage - 1) * PAGE_SIZE, tablePage * PAGE_SIZE);
@@ -71,31 +79,41 @@ export const BaseVerificationPanel: React.FC<{
         source: 'tela',
         severity: 'media',
         contextData: {
+          simulacaoTeste: true,
           clienteTeste: 'Mariana Souza',
           cpf: '529.982.247-25',
           telefone: '(11) 98421-3310',
           senhaExemplo: 'segredo-nao-deve-aparecer',
         },
       });
-      onNotify('Erro de tela simulado! Veja o botão vermelho no canto inferior direito.', 'warning');
+      onNotify('Erro de tela simulado (teste)! Veja a Central de Erros.', 'warning');
     } else if (kind === 'banco') {
       captureError({
         error: new Error('DatabaseError: falha simulada ao gravar reserva no banco local'),
         moduleName: 'Estoque / Banco local',
         source: 'banco',
         severity: 'critica',
-        contextData: { tabela: 'reservas', acao: 'create', tokenSessao: 'tok_oculto_123' },
+        contextData: {
+          simulacaoTeste: true,
+          tabela: 'reservas',
+          acao: 'create',
+          tokenSessao: 'tok_oculto_123',
+        },
       });
-      onNotify('Erro de banco simulado! Clique no botão vermelho para abrir o relatório.', 'warning');
+      onNotify('Erro de banco simulado (teste)! Veja a Central de Erros.', 'warning');
     } else {
       captureError({
         error: new Error('ElectronIPCError: simulação de queda ou falha no processo principal'),
         moduleName: 'Electron (Processo Principal)',
         source: 'electron',
         severity: 'critica',
-        contextData: { canal: 'zinc:db:create', plataforma: 'simulado' },
+        contextData: {
+          simulacaoTeste: true,
+          canal: 'zinc:db:create',
+          plataforma: 'simulado',
+        },
       });
-      onNotify('Erro no processo principal simulado! Clique no botão vermelho.', 'warning');
+      onNotify('Simulação de processo principal registrada na Central de Erros (apenas teste).', 'warning');
     }
   };
 
@@ -189,12 +207,26 @@ export const BaseVerificationPanel: React.FC<{
 
         {/* 3-option error simulator (Prompt 3 §5) */}
         <div className="rounded-xl bg-[#FEF2F2]/75 border border-[#FECACA] p-3 flex flex-col gap-2">
-          <div className="flex items-center gap-1.5 text-[0.78rem] font-bold text-[#991B1B]">
-            <Bug className="w-4 h-4" />
-            <span>Simular um erro (teste)</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[0.78rem] font-bold text-[#991B1B]">
+              <Bug className="w-4 h-4" />
+              <span>Simular um erro (apenas teste)</span>
+            </div>
+            {simCount > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const removed = await clearSimulatedErrors();
+                  onNotify(`${removed} simulação(ões) de teste limpa(s).`, 'success');
+                }}
+                className="px-2 py-0.5 rounded-md bg-white hover:bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] text-[0.68rem] font-bold cursor-pointer"
+              >
+                Limpar testes ({simCount})
+              </button>
+            )}
           </div>
           <p className="text-[0.7rem] text-[#7F1D1D] leading-snug">
-            Clique numa opção para ver o botão vermelho aparecer, abrir a Central de Erros e testar a cópia do relatório para a IA.
+            Estes botões criam um erro fictício apenas para testar a Central de Erros (não afetam o sistema real).
           </p>
           <div className="grid grid-cols-3 gap-2">
             <button

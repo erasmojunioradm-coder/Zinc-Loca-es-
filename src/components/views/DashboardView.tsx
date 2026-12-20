@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
@@ -37,13 +38,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import {
-  FINANCIAL_TREND_DATA,
-  MONTHLY_RENTALS_DATA,
-  TOP_PRODUCTS_DATA,
-  UPCOMING_EVENTS_DATA,
-  type NavRouteId,
-} from '../../design/tokens';
+import { type NavRouteId } from '../../design/tokens';
+import { useLiveDashboardData } from '../../modules/painel/useLiveDashboardData';
+import { useWhatsAppStore } from '../../modules/whatsapp/whatsappStore';
+import { formatBRL } from '../../shared/utils/money';
+import { ZINC_VERSION } from '../../version';
 import { HeroBannerArt } from '../brand/HeroBannerArt';
 import { ProductThumbSvg } from '../brand/ProductThumbSvg';
 import { ZincButton, ZincCard, ZincStatusTag } from '../ui/ZincPrimitives';
@@ -53,45 +52,6 @@ interface DashboardViewProps {
   onOpenDiagnostics?: () => void;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }
-
-const KPI_CARDS = [
-  {
-    id: 'active',
-    value: '24',
-    label: 'Locações Ativas',
-    delta: '+12%',
-    gradient: 'linear-gradient(135deg, #4C1D95 0%, #7C3AED 100%)',
-    icon: CalendarCheck,
-    route: 'locacao' as NavRouteId,
-  },
-  {
-    id: 'quotes',
-    value: '18',
-    label: 'Orçamentos',
-    delta: '+8%',
-    gradient: 'linear-gradient(135deg, #1E40AF 0%, #2563EB 100%)',
-    icon: Handshake,
-    route: 'orcamentos' as NavRouteId,
-  },
-  {
-    id: 'sales',
-    value: 'R$ 12.850,00',
-    label: 'Vendas do Mês',
-    delta: '+15%',
-    gradient: 'linear-gradient(135deg, #047857 0%, #10B981 100%)',
-    icon: CircleDollarSign,
-    route: 'financeiro' as NavRouteId,
-  },
-  {
-    id: 'clients',
-    value: '245',
-    label: 'Clientes Cadastrados',
-    delta: null,
-    gradient: 'linear-gradient(135deg, #F59E0B 0%, #F97316 100%)',
-    icon: Users,
-    route: 'clientes' as NavRouteId,
-  },
-];
 
 const SHORTCUTS = [
   { id: 's1', label: 'Nova Locação', icon: CalendarPlus, route: 'locacao' as NavRouteId },
@@ -110,7 +70,7 @@ const CustomTopBarLabel = (props: {
   index?: number;
 }) => {
   const { x = 0, y = 0, width = 0, value, index } = props;
-  if (index !== MONTHLY_RENTALS_DATA.length - 1) return null;
+  if (index !== 11 || Number(value ?? 0) === 0) return null;
   const cx = Number(x) + Number(width) / 2;
   const cy = Number(y) - 22;
   return (
@@ -138,6 +98,91 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [tab, setTab] = useState<'visao' | 'hoje'>('visao');
   const [showUpdateCard, setShowUpdateCard] = useState(true);
 
+  const { snapshot } = useLiveDashboardData();
+  const waQueue = useWhatsAppStore((s) => s.queue);
+
+  const pendingWaToday = useMemo(
+    () => waQueue.filter((q) => q.status === 'pendente').slice(0, 4),
+    [waQueue]
+  );
+
+  const kpiCards = useMemo(
+    () => [
+      {
+        id: 'active',
+        value: String(snapshot.activeRentalsCount),
+        label: 'Locações Ativas',
+        delta: snapshot.activeRentalsDeltaLabel,
+        gradient: 'linear-gradient(135deg, #4C1D95 0%, #7C3AED 100%)',
+        icon: CalendarCheck,
+        route: 'locacao' as NavRouteId,
+      },
+      {
+        id: 'quotes',
+        value: String(snapshot.openQuotesCount),
+        label: 'Orçamentos em aberto',
+        delta: null as string | null,
+        gradient: 'linear-gradient(135deg, #1E40AF 0%, #2563EB 100%)',
+        icon: Handshake,
+        route: 'orcamentos' as NavRouteId,
+      },
+      {
+        id: 'sales',
+        value: formatBRL(snapshot.monthlySalesCents),
+        label: 'Vendas do Mês (Locações + PDV)',
+        delta: null as string | null,
+        gradient: 'linear-gradient(135deg, #047857 0%, #10B981 100%)',
+        icon: CircleDollarSign,
+        route: 'pdv' as NavRouteId,
+      },
+      {
+        id: 'clients',
+        value: String(snapshot.customersCount),
+        label: 'Clientes Cadastrados',
+        delta: null as string | null,
+        gradient: 'linear-gradient(135deg, #F59E0B 0%, #F97316 100%)',
+        icon: Users,
+        route: 'clientes' as NavRouteId,
+      },
+    ],
+    [snapshot]
+  );
+
+  const maxMonthlyCount = useMemo(() => {
+    const maxVal = Math.max(4, ...snapshot.monthlyRentalsChart.map((m) => m.valor));
+    return Math.ceil(maxVal / 5) * 5 + 2;
+  }, [snapshot.monthlyRentalsChart]);
+
+  if (snapshot.isEmptyWorkspace) {
+    return (
+      <div className="w-full h-full flex flex-col gap-4 p-[1.1rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+        <div className="h-[8.5rem] shrink-0">
+          <HeroBannerArt activeTab={tab} onTabChange={setTab} />
+        </div>
+        <ZincCard className="flex-1 flex flex-col items-center justify-center text-center p-8 gap-3">
+          <div className="w-14 h-14 rounded-2xl bg-[#EFEAFE] flex items-center justify-center text-[#5B2FD8]">
+            <Box className="w-7 h-7" />
+          </div>
+          <h2 className="text-[1.15rem] font-bold text-[#1E1B3A]">
+            Comece cadastrando seu primeiro produto
+          </h2>
+          <p className="text-[0.84rem] text-[#6B6A86] max-w-md">
+            Assim que você adicionar itens ao catálogo e registrar sua primeira locação ou orçamento, o painel passa a exibir números, gráficos e alertas em tempo real.
+          </p>
+          <div className="flex items-center gap-2 mt-1">
+            <ZincButton variant="primary" onClick={() => onNavigate('produtos')}>
+              <Box className="w-4 h-4" />
+              Cadastrar produto
+            </ZincButton>
+            <ZincButton variant="secondary" onClick={() => onNavigate('locacao')}>
+              Nova locação
+            </ZincButton>
+          </div>
+        </ZincCard>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full h-full flex flex-col gap-[0.85rem] p-[1.1rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
       {/* 1. Banner (~24%) */}
@@ -149,7 +194,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <>
           {/* 2. Four Colored KPI Cards (~13%) */}
           <div className="flex-[13] min-h-[4.7rem] grid grid-cols-4 gap-[0.9rem]">
-            {KPI_CARDS.map((card) => {
+            {kpiCards.map((card) => {
               const Icon = card.icon;
               return (
                 <button
@@ -159,17 +204,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   className="relative rounded-[1rem] px-4 py-3 text-white text-left overflow-hidden flex items-center gap-3.5 shadow-[0_6px_18px_rgba(30,27,58,0.12)] transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8]"
                   style={{ background: card.gradient }}
                 >
-                  {/* Decorative translucent SVG waves */}
                   <svg
                     viewBox="0 0 240 100"
                     preserveAspectRatio="none"
                     className="absolute inset-0 w-full h-full pointer-events-none opacity-20"
                     aria-hidden="true"
                   >
-                    <path
-                      d="M0 70 Q60 40 120 68 T240 52 L240 100 L0 100 Z"
-                      fill="#FFFFFF"
-                    />
+                    <path d="M0 70 Q60 40 120 68 T240 52 L240 100 L0 100 Z" fill="#FFFFFF" />
                     <path
                       d="M0 84 Q75 56 155 82 T240 66 L240 100 L0 100 Z"
                       fill="#FFFFFF"
@@ -185,7 +226,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div className="text-[1.42rem] font-bold leading-none tracking-tight zinc-tabular truncate">
                       {card.value}
                     </div>
-                    <div className="text-[0.78rem] text-white/90 font-medium mt-1 truncate">
+                    <div className="text-[0.76rem] text-white/90 font-medium mt-1 truncate">
                       {card.label}
                     </div>
                   </div>
@@ -223,19 +264,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* 4. Three White Blocks (~33%): ratio 2.1 : 1 : 1 */}
           <div className="flex-[33] min-h-[11rem] grid grid-cols-[2.1fr_1fr_1fr] gap-[0.9rem]">
-            {/* Locações por Mês */}
+            {/* Locações por Mês (real data) */}
             <ZincCard className="p-4 flex flex-col">
               <div className="flex items-center justify-between mb-1.5 shrink-0">
                 <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A]">
                   <BarChart3 className="w-4 h-4 text-[#5B2FD8]" />
                   <span>Locações por Mês</span>
                 </h2>
-                <span className="text-[0.72rem] text-[#6B6A86] zinc-tabular">2026</span>
+                <span className="text-[0.72rem] text-[#6B6A86] zinc-tabular">2026 (dados reais)</span>
               </div>
               <div className="flex-1 min-h-0 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={MONTHLY_RENTALS_DATA}
+                    data={snapshot.monthlyRentalsChart}
                     margin={{ top: 24, right: 8, left: -24, bottom: 0 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ECEAF7" />
@@ -246,8 +287,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       tick={{ fontSize: 11, fill: '#6B6A86' }}
                     />
                     <YAxis
-                      domain={[0, 42]}
-                      ticks={[0, 10, 20, 30, 40]}
+                      domain={[0, maxMonthlyCount]}
+                      allowDecimals={false}
                       axisLine={false}
                       tickLine={false}
                       tick={{ fontSize: 11, fill: '#6B6A86' }}
@@ -260,13 +301,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         boxShadow: '0 6px 20px rgba(30,27,58,0.08)',
                         fontSize: '12px',
                       }}
-                      formatter={(val) => [`${val ?? 0} locações`, 'Total']}
+                      formatter={(val) => [`${val ?? 0} locação(ões)`, 'Total']}
                     />
                     <Bar dataKey="valor" radius={[6, 6, 0, 0]} maxBarSize={28}>
-                      {MONTHLY_RENTALS_DATA.map((entry, idx) => (
+                      {snapshot.monthlyRentalsChart.map((entry, idx) => (
                         <Cell
                           key={entry.mes}
-                          fill={idx === MONTHLY_RENTALS_DATA.length - 1 ? '#5B2FD8' : '#8B65EA'}
+                          fill={idx === 11 ? '#5B2FD8' : '#8B65EA'}
                         />
                       ))}
                       <LabelList dataKey="valor" content={<CustomTopBarLabel />} />
@@ -276,34 +317,48 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </ZincCard>
 
-            {/* Produtos Mais Procurados */}
+            {/* Produtos Mais Procurados (real data) */}
             <ZincCard className="p-4 flex flex-col">
               <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-[#1E1B3A] mb-2 shrink-0">
                 <Star className="w-4 h-4 text-[#E5B65B] fill-[#E5B65B]" />
                 <span className="truncate">Produtos Mais Procurados</span>
               </h2>
               <div className="flex-1 min-h-0 flex flex-col justify-between">
-                {TOP_PRODUCTS_DATA.map((item) => (
-                  <div
-                    key={item.key}
-                    className="flex items-center gap-2 py-0.5 border-b border-[#F3F2FA] last:border-b-0"
-                  >
-                    <span className="w-4 text-[0.74rem] font-bold text-[#6B6A86] zinc-tabular shrink-0">
-                      {item.rank}
-                    </span>
-                    <ProductThumbSvg kind={item.key} />
-                    <span className="flex-1 min-w-0 text-[0.76rem] font-semibold text-[#1E1B3A] truncate">
-                      {item.name}
-                    </span>
-                    <span className="text-[0.68rem] text-[#6B6A86] zinc-tabular whitespace-nowrap shrink-0">
-                      {item.count} locações
-                    </span>
-                  </div>
-                ))}
+                {snapshot.topProducts.length === 0 ? (
+                  <p className="text-[0.76rem] text-[#8E8AAE] my-auto text-center">
+                    Nenhuma locação registrada ainda.
+                  </p>
+                ) : (
+                  snapshot.topProducts.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-2 py-0.5 border-b border-[#F3F2FA] last:border-b-0"
+                    >
+                      <span className="w-4 text-[0.74rem] font-bold text-[#6B6A86] zinc-tabular shrink-0">
+                        {item.rank}
+                      </span>
+                      {item.photoUrl ? (
+                        <img
+                          src={item.photoUrl}
+                          alt={item.name}
+                          className="w-7 h-7 rounded-md object-cover border border-[#ECEAF7] shrink-0"
+                        />
+                      ) : (
+                        <ProductThumbSvg kind={item.fallbackKey} />
+                      )}
+                      <span className="flex-1 min-w-0 text-[0.76rem] font-semibold text-[#1E1B3A] truncate">
+                        {item.name}
+                      </span>
+                      <span className="text-[0.68rem] text-[#6B6A86] zinc-tabular whitespace-nowrap shrink-0">
+                        {item.count} loc.
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
             </ZincCard>
 
-            {/* Próximos Eventos */}
+            {/* Próximos Eventos (real data) */}
             <ZincCard className="overflow-hidden flex flex-col">
               <div className="bg-[#5B2FD8] px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
                 <h2 className="flex items-center gap-1.5 text-[0.88rem] font-bold text-white truncate">
@@ -320,38 +375,44 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </button>
               </div>
               <div className="flex-1 min-h-0 px-3.5 py-2 flex flex-col justify-around">
-                {UPCOMING_EVENTS_DATA.map((ev) => (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onClick={() => onNavigate('agenda')}
-                    className="w-full text-left flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg hover:bg-[#F7F6FC] transition-colors cursor-pointer border-b border-[#F3F2FA] last:border-b-0"
-                  >
-                    <div className="flex items-start gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
-                        style={{ backgroundColor: ev.dotColor }}
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0 leading-tight">
-                        <p className="text-[0.72rem] font-bold text-[#6B6A86] zinc-tabular">
-                          {ev.date} {ev.time}
-                        </p>
-                        <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate mt-0.5">
-                          {ev.title}
-                        </p>
+                {snapshot.upcomingEvents.length === 0 ? (
+                  <p className="text-[0.76rem] text-[#8E8AAE] text-center">
+                    Nenhum evento futuro agendado.
+                  </p>
+                ) : (
+                  snapshot.upcomingEvents.map((ev) => (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      onClick={() => onNavigate('agenda')}
+                      className="w-full text-left flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg hover:bg-[#F7F6FC] transition-colors cursor-pointer border-b border-[#F3F2FA] last:border-b-0"
+                    >
+                      <div className="flex items-start gap-2 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
+                          style={{ backgroundColor: ev.dotColor }}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0 leading-tight">
+                          <p className="text-[0.72rem] font-bold text-[#6B6A86] zinc-tabular">
+                            {ev.date} {ev.time}
+                          </p>
+                          <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate mt-0.5">
+                            {ev.title}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <ZincStatusTag label={ev.tag} bg={ev.tagBg} color={ev.tagColor} />
-                  </button>
-                ))}
+                      <ZincStatusTag label={ev.tag} bg={ev.tagBg} color={ev.tagColor} />
+                    </button>
+                  ))
+                )}
               </div>
             </ZincCard>
           </div>
 
           {/* 5. Financial Strip (~20%): ratio 2 : 1 : 2 */}
           <div className="flex-[20] min-h-[7.2rem] grid grid-cols-[2fr_1fr_2fr] gap-[0.9rem]">
-            {/* Financeiro do Mês */}
+            {/* Financeiro do Mês (real totals) */}
             <ZincCard className="p-4 flex items-center justify-between gap-3">
               <div className="flex flex-col justify-between h-full min-w-0 flex-1">
                 <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-[#1E1B3A]">
@@ -359,12 +420,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span>Financeiro do Mês</span>
                 </h2>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-[1.4rem] font-bold text-[#1E1B3A] zinc-tabular leading-none">
-                    R$ 32.680,00
+                  <span className="text-[1.32rem] font-bold text-[#1E1B3A] zinc-tabular leading-none">
+                    {formatBRL(snapshot.monthlyBalanceCents)}
                   </span>
-                  <span className="inline-flex items-center gap-0.5 text-[0.74rem] font-bold text-[#16A34A] zinc-tabular">
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                    +18%
+                  <span className="text-[0.68rem] font-semibold text-[#6B6A86]">
+                    saldo previsto
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -372,7 +432,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div className="min-w-0">
                       <p className="text-[0.66rem] text-[#15803D] font-semibold">Receitas</p>
                       <p className="text-[0.76rem] font-bold text-[#14532D] zinc-tabular truncate">
-                        R$ 32.680,00
+                        {formatBRL(snapshot.monthlySalesCents)}
                       </p>
                     </div>
                     <ArrowUpRight className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
@@ -381,7 +441,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div className="min-w-0">
                       <p className="text-[0.66rem] text-[#B91C1C] font-semibold">Despesas</p>
                       <p className="text-[0.76rem] font-bold text-[#7F1D1D] zinc-tabular truncate">
-                        R$ 8.750,00
+                        {formatBRL(snapshot.monthlyExpensesCents)}
                       </p>
                     </div>
                     <ArrowDownRight className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />
@@ -391,7 +451,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <div className="w-[34%] h-[82%] shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={FINANCIAL_TREND_DATA} margin={{ top: 6, right: 2, left: 2, bottom: 0 }}>
+                  <AreaChart
+                    data={snapshot.financialTrendChart}
+                    margin={{ top: 6, right: 2, left: 2, bottom: 0 }}
+                  >
                     <defs>
                       <linearGradient id="finAreaGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#16A34A" stopOpacity={0.32} />
@@ -410,28 +473,66 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </ZincCard>
 
-            {/* Status da Operação */}
+            {/* Status da Operação (green when OK, yellow/red with issues list) */}
             <button
               type="button"
               onClick={() =>
-                onOpenDiagnostics ? onOpenDiagnostics() : onNavigate('configuracoes')
+                snapshot.operationHealth.status === 'ok'
+                  ? onOpenDiagnostics
+                    ? onOpenDiagnostics()
+                    : onNavigate('configuracoes')
+                  : onNavigate('etapas')
               }
-              className="zinc-card p-3.5 flex flex-col justify-between items-center text-center hover:border-[#C7B8F6] hover:bg-[#FAF8FF] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8]"
-              title="Abrir verificação ZiNC base OK e autoteste"
+              className={`zinc-card p-3.5 flex flex-col justify-between items-center text-center transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8] ${
+                snapshot.operationHealth.status === 'critical'
+                  ? 'border-[#FCA5A5] bg-[#FEF2F2]/70'
+                  : snapshot.operationHealth.status === 'warning'
+                  ? 'border-[#FCD34D] bg-[#FFFBEB]/80'
+                  : 'hover:border-[#C7B8F6] hover:bg-[#FAF8FF]'
+              }`}
+              title="Status operacional em tempo real"
             >
-              <span className="flex items-center gap-1.5 text-[0.86rem] font-bold text-[#1E1B3A] self-start">
+              <span className="flex items-center gap-1.5 text-[0.84rem] font-bold text-[#1E1B3A] self-start">
                 <Settings className="w-4 h-4 text-[#5B2FD8]" />
                 <span className="truncate">Status da Operação</span>
               </span>
               <span className="flex flex-col items-center gap-1 my-auto">
-                <span className="w-9 h-9 rounded-full bg-[#DCFCE7] flex items-center justify-center">
-                  <CheckCircle2 className="w-5 h-5 text-[#16A34A]" />
+                <span
+                  className={`w-9 h-9 rounded-full flex items-center justify-center ${
+                    snapshot.operationHealth.status === 'critical'
+                      ? 'bg-[#FEE2E2]'
+                      : snapshot.operationHealth.status === 'warning'
+                      ? 'bg-[#FEF3C7]'
+                      : 'bg-[#DCFCE7]'
+                  }`}
+                >
+                  {snapshot.operationHealth.status === 'ok' ? (
+                    <CheckCircle2 className="w-5 h-5 text-[#16A34A]" />
+                  ) : (
+                    <AlertTriangle
+                      className={`w-5 h-5 ${
+                        snapshot.operationHealth.status === 'critical'
+                          ? 'text-[#DC2626]'
+                          : 'text-[#D97706]'
+                      }`}
+                    />
+                  )}
                 </span>
-                <span className="text-[0.78rem] font-bold text-[#16A34A] leading-tight">
-                  ZiNC base OK!
+                <span
+                  className={`text-[0.76rem] font-bold leading-tight ${
+                    snapshot.operationHealth.status === 'critical'
+                      ? 'text-[#B91C1C]'
+                      : snapshot.operationHealth.status === 'warning'
+                      ? 'text-[#B45309]'
+                      : 'text-[#16A34A]'
+                  }`}
+                >
+                  {snapshot.operationHealth.headline}
                 </span>
-                <span className="text-[0.66rem] text-[#6B6A86] zinc-tabular">
-                  Clique para rodar autoteste
+                <span className="text-[0.65rem] text-[#6B6A86] line-clamp-2">
+                  {snapshot.operationHealth.issues.length > 0
+                    ? snapshot.operationHealth.issues.join(' · ')
+                    : 'Clique para rodar autoteste'}
                 </span>
               </span>
             </button>
@@ -448,29 +549,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span>Atualização do Sistema</span>
                   </h2>
                   <p className="text-[0.76rem] text-white/90 leading-snug">
-                    Uma nova versão está disponível no{' '}
-                    <strong className="text-[#F8E3A3]">GitHub</strong>.
+                    Versão atual <strong className="text-[#F8E3A3]">v{ZINC_VERSION}</strong>.
                     <br />
-                    Deseja fazer o backup e atualizar agora?
+                    Backup e verificação no GitHub prontos no Prompt 21.
                   </p>
                   <div className="flex items-center gap-2 pt-0.5">
                     <button
                       type="button"
-                      onClick={() =>
-                        onNotify(
-                          'Prévia do design: a atualização assistida com backup será ativada no Prompt 21.',
-                          'info'
-                        )
-                      }
+                      onClick={() => onNavigate('administracao')}
                       className="px-3.5 py-1.5 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-[0.75rem] font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      Atualizar Agora
+                      Fazer Backup Agora
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setShowUpdateCard(false);
-                        onNotify('Aviso de atualização adiado nesta prévia.', 'info');
+                        onNotify('Aviso de atualização recolhido.', 'info');
                       }}
                       className="px-3.5 py-1.5 rounded-lg border border-white/60 hover:bg-white/12 text-white text-[0.75rem] font-semibold transition-colors whitespace-nowrap cursor-pointer"
                     >
@@ -479,7 +574,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                 </div>
 
-                {/* Cloud with upward arrow and green checkmark SVG */}
                 <svg viewBox="0 0 110 86" className="w-[5.8rem] h-[4.5rem] shrink-0" aria-hidden="true">
                   <defs>
                     <linearGradient id="cloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -491,7 +585,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     d="M28 66 H82 C94 66 102 58 102 47 C102 37 94 29 84 29 C81 16 69 7 55 7 C39 7 27 19 26 34 C15 35 7 43 7 52 C7 60 15 66 28 66 Z"
                     fill="url(#cloudGrad)"
                   />
-                  {/* Upward arrow inside cloud */}
                   <path
                     d="M54 53 V29 M44 38 L54 27 L64 38"
                     fill="none"
@@ -500,7 +593,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  {/* Green check badge */}
                   <circle cx="84" cy="60" r="14" fill="#16A34A" stroke="#5B2FD8" strokeWidth="2.5" />
                   <path
                     d="M77.5 60 L82 64.5 L90.5 55.5"
@@ -515,79 +607,113 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             ) : (
               <ZincCard className="p-4 flex flex-col items-center justify-center text-center gap-2">
                 <p className="text-[0.82rem] font-bold text-[#1E1B3A]">
-                  Sistema atualizado (v1.0.0)
+                  ZiNC v{ZINC_VERSION}
                 </p>
                 <p className="text-[0.72rem] text-[#6B6A86]">
-                  Nenhuma atualização pendente exibida.
+                  Cartão de atualização recolhido.
                 </p>
                 <ZincButton size="sm" variant="secondary" onClick={() => setShowUpdateCard(true)}>
-                  Mostrar cartão de atualização
+                  Mostrar novamente
                 </ZincButton>
               </ZincCard>
             )}
           </div>
         </>
       ) : (
-        /* Aba "Hoje" — prévia operacional sem rolagem */
+        /* Aba "Hoje" — visão operacional com dados reais */
         <div className="flex-1 min-h-0 grid grid-cols-3 gap-[0.9rem]">
-          <ZincCard className="p-4 flex flex-col gap-3">
-            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A]">
+          {/* Coluna 1: O que exige minha atenção agora */}
+          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-hidden">
+            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A] shrink-0">
               <Clock className="w-4 h-4 text-[#B0185A]" />
-              <span>Atenção imediata</span>
+              <span>O que exige minha atenção agora</span>
             </h2>
-            {[
-              { title: 'Sinal em aberto · LOC-2026-0041', meta: 'Mariana Souza · R$ 1.725,00', action: 'Receber' },
-              { title: 'Contrato sem assinatura', meta: 'Lucas & Camila · Casamento', action: 'Abrir' },
-              { title: 'Devolução prevista hoje', meta: 'Buffet Primavera · 140 peças', action: 'Conferir' },
-              { title: 'Opção expira em 4 horas', meta: 'ORC-2026-0118 · Grupo Horizon', action: 'WhatsApp' },
-            ].map((row) => (
-              <div
-                key={row.title}
-                className="flex items-center justify-between gap-2 py-2 border-b border-[#F3F2FA] last:border-b-0"
-              >
-                <div className="min-w-0">
-                  <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate">{row.title}</p>
-                  <p className="text-[0.72rem] text-[#6B6A86] truncate">{row.meta}</p>
-                </div>
-                <ZincButton
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => onNotify(`Ação "${row.action}" disponível no Prompt 17.`, 'info')}
-                >
-                  {row.action}
-                </ZincButton>
-              </div>
-            ))}
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F3F2FA] pr-1">
+              {snapshot.attentionNow.length === 0 ? (
+                <p className="text-[0.78rem] text-[#15803D] font-semibold py-6 text-center">
+                  Tudo em dia por aqui!
+                </p>
+              ) : (
+                snapshot.attentionNow.map((row) => (
+                  <div
+                    key={row.id}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p
+                        className={`text-[0.78rem] font-bold truncate ${
+                          row.tone === 'red' ? 'text-[#B91C1C]' : 'text-[#1E1B3A]'
+                        }`}
+                      >
+                        {row.title}
+                      </p>
+                      <p className="text-[0.7rem] text-[#6B6A86] truncate">{row.meta}</p>
+                    </div>
+                    <ZincButton
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => onNavigate(row.route)}
+                    >
+                      {row.action}
+                    </ZincButton>
+                  </div>
+                ))
+              )}
+            </div>
           </ZincCard>
 
-          <ZincCard className="p-4 flex flex-col gap-3">
-            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A]">
+          {/* Coluna 2: Indicadores em tempo real + Mini-agenda do dia */}
+          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-hidden">
+            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A] shrink-0">
               <Truck className="w-4 h-4 text-[#5B2FD8]" />
               <span>Movimento de hoje</span>
             </h2>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2 shrink-0">
               {[
-                { label: 'Peças na rua', val: '248' },
-                { label: 'Ocupação hoje', val: '64%' },
-                { label: 'Entregas / saídas', val: '3' },
-                { label: 'A receber hoje', val: 'R$ 5.170' },
+                { label: 'Peças na rua', val: String(snapshot.todayStats.piecesOnStreet) },
+                { label: 'Ocupação hoje', val: `${snapshot.todayStats.occupancyPercent}%` },
+                { label: 'Saídas / eventos hoje', val: String(snapshot.todayStats.todayDepartures) },
+                { label: 'A receber hoje', val: formatBRL(snapshot.todayStats.receivableTodayCents) },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl bg-[#F8F7FC] border border-[#ECEAF7] p-3"
+                  className="rounded-xl bg-[#F8F7FC] border border-[#ECEAF7] p-2.5"
                 >
-                  <p className="text-[0.7rem] text-[#6B6A86] font-medium">{stat.label}</p>
-                  <p className="text-[1.15rem] font-bold text-[#1E1B3A] zinc-tabular mt-0.5">
+                  <p className="text-[0.68rem] text-[#6B6A86] font-medium">{stat.label}</p>
+                  <p className="text-[1.06rem] font-bold text-[#1E1B3A] zinc-tabular mt-0.5">
                     {stat.val}
                   </p>
                 </div>
               ))}
             </div>
-            <div className="mt-auto rounded-xl bg-[#EFEAFE]/60 p-3 flex items-center justify-between gap-2">
+
+            <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto pt-1">
+              <p className="text-[0.72rem] font-bold text-[#6B6A86] uppercase tracking-wide">
+                Mini-agenda de hoje
+              </p>
+              {snapshot.todayMiniAgenda.length === 0 ? (
+                <p className="text-[0.74rem] text-[#8E8AAE]">Nenhum compromisso hoje na agenda.</p>
+              ) : (
+                snapshot.todayMiniAgenda.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onNavigate('agenda')}
+                    className="w-full text-left rounded-lg px-2.5 py-1.5 flex items-center gap-2 text-[0.73rem] font-semibold cursor-pointer hover:opacity-90"
+                    style={{ backgroundColor: item.colorBg, color: item.colorText }}
+                  >
+                    <span className="zinc-tabular font-bold shrink-0">{item.time}</span>
+                    <span className="truncate">{item.title}</span>
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="shrink-0 rounded-xl bg-[#EFEAFE]/70 p-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ClipboardList className="w-4 h-4 text-[#5B2FD8]" />
-                <span className="text-[0.78rem] font-semibold text-[#1E1B3A]">
-                  3 etapas do dia pendentes
+                <span className="text-[0.76rem] font-semibold text-[#1E1B3A]">
+                  {snapshot.menuBadges.etapas} etapa(s) pendente(s) hoje
                 </span>
               </div>
               <ZincButton size="sm" onClick={() => onNavigate('etapas')}>
@@ -596,31 +722,43 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </ZincCard>
 
-          <ZincCard className="p-4 flex flex-col gap-3">
-            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A]">
+          {/* Coluna 3: Fila WhatsApp de hoje (real) */}
+          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-hidden">
+            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A] shrink-0">
               <MessageCircle className="w-4 h-4 text-[#22C55E]" />
               <span>Fila WhatsApp de hoje</span>
             </h2>
-            {[
-              { name: 'Mariana Souza', reason: 'Lembrete de entrega · Amanhã 14h' },
-              { name: 'Renata Oliveira', reason: 'Follow-up de orçamento (2 dias)' },
-              { name: 'Clube Aurora', reason: 'Confirmação de reserva' },
-            ].map((msg) => (
-              <div
-                key={msg.name}
-                className="flex items-center justify-between gap-2 py-2 border-b border-[#F3F2FA] last:border-b-0"
-              >
-                <div className="min-w-0">
-                  <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate">{msg.name}</p>
-                  <p className="text-[0.72rem] text-[#6B6A86] truncate">{msg.reason}</p>
-                </div>
-                <ZincButton size="sm" variant="outline" onClick={() => onNavigate('whatsapp')}>
-                  Abrir
-                </ZincButton>
-              </div>
-            ))}
-            <div className="mt-auto pt-2 text-[0.72rem] text-[#6B6A86]">
-              Prévia visual da aba Hoje — será ligada aos dados reais no Prompt 17.
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F3F2FA] pr-1">
+              {pendingWaToday.length === 0 ? (
+                <p className="text-[0.78rem] text-[#15803D] font-semibold py-6 text-center">
+                  Nenhuma mensagem pendente na fila!
+                </p>
+              ) : (
+                pendingWaToday.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate">
+                        {msg.clienteNome}
+                      </p>
+                      <p className="text-[0.72rem] text-[#6B6A86] truncate">{msg.motivo}</p>
+                    </div>
+                    <ZincButton size="sm" variant="outline" onClick={() => onNavigate('whatsapp')}>
+                      Abrir
+                    </ZincButton>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="shrink-0 pt-2 border-t border-[#F3F2FA] flex items-center justify-between">
+              <span className="text-[0.72rem] text-[#6B6A86]">
+                {snapshot.menuBadges.whatsapp} pendente(s) no total
+              </span>
+              <ZincButton size="sm" variant="secondary" onClick={() => onNavigate('whatsapp')}>
+                Abrir Central
+              </ZincButton>
             </div>
           </ZincCard>
         </div>

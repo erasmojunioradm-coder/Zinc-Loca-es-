@@ -20,18 +20,29 @@ import { FirstRunWizardModal } from './modules/acesso/FirstRunWizardModal';
 import { TeamUsersView } from './modules/acesso/TeamUsersView';
 import { AdministrationView } from './modules/acesso/AdministrationView';
 import { CatalogView } from './modules/catalogo/CatalogView';
+import { useCatalogStore } from './modules/catalogo/catalogStore';
 import { KitsView } from './modules/kits_galeria/KitsView';
+import { useKitsGalleryStore } from './modules/kits_galeria/kitsGalleryStore';
 import { GalleryView } from './modules/kits_galeria/GalleryView';
 import { StockView } from './modules/estoque/StockView';
 import { CustomersView } from './modules/clientes/CustomersView';
+import { useCustomersStore } from './modules/clientes/customersStore';
 import { RentalsView } from './modules/locacao/RentalsView';
+import { useRentalsStore } from './modules/locacao/rentalsStore';
 import { QuickAvailabilityModal } from './modules/locacao/QuickAvailabilityModal';
 import { QuotesView } from './modules/orcamentos/QuotesView';
+import { useQuotesStore } from './modules/orcamentos/quotesStore';
 import { PdvView } from './modules/pdv/PdvView';
 import { WhatsAppView } from './modules/whatsapp/WhatsAppView';
 import { AgendaView } from './modules/agenda/AgendaView';
 import { OperationsView } from './modules/operacao/OperationsView';
-import { useOperationStore } from './modules/operacao/operationStore';
+import { FinanceView } from './modules/financeiro/FinanceView';
+import {
+  runGlobalSearch,
+  useAlertsStore,
+  type GlobalSearchResultItem,
+} from './modules/painel/dashboardEngine';
+import { useLiveDashboardData } from './modules/painel/useLiveDashboardData';
 import {
   ZincModal,
   ZincToastContainer,
@@ -45,20 +56,34 @@ export default function App() {
   const [quickCheckOpen, setQuickCheckOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
+  const [selectedSearchIdx, setSelectedSearchIdx] = useState(0);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const users = useAccessStore((s) => s.users);
   const roles = useAccessStore((s) => s.roles);
   const currentUserId = useAccessStore((s) => s.currentUserId);
   const setLoginOpen = useAccessStore((s) => s.setLoginOpen);
-  const dailySteps = useOperationStore((s) => s.dailySteps);
-  const pendingDailyStepsCount = useMemo(
-    () => dailySteps.filter((s) => s.status === 'pendente' || s.status === 'em_andamento').length,
-    [dailySteps]
-  );
+
+  const customers = useCustomersStore((s) => s.customers);
+  const rentals = useRentalsStore((s) => s.rentals);
+  const quotes = useQuotesStore((s) => s.quotes);
+  const products = useCatalogStore((s) => s.items);
+  const kits = useKitsGalleryStore((s) => s.kits);
+
+  const readAlertIds = useAlertsStore((s) => s.readAlertIds);
+  const markAlertRead = useAlertsStore((s) => s.markRead);
+  const markAllAlertsRead = useAlertsStore((s) => s.markAllRead);
+
+  const { snapshot, alerts, unreadAlerts } = useLiveDashboardData();
+
   const badgeOverrides = useMemo(
-    () => ({ etapas: pendingDailyStepsCount }) as Partial<Record<NavRouteId, number>>,
-    [pendingDailyStepsCount]
+    () =>
+      ({
+        locacao: snapshot.menuBadges.locacao,
+        etapas: snapshot.menuBadges.etapas,
+        whatsapp: snapshot.menuBadges.whatsapp,
+      }) as Partial<Record<NavRouteId, number>>,
+    [snapshot.menuBadges]
   );
 
   const currentUser = useMemo(
@@ -117,6 +142,7 @@ export default function App() {
         setQuickCheckOpen(true);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setSelectedSearchIdx(0);
         setGlobalSearchOpen(true);
       }
     };
@@ -129,21 +155,41 @@ export default function App() {
     [activeRoute]
   );
 
-  const searchResults = useMemo(() => {
-    const q = globalQuery.trim().toLowerCase();
-    const list = NAV_ITEMS.filter(
-      (item) =>
-        allowedRoutes.has(item.id) &&
-        (!q ||
-          item.label.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q))
-    );
-    return list.slice(0, 6);
-  }, [globalQuery, allowedRoutes]);
+  const searchResults = useMemo(
+    () =>
+      runGlobalSearch({
+        query: globalQuery,
+        allowedRoutes,
+        navItems: NAV_ITEMS,
+        customers,
+        rentals,
+        quotes,
+        products,
+        kits,
+      }),
+    [globalQuery, allowedRoutes, customers, rentals, quotes, products, kits]
+  );
+
+  const groupedResults = useMemo(() => {
+    const groups = new Map<string, Array<{ item: GlobalSearchResultItem; flatIdx: number }>>();
+    searchResults.forEach((item, idx) => {
+      const arr = groups.get(item.group) ?? [];
+      arr.push({ item, flatIdx: idx });
+      groups.set(item.group, arr);
+    });
+    return Array.from(groups.entries());
+  }, [searchResults]);
+
+  const handleOpenSearchResult = (res: GlobalSearchResultItem) => {
+    handleSelectRoute(res.route);
+    setGlobalSearchOpen(false);
+    setGlobalQuery('');
+    setSelectedSearchIdx(0);
+  };
 
   return (
     <div className="w-screen h-screen overflow-hidden flex bg-[#F3F2FA] text-[#1E1B3A]">
-      {/* Fixed-order sidebar respecting permissions */}
+      {/* Fixed-order sidebar respecting permissions and live badges */}
       <Sidebar
         activeRoute={activeRoute}
         onSelectRoute={handleSelectRoute}
@@ -155,12 +201,20 @@ export default function App() {
       {/* Right column: TopBar + Main content */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         <TopBar
-          alertCount={3}
+          alerts={alerts}
+          unreadCount={unreadAlerts.length}
+          readAlertIds={readAlertIds}
+          onMarkAlertRead={markAlertRead}
+          onMarkAllAlertsRead={() => markAllAlertsRead(alerts.map((a) => a.id))}
+          onNavigateRoute={handleSelectRoute}
           userName={currentUser?.nome}
           roleLabel={currentRole?.name}
           onSwitchUser={() => setLoginOpen(true)}
           onOpenQuickCheck={() => setQuickCheckOpen(true)}
-          onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
+          onOpenGlobalSearch={() => {
+            setSelectedSearchIdx(0);
+            setGlobalSearchOpen(true);
+          }}
           onWindowAction={(msg) => notify(msg, 'info')}
         />
 
@@ -236,6 +290,10 @@ export default function App() {
               />
             )}
 
+            {activeRoute === 'financeiro' && (
+              <FinanceView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+            )}
+
             {activeRoute !== 'painel' &&
               activeRoute !== 'agenda' &&
               activeRoute !== 'clientes' &&
@@ -248,6 +306,7 @@ export default function App() {
               activeRoute !== 'produtos' &&
               activeRoute !== 'kits' &&
               activeRoute !== 'galeria' &&
+              activeRoute !== 'financeiro' &&
               activeRoute !== 'equipe' &&
               activeRoute !== 'administracao' &&
               activeRoute !== 'configuracoes' && (
@@ -269,12 +328,13 @@ export default function App() {
         onNotify={notify}
       />
 
-      {/* Modal: Busca global (Ctrl+K) */}
+      {/* Modal: Busca global real agrupada (Ctrl+K) */}
       <ZincModal
         open={globalSearchOpen}
         title="Buscar em tudo (Ctrl+K)"
-        subtitle="Navegue rapidamente pelos módulos permitidos ao seu usuário."
+        subtitle="Encontre clientes, contratos, orçamentos, produtos, kits, peças e módulos permitidos."
         onClose={() => setGlobalSearchOpen(false)}
+        maxWidthClass="max-w-2xl"
       >
         <div className="relative mb-3">
           <Search className="w-4 h-4 text-[#8E8AAE] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -282,35 +342,72 @@ export default function App() {
             type="text"
             autoFocus
             value={globalQuery}
-            onChange={(e) => setGlobalQuery(e.target.value)}
-            placeholder="Digite um módulo (ex.: Locação, Estoque, PDV, WhatsApp)..."
+            onChange={(e) => {
+              setGlobalQuery(e.target.value);
+              setSelectedSearchIdx(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' && searchResults.length > 0) {
+                e.preventDefault();
+                setSelectedSearchIdx((i) => (i + 1) % searchResults.length);
+              } else if (e.key === 'ArrowUp' && searchResults.length > 0) {
+                e.preventDefault();
+                setSelectedSearchIdx((i) => (i - 1 + searchResults.length) % searchResults.length);
+              } else if (e.key === 'Enter' && searchResults[selectedSearchIdx]) {
+                e.preventDefault();
+                handleOpenSearchResult(searchResults[selectedSearchIdx]);
+              }
+            }}
+            placeholder="Digite nome, telefone, CPF/CNPJ, contrato (LOC-...), orçamento ou código..."
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#DEDBF0] bg-[#FAF9FE] text-[0.82rem] focus:bg-white focus:border-[#5B2FD8] focus:outline-none"
           />
         </div>
-        <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
-          {searchResults.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  handleSelectRoute(item.id);
-                  setGlobalSearchOpen(false);
-                  setGlobalQuery('');
-                }}
-                className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[#FAF8FF] transition-colors cursor-pointer"
-              >
-                <Icon className="w-4 h-4 text-[#5B2FD8] shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[0.82rem] font-semibold text-[#1E1B3A]">{item.label}</p>
-                  <p className="text-[0.72rem] text-[#6B6A86] truncate">{item.description}</p>
+
+        <div className="max-h-[52vh] overflow-y-auto rounded-xl border border-[#ECEAF7] divide-y divide-[#ECEAF7]">
+          {groupedResults.length === 0 ? (
+            <div className="px-4 py-8 text-center text-[0.8rem] text-[#8E8AAE]">
+              Nenhum resultado encontrado para “{globalQuery}”.
+            </div>
+          ) : (
+            groupedResults.map(([group, rows]) => (
+              <div key={group}>
+                <div className="px-3.5 py-1.5 bg-[#FAF9FE] text-[0.68rem] font-bold uppercase tracking-wider text-[#6B6A86]">
+                  {group}
                 </div>
-                <span className="text-[0.68rem] text-[#8E8AAE] shrink-0">{item.phaseLabel}</span>
-              </button>
-            );
-          })}
+                <div className="divide-y divide-[#F3F2FA]">
+                  {rows.map(({ item, flatIdx }) => {
+                    const active = flatIdx === selectedSearchIdx;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleOpenSearchResult(item)}
+                        className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer ${
+                          active ? 'bg-[#EFEAFE]' : 'hover:bg-[#FAF8FF]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate">
+                            {item.title}
+                          </p>
+                          <p className="text-[0.7rem] text-[#6B6A86] truncate">{item.subtitle}</p>
+                        </div>
+                        {item.badge && (
+                          <span className="px-2 py-0.5 rounded-md bg-white border border-[#ECEAF7] text-[0.66rem] font-semibold text-[#5B2FD8] shrink-0">
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
+          )}
         </div>
+        <p className="mt-2 text-[0.68rem] text-[#8E8AAE]">
+          Dica: use as setas ↑ ↓ e pressione Enter para abrir o item selecionado.
+        </p>
       </ZincModal>
 
       <LoginOverlay onNotify={notify} />

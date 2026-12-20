@@ -1,0 +1,1016 @@
+import { create } from 'zustand';
+import { generateId } from '../../shared/utils/codes';
+import { diffDaysLocal, todayLocal } from '../../shared/utils/dates';
+import { percentageOfCents, type Cents } from '../../shared/utils/money';
+import { useAccessStore } from '../acesso/accessStore';
+import type { RentalRules, TeamUser } from '../acesso/types';
+import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
+import type { RentalAddendum } from '../locacao/advanced/types';
+import { useRentalsStore } from '../locacao/rentalsStore';
+import type { PaymentMethod, RentalContract } from '../locacao/types';
+import { usePdvStore } from '../pdv/pdvStore';
+import type { PdvSale } from '../pdv/types';
+import {
+  DEFAULT_DEPOSITS,
+  DEFAULT_FINANCIAL_ACCOUNTS,
+  DEFAULT_MANUAL_RECEIVABLES,
+  DEFAULT_PAYABLES,
+  DEFAULT_SUPPLIERS,
+} from './defaults';
+import { addMonthsIso, computePayableState, computeReceivableState } from './financeCalculations';
+import type {
+  BankStatementLine,
+  CommissionPayout,
+  ComputedPayable,
+  ComputedReceivable,
+  CostCenter,
+  DepositRecord,
+  FinancePaymentMethod,
+  FinancialAccount,
+  PayableCategory,
+  PayableItem,
+  ReceivableItem,
+  RecurrenceMode,
+  Supplier,
+} from './types';
+
+const STORAGE_KEY = 'zinc_financeiro_v1';
+
+interface LinkedMeta {
+  contaId?: string;
+  formaPagamento?: FinancePaymentMethod;
+  dataPagamento?: string;
+  comprovanteNome?: string;
+  conciliado?: boolean;
+  valorPagoExtraCents?: Cents;
+  statusOverride?: 'pago' | 'estornado';
+  motivoEstorno?: string;
+}
+
+interface PersistedFinanceState {
+  accounts: FinancialAccount[];
+  suppliers: Supplier[];
+  manualReceivables: ReceivableItem[];
+  linkedOverrides: Record<string, LinkedMeta>;
+  deposits: DepositRecord[];
+  payables: PayableItem[];
+  paidCommissions: CommissionPayout[];
+  statementLines: BankStatementLine[];
+}
+
+function canUseStorage(): boolean {
+  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
+}
+
+function loadFinance(): PersistedFinanceState {
+  if (canUseStorage()) {
+    try {
+      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PersistedFinanceState>;
+        if (Array.isArray(parsed.accounts) && Array.isArray(parsed.payables)) {
+          return {
+            accounts: parsed.accounts,
+            suppliers: parsed.suppliers ?? DEFAULT_SUPPLIERS,
+            manualReceivables: parsed.manualReceivables ?? DEFAULT_MANUAL_RECEIVABLES,
+            linkedOverrides: parsed.linkedOverrides ?? {},
+            deposits: parsed.deposits ?? DEFAULT_DEPOSITS,
+            payables: parsed.payables,
+            paidCommissions: parsed.paidCommissions ?? [],
+            statementLines: parsed.statementLines ?? [],
+          };
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  return {
+    accounts: DEFAULT_FINANCIAL_ACCOUNTS,
+    suppliers: DEFAULT_SUPPLIERS,
+    manualReceivables: DEFAULT_MANUAL_RECEIVABLES,
+    linkedOverrides: {},
+    deposits: DEFAULT_DEPOSITS,
+    payables: DEFAULT_PAYABLES,
+    paidCommissions: [],
+    statementLines: [],
+  };
+}
+
+function saveFinance(state: PersistedFinanceState): void {
+  if (!canUseStorage()) return;
+  try {
+    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Memória
+  }
+}
+
+function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function mapMethodToAccountId(metodo?: string): string {
+  if (metodo === 'dinheiro') return 'acc-caixa';
+  if (metodo === 'credito' || metodo === 'debito') return 'acc-carteira';
+  return 'acc-banco';
+}
+
+function mapFinanceToRentalMethod(metodo: FinancePaymentMethod): PaymentMethod {
+  return metodo;
+}
+
+/** Constrói todas as contas a receber unificadas (Locações + Aditivos + PDV Fiado + Manuais). */
+export function buildAllReceivables(input: {
+  rentals: RentalContract[];
+  addendums: RentalAddendum[];
+  sales: PdvSale[];
+  manualReceivables: ReceivableItem[];
+  linkedOverrides: Record<string, LinkedMeta>;
+  rentalRules: RentalRules;
+  todayIso: string;
+}): ComputedReceivable[] {
+  const items: ReceivableItem[] = [];
+
+  for (const r of input.rentals) {
+    if (r.status === 'cancelada') continue;
+    const sinalTarget = Math.min(r.totalCents, r.sinalSugeridoCents);
+    const paidExcludingCaucao = r.valorPagoCents;
+    const sinalPaid = Math.min(sinalTarget, paidExcludingCaucao);
+    const lastSinalPay = r.pagamentos.find((p) => p.objetivo === 'sinal' || p.objetivo === 'total');
+
+    const sinalId = `rec-sin-${r.id}`;
+    const sinalMeta = input.linkedOverrides[sinalId];
+    if (sinalTarget > 0) {
+      items.push({
+        id: sinalId,
+        codigo: `${r.numero}-SIN`,
+        origem: 'locacao_sinal',
+        rentalId: r.id,
+        rentalNumero: r.numero,
+        clienteId: r.clienteId,
+        clienteNome: r.clienteNome,
+        clienteTelefone: r.clienteTelefone,
+        descricao: `Sinal da locação (${r.eventoTipo})`,
+        parcelaAtual: 1,
+        totalParcelas: 2,
+        vencimento: r.criadoEm.slice(0, 10) || r.dataRetirada,
+        valorOriginalCents: sinalTarget,
+        valorPagoCents: Math.min(sinalTarget, sinalPaid + (sinalMeta?.valorPagoExtraCents ?? 0)),
+        jurosPercentMes: 2,
+        multaPercent: 2,
+        statusOverride: sinalMeta?.statusOverride,
+        formaPagamento: sinalMeta?.formaPagamento ?? (lastSinalPay?.metodo as FinancePaymentMethod | undefined),
+        contaId: sinalMeta?.contaId ?? mapMethodToAccountId(lastSinalPay?.metodo),
+        dataPagamento: sinalMeta?.dataPagamento ?? lastSinalPay?.data,
+        comprovanteNome: sinalMeta?.comprovanteNome,
+        motivoEstorno: sinalMeta?.motivoEstorno,
+        conciliado: sinalMeta?.conciliado,
+        manual: false,
+      });
+    }
+
+    const baseTotalSemDanos = Math.max(0, r.totalCents - r.cobrancaDanosCents);
+    const saldoTarget = Math.max(0, baseTotalSemDanos - sinalTarget);
+    const saldoPaid = Math.max(0, paidExcludingCaucao - sinalTarget);
+    const lastSaldoPay = [...r.pagamentos]
+      .reverse()
+      .find((p) => p.objetivo === 'saldo' || p.objetivo === 'total');
+    const saldoId = `rec-sal-${r.id}`;
+    const saldoMeta = input.linkedOverrides[saldoId];
+    if (saldoTarget > 0) {
+      items.push({
+        id: saldoId,
+        codigo: `${r.numero}-SAL`,
+        origem: 'locacao_saldo',
+        rentalId: r.id,
+        rentalNumero: r.numero,
+        clienteId: r.clienteId,
+        clienteNome: r.clienteNome,
+        clienteTelefone: r.clienteTelefone,
+        descricao: `Saldo da locação (${r.eventoTipo})`,
+        parcelaAtual: 2,
+        totalParcelas: 2,
+        vencimento: r.vencimentoSaldo,
+        valorOriginalCents: saldoTarget,
+        valorPagoCents: Math.min(saldoTarget, saldoPaid + (saldoMeta?.valorPagoExtraCents ?? 0)),
+        jurosPercentMes: 2,
+        multaPercent: 2,
+        statusOverride: saldoMeta?.statusOverride,
+        formaPagamento: saldoMeta?.formaPagamento ?? (lastSaldoPay?.metodo as FinancePaymentMethod | undefined),
+        contaId: saldoMeta?.contaId ?? mapMethodToAccountId(lastSaldoPay?.metodo),
+        dataPagamento: saldoMeta?.dataPagamento ?? lastSaldoPay?.data,
+        comprovanteNome: saldoMeta?.comprovanteNome,
+        motivoEstorno: saldoMeta?.motivoEstorno,
+        conciliado: saldoMeta?.conciliado,
+        manual: false,
+      });
+    }
+
+    if (r.cobrancaDanosCents > 0) {
+      const danoId = `rec-dan-${r.id}`;
+      const danoMeta = input.linkedOverrides[danoId];
+      const danoPaid = Math.max(0, paidExcludingCaucao - baseTotalSemDanos);
+      items.push({
+        id: danoId,
+        codigo: `${r.numero}-DAN`,
+        origem: 'locacao_dano',
+        rentalId: r.id,
+        rentalNumero: r.numero,
+        clienteId: r.clienteId,
+        clienteNome: r.clienteNome,
+        clienteTelefone: r.clienteTelefone,
+        descricao: `Cobrança de avarias / reposição (${r.numero})`,
+        parcelaAtual: 1,
+        totalParcelas: 1,
+        vencimento: r.dataDevolucaoPrevista,
+        valorOriginalCents: r.cobrancaDanosCents,
+        valorPagoCents: Math.min(r.cobrancaDanosCents, danoPaid + (danoMeta?.valorPagoExtraCents ?? 0)),
+        jurosPercentMes: 0,
+        multaPercent: 0,
+        statusOverride: danoMeta?.statusOverride,
+        formaPagamento: danoMeta?.formaPagamento,
+        contaId: danoMeta?.contaId ?? 'acc-banco',
+        dataPagamento: danoMeta?.dataPagamento,
+        comprovanteNome: danoMeta?.comprovanteNome,
+        conciliado: danoMeta?.conciliado,
+        manual: false,
+      });
+    }
+  }
+
+  for (const adt of input.addendums) {
+    if (adt.diferencaCents <= 0) continue;
+    const adtId = `rec-adt-${adt.id}`;
+    const meta = input.linkedOverrides[adtId];
+    items.push({
+      id: adtId,
+      codigo: adt.numero,
+      origem: adt.tipo === 'prorrogar_devolucao' ? 'locacao_atraso' : 'locacao_aditivo',
+      rentalId: adt.rentalId,
+      rentalNumero: adt.rentalNumero,
+      clienteNome: adt.clienteNome,
+      descricao: `Aditivo ${adt.numero}: ${adt.descricao}`,
+      parcelaAtual: 1,
+      totalParcelas: 1,
+      vencimento: adt.novaDataDevolucao ?? adt.criadoEm.slice(0, 10),
+      valorOriginalCents: adt.diferencaCents,
+      valorPagoCents: Math.min(adt.diferencaCents, meta?.valorPagoExtraCents ?? 0),
+      jurosPercentMes: 1,
+      multaPercent: 2,
+      statusOverride: meta?.statusOverride,
+      formaPagamento: meta?.formaPagamento,
+      contaId: meta?.contaId ?? 'acc-banco',
+      dataPagamento: meta?.dataPagamento,
+      comprovanteNome: meta?.comprovanteNome,
+      conciliado: meta?.conciliado,
+      manual: false,
+    });
+  }
+
+  for (const sale of input.sales) {
+    if (sale.status === 'estornada') continue;
+    const fiadoTotal = sale.pagamentos
+      .filter((p) => p.metodo === 'crediario')
+      .reduce((s, p) => s + p.valorCents, 0);
+    if (fiadoTotal <= 0) continue;
+    const fiadoId = `rec-pdv-${sale.id}`;
+    const meta = input.linkedOverrides[fiadoId];
+    const saleDate = sale.dataHora.includes('/')
+      ? `2026-${sale.dataHora.slice(3, 5)}-${sale.dataHora.slice(0, 2)}`
+      : input.todayIso;
+    items.push({
+      id: fiadoId,
+      codigo: sale.numero,
+      origem: 'pdv_fiado',
+      saleId: sale.id,
+      clienteNome: sale.clienteNome || 'Cliente PDV',
+      descricao: `Venda fiado PDV ${sale.numero}`,
+      parcelaAtual: 1,
+      totalParcelas: 1,
+      vencimento: addDaysIso(saleDate, 15),
+      valorOriginalCents: fiadoTotal,
+      valorPagoCents: Math.min(fiadoTotal, meta?.valorPagoExtraCents ?? 0),
+      jurosPercentMes: 2,
+      multaPercent: 2,
+      statusOverride: meta?.statusOverride,
+      formaPagamento: meta?.formaPagamento,
+      contaId: meta?.contaId ?? 'acc-caixa',
+      dataPagamento: meta?.dataPagamento,
+      comprovanteNome: meta?.comprovanteNome,
+      conciliado: meta?.conciliado,
+      manual: false,
+    });
+  }
+
+  for (const m of input.manualReceivables) {
+    items.push(m);
+  }
+
+  return items
+    .map((item) => computeReceivableState(item, input.todayIso, input.rentalRules))
+    .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+}
+
+export function buildAllPayables(
+  payables: PayableItem[],
+  todayIso: string
+): ComputedPayable[] {
+  return payables
+    .map((p) => computePayableState(p, todayIso))
+    .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+}
+
+export function computeSellerCommissions(input: {
+  monthPrefix: string;
+  users: TeamUser[];
+  sales: PdvSale[];
+  rentals: RentalContract[];
+  paidCommissions: CommissionPayout[];
+}): CommissionPayout[] {
+  const result: CommissionPayout[] = [];
+  const activeWithRate = input.users.filter((u) => u.ativo && u.comissaoPercent > 0);
+  const monthRentals = input.rentals.filter(
+    (r) => r.status !== 'cancelada' && r.dataEvento.startsWith(input.monthPrefix)
+  );
+  const totalRentalPaidCents = monthRentals.reduce((s, r) => s + r.valorPagoCents, 0);
+
+  for (const u of activeWithRate) {
+    const firstName = u.nome.split(' ')[0].toLowerCase();
+    const userPdvSales = input.sales
+      .filter(
+        (s) =>
+          s.status === 'concluida' &&
+          s.vendedor.toLowerCase().includes(firstName)
+      )
+      .reduce((s, sale) => s + sale.totalCents, 0);
+
+    // Atribui locações registradas pelo usuário ou parcela proporcional no atendimento
+    const userRentals = monthRentals
+      .filter((r) =>
+        r.historico.some((h) => h.usuario.toLowerCase().includes(firstName))
+      )
+      .reduce((s, r) => s + r.valorPagoCents, 0);
+
+    const baseVendasCents =
+      userPdvSales + (userRentals > 0 ? userRentals : u.papelId === 'atendimento' ? totalRentalPaidCents : 0);
+    const comissaoCents = percentageOfCents(baseVendasCents, u.comissaoPercent);
+    const existingPaid = input.paidCommissions.find(
+      (c) => c.userId === u.id && c.periodoMes === input.monthPrefix
+    );
+
+    result.push({
+      id: existingPaid?.id ?? `com-${u.id}-${input.monthPrefix}`,
+      userId: u.id,
+      userNome: u.nome,
+      periodoMes: input.monthPrefix,
+      baseVendasCents,
+      percentual: u.comissaoPercent,
+      comissaoCents,
+      status: existingPaid?.status ?? 'pendente',
+      dataPagamento: existingPaid?.dataPagamento,
+      contaId: existingPaid?.contaId,
+    });
+  }
+  return result;
+}
+
+export interface FinanceStoreState extends PersistedFinanceState {
+  receiveReceivable: (input: {
+    receivable: ComputedReceivable;
+    valorCents: Cents;
+    metodo: FinancePaymentMethod;
+    contaId: string;
+    dataPagamento: string;
+    comprovanteNome?: string;
+    actorName: string;
+  }) => void;
+
+  refundReceivable: (id: string, motivo: string, actorName: string) => void;
+
+  createManualReceivables: (input: {
+    clienteNome: string;
+    clienteTelefone?: string;
+    descricao: string;
+    valorTotalCents: Cents;
+    parcelas: number;
+    primeiroVencimento: string;
+    jurosPercentMes: number;
+    multaPercent: number;
+    contaId: string;
+    actorName: string;
+  }) => void;
+
+  registerDepositAction: (input: {
+    action: 'receber' | 'devolver' | 'reter_parcial' | 'reter_total';
+    rentalId?: string;
+    rentalNumero?: string;
+    clienteNome?: string;
+    depositId?: string;
+    valorCents: Cents;
+    motivo?: string;
+    contaId: string;
+    actorName: string;
+  }) => void;
+
+  createPayable: (input: {
+    supplierId?: string;
+    supplierNome?: string;
+    descricao: string;
+    categoria: PayableCategory;
+    centroCusto: CostCenter;
+    vencimento: string;
+    valorCents: Cents;
+    recorrencia: RecurrenceMode;
+    contaId: string;
+    observacao?: string;
+    actorName: string;
+  }) => PayableItem;
+
+  payPayable: (input: {
+    payableId: string;
+    valorCents: Cents;
+    metodo: FinancePaymentMethod;
+    contaId: string;
+    dataPagamento: string;
+    actorName: string;
+  }) => void;
+
+  refundPayable: (payableId: string, motivo: string, actorName: string) => void;
+
+  saveSupplier: (supplier: Omit<Supplier, 'id'> & { id?: string }, actorName: string) => Supplier;
+  toggleSupplierActive: (id: string) => void;
+
+  saveAccount: (acc: Omit<FinancialAccount, 'id'> & { id?: string }, actorName: string) => void;
+  toggleAccountActive: (id: string) => void;
+
+  toggleReconcile: (kind: 'receber' | 'pagar', id: string, actorName: string) => void;
+  importStatementText: (rawText: string) => number;
+  markStatementReconciled: (lineId: string, docCodigo: string) => void;
+
+  payCommission: (commission: CommissionPayout, contaId: string, actorName: string) => void;
+  resetDemoFinance: () => void;
+}
+
+const initial = loadFinance();
+
+export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
+  ...initial,
+
+  receiveReceivable: (input) => {
+    const { receivable, valorCents, metodo, contaId, dataPagamento, comprovanteNome, actorName } = input;
+    if (valorCents <= 0) return;
+
+    // Se for sinal/saldo/dano de locação, sincroniza diretamente no contrato da Locação
+    if (
+      receivable.rentalId &&
+      (receivable.origem === 'locacao_sinal' ||
+        receivable.origem === 'locacao_saldo' ||
+        receivable.origem === 'locacao_dano')
+    ) {
+      const objetivo = receivable.origem === 'locacao_sinal' ? 'sinal' : 'saldo';
+      useRentalsStore.getState().recordPayment(
+        receivable.rentalId,
+        [
+          {
+            data: dataPagamento,
+            objetivo,
+            metodo: mapFinanceToRentalMethod(metodo),
+            valorCents,
+            liquidoCents: valorCents,
+            referencia: comprovanteNome || 'Baixa pelo Financeiro',
+          },
+        ],
+        actorName
+      );
+    }
+
+    set((state) => {
+      let next: PersistedFinanceState;
+      if (receivable.manual) {
+        const manualReceivables = state.manualReceivables.map((m) => {
+          if (m.id !== receivable.id) return m;
+          const totalPaid = m.valorPagoCents + valorCents;
+          const fullyPaid = totalPaid >= receivable.valorAtualizadoCents;
+          return {
+            ...m,
+            valorPagoCents: Math.min(m.valorOriginalCents, totalPaid),
+            statusOverride: fullyPaid ? ('pago' as const) : m.statusOverride,
+            formaPagamento: metodo,
+            contaId,
+            dataPagamento,
+            comprovanteNome: comprovanteNome ?? m.comprovanteNome,
+          };
+        });
+        next = { ...state, manualReceivables };
+      } else {
+        const prevMeta = state.linkedOverrides[receivable.id] ?? {};
+        const isDirectRental =
+          receivable.origem === 'locacao_sinal' ||
+          receivable.origem === 'locacao_saldo' ||
+          receivable.origem === 'locacao_dano';
+        const extra = isDirectRental ? 0 : (prevMeta.valorPagoExtraCents ?? 0) + valorCents;
+        const fullyPaid = isDirectRental
+          ? valorCents >= receivable.saldoAbertoCents
+          : extra >= receivable.valorOriginalCents;
+        next = {
+          ...state,
+          linkedOverrides: {
+            ...state.linkedOverrides,
+            [receivable.id]: {
+              ...prevMeta,
+              contaId,
+              formaPagamento: metodo,
+              dataPagamento,
+              comprovanteNome: comprovanteNome ?? prevMeta.comprovanteNome,
+              valorPagoExtraCents: extra,
+              statusOverride: fullyPaid ? 'pago' : prevMeta.statusOverride,
+            },
+          },
+        };
+      }
+      saveFinance(next);
+      return next;
+    });
+
+    useAccessStore
+      .getState()
+      .logAudit(
+        'Financeiro',
+        'Baixa de recebimento',
+        `${receivable.codigo} (${receivable.clienteNome}) · R$ ${(valorCents / 100).toFixed(2)} via ${metodo}`
+      );
+  },
+
+  refundReceivable: (id, motivo, actorName) => {
+    set((state) => {
+      const isManual = state.manualReceivables.some((m) => m.id === id);
+      const next: PersistedFinanceState = isManual
+        ? {
+            ...state,
+            manualReceivables: state.manualReceivables.map((m) =>
+              m.id === id ? { ...m, statusOverride: 'estornado', motivoEstorno: motivo } : m
+            ),
+          }
+        : {
+            ...state,
+            linkedOverrides: {
+              ...state.linkedOverrides,
+              [id]: {
+                ...(state.linkedOverrides[id] ?? {}),
+                statusOverride: 'estornado',
+                motivoEstorno: motivo,
+              },
+            },
+          };
+      saveFinance(next);
+      return next;
+    });
+    useAccessStore
+      .getState()
+      .logAudit('Financeiro', 'Estorno de conta a receber', `${id} por ${actorName} · Motivo: ${motivo}`);
+  },
+
+  createManualReceivables: (input) => {
+    const count = Math.max(1, input.parcelas);
+    const base = Math.floor(input.valorTotalCents / count);
+    const rem = input.valorTotalCents - base * count;
+    const created: ReceivableItem[] = Array.from({ length: count }, (_, idx) => {
+      const venc = addMonthsIso(input.primeiroVencimento, idx);
+      return {
+        id: `rec-man-${generateId().slice(0, 8)}`,
+        codigo: `REC-2026-${String(Math.floor(1000 + Math.random() * 8999))}`,
+        origem: 'manual',
+        clienteNome: input.clienteNome,
+        clienteTelefone: input.clienteTelefone,
+        descricao:
+          count > 1 ? `${input.descricao} (${idx + 1}/${count})` : input.descricao,
+        parcelaAtual: idx + 1,
+        totalParcelas: count,
+        vencimento: venc,
+        valorOriginalCents: idx === 0 ? base + rem : base,
+        valorPagoCents: 0,
+        jurosPercentMes: input.jurosPercentMes,
+        multaPercent: input.multaPercent,
+        contaId: input.contaId,
+        manual: true,
+      };
+    });
+
+    set((state) => {
+      const next = {
+        ...state,
+        manualReceivables: [...created, ...state.manualReceivables],
+      };
+      saveFinance(next);
+      return next;
+    });
+    useAccessStore
+      .getState()
+      .logAudit('Financeiro', 'Conta a receber criada', `${input.clienteNome} · ${count} parcela(s) por ${input.actorName}`);
+  },
+
+  registerDepositAction: (input) => {
+    const today = todayLocal();
+    set((state) => {
+      let deposits = [...state.deposits];
+      if (input.action === 'receber') {
+        deposits = [
+          {
+            id: `cau-${generateId().slice(0, 8)}`,
+            rentalId: input.rentalId ?? `loc-avulsa-${generateId().slice(0, 4)}`,
+            rentalNumero: input.rentalNumero ?? 'AVULSO',
+            clienteNome: input.clienteNome ?? 'Cliente',
+            valorCents: input.valorCents,
+            dataRecebimento: today,
+            status: 'retido',
+            valorDevolvidoCents: 0,
+            valorRetidoCents: 0,
+            contaId: input.contaId,
+          },
+          ...deposits,
+        ];
+      } else if (input.depositId) {
+        deposits = deposits.map((d) => {
+          if (d.id !== input.depositId) return d;
+          if (input.action === 'devolver') {
+            return {
+              ...d,
+              status: 'devolvido',
+              valorDevolvidoCents: d.valorCents,
+              valorRetidoCents: 0,
+              dataEncerramento: today,
+            };
+          }
+          if (input.action === 'reter_total') {
+            return {
+              ...d,
+              status: 'retido_total',
+              valorDevolvidoCents: 0,
+              valorRetidoCents: d.valorCents,
+              motivoRetencao: input.motivo || 'Retenção total por avaria/atraso',
+              dataEncerramento: today,
+            };
+          }
+          const retido = Math.min(d.valorCents, Math.max(0, input.valorCents));
+          return {
+            ...d,
+            status: 'retido_parcial',
+            valorRetidoCents: retido,
+            valorDevolvidoCents: Math.max(0, d.valorCents - retido),
+            motivoRetencao: input.motivo || 'Retenção parcial por dano',
+            dataEncerramento: today,
+          };
+        });
+      }
+      const next = { ...state, deposits };
+      saveFinance(next);
+      return next;
+    });
+    useAccessStore
+      .getState()
+      .logAudit('Financeiro', `Caução: ${input.action}`, `${input.rentalNumero ?? input.depositId} · por ${input.actorName}`);
+  },
+
+  createPayable: (input) => {
+    const item: PayableItem = {
+      id: `pag-${generateId().slice(0, 8)}`,
+      codigo: `PAG-2026-${String(Math.floor(1000 + Math.random() * 8999))}`,
+      supplierId: input.supplierId,
+      supplierNome: input.supplierNome,
+      descricao: input.descricao,
+      categoria: input.categoria,
+      centroCusto: input.centroCusto,
+      vencimento: input.vencimento,
+      valorCents: input.valorCents,
+      valorPagoCents: 0,
+      recorrencia: input.recorrencia,
+      contaId: input.contaId,
+      observacao: input.observacao,
+    };
+    set((state) => {
+      const next = { ...state, payables: [item, ...state.payables] };
+      saveFinance(next);
+      return next;
+    });
+    useAccessStore
+      .getState()
+      .logAudit('Financeiro', 'Conta a pagar criada', `${item.descricao} (${item.centroCusto}) por ${input.actorName}`);
+    return item;
+  },
+
+  payPayable: (input) => {
+    const current = get().payables.find((p) => p.id === input.payableId);
+    if (!current || input.valorCents <= 0) return;
+
+    set((state) => {
+      let extraNext: PayableItem | null = null;
+      const updatedPayables = state.payables.map((p) => {
+        if (p.id !== input.payableId) return p;
+        const paidTotal = Math.min(p.valorCents, p.valorPagoCents + input.valorCents);
+        const fullyPaid = paidTotal >= p.valorCents;
+        if (fullyPaid && p.recorrencia !== 'unica') {
+          const nextVenc =
+            p.recorrencia === 'mensal'
+              ? addMonthsIso(p.vencimento, 1)
+              : addDaysIso(p.vencimento, 7);
+          extraNext = {
+            ...p,
+            id: `pag-${generateId().slice(0, 8)}`,
+            codigo: `PAG-2026-${String(Math.floor(1000 + Math.random() * 8999))}`,
+            vencimento: nextVenc,
+            valorPagoCents: 0,
+            statusOverride: undefined,
+            dataPagamento: undefined,
+            conciliado: false,
+          };
+        }
+        return {
+          ...p,
+          valorPagoCents: paidTotal,
+          statusOverride: fullyPaid ? ('pago' as const) : p.statusOverride,
+          formaPagamento: input.metodo,
+          contaId: input.contaId,
+          dataPagamento: input.dataPagamento,
+        };
+      });
+
+      const next = {
+        ...state,
+        payables: extraNext ? [extraNext, ...updatedPayables] : updatedPayables,
+      };
+      saveFinance(next);
+      return next;
+    });
+
+    useAccessStore
+      .getState()
+      .logAudit(
+        'Financeiro',
+        'Pagamento de despesa',
+        `${current.codigo} (${current.descricao}) · R$ ${(input.valorCents / 100).toFixed(2)} por ${input.actorName}`
+      );
+  },
+
+  refundPayable: (payableId, motivo, actorName) => {
+    set((state) => {
+      const next = {
+        ...state,
+        payables: state.payables.map((p) =>
+          p.id === payableId ? { ...p, statusOverride: 'estornado' as const, motivoEstorno: motivo } : p
+        ),
+      };
+      saveFinance(next);
+      return next;
+    });
+    useAccessStore
+      .getState()
+      .logAudit('Financeiro', 'Estorno de conta a pagar', `${payableId} por ${actorName} · ${motivo}`);
+  },
+
+  saveSupplier: (supplier, actorName) => {
+    const saved: Supplier = {
+      ...supplier,
+      id: supplier.id ?? `forn-${generateId().slice(0, 6)}`,
+    };
+    set((state) => {
+      const exists = state.suppliers.some((s) => s.id === saved.id);
+      const suppliers = exists
+        ? state.suppliers.map((s) => (s.id === saved.id ? saved : s))
+        : [saved, ...state.suppliers];
+      const next = { ...state, suppliers };
+      saveFinance(next);
+      return next;
+    });
+    useAccessStore
+      .getState()
+      .logAudit('Financeiro', 'Cadastro de fornecedor', `${saved.nome} por ${actorName}`);
+    return saved;
+  },
+
+  toggleSupplierActive: (id) => {
+    set((state) => {
+      const next = {
+        ...state,
+        suppliers: state.suppliers.map((s) => (s.id === id ? { ...s, ativo: !s.ativo } : s)),
+      };
+      saveFinance(next);
+      return next;
+    });
+  },
+
+  saveAccount: (acc, actorName) => {
+    const saved: FinancialAccount = {
+      ...acc,
+      id: acc.id ?? `acc-${generateId().slice(0, 6)}`,
+    };
+    set((state) => {
+      const exists = state.accounts.some((a) => a.id === saved.id);
+      const accounts = exists
+        ? state.accounts.map((a) => (a.id === saved.id ? saved : a))
+        : [...state.accounts, saved];
+      const next = { ...state, accounts };
+      saveFinance(next);
+      return next;
+    });
+    useAccessStore
+      .getState()
+      .logAudit('Financeiro', 'Conta financeira salva', `${saved.nome} por ${actorName}`);
+  },
+
+  toggleAccountActive: (id) => {
+    set((state) => {
+      const next = {
+        ...state,
+        accounts: state.accounts.map((a) => (a.id === id ? { ...a, ativo: !a.ativo } : a)),
+      };
+      saveFinance(next);
+      return next;
+    });
+  },
+
+  toggleReconcile: (kind, id, actorName) => {
+    set((state) => {
+      let next: PersistedFinanceState;
+      if (kind === 'pagar') {
+        next = {
+          ...state,
+          payables: state.payables.map((p) =>
+            p.id === id ? { ...p, conciliado: !p.conciliado } : p
+          ),
+        };
+      } else {
+        const isManual = state.manualReceivables.some((m) => m.id === id);
+        if (isManual) {
+          next = {
+            ...state,
+            manualReceivables: state.manualReceivables.map((m) =>
+              m.id === id ? { ...m, conciliado: !m.conciliado } : m
+            ),
+          };
+        } else {
+          const prev = state.linkedOverrides[id] ?? {};
+          next = {
+            ...state,
+            linkedOverrides: {
+              ...state.linkedOverrides,
+              [id]: { ...prev, conciliado: !prev.conciliado },
+            },
+          };
+        }
+      }
+      saveFinance(next);
+      return next;
+    });
+    useAccessStore
+      .getState()
+      .logAudit('Financeiro', 'Conciliação bancária', `${kind}:${id} por ${actorName}`);
+  },
+
+  importStatementText: (rawText) => {
+    // Parse offline OFX / CSV lines into statementLines
+    const trimmed = rawText.trim();
+    if (!trimmed) return 0;
+    const lines: BankStatementLine[] = [];
+    if (trimmed.includes('<STMTTRN>') || trimmed.includes('<OFX>')) {
+      trimmed
+        .split('<STMTTRN>')
+        .slice(1)
+        .forEach((blk, idx) => {
+          const dt = blk.match(/<DTPOSTED>(\d{8})/);
+          const amt = blk.match(/<TRNAMT>([-+]?\d+(?:[.,]\d+)?)/);
+          const memo = blk.match(/<MEMO>([^<\r\n]+)/) ?? blk.match(/<NAME>([^<\r\n]+)/);
+          if (!dt || !amt) return;
+          const d = dt[1];
+          const val = Number(amt[1].replace(',', '.'));
+          if (!Number.isFinite(val) || val === 0) return;
+          const cents = Math.round(Math.abs(val) * 100);
+          lines.push({
+            id: `stmt-${generateId().slice(0, 6)}-${idx}`,
+            data: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`,
+            descricao: (memo?.[1] ?? 'Extrato OFX').trim(),
+            valorCents: val < 0 ? -cents : cents,
+            tipo: val < 0 ? 'saida' : 'entrada',
+          });
+        });
+    } else {
+      trimmed
+        .split(/\r?\n/)
+        .filter((l) => l.trim().length > 0)
+        .forEach((row, idx) => {
+          const cols = row.includes(';') ? row.split(';') : row.split(',');
+          if (cols.length < 3) return;
+          const rawD = cols[0].trim().replace(/['"]/g, '');
+          if (/data|date/i.test(rawD)) return;
+          const iso = /^\d{2}\/\d{2}\/\d{4}$/.test(rawD)
+            ? `${rawD.slice(6, 10)}-${rawD.slice(3, 5)}-${rawD.slice(0, 2)}`
+            : rawD;
+          const rawV = cols[2].trim().replace(/['"R$\s]/g, '');
+          const num = Number(rawV.includes(',') ? rawV.replace(/\./g, '').replace(',', '.') : rawV);
+          if (!Number.isFinite(num) || num === 0) return;
+          const cents = Math.round(Math.abs(num) * 100);
+          lines.push({
+            id: `stmt-${generateId().slice(0, 6)}-${idx}`,
+            data: iso,
+            descricao: cols[1].trim().replace(/['"]/g, '') || 'Lançamento CSV',
+            valorCents: num < 0 ? -cents : cents,
+            tipo: num < 0 ? 'saida' : 'entrada',
+          });
+        });
+    }
+
+    set((state) => {
+      const next = { ...state, statementLines: [...lines, ...state.statementLines].slice(0, 120) };
+      saveFinance(next);
+      return next;
+    });
+    return lines.length;
+  },
+
+  markStatementReconciled: (lineId, docCodigo) => {
+    set((state) => {
+      const next = {
+        ...state,
+        statementLines: state.statementLines.map((l) =>
+          l.id === lineId ? { ...l, conciliadoComCodigo: docCodigo } : l
+        ),
+      };
+      saveFinance(next);
+      return next;
+    });
+  },
+
+  payCommission: (commission, contaId, actorName) => {
+    if (commission.comissaoCents <= 0) return;
+    const today = todayLocal();
+    set((state) => {
+      const paidEntry: CommissionPayout = {
+        ...commission,
+        status: 'pago',
+        dataPagamento: today,
+        contaId,
+      };
+      const existingIdx = state.paidCommissions.findIndex(
+        (c) => c.userId === commission.userId && c.periodoMes === commission.periodoMes
+      );
+      const paidCommissions =
+        existingIdx >= 0
+          ? state.paidCommissions.map((c, i) => (i === existingIdx ? paidEntry : c))
+          : [paidEntry, ...state.paidCommissions];
+
+      const commissionPayable: PayableItem = {
+        id: `pag-com-${generateId().slice(0, 6)}`,
+        codigo: `COM-${commission.periodoMes.replace('-', '')}`,
+        descricao: `Comissão ${commission.userNome} (${commission.percentual}%)`,
+        categoria: 'Salários',
+        centroCusto: 'Pessoal',
+        vencimento: today,
+        valorCents: commission.comissaoCents,
+        valorPagoCents: commission.comissaoCents,
+        statusOverride: 'pago',
+        recorrencia: 'unica',
+        formaPagamento: 'pix',
+        contaId,
+        dataPagamento: today,
+      };
+
+      const next = {
+        ...state,
+        paidCommissions,
+        payables: [commissionPayable, ...state.payables],
+      };
+      saveFinance(next);
+      return next;
+    });
+
+    useAccessStore
+      .getState()
+      .logAudit(
+        'Financeiro',
+        'Pagamento de comissão',
+        `${commission.userNome} (${commission.periodoMes}) · R$ ${(commission.comissaoCents / 100).toFixed(2)} por ${actorName}`
+      );
+  },
+
+  resetDemoFinance: () => {
+    const reset: PersistedFinanceState = {
+      accounts: DEFAULT_FINANCIAL_ACCOUNTS,
+      suppliers: DEFAULT_SUPPLIERS,
+      manualReceivables: DEFAULT_MANUAL_RECEIVABLES,
+      linkedOverrides: {},
+      deposits: DEFAULT_DEPOSITS,
+      payables: DEFAULT_PAYABLES,
+      paidCommissions: [],
+      statementLines: [],
+    };
+    saveFinance(reset);
+    set(reset);
+  },
+}));
+
+/** Helper rápido para calcular dias de atraso sem duplicar lógica nas views */
+export function getReceivableOverdueDays(vencimento: string, todayIso: string): number {
+  return Math.max(0, diffDaysLocal(vencimento, todayIso));
+}
