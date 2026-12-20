@@ -26,7 +26,7 @@ import { useAccessStore } from '../acesso/accessStore';
 import { triggerFileDownload } from '../relatorios/exportHelpers';
 import { extractSnapshotJsonFromStoredZip } from './backupCryptoAndZip';
 import { useBackupStore } from './backupStore';
-import { formatBytesReadable } from './githubUpdateService';
+import { formatBytesReadable, isRemoteVersionNewer } from './githubUpdateService';
 import type { UpdateCheckFrequency } from './types';
 
 const BACKUPS_PER_PAGE = 5;
@@ -41,6 +41,7 @@ export const BackupAndUpdatePanel: React.FC<{
   const {
     settings,
     backups,
+    installedVersion,
     checkState,
     checkMessage,
     availableRelease,
@@ -55,6 +56,13 @@ export const BackupAndUpdatePanel: React.FC<{
     checkForUpdates,
     simulateTestUpdate,
   } = useBackupStore();
+
+  const hasValidUpdate = Boolean(
+    availableRelease &&
+      (availableRelease.isSimulatedTest ||
+        (checkState === 'update_available' &&
+          isRemoteVersionNewer(availableRelease.version, installedVersion)))
+  );
 
   const [repoSlug, setRepoSlug] = useState(`${settings.githubOwner}/${settings.githubRepo}`);
   const [tokenInput, setTokenInput] = useState('');
@@ -217,11 +225,17 @@ export const BackupAndUpdatePanel: React.FC<{
           <div className="min-w-0">
             <p className="text-[0.82rem] font-bold text-[#1E1B3A] flex items-center gap-1.5">
               <Github className="w-4 h-4 text-[#5B2FD8]" />
-              {availableRelease
+              {hasValidUpdate && availableRelease
                 ? `Nova versão ${availableRelease.tagName} pronta`
                 : 'Atualização via GitHub'}
             </p>
-            <p className="text-[0.72rem] text-[#6B6A86] truncate">{checkMessage}</p>
+            <p className="text-[0.72rem] text-[#6B6A86] truncate">
+              {hasValidUpdate
+                ? checkMessage
+                : checkState === 'up_to_date'
+                ? `Você já está na versão mais recente (v${installedVersion}).`
+                : checkMessage}
+            </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <ZincButton
@@ -235,7 +249,7 @@ export const BackupAndUpdatePanel: React.FC<{
             >
               <Sparkles className="w-3.5 h-3.5" /> Simular 1.0.1
             </ZincButton>
-            {availableRelease && (
+            {hasValidUpdate && (
               <ZincButton size="sm" onClick={() => setWizardOpen(true)}>
                 Atualizar
               </ZincButton>

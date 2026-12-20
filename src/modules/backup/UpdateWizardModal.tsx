@@ -14,7 +14,11 @@ import { ZINC_VERSION } from '../../version';
 import { usePdvStore } from '../pdv/pdvStore';
 import { triggerFileDownload } from '../relatorios/exportHelpers';
 import { useBackupStore } from './backupStore';
-import { detectClientOs, formatBytesReadable } from './githubUpdateService';
+import {
+  detectClientOs,
+  formatBytesReadable,
+  isRemoteVersionNewer,
+} from './githubUpdateService';
 import type { UpdateWizardStage } from './types';
 
 export const UpdateWizardModal: React.FC<{
@@ -24,6 +28,7 @@ export const UpdateWizardModal: React.FC<{
   const {
     wizardOpen,
     setWizardOpen,
+    installedVersion,
     availableRelease,
     createFullBackup,
     dismissTestOrVersion,
@@ -58,6 +63,10 @@ export const UpdateWizardModal: React.FC<{
   };
 
   if (!wizardOpen || !availableRelease) return null;
+
+  const isValidNewerRelease =
+    Boolean(availableRelease.isSimulatedTest) ||
+    isRemoteVersionNewer(availableRelease.version, installedVersion);
 
   const progressPercent =
     stage === 'preflight'
@@ -208,7 +217,7 @@ export const UpdateWizardModal: React.FC<{
     <ZincModal
       open={wizardOpen}
       title={`Assistente de Atualização — ZiNC ${availableRelease.tagName}`}
-      subtitle={`Versão instalada: v${ZINC_VERSION} · ${availableRelease.publishedAtLabel} · ${formatBytesReadable(availableRelease.totalSizeBytes)}`}
+      subtitle={`Versão instalada: v${installedVersion || ZINC_VERSION} · ${availableRelease.publishedAtLabel} · ${formatBytesReadable(availableRelease.totalSizeBytes)}`}
       onClose={resetAndClose}
       maxWidthClass="max-w-2xl"
     >
@@ -357,10 +366,16 @@ export const UpdateWizardModal: React.FC<{
                       <Download className="w-3.5 h-3.5" /> Baixar manual
                     </a>
                   )}
-                  <ZincButton onClick={handleInstallStep} disabled={busy}>
-                    <RefreshCw className="w-4 h-4" /> Instalar e reiniciar
+                  <ZincButton onClick={handleInstallStep} disabled={busy || !isValidNewerRelease}>
+                    <RefreshCw className="w-4 h-4" />{' '}
+                    {isValidNewerRelease ? 'Instalar e reiniciar' : 'Já atualizado'}
                   </ZincButton>
                 </div>
+                {!isValidNewerRelease && (
+                  <p className="text-[0.74rem] text-[#15803D] font-semibold">
+                    Você já está na versão mais recente (v{installedVersion}).
+                  </p>
+                )}
               </div>
             ) : (
               <div className="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-[0.8rem]">

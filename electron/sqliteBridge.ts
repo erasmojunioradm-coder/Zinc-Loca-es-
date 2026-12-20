@@ -50,11 +50,72 @@ export class SqliteDatabaseManager {
       for (const mig of ZINC_MIGRATIONS) {
         const exists = checkStmt.get(mig.version);
         if (!exists) {
+          if (mig.version === 2) {
+            this.applyDefaultLightThemeMigration(db, now);
+          }
           insertStmt.run(crypto.randomUUID(), mig.version, mig.name, now);
         }
       }
+      this.ensureDefaultLightThemeSeed(db, now);
     });
     applyAll();
+  }
+
+  private ensureDefaultLightThemeSeed(db: Database.Database, now: string): void {
+    const existing = db
+      .prepare('SELECT id, dados FROM configuracoes WHERE id = ? AND excluido_em IS NULL')
+      .get('cfg_aparencia_sistema') as { id: string; dados: string } | undefined;
+    if (!existing) {
+      db.prepare(
+        `INSERT INTO configuracoes (id, numero, dados, criado_em, atualizado_em, criado_por, excluido_em, demonstracao)
+         VALUES (?, ?, ?, ?, ?, 'sistema', NULL, 0)`
+      ).run(
+        'cfg_aparencia_sistema',
+        'CFG-APARENCIA',
+        JSON.stringify({
+          chave: 'aparencia_sistema',
+          sidebarTheme: 'light',
+          userCustomizedTheme: false,
+        }),
+        now,
+        now
+      );
+    }
+  }
+
+  private applyDefaultLightThemeMigration(db: Database.Database, now: string): void {
+    const rows = db
+      .prepare('SELECT id, dados FROM configuracoes WHERE excluido_em IS NULL')
+      .all() as Array<{ id: string; dados: string }>;
+
+    let foundCanonical = false;
+    for (const row of rows) {
+      try {
+        const parsed = JSON.parse(row.dados || '{}') as Record<string, unknown>;
+        if (row.id === 'cfg_aparencia_sistema' || parsed.chave === 'aparencia_sistema') {
+          foundCanonical = true;
+          if (parsed.userCustomizedTheme !== true) {
+            const updated = {
+              ...parsed,
+              chave: 'aparencia_sistema',
+              sidebarTheme: 'light',
+              userCustomizedTheme: false,
+            };
+            db.prepare('UPDATE configuracoes SET dados = ?, atualizado_em = ? WHERE id = ?').run(
+              JSON.stringify(updated),
+              now,
+              row.id
+            );
+          }
+        }
+      } catch {
+        // Ignora JSON inválido de terceiros
+      }
+    }
+
+    if (!foundCanonical) {
+      this.ensureDefaultLightThemeSeed(db, now);
+    }
   }
 
   getSchemaVersion(): number {

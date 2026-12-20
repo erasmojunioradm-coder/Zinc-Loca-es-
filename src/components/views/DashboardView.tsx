@@ -42,6 +42,7 @@ import { type NavRouteId } from '../../design/tokens';
 import { useLiveDashboardData } from '../../modules/painel/useLiveDashboardData';
 import { useWhatsAppStore } from '../../modules/whatsapp/whatsappStore';
 import { useBackupStore } from '../../modules/backup/backupStore';
+import { isRemoteVersionNewer } from '../../modules/backup/githubUpdateService';
 import { useAlertsStore } from '../../modules/painel/dashboardEngine';
 import { triggerFileDownload } from '../../modules/relatorios/exportHelpers';
 import { formatBRL } from '../../shared/utils/money';
@@ -103,6 +104,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const { snapshot } = useLiveDashboardData();
   const waQueue = useWhatsAppStore((s) => s.queue);
+  const installedVersion = useBackupStore((s) => s.installedVersion);
+  const checkState = useBackupStore((s) => s.checkState);
   const availableRelease = useBackupStore((s) => s.availableRelease);
   const backupSettings = useBackupStore((s) => s.settings);
   const setWizardOpen = useBackupStore((s) => s.setWizardOpen);
@@ -110,6 +113,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const simulateTestUpdate = useBackupStore((s) => s.simulateTestUpdate);
   const dismissTestOrVersion = useBackupStore((s) => s.dismissTestOrVersion);
   const lastBackupIso = useAlertsStore((s) => s.lastBackupIso);
+
+  const hasValidUpdate = Boolean(
+    availableRelease &&
+      (availableRelease.isSimulatedTest ||
+        (checkState === 'update_available' &&
+          isRemoteVersionNewer(availableRelease.version, installedVersion)))
+  );
 
   const effectiveBackupIso = backupSettings.lastBackupAtIso ?? lastBackupIso;
   const backupOverdueDays = useMemo(() => {
@@ -564,19 +574,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-white truncate">
                       <RefreshCw className="w-4 h-4 shrink-0" />
                       <span>
-                        {availableRelease
+                        {hasValidUpdate && availableRelease
                           ? `Nova versão ${availableRelease.tagName}!`
                           : 'Atualização do Sistema'}
                       </span>
                     </h2>
-                    {backupOverdueDays >= 7 && !availableRelease && (
+                    {backupOverdueDays >= 7 && !hasValidUpdate && (
                       <span className="px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[0.65rem] font-bold shrink-0">
                         Sem backup há +7d
                       </span>
                     )}
                   </div>
 
-                  {availableRelease ? (
+                  {hasValidUpdate && availableRelease ? (
                     <p className="text-[0.74rem] text-white/90 leading-snug line-clamp-2">
                       {availableRelease.isSimulatedTest
                         ? 'Modo de teste ativo · Backup ZIP automático antes de instalar.'
@@ -584,15 +594,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </p>
                   ) : (
                     <p className="text-[0.75rem] text-white/90 leading-snug">
-                      Versão <strong className="text-[#F8E3A3]">v{ZINC_VERSION}</strong> ·{' '}
-                      {backupOverdueDays >= 7
+                      Versão <strong className="text-[#F8E3A3]">v{installedVersion || ZINC_VERSION}</strong> ·{' '}
+                      {checkState === 'up_to_date'
+                        ? 'Você já está na versão mais recente.'
+                        : backupOverdueDays >= 7
                         ? 'Recomendamos salvar seu backup hoje.'
                         : 'Backup em dia e sistema pronto.'}
                     </p>
                   )}
 
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    {availableRelease ? (
+                    {hasValidUpdate ? (
                       <>
                         <button
                           type="button"

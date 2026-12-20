@@ -53,6 +53,7 @@ import {
   type GlobalSearchResultItem,
 } from './modules/painel/dashboardEngine';
 import { useLiveDashboardData } from './modules/painel/useLiveDashboardData';
+import { getRepository } from './data/repository';
 import {
   ZincModal,
   ZincToastContainer,
@@ -64,6 +65,15 @@ export default function App() {
   const [settingsTab, setSettingsTab] = useState<string | undefined>(undefined);
   const [sidebarTheme, setSidebarThemeState] = useState<SidebarTheme>(() => {
     try {
+      const migrated1304 = globalThis.localStorage?.getItem('zinc_theme_migrated_1304') === '1';
+      const customized = globalThis.localStorage?.getItem('zinc_sidebar_theme_customized_v1') === '1';
+      if (!migrated1304) {
+        globalThis.localStorage?.setItem('zinc_theme_migrated_1304', '1');
+        if (!customized) {
+          globalThis.localStorage?.setItem('zinc_sidebar_theme_v1', 'light');
+          return 'light';
+        }
+      }
       const saved = globalThis.localStorage?.getItem('zinc_sidebar_theme_v1');
       if (saved === 'dark' || saved === 'light') return saved;
     } catch {
@@ -71,13 +81,63 @@ export default function App() {
     }
     return 'light';
   });
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const repo = getRepository();
+        await repo.init();
+        const cfg = await repo.getById('configuracoes', 'cfg_aparencia_sistema');
+        if (!active || !cfg) return;
+        const customized = cfg.dados?.userCustomizedTheme === true;
+        const dbTheme = cfg.dados?.sidebarTheme;
+        if (customized && (dbTheme === 'dark' || dbTheme === 'light')) {
+          setSidebarThemeState(dbTheme);
+          globalThis.localStorage?.setItem('zinc_sidebar_theme_v1', dbTheme);
+          globalThis.localStorage?.setItem('zinc_sidebar_theme_customized_v1', '1');
+        } else if (dbTheme === 'light') {
+          setSidebarThemeState('light');
+          globalThis.localStorage?.setItem('zinc_sidebar_theme_v1', 'light');
+        }
+      } catch {
+        // Silencioso caso storage esteja indisponível
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const setSidebarTheme = (theme: SidebarTheme) => {
     setSidebarThemeState(theme);
     try {
       globalThis.localStorage?.setItem('zinc_sidebar_theme_v1', theme);
+      globalThis.localStorage?.setItem('zinc_sidebar_theme_customized_v1', '1');
+      globalThis.localStorage?.setItem('zinc_theme_migrated_1304', '1');
     } catch {
       // Ignora erro de armazenamento local
     }
+    void (async () => {
+      try {
+        const repo = getRepository();
+        const existing = await repo.getById('configuracoes', 'cfg_aparencia_sistema');
+        if (existing) {
+          await repo.update(
+            'configuracoes',
+            'cfg_aparencia_sistema',
+            {
+              chave: 'aparencia_sistema',
+              sidebarTheme: theme,
+              userCustomizedTheme: true,
+            },
+            'usuario'
+          );
+        }
+      } catch {
+        // Silencioso
+      }
+    })();
   };
   const [quickCheckOpen, setQuickCheckOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);

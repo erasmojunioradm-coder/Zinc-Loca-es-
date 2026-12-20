@@ -233,6 +233,45 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(workflowYaml).toContain('npm install --legacy-peer-deps');
     expect(workflowYaml).toContain('node scripts/ensure-icons.mjs');
     expect(workflowYaml).toContain('contents: write');
+
+    const mainTs = fs.readFileSync(path.resolve(process.cwd(), 'electron/main.ts'), 'utf8');
+    expect(mainTs).toContain('app.getVersion()');
+    expect(mainTs).toContain('isRemoteVersionNewer');
+    expect(mainTs).toContain("ipcMain.handle('zinc:update:check'");
+  });
+
+  it('aplica migração #002 definindo tema claro padrão no SQLite sem sobrescrever escolha manual posterior', () => {
+    const dbPath = createTempDbPath();
+    const mgr = new SqliteDatabaseManager(dbPath);
+    try {
+      mgr.init();
+      const seeded = mgr.getById('configuracoes', 'cfg_aparencia_sistema');
+      expect(seeded?.dados.sidebarTheme).toBe('light');
+      expect(seeded?.dados.userCustomizedTheme).toBe(false);
+
+      // Usuário escolhe tema escuro manualmente depois
+      const updated = mgr.update(
+        'configuracoes',
+        'cfg_aparencia_sistema',
+        { sidebarTheme: 'dark', userCustomizedTheme: true },
+        'usuario'
+      );
+      expect(updated?.dados.sidebarTheme).toBe('dark');
+      expect(updated?.dados.userCustomizedTheme).toBe(true);
+    } finally {
+      mgr.close();
+    }
+
+    // Ao reabrir o banco, a escolha manual do usuário continua preservada
+    const reopened = new SqliteDatabaseManager(dbPath);
+    try {
+      reopened.init();
+      const persisted = reopened.getById('configuracoes', 'cfg_aparencia_sistema');
+      expect(persisted?.dados.sidebarTheme).toBe('dark');
+      expect(persisted?.dados.userCustomizedTheme).toBe(true);
+    } finally {
+      reopened.close();
+    }
   });
 });
 

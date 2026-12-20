@@ -6,15 +6,59 @@ import {
   extractSnapshotJsonFromStoredZip,
 } from '../src/modules/backup/backupCryptoAndZip';
 import { useBackupStore } from '../src/modules/backup/backupStore';
-import { compareSemver, createSimulatedTestRelease } from '../src/modules/backup/githubUpdateService';
+import {
+  compareSemver,
+  createSimulatedTestRelease,
+  fetchLatestGithubRelease,
+  isRemoteVersionNewer,
+  normalizeVersion,
+} from '../src/modules/backup/githubUpdateService';
 import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
 
 describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', () => {
-  it('compara versões SemVer corretamente para decidir atualização', () => {
+  it('compara versões SemVer corretamente para decidir atualização', async () => {
+    expect(normalizeVersion('v1.30.3 ')).toBe('1.30.3');
+    expect(normalizeVersion(' v 1.30.4-rc1 ')).toBe('1.30.4');
     expect(compareSemver('1.19.1', '1.19.0')).toBeGreaterThan(0);
     expect(compareSemver('2.0.0', '1.99.9')).toBeGreaterThan(0);
     expect(compareSemver('v1.0.1', '1.19.0')).toBeLessThan(0);
-    expect(compareSemver('1.19.0', '1.19.0')).toBe(0);
+    expect(compareSemver('v1.30.3', '1.30.3')).toBe(0);
+    expect(isRemoteVersionNewer('v1.30.3', '1.30.3')).toBe(false);
+    expect(isRemoteVersionNewer('1.30.2', '1.30.3')).toBe(false);
+    expect(isRemoteVersionNewer('v1.30.4', '1.30.3')).toBe(true);
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          tag_name: 'v1.30.4',
+          published_at: '2026-12-20T10:00:00.000Z',
+          body: 'Release atual',
+          assets: [],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )) as typeof fetch;
+
+    try {
+      const sameRes = await fetchLatestGithubRelease({
+        owner: 'erasmojunioradm-coder',
+        repo: 'Zinc-Loca-es-',
+        currentVersion: '1.30.4',
+      });
+      expect(sameRes.status).toBe('up_to_date');
+      expect(sameRes.release).toBeUndefined();
+      expect(sameRes.message).toBe('Você já está na versão mais recente (v1.30.4).');
+
+      const newerRes = await fetchLatestGithubRelease({
+        owner: 'erasmojunioradm-coder',
+        repo: 'Zinc-Loca-es-',
+        currentVersion: '1.30.3',
+      });
+      expect(newerRes.status).toBe('update_available');
+      expect(newerRes.release?.version).toBe('1.30.4');
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 
   it('gera, compacta em ZIP, extrai e valida integridade do backup sem senha', async () => {

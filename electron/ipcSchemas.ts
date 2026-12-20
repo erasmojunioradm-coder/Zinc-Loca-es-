@@ -17,6 +17,11 @@ export const ALLOWED_REPO_CHANNELS = [
 
 export const WindowActionSchema = z.enum(['minimize', 'maximize', 'close']);
 
+export const UpdateCheckPayloadSchema = z.object({
+  owner: z.string().regex(/^[a-zA-Z0-9._-]{1,100}$/, 'Usuário do GitHub inválido.'),
+  repo: z.string().regex(/^[a-zA-Z0-9._-]{1,120}$/, 'Repositório do GitHub inválido.'),
+});
+
 export const UpdateInstallPayloadSchema = z.object({
   downloadUrl: z
     .string()

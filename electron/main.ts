@@ -12,6 +12,7 @@ import { z } from 'zod';
 import {
   ALLOWED_REPO_CHANNELS,
   WindowActionSchema,
+  UpdateCheckPayloadSchema,
   UpdateInstallPayloadSchema,
   RepoCreatePayloadSchema,
   RepoGetByIdPayloadSchema,
@@ -22,7 +23,20 @@ import {
 } from './ipcSchemas';
 import { SqliteDatabaseManager } from './sqliteBridge';
 import { buildInitialSqliteDdl, ZINC_TABLES } from '../src/data/schema';
+import { isRemoteVersionNewer, normalizeVersion } from '../src/shared/utils/semver';
 import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
+
+function getInstalledDesktopVersion(): string {
+  try {
+    const raw = app.getVersion();
+    if (raw && raw.trim()) {
+      return normalizeVersion(raw);
+    }
+  } catch {
+    // Fallback antes de ready
+  }
+  return normalizeVersion(ZINC_VERSION);
+}
 
 const isDev = !app.isPackaged;
 let mainWindow: BrowserWindow | null = null;
@@ -153,7 +167,7 @@ function createWindow(): void {
   Menu.setApplicationMenu(null);
 
   mainWindow = new BrowserWindow({
-    title: `ZiNC Decor & Festas v${ZINC_VERSION}`,
+    title: `ZiNC Decor e Festas v${getInstalledDesktopVersion()}`,
     icon: resolveWindowIcon(),
     frame: false,
     minimizable: true,
@@ -260,7 +274,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('zinc:app:info', () => ({
-    version: ZINC_VERSION,
+    version: getInstalledDesktopVersion(),
     platform: process.platform,
     userDataPath: app.getPath('userData'),
     dbPath: getDbFilePath(),
@@ -269,13 +283,72 @@ function registerIpcHandlers(): void {
     ddlReady: buildInitialSqliteDdl().length > 0,
   }));
 
+  ipcMain.handle('zinc:update:check', async (_event, rawPayload: unknown) => {
+    const payload = UpdateCheckPayloadSchema.parse(rawPayload);
+    const currentVersion = getInstalledDesktopVersion();
+    try {
+      const response = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(payload.owner)}/${encodeURIComponent(payload.repo)}/releases/latest`,
+        {
+          headers: {
+            Accept: 'application/vnd.github+json',
+            'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+          },
+        }
+      );
+      if (!response.ok) {
+        return {
+          status: response.status === 404 ? ('up_to_date' as const) : ('error' as const),
+          currentVersion,
+          message:
+            response.status === 404
+              ? `Você já está na versão mais recente (v${currentVersion}).`
+              : `O GitHub respondeu com código ${response.status}.`,
+        };
+      }
+      const raw = (await response.json()) as { tag_name?: string };
+      const remoteVersion = normalizeVersion(raw.tag_name ?? '');
+      if (isRemoteVersionNewer(remoteVersion, currentVersion)) {
+        return {
+          status: 'update_available' as const,
+          currentVersion,
+          remoteVersion,
+          message: `Nova versão v${remoteVersion} disponível!`,
+        };
+      }
+      return {
+        status: 'up_to_date' as const,
+        currentVersion,
+        remoteVersion,
+        message: `Você já está na versão mais recente (v${currentVersion}).`,
+      };
+    } catch {
+      return {
+        status: 'error' as const,
+        currentVersion,
+        message: 'Não foi possível consultar o GitHub no momento.',
+      };
+    }
+  });
+
   ipcMain.handle('zinc:update:install', async (_event, rawPayload: unknown) => {
     const payload = UpdateInstallPayloadSchema.parse(rawPayload);
+    const currentVersion = getInstalledDesktopVersion();
     const sendStatus = (stage: string, message: string, percent?: number) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('zinc:update:status', { stage, message, percent });
       }
     };
+
+    if (!isRemoteVersionNewer(payload.version, currentVersion)) {
+      const upToDateMsg = `Você já está na versão mais recente (v${currentVersion}).`;
+      sendStatus('ready', upToDateMsg, 100);
+      return {
+        ok: false,
+        mode: process.platform === 'linux' ? ('linux_deb' as const) : ('windows_updater' as const),
+        error: upToDateMsg,
+      };
+    }
 
     const downloadAssetToDownloads = async (): Promise<string> => {
       const downloadsDir = app.getPath('downloads');
@@ -334,8 +407,16 @@ function registerIpcHandlers(): void {
         });
 
         sendStatus('checking', 'Consultando atualização via electron-updater...', 5);
-        await autoUpdater.checkForUpdates();
-        sendStatus('downloading', 'Baixando pacote de atualização do Windows...', 25);
+        const checkResult = await autoUpdater.checkForUpdates();
+        const updaterVersion = checkResult?.updateInfo?.version
+          ? normalizeVersion(checkResult.updateInfo.version)
+          : '';
+        if (!updaterVersion || !isRemoteVersionNewer(updaterVersion, currentVersion)) {
+          const msg = `Você já está na versão mais recente (v${currentVersion}).`;
+          sendStatus('ready', msg, 100);
+          return { ok: false, mode: 'windows_updater' as const, error: msg };
+        }
+        sendStatus('downloading', `Baixando pacote v${updaterVersion} do Windows...`, 25);
         await autoUpdater.downloadUpdate();
         sendStatus('ready', 'Atualização pronta! Reiniciando para instalar...', 100);
         setTimeout(() => {

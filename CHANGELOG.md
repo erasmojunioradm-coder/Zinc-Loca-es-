@@ -1,5 +1,13 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.30.4] — 2026-12-20 (Correção do Loop de Atualização & Migração #002 do Tema Claro Padrão)
+### Corrigido e Alterado
+- **Comparação SemVer definitiva e fim do loop de atualização (`src/shared/utils/semver.ts`, `electron/main.ts`, `githubUpdateService.ts`, `backupStore.ts`, `DashboardView.tsx`, `BackupAndUpdatePanel.tsx` e `UpdateWizardModal.tsx`):**
+  - Passa a ler a versão instalada diretamente via `app.getVersion()` no Electron sincronizada com `package.json`, normalizando prefixos `v` e espaços antes de comparar `[major, minor, patch]`.
+  - Garante que `availableRelease` e os botões/alertas de atualização só apareçam quando `versaoRemota > versaoAtual`; caso contrário, exibe *"Você já está na versão mais recente (vX.X.X)"* e oculta/desabilita o botão de atualizar.
+- **Tema claro padrão com migração de banco #002 (`src/version.ts`, `src/data/migrations.ts`, `electron/sqliteBridge.ts`, `src/data/dexieRepository.ts` e `src/App.tsx`):**
+  - Seed inicial `cfg_aparencia_sistema` com `sidebarTheme: 'light'` no SQLite e no IndexedDB e migração pontual `002_tema_claro_padrao` para atualizar instalações antigas que herdaram `'dark'` sem personalização manual, mantendo livre a troca posterior para escuro nas Configurações.
+
 ## [1.30.3] — 2026-12-20 (Correção ERR-2026-0001 — Ruído de WebSocket HMR do Vite no Preview & Tema Claro Padrão)
 ### Corrigido e Alterado
 - **Central de Erros (`src/modules/erros/globalCapture.ts` e `errorStore.ts`):** adicionada filtragem segura (`shouldIgnoreGlobalError`) para desconexões do WebSocket de desenvolvimento (`/@vite/client` — `WebSocket closed without opened.`), impedindo alertas falsos no Preview do navegador enquanto mantém a captura integral de erros reais do ZiNC.

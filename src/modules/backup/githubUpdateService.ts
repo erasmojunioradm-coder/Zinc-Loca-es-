@@ -1,24 +1,12 @@
+import {
+  compareSemver,
+  isRemoteVersionNewer,
+  normalizeVersion,
+  parseSemver,
+} from '../../shared/utils/semver';
 import type { AvailableRelease, ReleaseAssetInfo } from './types';
 
-export function parseSemver(versionRaw: string): [number, number, number] | null {
-  const clean = versionRaw.trim().replace(/^v/i, '').split('-')[0];
-  const parts = clean.split('.');
-  if (parts.length !== 3) return null;
-  const nums = parts.map((p) => Number(p));
-  if (nums.some((n) => !Number.isInteger(n) || n < 0)) return null;
-  return [nums[0], nums[1], nums[2]];
-}
-
-/** Retorna > 0 se `a > b`, < 0 se `a < b`, 0 se iguais. */
-export function compareSemver(aRaw: string, bRaw: string): number {
-  const a = parseSemver(aRaw);
-  const b = parseSemver(bRaw);
-  if (!a || !b) return aRaw.localeCompare(bRaw);
-  for (let i = 0; i < 3; i += 1) {
-    if (a[i] !== b[i]) return a[i] - b[i];
-  }
-  return 0;
-}
+export { compareSemver, isRemoteVersionNewer, normalizeVersion, parseSemver };
 
 export function detectClientOs(): 'windows' | 'linux' {
   if (typeof navigator === 'undefined') return 'linux';
@@ -129,8 +117,9 @@ export async function fetchLatestGithubRelease(input: {
       }>;
     };
 
-    const tagName = raw.tag_name ?? '';
-    const version = tagName.replace(/^v/i, '');
+    const currentVersion = normalizeVersion(input.currentVersion);
+    const tagName = (raw.tag_name ?? '').trim();
+    const version = normalizeVersion(tagName);
     const assets: ReleaseAssetInfo[] = (raw.assets ?? []).map((a) => ({
       name: a.name,
       sizeBytes: a.size ?? 0,
@@ -143,7 +132,7 @@ export async function fetchLatestGithubRelease(input: {
     }));
 
     const release: AvailableRelease = {
-      tagName,
+      tagName: tagName || `v${version}`,
       version,
       publishedAtIso: raw.published_at ?? new Date().toISOString(),
       publishedAtLabel: raw.published_at
@@ -155,18 +144,17 @@ export async function fetchLatestGithubRelease(input: {
       assets,
     };
 
-    if (parseSemver(version) && compareSemver(version, input.currentVersion) > 0) {
+    if (isRemoteVersionNewer(version, currentVersion)) {
       return {
         status: 'update_available',
         release,
-        message: `Nova versão ${tagName} disponível!`,
+        message: `Nova versão v${version} disponível!`,
       };
     }
 
     return {
       status: 'up_to_date',
-      release,
-      message: `Seu ZiNC (v${input.currentVersion}) já está na versão mais recente.`,
+      message: `Você já está na versão mais recente (v${currentVersion}).`,
     };
   } catch {
     return {

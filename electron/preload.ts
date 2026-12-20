@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('zincDesktop', {
   windowAction: (action: 'minimize' | 'maximize' | 'close') =>
     ipcRenderer.invoke('zinc:window:action', action),
   getAppInfo: () => ipcRenderer.invoke('zinc:app:info'),
+  checkDesktopUpdate: (payload: { owner: string; repo: string }) =>
+    ipcRenderer.invoke('zinc:update:check', payload),
   installDesktopUpdate: (payload: { downloadUrl: string; fileName: string; version: string }) =>
     ipcRenderer.invoke('zinc:update:install', payload),
   onUpdateProgress: (

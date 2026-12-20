@@ -13,6 +13,7 @@ import { useQuotesStore } from '../orcamentos/quotesStore';
 import { usePdvStore } from '../pdv/pdvStore';
 import { useWhatsAppStore } from '../whatsapp/whatsappStore';
 import { useBackupStore } from '../backup/backupStore';
+import { isRemoteVersionNewer } from '../backup/githubUpdateService';
 import {
   buildSystemAlerts,
   computeDashboardSnapshot,
@@ -47,6 +48,8 @@ export function useLiveDashboardData(): {
   const readAlertIds = useAlertsStore((s) => s.readAlertIds);
   const enabledCategories = useAlertsStore((s) => s.enabledCategories);
   const lastBackupIso = useAlertsStore((s) => s.lastBackupIso);
+  const installedVersion = useBackupStore((s) => s.installedVersion);
+  const checkState = useBackupStore((s) => s.checkState);
   const availableRelease = useBackupStore((s) => s.availableRelease);
 
   const nowHHMM = useMemo(() => {
@@ -123,7 +126,13 @@ export function useLiveDashboardData(): {
       enabledCategories,
       leadHours: alertLeadHours,
     });
-    if (availableRelease && enabledCategories.includes('nova_versao')) {
+    const hasValidUpdate = Boolean(
+      availableRelease &&
+        (availableRelease.isSimulatedTest ||
+          (checkState === 'update_available' &&
+            isRemoteVersionNewer(availableRelease.version, installedVersion)))
+    );
+    if (hasValidUpdate && availableRelease && enabledCategories.includes('nova_versao')) {
       const updateAlert: SystemAlertItem = {
         id: `nova-versao-${availableRelease.version}`,
         category: 'nova_versao',
@@ -160,6 +169,8 @@ export function useLiveDashboardData(): {
     enabledCategories,
     alertLeadHours,
     availableRelease,
+    checkState,
+    installedVersion,
   ]);
 
   const unreadAlerts = useMemo(() => {

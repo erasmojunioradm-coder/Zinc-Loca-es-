@@ -13,6 +13,8 @@ import {
 import {
   createSimulatedTestRelease,
   fetchLatestGithubRelease,
+  isRemoteVersionNewer,
+  normalizeVersion,
 } from './githubUpdateService';
 import type {
   AvailableRelease,
@@ -150,7 +152,23 @@ function formatBackupFileStamp(d: Date): { fileStamp: string; label: string } {
 // Token de acesso somente-leitura guardado em memória/session vault (nunca exportado em texto puro)
 let volatilePrivateToken = '';
 
+export async function resolveInstalledVersion(): Promise<string> {
+  const pkgVersion = normalizeVersion(ZINC_VERSION);
+  if (typeof window !== 'undefined' && window.zincDesktop?.getAppInfo) {
+    try {
+      const info = await window.zincDesktop.getAppInfo();
+      if (info?.version) {
+        return normalizeVersion(info.version);
+      }
+    } catch {
+      // Fallback para package.json
+    }
+  }
+  return pkgVersion;
+}
+
 export interface BackupStoreState extends PersistedBackupState {
+  installedVersion: string;
   checkState: UpdateCheckState;
   checkMessage: string;
   availableRelease: AvailableRelease | null;
@@ -195,6 +213,7 @@ const initial = loadState();
 
 export const useBackupStore = create<BackupStoreState>((set, get) => ({
   ...initial,
+  installedVersion: normalizeVersion(ZINC_VERSION),
   checkState: 'idle',
   checkMessage: 'Verificação automática configurada.',
   availableRelease: null,
@@ -408,17 +427,23 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
 
   checkForUpdates: async (actorName) => {
     set({ checkState: 'checking', checkMessage: 'Consultando releases no GitHub...' });
+    const installedVersion = await resolveInstalledVersion();
     const { settings, skippedVersion } = get();
     const res = await fetchLatestGithubRelease({
       owner: settings.githubOwner,
       repo: settings.githubRepo,
-      currentVersion: ZINC_VERSION,
+      currentVersion: installedVersion,
       token: settings.isPrivateRepo ? volatilePrivateToken : undefined,
     });
 
-    if (res.status === 'update_available' && res.release) {
-      if (skippedVersion === res.release.version) {
+    if (
+      res.status === 'update_available' &&
+      res.release &&
+      isRemoteVersionNewer(res.release.version, installedVersion)
+    ) {
+      if (skippedVersion && normalizeVersion(skippedVersion) === normalizeVersion(res.release.version)) {
         set({
+          installedVersion,
           checkState: 'up_to_date',
           availableRelease: null,
           checkMessage: `Versão ${res.release.tagName} pulada pelo usuário.`,
@@ -426,6 +451,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         return { status: 'up_to_date', message: `Versão ${res.release.tagName} ignorada.` };
       }
       set({
+        installedVersion,
         checkState: 'update_available',
         availableRelease: res.release,
         checkMessage: res.message,
@@ -438,12 +464,21 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       return { status: 'update_available', message: res.message, release: res.release };
     }
 
+    const upToDateMessage =
+      res.status === 'up_to_date' || res.status === 'update_available'
+        ? `Você já está na versão mais recente (v${installedVersion}).`
+        : res.message;
+
     set({
-      checkState: res.status,
-      availableRelease: res.release ?? null,
-      checkMessage: res.message,
+      installedVersion,
+      checkState: res.status === 'update_available' ? 'up_to_date' : res.status,
+      availableRelease: null,
+      checkMessage: upToDateMessage,
     });
-    return { status: res.status, message: res.message, release: res.release };
+    return {
+      status: res.status === 'update_available' ? 'up_to_date' : res.status,
+      message: upToDateMessage,
+    };
   },
 
   simulateTestUpdate: (targetVersion = '1.0.1') => {

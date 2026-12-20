@@ -106,6 +106,12 @@ export interface ZincDesktopBridge {
   windowAction: (action: 'minimize' | 'maximize' | 'close') => Promise<void>;
   repoInvoke: (channel: string, payload: unknown) => Promise<unknown>;
   getAppInfo: () => Promise<{ version: string; platform: string; userDataPath: string }>;
+  checkDesktopUpdate?: (payload: { owner: string; repo: string }) => Promise<{
+    status: 'up_to_date' | 'update_available' | 'error';
+    currentVersion: string;
+    remoteVersion?: string;
+    message: string;
+  }>;
   installDesktopUpdate?: (
     payload: DesktopUpdateInstallPayload
   ) => Promise<DesktopUpdateInstallResult>;

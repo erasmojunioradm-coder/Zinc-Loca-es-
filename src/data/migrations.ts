@@ -15,10 +15,17 @@ export interface MigrationDef {
  */
 export const ZINC_MIGRATIONS: MigrationDef[] = [
   {
-    version: ZINC_SCHEMA_VERSION,
+    version: 1,
     name: '001_estrutura_inicial',
     description:
       'Cria as 49 tabelas iniciais do negócio (configurações, acesso, clientes, catálogo, estoque, locações, contratos, financeiro, PDV, WhatsApp, mídia e backups) com soft delete, auditoria e marcador de demonstração.',
+    tableCount: ZINC_TABLES.length,
+  },
+  {
+    version: ZINC_SCHEMA_VERSION,
+    name: '002_tema_claro_padrao',
+    description:
+      'Define o tema claro (light) como padrão inicial nas configurações visuais e migra instalações antigas que nunca alteraram o tema manualmente.',
     tableCount: ZINC_TABLES.length,
   },
 ];

@@ -69,10 +69,41 @@ export class DexieRepository implements ZincRepository {
 
   private async runMigrations(): Promise<void> {
     const now = new Date().toISOString();
-    await this.db.transaction('rw', this.db.schema_migrations, async () => {
+    const configTable = this.db.getBusinessTable('configuracoes');
+    await this.db.transaction('rw', [this.db.schema_migrations, configTable], async () => {
       for (const mig of ZINC_MIGRATIONS) {
         const exists = await this.db.schema_migrations.where('version').equals(mig.version).first();
         if (!exists) {
+          if (mig.version === 2) {
+            const existingCfg = await configTable.get('cfg_aparencia_sistema');
+            if (!existingCfg) {
+              await configTable.put({
+                id: 'cfg_aparencia_sistema',
+                numero: 'CFG-APARENCIA',
+                criado_em: now,
+                atualizado_em: now,
+                criado_por: 'sistema',
+                excluido_em: null,
+                demonstracao: false,
+                dados: {
+                  chave: 'aparencia_sistema',
+                  sidebarTheme: 'light',
+                  userCustomizedTheme: false,
+                },
+              });
+            } else if (existingCfg.dados?.userCustomizedTheme !== true) {
+              await configTable.put({
+                ...existingCfg,
+                atualizado_em: now,
+                dados: {
+                  ...existingCfg.dados,
+                  chave: 'aparencia_sistema',
+                  sidebarTheme: 'light',
+                  userCustomizedTheme: false,
+                },
+              });
+            }
+          }
           await this.db.schema_migrations.put({
             id: generateId(),
             version: mig.version,
