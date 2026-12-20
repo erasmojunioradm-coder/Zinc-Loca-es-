@@ -176,6 +176,51 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(mainTs).toContain("ipcMain.on('zinc:window:minimize'");
     expect(mainTs).toContain("ipcMain.on('zinc:window:maximize'");
     expect(mainTs).toContain("ipcMain.on('zinc:window:close'");
+    expect(mainTs).toContain('resolvePreloadPath()');
+    expect(mainTs).toContain("ipcMain.handle('zinc:update:install'");
+    expect(mainTs).toContain('autoUpdater');
+    expect(mainTs).toContain('shell.openPath');
+  });
+
+  it('garante compatibilidade oficial com erasmojunioradm-coder/Zinc-Loca-es-, build Vite 8 e Electron CommonJS', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
+    expect(pkg.homepage).toContain('erasmojunioradm-coder/Zinc-Loca-es-');
+    expect(pkg.build?.publish?.[0]?.owner).toBe('erasmojunioradm-coder');
+    expect(pkg.build?.publish?.[0]?.repo).toBe('Zinc-Loca-es-');
+    expect(pkg.dependencies['react-is']).toBeTruthy();
+    expect(pkg.dependencies['electron-updater']).toBeTruthy();
+    expect(pkg.devDependencies.esbuild).toBeTruthy();
+
+    const tsconfigElectron = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'tsconfig.electron.json'), 'utf8')
+    );
+    expect(tsconfigElectron.compilerOptions.module).toBe('CommonJS');
+
+    const appConfig = fs.readFileSync(path.resolve(process.cwd(), 'src/config/app.config.ts'), 'utf8');
+    expect(appConfig).toContain("githubOwner: 'erasmojunioradm-coder'");
+    expect(appConfig).toContain("githubRepo: 'Zinc-Loca-es-'");
+
+    const backupPanel = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/modules/backup/BackupAndUpdatePanel.tsx'),
+      'utf8'
+    );
+    expect(backupPanel).toContain('erasmojunioradm-coder/Zinc-Loca-es-');
+    expect(backupPanel).not.toContain('erasmojunior/zinc-decor-festas');
+
+    const updateService = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/modules/backup/githubUpdateService.ts'),
+      'utf8'
+    );
+    expect(updateService).toContain('erasmojunioradm-coder/Zinc-Loca-es-');
+    expect(updateService).not.toContain('erasmojunior/zinc-decor-festas');
+
+    const workflowYaml = fs.readFileSync(
+      path.resolve(process.cwd(), '.github/workflows/build.yml'),
+      'utf8'
+    );
+    expect(workflowYaml).toContain('npm install --legacy-peer-deps');
+    expect(workflowYaml).toContain('node scripts/ensure-icons.mjs');
+    expect(workflowYaml).toContain('contents: write');
   });
 });
 

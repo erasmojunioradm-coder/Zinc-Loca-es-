@@ -1,6 +1,6 @@
-# Notas da Versão — ZiNC v1.30.0
+# Notas da Versão — ZiNC v1.30.1
 
-## Novidade: Pacote do Contador & Fechamento Mensal
-- **Pacote ZIP do Contador em 1 clique:** dentro de **Financeiro > Pacote do Contador**, escolha o mês e baixe um arquivo `.zip` pronto para a contabilidade com faturamento diário, formas de pagamento, despesas, clientes, cauções, DRE em Excel (`.xlsx`) e resumo de 1 página.
-- **Plano de Contas Configurável:** personalize o código e o nome de cada conta contábil do seu contador diretamente na tela ou colando uma lista CSV.
-- **Fechamento Mensal com Auditoria:** feche o mês ao enviar os arquivos para o contador e exija justificativa registrada na auditoria caso precise reabrir a competência.
+## Melhorias de Instalação, Janela e Atualização Automática
+- **Botões da janela no Desktop:** correção no carregamento do módulo de ponte do aplicativo instalado para garantir resposta imediata nos botões **Minimizar**, **Maximizar/Restaurar** e **Fechar** no Windows e Linux.
+- **Atualização oficial via GitHub (`erasmojunioradm-coder/Zinc-Loca-es-`):** no Windows, o assistente aplica a atualização pelo `electron-updater`; no Linux, baixa o instalador `.deb` na pasta *Downloads* e abre o instalador do sistema após concluir o backup de segurança.
+- **Inclui todas as novidades da v1.30.0:** nova aba **Financeiro > Pacote do Contador** com pacote ZIP pronto para a contabilidade, DRE em Excel, plano de contas configurável e fechamento mensal auditado.

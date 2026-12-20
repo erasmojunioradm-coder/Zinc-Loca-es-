@@ -17,6 +17,28 @@ export const ALLOWED_REPO_CHANNELS = [
 
 export const WindowActionSchema = z.enum(['minimize', 'maximize', 'close']);
 
+export const UpdateInstallPayloadSchema = z.object({
+  downloadUrl: z
+    .string()
+    .url()
+    .refine((url) => {
+      try {
+        const parsed = new URL(url);
+        return (
+          parsed.protocol === 'https:' &&
+          (parsed.hostname === 'github.com' ||
+            parsed.hostname.endsWith('.githubusercontent.com'))
+        );
+      } catch {
+        return false;
+      }
+    }, 'URL do instalador deve ser HTTPS oficial do GitHub.'),
+  fileName: z
+    .string()
+    .regex(/^[a-zA-Z0-9._-]{3,160}\.(exe|deb)$/, 'Nome de instalador inválido.'),
+  version: z.string().min(3).max(32),
+});
+
 export const ZincTableSchema = z.enum(ZINC_TABLES);
 
 export const RepoCreatePayloadSchema = z.object({

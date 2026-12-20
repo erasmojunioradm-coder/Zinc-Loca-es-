@@ -74,6 +74,26 @@ export interface ZincRepository {
   clearDemoRecords(): Promise<number>;
 }
 
+export interface DesktopUpdateInstallPayload {
+  downloadUrl: string;
+  fileName: string;
+  version: string;
+}
+
+export interface DesktopUpdateProgress {
+  stage: 'checking' | 'downloading' | 'ready' | 'opening' | 'error';
+  percent?: number;
+  message: string;
+}
+
+export interface DesktopUpdateInstallResult {
+  ok: boolean;
+  mode: 'windows_updater' | 'linux_deb' | 'windows_manual';
+  downloadedPath?: string;
+  opened?: boolean;
+  error?: string;
+}
+
 /**
  * Interface mínima exposta pelo Electron preload (window.zincDesktop).
  */
@@ -86,6 +106,10 @@ export interface ZincDesktopBridge {
   windowAction: (action: 'minimize' | 'maximize' | 'close') => Promise<void>;
   repoInvoke: (channel: string, payload: unknown) => Promise<unknown>;
   getAppInfo: () => Promise<{ version: string; platform: string; userDataPath: string }>;
+  installDesktopUpdate?: (
+    payload: DesktopUpdateInstallPayload
+  ) => Promise<DesktopUpdateInstallResult>;
+  onUpdateProgress?: (handler: (progress: DesktopUpdateProgress) => void) => () => void;
   onMainProcessError?: (
     handler: (payload: { source: string; message: string; stack?: string }) => void
   ) => () => void;
@@ -96,3 +120,4 @@ declare global {
     zincDesktop?: ZincDesktopBridge;
   }
 }
+

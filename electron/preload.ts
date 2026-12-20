@@ -15,6 +15,18 @@ contextBridge.exposeInMainWorld('zincDesktop', {
   windowAction: (action: 'minimize' | 'maximize' | 'close') =>
     ipcRenderer.invoke('zinc:window:action', action),
   getAppInfo: () => ipcRenderer.invoke('zinc:app:info'),
+  installDesktopUpdate: (payload: { downloadUrl: string; fileName: string; version: string }) =>
+    ipcRenderer.invoke('zinc:update:install', payload),
+  onUpdateProgress: (
+    handler: (progress: { stage: string; percent?: number; message: string }) => void
+  ) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: { stage: string; percent?: number; message: string }
+    ) => handler(payload);
+    ipcRenderer.on('zinc:update:status', listener);
+    return () => ipcRenderer.removeListener('zinc:update:status', listener);
+  },
   repoInvoke: (channel: string, payload: unknown) => {
     if (!allowedSet.has(channel)) {
       return Promise.reject(new Error(`Canal IPC não autorizado: ${channel}`));

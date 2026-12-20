@@ -7,10 +7,12 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { app, BrowserWindow, ipcMain, Menu, session, shell } from 'electron';
+import { autoUpdater } from 'electron-updater';
 import { z } from 'zod';
 import {
   ALLOWED_REPO_CHANNELS,
   WindowActionSchema,
+  UpdateInstallPayloadSchema,
   RepoCreatePayloadSchema,
   RepoGetByIdPayloadSchema,
   RepoListPayloadSchema,
@@ -61,6 +63,21 @@ function resolveWindowIcon(): string | undefined {
     path.join(process.resourcesPath ?? '', 'build/icon.png'),
   ];
   return candidates.find((p) => p && fs.existsSync(p));
+}
+
+function resolvePreloadPath(): string {
+  const candidates = app.isPackaged
+    ? [
+        path.join(__dirname, 'preload.cjs'),
+        path.join(app.getAppPath(), 'dist-electron/preload.cjs'),
+        path.join(process.resourcesPath ?? '', 'app.asar/dist-electron/preload.cjs'),
+        path.join(process.resourcesPath ?? '', 'dist-electron/preload.cjs'),
+      ]
+    : [
+        path.join(__dirname, 'preload.cjs'),
+        path.resolve(process.cwd(), 'dist-electron/preload.cjs'),
+      ];
+  return candidates.find((p) => p && fs.existsSync(p)) ?? path.join(__dirname, 'preload.cjs');
 }
 
 function applySecurityPolicies(): void {
@@ -147,7 +164,7 @@ function createWindow(): void {
     minHeight: 720,
     backgroundColor: '#0B0820',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
+      preload: resolvePreloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -251,6 +268,118 @@ function registerIpcHandlers(): void {
     tables: ZINC_TABLES.length,
     ddlReady: buildInitialSqliteDdl().length > 0,
   }));
+
+  ipcMain.handle('zinc:update:install', async (_event, rawPayload: unknown) => {
+    const payload = UpdateInstallPayloadSchema.parse(rawPayload);
+    const sendStatus = (stage: string, message: string, percent?: number) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('zinc:update:status', { stage, message, percent });
+      }
+    };
+
+    const downloadAssetToDownloads = async (): Promise<string> => {
+      const downloadsDir = app.getPath('downloads');
+      if (!fs.existsSync(downloadsDir)) {
+        fs.mkdirSync(downloadsDir, { recursive: true });
+      }
+      const safeName = path.basename(payload.fileName);
+      const destPath = path.join(downloadsDir, safeName);
+
+      sendStatus('downloading', `Baixando ${safeName} do GitHub Releases...`, 10);
+      const response = await fetch(payload.downloadUrl, {
+        headers: { 'User-Agent': `ZiNC-Desktop/${ZINC_VERSION}` },
+      });
+      if (!response.ok || !response.body) {
+        throw new Error(`Falha ao baixar instalador (HTTP ${response.status}).`);
+      }
+
+      const totalBytes = Number(response.headers.get('content-length') || 0);
+      const reader = response.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let received = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value);
+          received += value.byteLength;
+          if (totalBytes > 0) {
+            const pct = Math.min(99, Math.round((received / totalBytes) * 100));
+            sendStatus('downloading', `Baixando ${safeName} (${pct}%)...`, pct);
+          }
+        }
+      }
+
+      const buffer = Buffer.concat(chunks.map((c) => Buffer.from(c)));
+      fs.writeFileSync(destPath, buffer);
+      sendStatus('downloading', `Instalador salvo em ${destPath}`, 100);
+      return destPath;
+    };
+
+    if (process.platform === 'win32' && app.isPackaged) {
+      try {
+        autoUpdater.autoDownload = true;
+        autoUpdater.autoInstallOnAppQuit = true;
+        autoUpdater.removeAllListeners('download-progress');
+        autoUpdater.removeAllListeners('update-downloaded');
+        autoUpdater.removeAllListeners('error');
+
+        autoUpdater.on('download-progress', (progressObj) => {
+          sendStatus(
+            'downloading',
+            `Baixando atualização Windows (${Math.round(progressObj.percent)}%)...`,
+            Math.round(progressObj.percent)
+          );
+        });
+
+        sendStatus('checking', 'Consultando atualização via electron-updater...', 5);
+        await autoUpdater.checkForUpdates();
+        sendStatus('downloading', 'Baixando pacote de atualização do Windows...', 25);
+        await autoUpdater.downloadUpdate();
+        sendStatus('ready', 'Atualização pronta! Reiniciando para instalar...', 100);
+        setTimeout(() => {
+          autoUpdater.quitAndInstall(false, true);
+        }, 400);
+        return { ok: true, mode: 'windows_updater' as const };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        sendStatus('error', `Falha no electron-updater: ${message}`);
+        return { ok: false, mode: 'windows_updater' as const, error: message };
+      }
+    }
+
+    try {
+      const destPath = await downloadAssetToDownloads();
+      sendStatus('opening', 'Abrindo instalador do sistema...', 100);
+      const openErr = await shell.openPath(destPath);
+      if (openErr) {
+        sendStatus('error', `Instalador salvo em ${destPath}, mas não pôde ser aberto automaticamente: ${openErr}`);
+        return {
+          ok: false,
+          mode: process.platform === 'linux' ? ('linux_deb' as const) : ('windows_manual' as const),
+          downloadedPath: destPath,
+          opened: false,
+          error: openErr,
+        };
+      }
+      sendStatus('ready', `Instalador aberto com sucesso: ${destPath}`, 100);
+      return {
+        ok: true,
+        mode: process.platform === 'linux' ? ('linux_deb' as const) : ('windows_manual' as const),
+        downloadedPath: destPath,
+        opened: true,
+      };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      sendStatus('error', message);
+      return {
+        ok: false,
+        mode: process.platform === 'linux' ? ('linux_deb' as const) : ('windows_manual' as const),
+        error: message,
+      };
+    }
+  });
 
   for (const channel of ALLOWED_REPO_CHANNELS) {
     ipcMain.handle(channel, (_event, payload: unknown) => {

@@ -58,8 +58,16 @@ function loadState(): PersistedBackupState {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedBackupState>;
         if (parsed.settings && Array.isArray(parsed.backups)) {
+          const mergedSettings: BackupSettings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+          if (
+            mergedSettings.githubOwner === 'erasmojunior' &&
+            mergedSettings.githubRepo === 'zinc-decor-festas'
+          ) {
+            mergedSettings.githubOwner = APP_UPDATE_CONFIG.githubOwner;
+            mergedSettings.githubRepo = APP_UPDATE_CONFIG.githubRepo;
+          }
           return {
-            settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
+            settings: mergedSettings,
             backups: parsed.backups,
             skippedVersion: parsed.skippedVersion ?? null,
             snoozedDateIso: parsed.snoozedDateIso ?? null,

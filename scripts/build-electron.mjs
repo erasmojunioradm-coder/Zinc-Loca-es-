@@ -17,7 +17,7 @@ await build({
   format: 'cjs',
   sourcemap: true,
   outExtension: { '.js': '.cjs' },
-  external: ['electron', 'better-sqlite3'],
+  external: ['electron', 'better-sqlite3', 'electron-updater'],
 });
 
 console.log('Electron bundle ready at dist-electron/{main,preload}.cjs');

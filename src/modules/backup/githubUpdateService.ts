@@ -46,18 +46,18 @@ export function createSimulatedTestRelease(targetVersion = '1.0.1'): AvailableRe
       `• Melhoria de desempenho na abertura da Agenda e Financeiro.\n` +
       `• Correção automática de compatibilidade de datas em aditivos.\n` +
       `• Backup automático antes da instalação verificado com sucesso.`,
-    htmlUrl: `https://github.com/erasmojunior/zinc-decor-festas/releases/tag/${tagName}`,
+    htmlUrl: `https://github.com/erasmojunioradm-coder/Zinc-Loca-es-/releases/tag/${tagName}`,
     assets: [
       {
         name: `ZiNC-Setup-${cleanVer}.exe`,
         sizeBytes: 84_500_000,
-        downloadUrl: `https://github.com/erasmojunior/zinc-decor-festas/releases/download/${tagName}/ZiNC-Setup-${cleanVer}.exe`,
+        downloadUrl: `https://github.com/erasmojunioradm-coder/Zinc-Loca-es-/releases/download/${tagName}/ZiNC-Setup-${cleanVer}.exe`,
         platform: 'windows',
       },
       {
         name: `zinc-decor-festas_${cleanVer}_amd64.deb`,
         sizeBytes: 76_200_000,
-        downloadUrl: `https://github.com/erasmojunior/zinc-decor-festas/releases/download/${tagName}/zinc-decor-festas_${cleanVer}_amd64.deb`,
+        downloadUrl: `https://github.com/erasmojunioradm-coder/Zinc-Loca-es-/releases/download/${tagName}/zinc-decor-festas_${cleanVer}_amd64.deb`,
         platform: 'linux',
       },
     ],
@@ -80,7 +80,7 @@ export async function fetchLatestGithubRelease(input: {
   if (!owner || !repo) {
     return {
       status: 'error',
-      message: 'Informe o usuário e repositório do GitHub (ex.: usuario/zinc-decor-festas).',
+      message: 'Informe o usuário e repositório do GitHub (ex.: erasmojunioradm-coder/Zinc-Loca-es-).',
     };
   }
 

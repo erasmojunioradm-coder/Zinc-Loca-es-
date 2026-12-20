@@ -38,6 +38,9 @@ export const UpdateWizardModal: React.FC<{
   const [backupFileName, setBackupFileName] = useState<string>('');
   const [downloadProgress, setDownloadProgress] = useState(0);
 
+  const [installStatusText, setInstallStatusText] = useState<string>('');
+  const [downloadedPath, setDownloadedPath] = useState<string | null>(null);
+
   const clientOs = useMemo(() => detectClientOs(), []);
   const matchingAsset = useMemo(() => {
     if (!availableRelease) return null;
@@ -49,6 +52,8 @@ export const UpdateWizardModal: React.FC<{
     setBusy(false);
     setErrorMsg(null);
     setDownloadProgress(0);
+    setInstallStatusText('');
+    setDownloadedPath(null);
     setWizardOpen(false);
   };
 
@@ -62,7 +67,7 @@ export const UpdateWizardModal: React.FC<{
       : stage === 'download'
       ? 60 + Math.round(downloadProgress * 0.2)
       : stage === 'install'
-      ? 85
+      ? Math.max(85, Math.min(99, 80 + Math.round(downloadProgress * 0.2)))
       : 100;
 
   const handleRunBackupStep = async () => {
@@ -91,15 +96,112 @@ export const UpdateWizardModal: React.FC<{
     setDownloadProgress(100);
   };
 
-  const handleInstallStep = () => {
-    setStage('install');
-    window.setTimeout(() => {
-      setStage('complete');
-      onNotify(
-        `Atualização para v${availableRelease.version} verificada e pronta com backup salvo.`,
-        'success'
+  const handleInstallStep = async () => {
+    setErrorMsg(null);
+
+    // Somente o botão explícito "Simular 1.0.1" executa modo de teste
+    if (availableRelease.isSimulatedTest) {
+      setStage('install');
+      setInstallStatusText('Modo de teste: validando fluxo com backup salvo...');
+      window.setTimeout(() => {
+        setStage('complete');
+        onNotify(
+          `Simulação da v${availableRelease.version} concluída com backup ZIP salvo.`,
+          'success'
+        );
+      }, 450);
+      return;
+    }
+
+    if (!matchingAsset) {
+      setErrorMsg('Nenhum instalador compatível com o seu sistema foi encontrado nesta release.');
+      return;
+    }
+
+    const desktopBridge = typeof window !== 'undefined' ? window.zincDesktop : undefined;
+    if (desktopBridge?.isDesktop && typeof desktopBridge.installDesktopUpdate === 'function') {
+      setStage('install');
+      setBusy(true);
+      setDownloadProgress(5);
+      setInstallStatusText(
+        clientOs === 'windows'
+          ? 'Iniciando electron-updater para baixar e aplicar a atualização...'
+          : 'Baixando pacote .deb da release oficial para a pasta Downloads...'
       );
-    }, 550);
+
+      const unsubscribe =
+        typeof desktopBridge.onUpdateProgress === 'function'
+          ? desktopBridge.onUpdateProgress((evt) => {
+              if (evt.message) setInstallStatusText(evt.message);
+              if (typeof evt.percent === 'number') {
+                setDownloadProgress(evt.percent);
+              }
+            })
+          : undefined;
+
+      try {
+        const res = await desktopBridge.installDesktopUpdate({
+          downloadUrl: matchingAsset.downloadUrl,
+          fileName: matchingAsset.name,
+          version: availableRelease.version,
+        });
+
+        if (!res.ok) {
+          setErrorMsg(
+            res.error || 'Não foi possível baixar ou abrir o instalador da atualização.'
+          );
+          setStage('download');
+          onNotify(res.error || 'Falha ao iniciar atualização no Desktop.', 'warning');
+          return;
+        }
+
+        if (res.downloadedPath) {
+          setDownloadedPath(res.downloadedPath);
+        }
+
+        if (res.mode === 'windows_updater') {
+          setInstallStatusText('Atualização baixada! O ZiNC será reiniciado para concluir a instalação.');
+          onNotify(
+            `Atualização v${availableRelease.version} baixada pelo electron-updater! Reiniciando...`,
+            'success'
+          );
+        } else {
+          setStage('complete');
+          onNotify(
+            res.downloadedPath
+              ? `Instalador salvo em "${res.downloadedPath}" e aberto para instalação.`
+              : `Instalador v${availableRelease.version} baixado e aberto com sucesso.`,
+            'success'
+          );
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Erro inesperado ao instalar atualização.';
+        setErrorMsg(msg);
+        setStage('download');
+        onNotify(msg, 'warning');
+      } finally {
+        unsubscribe?.();
+        setBusy(false);
+      }
+      return;
+    }
+
+    // No navegador (fora do Electron), inicia o download real do instalador sem simular instalação
+    const link = document.createElement('a');
+    link.href = matchingAsset.downloadUrl;
+    link.download = matchingAsset.name;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setInstallStatusText(`Download de "${matchingAsset.name}" iniciado no navegador.`);
+    setStage('complete');
+    onNotify(
+      `Download de "${matchingAsset.name}" iniciado. Execute o arquivo baixado para concluir a atualização.`,
+      'info'
+    );
   };
 
   return (
@@ -241,8 +343,8 @@ export const UpdateWizardModal: React.FC<{
                 </div>
                 <p className="text-[0.74rem] text-[#6B6A86]">
                   {clientOs === 'windows'
-                    ? 'No aplicativo instalado no Windows, o instalador é aplicado automaticamente via electron-updater.'
-                    : 'No Linux (Pop!_OS / Ubuntu), o ZiNC baixa o pacote .deb e solicita sua senha do sistema via pkexec (apt/dpkg).'}
+                    ? 'No aplicativo instalado no Windows, a atualização é baixada e aplicada automaticamente via electron-updater.'
+                    : 'No Linux (Pop!_OS / Ubuntu), o ZiNC baixa o pacote .deb da release oficial para a pasta Downloads e abre o instalador do sistema.'}
                 </p>
                 <div className="flex justify-end gap-2 pt-1">
                   {!availableRelease.isSimulatedTest && (
@@ -255,7 +357,7 @@ export const UpdateWizardModal: React.FC<{
                       <Download className="w-3.5 h-3.5" /> Baixar manual
                     </a>
                   )}
-                  <ZincButton onClick={handleInstallStep}>
+                  <ZincButton onClick={handleInstallStep} disabled={busy}>
                     <RefreshCw className="w-4 h-4" /> Instalar e reiniciar
                   </ZincButton>
                 </div>
@@ -271,13 +373,14 @@ export const UpdateWizardModal: React.FC<{
         {/* ETAPA 4: INSTALANDO */}
         {stage === 'install' && (
           <div className="p-4 rounded-xl border border-[#ECEAF7] bg-white flex items-center gap-3">
-            <RefreshCw className="w-5 h-5 text-[#5B2FD8] animate-spin" />
+            <RefreshCw className="w-5 h-5 text-[#5B2FD8] animate-spin shrink-0" />
             <div className="text-[0.82rem]">
               <p className="font-bold text-[#1E1B3A]">
-                Aplicando atualização e verificando migração (#00{getLatestMigrationVersion()}) em transação...
+                {installStatusText ||
+                  `Aplicando atualização e verificando migração (#00${getLatestMigrationVersion()})...`}
               </p>
               <p className="text-[#6B6A86]">
-                Em caso de qualquer falha na migração, o ZiNC restaura o backup anterior automaticamente.
+                Em caso de qualquer falha, o backup de segurança já salvo mantém seus dados protegidos.
               </p>
             </div>
           </div>
@@ -288,12 +391,14 @@ export const UpdateWizardModal: React.FC<{
           <div className="space-y-3">
             <div className="p-4 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] space-y-1">
               <p className="text-[0.94rem] font-bold flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5" /> Atualização concluída! Veja o que mudou
+                <CheckCircle2 className="w-5 h-5" /> Atualização encaminhada com segurança!
               </p>
               <p className="text-[0.78rem]">
                 {availableRelease.isSimulatedTest
                   ? 'Simulação do modo de teste concluída! Seus dados estão 100% preservados e o backup ZIP já foi gerado.'
-                  : `Versão ${availableRelease.tagName} pronta com banco verificado na migração #00${getLatestMigrationVersion()}.`}
+                  : downloadedPath
+                  ? `Instalador salvo em "${downloadedPath}" e aberto no sistema. Conclua a janela de instalação mantendo o backup (${backupFileName}) seguro.`
+                  : `Versão ${availableRelease.tagName} pronta com backup salvo e banco verificado na migração #00${getLatestMigrationVersion()}.`}
               </p>
             </div>
             <div className="flex justify-end">
