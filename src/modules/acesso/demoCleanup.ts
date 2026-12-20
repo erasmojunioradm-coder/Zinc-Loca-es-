@@ -27,6 +27,7 @@ import {
   FINANCE_GOALS_STORAGE_KEY,
 } from '../financeiro/financeGoalsStore';
 import { usePurchaseStore, PURCHASES_STORAGE_KEY } from '../compras/purchaseStore';
+import { useLoyaltyStore, LOYALTY_STORAGE_KEY } from '../fidelizacao/loyaltyStore';
 import { useAccessStore } from './accessStore';
 import { useErrorStore } from '../erros/errorStore';
 import { getRepository } from '../../data/repository';
@@ -265,6 +266,17 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   const nextPurchases = { orders: [], nextSeq: 1 };
   usePurchaseStore.setState(nextPurchases);
   writeStorageJson(PURCHASES_STORAGE_KEY, nextPurchases);
+
+  // 13e. Pós-Evento, NPS & Fidelização (chave: zinc_fidelizacao_v1 -> preserva regras e cupons)
+  const loyStore = useLoyaltyStore.getState();
+  const nextLoyalty = {
+    rules: loyStore.rules,
+    surveys: [],
+    adjustments: [],
+    coupons: loyStore.coupons,
+  };
+  useLoyaltyStore.setState(nextLoyalty);
+  writeStorageJson(LOYALTY_STORAGE_KEY, nextLoyalty);
 
   // 14. Usuários de Acesso (mantém usuários reais + administrador atual como permanente e remove lixeira demo)
   const accessStore = useAccessStore.getState();

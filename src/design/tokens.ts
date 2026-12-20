@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileText,
   Gift,
+  Heart,
   Home,
   Image,
   MessageCircle,
@@ -33,6 +34,7 @@ export type NavRouteId =
   | 'calculadora'
   | 'pdv'
   | 'clientes'
+  | 'fidelizacao'
   | 'whatsapp'
   | 'etapas'
   | 'checklists'
@@ -169,6 +171,16 @@ export const NAV_ITEMS: NavItemDef[] = [
       { col1: 'Buffet Primavera', col2: '(11) 97110-4821', col3: '18/12/2026', col4: 'Parceiro' },
       { col1: 'Lucas & Camila', col2: '(11) 99302-7745', col3: '18/12/2026', col4: 'Bom pagador' },
     ],
+  },
+  {
+    id: 'fidelizacao',
+    label: 'Fidelização & NPS',
+    icon: Heart,
+    description: 'Pesquisa NPS pós-evento, cashback automático, níveis VIP, reativação de inativos e cupons.',
+    phaseLabel: 'Prompt 30',
+    tabs: ['Pós-evento & NPS', 'Cashback & Níveis', 'Cupons & Regras'],
+    columnsHint: ['Cliente', 'Nível', 'Locações', 'Saldo'],
+    sampleRows: [],
   },
   {
     id: 'whatsapp',

@@ -40,6 +40,7 @@ import { OperationsView } from './modules/operacao/OperationsView';
 import { ChecklistsView } from './modules/checklists/ChecklistsView';
 import { LogisticsView } from './modules/logistica/LogisticsView';
 import { PurchasesView } from './modules/compras/PurchasesView';
+import { LoyaltyView } from './modules/fidelizacao/LoyaltyView';
 import { FinanceView } from './modules/financeiro/FinanceView';
 import { PricingSimulatorView } from './modules/precificacao/PricingSimulatorView';
 import { ReportsView } from './modules/relatorios/ReportsView';
@@ -312,6 +313,7 @@ export default function App() {
             {activeRoute === 'compras' && (
               <PurchasesView actorName={currentUser.nome} onNotify={notify} />
             )}
+            {activeRoute === 'fidelizacao' && <LoyaltyView onNotify={notify} />}
 
             {activeRoute === 'estoque' && (
               <StockView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
@@ -364,6 +366,7 @@ export default function App() {
               activeRoute !== 'checklists' &&
               activeRoute !== 'logistica' &&
               activeRoute !== 'compras' &&
+              activeRoute !== 'fidelizacao' &&
               activeRoute !== 'estoque' &&
               activeRoute !== 'produtos' &&
               activeRoute !== 'kits' &&

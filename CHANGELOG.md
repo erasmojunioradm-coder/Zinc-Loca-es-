@@ -1,5 +1,18 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.28.0] — 2026-12-20 (Prompt 30 — Pós-Evento, NPS & Fidelização de Clientes)
+### Adicionado
+- **Novo módulo `Pós-Evento & Fidelização` (`src/modules/fidelizacao/`):**
+  - **Pós-evento e NPS:** detecta locações devolvidas/finalizadas aguardando pesquisa de satisfação, envia pergunta de **0 a 10 pelo WhatsApp**, registra notas/comentários e calcula **NPS Score**, **nota média**, promotores, neutros e detratores em tempo real.
+  - **Cashback e níveis VIP:** calcula automaticamente cashback sobre locações concluídas, classifica clientes em **Bronze / Prata / Ouro / Diamante** e permite creditar bônus de indicação ou registrar resgate.
+  - **Reativação de clientes inativos (LGPD):** lista clientes ativos sem locar acima do limite configurado (respeitando clientes anonimizados) com mensagem pronta de WhatsApp contendo saldo disponível e cupom.
+  - **Cupons e regras editáveis:** cadastro de cupons percentuais ou valor fixo com validade, valor mínimo e ativar/desativar, além de exportação **CSV segura** e **Relatório HTML/PDF** em `iframe sandbox=""` com escape XSS.
+  - Persistência em `localStorage` (`zinc_fidelizacao_v1`), incluída nos backups ZIP e preservando regras/cupons na limpeza de demonstração (`demoCleanup.ts`).
+- **Menu e permissões:**
+  - Rota `fidelizacao` adicionada logo após **Clientes** com permissões para Administrador, Gerente e Atendimento/Vendas.
+- **Testes automatizados (`tests/loyalty.test.ts`):**
+  - 5 novos testes cobrindo cálculo de NPS, cashback/níveis com exclusão LGPD, reativação de inativos, validação de cupons, proteção CSV Injection/XSS e persistência local.
+
 ## [1.27.0] — 2026-12-20 (Prompt 29 — Compras & Reposição de Estoque)
 ### Adicionado
 - **Novo módulo `Compras & Reposição` (`src/modules/compras/`):**

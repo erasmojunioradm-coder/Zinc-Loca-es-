@@ -1,6 +1,6 @@
-# Notas da Versão — ZiNC v1.27.0
+# Notas da Versão — ZiNC v1.28.0
 
-## Novidade: Compras & Reposição de Estoque
-- **Sugestões automáticas de compra:** o ZiNC identifica itens abaixo do mínimo, demandas perdidas e peças em manutenção, sugerindo a quantidade ideal e o investimento estimado.
-- **Pedidos a fornecedores em poucos cliques:** gere pedidos numerados (`CMP-AAAA-NNNN`), envie pelo WhatsApp já formatado e baixe a ordem de compra pronta para imprimir ou salvar em PDF.
-- **Entrada real no estoque e Financeiro:** ao marcar o pedido como recebido, as peças entram automaticamente no estoque e a despesa pode ser lançada direto em **Contas a pagar**, com tudo salvo e incluído nos backups.
+## Novidade: Pós-Evento, NPS & Fidelização de Clientes
+- **Pesquisa NPS pós-evento:** veja automaticamente quais eventos já terminaram, envie a pesquisa rápida de 0 a 10 pelo WhatsApp e acompanhe seu **NPS Score** e a nota média dos clientes.
+- **Cashback e níveis VIP:** o ZiNC calcula saldo de fidelidade sobre locações concluídas, classifica clientes em **Bronze, Prata, Ouro e Diamante** e permite registrar bônus por indicação ou resgate.
+- **Reativação e cupons:** encontre clientes inativos (respeitando a LGPD) para enviar mensagem pronta com saldo e cupom, crie cupons percentuais ou em reais e exporte o relatório em PDF/HTML ou CSV seguro.
