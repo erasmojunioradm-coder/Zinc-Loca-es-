@@ -45,7 +45,7 @@ const STATUS_STYLE: Record<FinancialEntryStatus, { label: string; bg: string; co
   vence_hoje: { label: 'Vence hoje', bg: '#FEF3C7', color: '#B45309' },
   atrasado: { label: 'Atrasado', bg: '#FEE2E2', color: '#B91C1C' },
   pago: { label: 'Pago', bg: '#E7F8EE', color: '#15803D' },
-  estornado: { label: 'Estornado', bg: '#F3F2FA', color: '#6B6A86' },
+  estornado: { label: 'Estornado', bg: '#F1F5FC', color: '#526082' },
 };
 
 /* ==========================================================================
@@ -128,8 +128,8 @@ export const FinanceReceivablesTab: React.FC<{
               }}
               className={`px-3 py-1 rounded-lg text-[0.74rem] font-semibold cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-[#5B2FD8] text-white'
-                  : 'bg-[#F3F2FA] text-[#4B4968] hover:bg-[#E7E4F8]'
+                  ? 'bg-[#163BB8] text-white'
+                  : 'bg-[#F1F5FC] text-[#2E3D66] hover:bg-[#E7E4F8]'
               }`}
             >
               {st === 'todos' ? 'Todos' : STATUS_STYLE[st].label}
@@ -139,7 +139,7 @@ export const FinanceReceivablesTab: React.FC<{
 
         <div className="flex items-center gap-2">
           <div className="relative w-60">
-            <Search className="w-3.5 h-3.5 text-[#8E8AAE] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
@@ -148,7 +148,7 @@ export const FinanceReceivablesTab: React.FC<{
                 setPage(1);
               }}
               placeholder="Buscar cliente ou contrato..."
-              className="w-full rounded-lg border border-[#DEDBF0] pl-8 pr-3 py-1.5 text-[0.76rem]"
+              className="w-full rounded-lg border border-[#CED8EC] pl-8 pr-3 py-1.5 text-[0.76rem]"
             />
           </div>
           <ZincButton size="sm" onClick={() => setNewOpen(true)}>
@@ -162,7 +162,7 @@ export const FinanceReceivablesTab: React.FC<{
         <div className="flex-1 min-h-0 overflow-hidden">
           <table className="w-full text-left text-[0.76rem]">
             <thead>
-              <tr className="border-b border-[#ECEAF7] text-[#6B6A86]">
+              <tr className="border-b border-[#DCE3F2] text-[#526082]">
                 <th className="py-2">Código / Origem</th>
                 <th className="py-2">Cliente &amp; Descrição</th>
                 <th className="py-2">Vencimento</th>
@@ -172,22 +172,22 @@ export const FinanceReceivablesTab: React.FC<{
                 <th className="py-2 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F3F2FA]">
+            <tbody className="divide-y divide-[#F1F5FC]">
               {paged.map((item) => {
                 const st = STATUS_STYLE[item.status];
                 return (
                   <tr key={item.id}>
                     <td className="py-2.5">
-                      <span className="font-mono font-bold text-[#5B2FD8] block">{item.codigo}</span>
-                      <span className="text-[0.66rem] text-[#6B6A86]">
+                      <span className="font-mono font-bold text-[#163BB8] block">{item.codigo}</span>
+                      <span className="text-[0.66rem] text-[#526082]">
                         Parc. {item.parcelaAtual}/{item.totalParcelas}
                       </span>
                     </td>
                     <td className="py-2.5">
-                      <p className="font-bold text-[#1E1B3A] truncate max-w-[16rem]">{item.clienteNome}</p>
-                      <p className="text-[0.68rem] text-[#6B6A86] truncate max-w-[16rem]">{item.descricao}</p>
+                      <p className="font-bold text-[#0E1A3B] truncate max-w-[16rem]">{item.clienteNome}</p>
+                      <p className="text-[0.68rem] text-[#526082] truncate max-w-[16rem]">{item.descricao}</p>
                     </td>
-                    <td className="py-2.5 zinc-tabular text-[#1E1B3A]">
+                    <td className="py-2.5 zinc-tabular text-[#0E1A3B]">
                       {formatDateBr(item.vencimento)}
                       {item.diasAtraso > 0 && (
                         <span className="block text-[0.66rem] font-semibold text-[#B91C1C]">
@@ -195,7 +195,7 @@ export const FinanceReceivablesTab: React.FC<{
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 text-right zinc-tabular text-[#6B6A86]">
+                    <td className="py-2.5 text-right zinc-tabular text-[#526082]">
                       {formatBRL(item.valorOriginalCents)}
                       {(item.jurosCents > 0 || item.multaCents > 0) && (
                         <span className="block text-[0.65rem] text-[#B91C1C]">
@@ -203,7 +203,7 @@ export const FinanceReceivablesTab: React.FC<{
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 text-right zinc-tabular font-bold text-[#1E1B3A]">
+                    <td className="py-2.5 text-right zinc-tabular font-bold text-[#0E1A3B]">
                       {formatBRL(item.saldoAbertoCents)}
                     </td>
                     <td className="py-2.5">
@@ -255,7 +255,7 @@ export const FinanceReceivablesTab: React.FC<{
                             type="button"
                             onClick={() => setReceiptTarget(item)}
                             title="Recibo em PDF / Impressão"
-                            className="p-1.5 rounded-lg bg-[#EFEAFE] text-[#5B2FD8] hover:bg-[#E4DCFC] cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[#E8EEFC] text-[#163BB8] hover:bg-[#D7E2FA] cursor-pointer"
                           >
                             <Printer className="w-3.5 h-3.5" />
                           </button>
@@ -268,7 +268,7 @@ export const FinanceReceivablesTab: React.FC<{
                               onNotify(`${item.codigo} estornado com registro em auditoria.`, 'warning');
                             }}
                             title="Estornar lançamento"
-                            className="p-1.5 rounded-lg bg-[#F3F2FA] text-[#6B6A86] hover:bg-[#FEE2E2] hover:text-[#B91C1C] cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[#F1F5FC] text-[#526082] hover:bg-[#FEE2E2] hover:text-[#B91C1C] cursor-pointer"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                           </button>
@@ -282,7 +282,7 @@ export const FinanceReceivablesTab: React.FC<{
           </table>
         </div>
 
-        <div className="pt-2 border-t border-[#ECEAF7] shrink-0">
+        <div className="pt-2 border-t border-[#DCE3F2] shrink-0">
           <ZincPagination
             page={safePage}
             totalPages={totalPages}
@@ -322,9 +322,9 @@ export const FinanceReceivablesTab: React.FC<{
             }}
             className="flex flex-col gap-3"
           >
-            <div className="rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] p-3 text-[0.76rem] flex justify-between">
+            <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-3 text-[0.76rem] flex justify-between">
               <span>Saldo atualizado (c/ multa e juros se aplicável):</span>
-              <strong className="text-[#5B2FD8] zinc-tabular">{formatBRL(payingTarget.saldoAbertoCents)}</strong>
+              <strong className="text-[#163BB8] zinc-tabular">{formatBRL(payingTarget.saldoAbertoCents)}</strong>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -356,8 +356,8 @@ export const FinanceReceivablesTab: React.FC<{
             />
 
             <label className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#C7C1E5] px-3 py-2 text-[0.74rem] cursor-pointer">
-              <span className="flex items-center gap-2 text-[#4B4968]">
-                <Paperclip className="w-3.5 h-3.5 text-[#5B2FD8]" />
+              <span className="flex items-center gap-2 text-[#2E3D66]">
+                <Paperclip className="w-3.5 h-3.5 text-[#163BB8]" />
                 {payProof ? `Comprovante anexado: ${payProof}` : 'Anexar comprovante (opcional)'}
               </span>
               <input
@@ -445,7 +445,7 @@ export const FinanceReceivablesTab: React.FC<{
       >
         {receiptTarget && (
           <div className="flex flex-col gap-3 text-[0.82rem]">
-            <div className="rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-4 space-y-2">
+            <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-4 space-y-2">
               <p><strong>Recebemos de:</strong> {receiptTarget.clienteNome}</p>
               <p><strong>Valor pago:</strong> {formatBRL(receiptTarget.valorPagoCents)}</p>
               <p><strong>Referente a:</strong> {receiptTarget.descricao} ({receiptTarget.codigo})</p>
@@ -492,8 +492,8 @@ export const FinanceDepositsTab: React.FC<{
     <div className="flex-1 min-h-0 grid grid-cols-[1fr_1.6fr] gap-3 overflow-hidden">
       <ZincCard className="p-4 flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-[#5B2FD8]" />
-          <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Registrar recebimento de caução</h3>
+          <ShieldAlert className="w-4 h-4 text-[#163BB8]" />
+          <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Registrar recebimento de caução</h3>
         </div>
         <form
           onSubmit={(e) => {
@@ -521,15 +521,15 @@ export const FinanceDepositsTab: React.FC<{
       </ZincCard>
 
       <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
-        <h3 className="text-[0.9rem] font-bold text-[#1E1B3A] shrink-0">Cauções registradas</h3>
+        <h3 className="text-[0.9rem] font-bold text-[#0E1A3B] shrink-0">Cauções registradas</h3>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
           {deposits.map((dep) => (
-            <div key={dep.id} className="p-3 rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] flex items-center justify-between gap-3 text-[0.76rem]">
+            <div key={dep.id} className="p-3 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] flex items-center justify-between gap-3 text-[0.76rem]">
               <div className="min-w-0">
-                <p className="font-bold text-[#1E1B3A]">
+                <p className="font-bold text-[#0E1A3B]">
                   {dep.rentalNumero} · {dep.clienteNome}
                 </p>
-                <p className="text-[#6B6A86]">
+                <p className="text-[#526082]">
                   Recebido {formatBRL(dep.valorCents)} em {formatDateBr(dep.dataRecebimento)}
                   {dep.motivoRetencao ? ` · Retido ${formatBRL(dep.valorRetidoCents)}: ${dep.motivoRetencao}` : ''}
                 </p>
@@ -669,7 +669,7 @@ export const FinancePayablesTab: React.FC<{
                 setPage(1);
               }}
               className={`px-3 py-1 rounded-lg text-[0.74rem] font-semibold cursor-pointer ${
-                statusFilter === st ? 'bg-[#5B2FD8] text-white' : 'bg-[#F3F2FA] text-[#4B4968]'
+                statusFilter === st ? 'bg-[#163BB8] text-white' : 'bg-[#F1F5FC] text-[#2E3D66]'
               }`}
             >
               {st === 'todos' ? 'Todos' : STATUS_STYLE[st].label}
@@ -706,7 +706,7 @@ export const FinancePayablesTab: React.FC<{
         <div className="flex-1 min-h-0 overflow-hidden">
           <table className="w-full text-left text-[0.76rem]">
             <thead>
-              <tr className="border-b border-[#ECEAF7] text-[#6B6A86]">
+              <tr className="border-b border-[#DCE3F2] text-[#526082]">
                 <th className="py-2">Descrição</th>
                 <th className="py-2">Categoria · Centro</th>
                 <th className="py-2">Vencimento</th>
@@ -716,23 +716,23 @@ export const FinancePayablesTab: React.FC<{
                 <th className="py-2 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F3F2FA]">
+            <tbody className="divide-y divide-[#F1F5FC]">
               {paged.map((p) => {
                 const st = STATUS_STYLE[p.status];
                 return (
                   <tr key={p.id}>
                     <td className="py-2.5">
-                      <p className="font-bold text-[#1E1B3A] truncate max-w-[18rem]">{p.descricao}</p>
-                      <span className="text-[0.66rem] text-[#6B6A86]">
+                      <p className="font-bold text-[#0E1A3B] truncate max-w-[18rem]">{p.descricao}</p>
+                      <span className="text-[0.66rem] text-[#526082]">
                         {p.codigo} {p.supplierNome ? `· ${p.supplierNome}` : ''}
                       </span>
                     </td>
-                    <td className="py-2.5 text-[#4B4968]">
+                    <td className="py-2.5 text-[#2E3D66]">
                       {p.categoria} · <strong>{p.centroCusto}</strong>
                     </td>
-                    <td className="py-2.5 zinc-tabular text-[#1E1B3A]">{formatDateBr(p.vencimento)}</td>
-                    <td className="py-2.5 text-[#6B6A86] capitalize">{p.recorrencia}</td>
-                    <td className="py-2.5 text-right font-bold zinc-tabular text-[#1E1B3A]">
+                    <td className="py-2.5 zinc-tabular text-[#0E1A3B]">{formatDateBr(p.vencimento)}</td>
+                    <td className="py-2.5 text-[#526082] capitalize">{p.recorrencia}</td>
+                    <td className="py-2.5 text-right font-bold zinc-tabular text-[#0E1A3B]">
                       {formatBRL(p.valorCents)}
                     </td>
                     <td className="py-2.5">
@@ -771,7 +771,7 @@ export const FinancePayablesTab: React.FC<{
                               onNotify('Despesa estornada.', 'warning');
                             }}
                             title="Estornar"
-                            className="p-1.5 rounded-lg bg-[#F3F2FA] text-[#6B6A86] hover:bg-[#FEE2E2] hover:text-[#B91C1C] cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[#F1F5FC] text-[#526082] hover:bg-[#FEE2E2] hover:text-[#B91C1C] cursor-pointer"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                           </button>
@@ -785,7 +785,7 @@ export const FinancePayablesTab: React.FC<{
           </table>
         </div>
 
-        <div className="pt-2 border-t border-[#ECEAF7] shrink-0">
+        <div className="pt-2 border-t border-[#DCE3F2] shrink-0">
           <ZincPagination page={safePage} totalPages={totalPages} totalItems={filtered.length} onChange={setPage} />
         </div>
       </ZincCard>
@@ -911,10 +911,10 @@ export const FinanceSuppliersTab: React.FC<{
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
       <ZincCard className="p-3.5 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
-          <Truck className="w-4 h-4 text-[#5B2FD8]" />
+          <Truck className="w-4 h-4 text-[#163BB8]" />
           <div>
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Fornecedores integrados</h3>
-            <p className="text-[0.7rem] text-[#6B6A86]">
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Fornecedores integrados</h3>
+            <p className="text-[0.7rem] text-[#526082]">
               Usados em Contas a pagar e nas compras de reposição do Estoque.
             </p>
           </div>
@@ -934,24 +934,24 @@ export const FinanceSuppliersTab: React.FC<{
             <ZincCard key={sup.id} className="p-4 flex flex-col justify-between gap-2">
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <strong className="text-[0.86rem] text-[#1E1B3A]">{sup.nome}</strong>
+                  <strong className="text-[0.86rem] text-[#0E1A3B]">{sup.nome}</strong>
                   <button
                     type="button"
                     onClick={() => toggleSupplierActive(sup.id)}
-                    className="text-[0.68rem] font-semibold text-[#5B2FD8] cursor-pointer"
+                    className="text-[0.68rem] font-semibold text-[#163BB8] cursor-pointer"
                   >
                     {sup.ativo ? 'Ativo' : 'Inativo'}
                   </button>
                 </div>
-                <p className="text-[0.7rem] text-[#6B6A86] mt-0.5">{sup.documento}</p>
-                <p className="text-[0.74rem] text-[#4B4968] mt-1.5">{sup.oQueFornece}</p>
-                <p className="text-[0.7rem] text-[#6B6A86] mt-1">
+                <p className="text-[0.7rem] text-[#526082] mt-0.5">{sup.documento}</p>
+                <p className="text-[0.74rem] text-[#2E3D66] mt-1.5">{sup.oQueFornece}</p>
+                <p className="text-[0.7rem] text-[#526082] mt-1">
                   Contato: {sup.contato} · {sup.telefone}
                 </p>
               </div>
-              <div className="pt-2 border-t border-[#ECEAF7] flex items-center justify-between text-[0.72rem]">
-                <span className="text-[#6B6A86]">{sup.condicoesPagamento}</span>
-                <strong className="text-[#5B2FD8] zinc-tabular">Hist: {formatBRL(histTotal)}</strong>
+              <div className="pt-2 border-t border-[#DCE3F2] flex items-center justify-between text-[0.72rem]">
+                <span className="text-[#526082]">{sup.condicoesPagamento}</span>
+                <strong className="text-[#163BB8] zinc-tabular">Hist: {formatBRL(histTotal)}</strong>
               </div>
             </ZincCard>
           );

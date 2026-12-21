@@ -24,7 +24,7 @@ export const CategoryIcon: React.FC<{
   icon: CategoryIconKey;
   color?: string;
   size?: 'sm' | 'md' | 'lg';
-}> = ({ icon, color = '#5B2FD8', size = 'md' }) => {
+}> = ({ icon, color = '#163BB8', size = 'md' }) => {
   const Icon =
     icon === 'armchair'
       ? Armchair

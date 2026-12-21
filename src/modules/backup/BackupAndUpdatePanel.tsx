@@ -203,12 +203,12 @@ export const BackupAndUpdatePanel: React.FC<{
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-[0.84rem] font-bold text-[#1E1B3A] truncate">
+              <p className="text-[0.84rem] font-bold text-[#0E1A3B] truncate">
                 {settings.lastBackupAtIso
                   ? `Último backup em ${new Date(settings.lastBackupAtIso).toLocaleString('pt-BR')}`
                   : 'Nenhum backup criado neste computador ainda'}
               </p>
-              <p className="text-[0.72rem] text-[#6B6A86] truncate">
+              <p className="text-[0.72rem] text-[#526082] truncate">
                 ZiNC v{ZINC_VERSION} · Banco #00{ZINC_SCHEMA_VERSION} · Mantém últimos {settings.maxKeepCount} backups
               </p>
             </div>
@@ -223,13 +223,13 @@ export const BackupAndUpdatePanel: React.FC<{
 
         <ZincCard className="col-span-5 p-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[0.82rem] font-bold text-[#1E1B3A] flex items-center gap-1.5">
-              <Github className="w-4 h-4 text-[#5B2FD8]" />
+            <p className="text-[0.82rem] font-bold text-[#0E1A3B] flex items-center gap-1.5">
+              <Github className="w-4 h-4 text-[#163BB8]" />
               {hasValidUpdate && availableRelease
                 ? `Nova versão ${availableRelease.tagName} pronta`
                 : 'Atualização via GitHub'}
             </p>
-            <p className="text-[0.72rem] text-[#6B6A86] truncate">
+            <p className="text-[0.72rem] text-[#526082] truncate">
               {hasValidUpdate
                 ? checkMessage
                 : checkState === 'up_to_date'
@@ -262,7 +262,7 @@ export const BackupAndUpdatePanel: React.FC<{
       <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden">
         {/* Coluna esquerda: Configurações (GitHub ou Backup Avançado) */}
         <ZincCard className="col-span-5 min-h-0 flex flex-col p-4 gap-3 overflow-y-auto">
-          <h3 className="text-[0.92rem] font-bold text-[#1E1B3A]">
+          <h3 className="text-[0.92rem] font-bold text-[#0E1A3B]">
             {mode === 'settings'
               ? 'Repositório de Atualizações (GitHub)'
               : 'Regras de Backup, Criptografia e Troca de PC'}
@@ -308,12 +308,12 @@ export const BackupAndUpdatePanel: React.FC<{
               />
             </div>
 
-            <label className="inline-flex items-center gap-2 text-[0.76rem] text-[#1E1B3A] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-[0.76rem] text-[#0E1A3B] cursor-pointer">
               <input
                 type="checkbox"
                 checked={settings.isPrivateRepo}
                 onChange={(e) => updateSettings({ isPrivateRepo: e.target.checked })}
-                className="accent-[#5B2FD8]"
+                className="accent-[#163BB8]"
               />
               <span>Repositório privado (usar token somente-leitura no cofre seguro)</span>
             </label>
@@ -328,7 +328,7 @@ export const BackupAndUpdatePanel: React.FC<{
               />
             )}
 
-            <div className="pt-2 border-t border-[#ECEAF7] space-y-2">
+            <div className="pt-2 border-t border-[#DCE3F2] space-y-2">
               <ZincInput
                 label="Pasta extra (Pen drive / Google Drive sincronizado)"
                 value={settings.extraFolderPath}
@@ -343,7 +343,7 @@ export const BackupAndUpdatePanel: React.FC<{
               />
             </div>
 
-            <div className="pt-2 border-t border-[#ECEAF7] flex flex-wrap gap-2">
+            <div className="pt-2 border-t border-[#DCE3F2] flex flex-wrap gap-2">
               <ZincButton variant="outline" size="sm" onClick={handleExportTransferSnapshot}>
                 <FolderSync className="w-3.5 h-3.5" /> Exportar para outro PC
               </ZincButton>
@@ -369,18 +369,18 @@ export const BackupAndUpdatePanel: React.FC<{
         <ZincCard className="col-span-7 min-h-0 flex flex-col p-4 overflow-hidden">
           <div className="flex items-center justify-between mb-2 shrink-0">
             <div>
-              <h3 className="text-[0.92rem] font-bold text-[#1E1B3A]">
+              <h3 className="text-[0.92rem] font-bold text-[#0E1A3B]">
                 Histórico de Backups Locais ({backups.length}/{settings.maxKeepCount})
               </h3>
-              <p className="text-[0.72rem] text-[#6B6A86]">
+              <p className="text-[0.72rem] text-[#526082]">
                 Antes de restaurar qualquer ponto, o ZiNC cria um backup de segurança do estado atual.
               </p>
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F3F2FA] border border-[#ECEAF7] rounded-xl">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl">
             {pagedBackups.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center p-6 text-center text-[0.8rem] text-[#6B6A86] gap-2">
+              <div className="h-full flex flex-col items-center justify-center p-6 text-center text-[0.8rem] text-[#526082] gap-2">
                 <p>Nenhum backup salvo ainda.</p>
                 <ZincButton size="sm" onClick={handleCreateBackupNow}>
                   Criar primeiro backup agora
@@ -388,13 +388,13 @@ export const BackupAndUpdatePanel: React.FC<{
               </div>
             ) : (
               pagedBackups.map((b) => (
-                <div key={b.id} className="p-3 flex flex-col gap-2 hover:bg-[#FAF9FE]">
+                <div key={b.id} className="p-3 flex flex-col gap-2 hover:bg-[#F5F8FE]">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[0.8rem] font-bold text-[#1E1B3A] truncate">
+                      <p className="text-[0.8rem] font-bold text-[#0E1A3B] truncate">
                         {b.fileName}
                       </p>
-                      <p className="text-[0.7rem] text-[#6B6A86] zinc-tabular">
+                      <p className="text-[0.7rem] text-[#526082] zinc-tabular">
                         {b.createdAtLabel} · v{b.zincVersion} · {formatBytesReadable(b.sizeBytes)}
                         {b.encrypted ? ' · AES-256' : ''}
                         {b.integrityOk ? ' · Íntegro' : ''}
@@ -436,20 +436,20 @@ export const BackupAndUpdatePanel: React.FC<{
                   </div>
 
                   {confirmRestoreId === b.id && (
-                    <div className="p-2.5 rounded-xl bg-[#FAF9FE] border border-[#DEDBF0] flex flex-wrap items-center justify-between gap-2">
+                    <div className="p-2.5 rounded-xl bg-[#F5F8FE] border border-[#CED8EC] flex flex-wrap items-center justify-between gap-2">
                       {b.encrypted ? (
                         <div className="flex items-center gap-2 flex-1 min-w-[180px]">
-                          <Lock className="w-3.5 h-3.5 text-[#5B2FD8]" />
+                          <Lock className="w-3.5 h-3.5 text-[#163BB8]" />
                           <input
                             type="password"
                             placeholder="Senha AES-256 do backup"
                             value={restorePassword}
                             onChange={(e) => setRestorePassword(e.target.value)}
-                            className="flex-1 px-2.5 py-1 rounded-lg border border-[#DEDBF0] bg-white text-[0.76rem]"
+                            className="flex-1 px-2.5 py-1 rounded-lg border border-[#CED8EC] bg-white text-[0.76rem]"
                           />
                         </div>
                       ) : (
-                        <span className="text-[0.74rem] text-[#1E1B3A] inline-flex items-center gap-1">
+                        <span className="text-[0.74rem] text-[#0E1A3B] inline-flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" />
                           Confirmar restauração segura?
                         </span>
@@ -476,7 +476,7 @@ export const BackupAndUpdatePanel: React.FC<{
             )}
           </div>
 
-          <div className="pt-2.5 border-t border-[#ECEAF7] shrink-0">
+          <div className="pt-2.5 border-t border-[#DCE3F2] shrink-0">
             <ZincPagination
               page={safePage}
               totalPages={totalPages}

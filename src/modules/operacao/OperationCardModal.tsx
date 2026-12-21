@@ -154,7 +154,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
     if (!ctx) return;
     drawingRef.current = true;
     const pt = getCanvasPoint(e);
-    ctx.strokeStyle = '#1E1B3A';
+    ctx.strokeStyle = '#0E1A3B';
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -211,9 +211,9 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
     >
       <div className="space-y-3">
         {/* Stage mover strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] px-3 py-2">
           <div className="flex items-center gap-2">
-            <span className="text-[0.72rem] font-semibold text-[#6B6A86]">Coluna atual:</span>
+            <span className="text-[0.72rem] font-semibold text-[#526082]">Coluna atual:</span>
             <ZincStatusTag
               label={currentCol.label}
               bg={currentCol.accentBg}
@@ -258,7 +258,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
         </div>
 
         {/* Sub-tabs */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-[#ECEAF7] pb-2">
+        <div className="flex flex-wrap items-center gap-1 border-b border-[#DCE3F2] pb-2">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -269,8 +269,8 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                 onClick={() => setTab(t.id)}
                 className={`px-3 py-1.5 rounded-lg text-[0.75rem] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   active
-                    ? 'bg-[#5B2FD8] text-white'
-                    : 'text-[#5C5B75] hover:bg-[#F3F2FA]'
+                    ? 'bg-[#163BB8] text-white'
+                    : 'text-[#445275] hover:bg-[#F1F5FC]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -300,12 +300,12 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
 
             <div className="max-h-[42vh] overflow-y-auto space-y-3 pr-1">
               {groupedByLocation.map(([local, rows]) => (
-                <div key={local} className="rounded-xl border border-[#ECEAF7] overflow-hidden">
-                  <div className="px-3 py-1.5 bg-[#F6F5FC] text-[0.72rem] font-bold text-[#1E1B3A] flex items-center justify-between">
+                <div key={local} className="rounded-xl border border-[#DCE3F2] overflow-hidden">
+                  <div className="px-3 py-1.5 bg-[#F6F5FC] text-[0.72rem] font-bold text-[#0E1A3B] flex items-center justify-between">
                     <span>Local no depósito: {local}</span>
-                    <span className="text-[#6B6A86]">{rows.length} item(ns)</span>
+                    <span className="text-[#526082]">{rows.length} item(ns)</span>
                   </div>
-                  <div className="divide-y divide-[#F3F2FA]">
+                  <div className="divide-y divide-[#F1F5FC]">
                     {rows.map(({ line, photo, similars }) => {
                       const picked = card.pickedByLine[line.id] ?? 0;
                       const done = picked >= line.quantidade;
@@ -337,19 +337,19 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                             <img
                               src={photo}
                               alt={line.nome}
-                              className="w-9 h-9 rounded-lg object-cover border border-[#ECEAF7] shrink-0"
+                              className="w-9 h-9 rounded-lg object-cover border border-[#DCE3F2] shrink-0"
                             />
                           ) : (
-                            <div className="w-9 h-9 rounded-lg bg-[#F3F2FA] flex items-center justify-center text-[#8E8AAE] shrink-0">
+                            <div className="w-9 h-9 rounded-lg bg-[#F1F5FC] flex items-center justify-center text-[#7C88A8] shrink-0">
                               <Package className="w-4 h-4" />
                             </div>
                           )}
 
                           <div className="min-w-0 flex-1">
-                            <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate">
+                            <p className="text-[0.8rem] font-semibold text-[#0E1A3B] truncate">
                               {line.nome}
                             </p>
-                            <p className="text-[0.68rem] text-[#6B6A86]">
+                            <p className="text-[0.68rem] text-[#526082]">
                               Cód.: {line.codigo} · Pedido: {line.quantidade} un.
                             </p>
                             {missingReason && (
@@ -364,7 +364,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setPickedQty(rental, line.id, picked - 1, actorName)}
-                              className="w-6 h-6 rounded border border-[#DEDBF0] text-[0.8rem] font-bold hover:bg-[#F3F2FA] cursor-pointer"
+                              className="w-6 h-6 rounded border border-[#CED8EC] text-[0.8rem] font-bold hover:bg-[#F1F5FC] cursor-pointer"
                             >
                               -
                             </button>
@@ -374,7 +374,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setPickedQty(rental, line.id, picked + 1, actorName)}
-                              className="w-6 h-6 rounded border border-[#DEDBF0] text-[0.8rem] font-bold hover:bg-[#F3F2FA] cursor-pointer"
+                              className="w-6 h-6 rounded border border-[#CED8EC] text-[0.8rem] font-bold hover:bg-[#F1F5FC] cursor-pointer"
                             >
                               +
                             </button>
@@ -388,7 +388,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                                 setMissingNoteByLine((prev) => ({ ...prev, [line.id]: e.target.value }))
                               }
                               placeholder={similars[0] ? `Trocar por ${similars[0]}` : 'Obs. falta...'}
-                              className="h-7 px-2 rounded-lg border border-[#DEDBF0] text-[0.7rem] w-36 focus:outline-none focus:border-[#5B2FD8]"
+                              className="h-7 px-2 rounded-lg border border-[#CED8EC] text-[0.7rem] w-36 focus:outline-none focus:border-[#163BB8]"
                             />
                             <ZincButton
                               variant="secondary"
@@ -426,8 +426,8 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
         {/* TAB 2: Dual check */}
         {tab === 'conferencia' && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-3">
-              <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#1E1B3A] cursor-pointer">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3">
+              <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#0E1A3B] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={card.conferenciaDuplaAtiva}
@@ -451,9 +451,9 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#ECEAF7] overflow-hidden max-h-[38vh] overflow-y-auto">
+            <div className="rounded-xl border border-[#DCE3F2] overflow-hidden max-h-[38vh] overflow-y-auto">
               <table className="w-full text-[0.76rem]">
-                <thead className="bg-[#F6F5FC] text-[#5C5B75]">
+                <thead className="bg-[#F6F5FC] text-[#445275]">
                   <tr>
                     <th className="px-3 py-2 text-left">Item</th>
                     <th className="px-3 py-2 text-center">Pedido</th>
@@ -462,14 +462,14 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                     <th className="px-3 py-2 text-right">Situação</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F3F2FA]">
+                <tbody className="divide-y divide-[#F1F5FC]">
                   {rental.itens.map((line) => {
                     const picked = card.pickedByLine[line.id] ?? 0;
                     const checked = card.checkedByLine[line.id] ?? 0;
                     const mismatch = card.conferenciaDuplaAtiva && picked !== checked;
                     return (
                       <tr key={line.id} className={mismatch ? 'bg-[#FEF2F2]' : ''}>
-                        <td className="px-3 py-2 font-medium text-[#1E1B3A]">{line.nome}</td>
+                        <td className="px-3 py-2 font-medium text-[#0E1A3B]">{line.nome}</td>
                         <td className="px-3 py-2 text-center zinc-tabular">{line.quantidade}</td>
                         <td className="px-3 py-2 text-center zinc-tabular">{picked}</td>
                         <td className="px-3 py-2 text-center">
@@ -479,7 +479,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                             max={line.quantidade}
                             value={checked}
                             onChange={(e) => setCheckedQty(rental, line.id, Number(e.target.value))}
-                            className="w-16 h-7 rounded border border-[#DEDBF0] text-center zinc-tabular"
+                            className="w-16 h-7 rounded border border-[#CED8EC] text-center zinc-tabular"
                           />
                         </td>
                         <td className="px-3 py-2 text-right">
@@ -520,20 +520,20 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
               />
             </div>
 
-            <div className="rounded-xl border border-[#ECEAF7] p-3 space-y-2">
-              <p className="text-[0.76rem] font-bold text-[#1E1B3A]">Checklist do veículo</p>
+            <div className="rounded-xl border border-[#DCE3F2] p-3 space-y-2">
+              <p className="text-[0.76rem] font-bold text-[#0E1A3B]">Checklist do veículo</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 {card.vehicleChecklist.map((c) => (
                   <label
                     key={c.id}
-                    className="flex items-center gap-2 text-[0.75rem] p-1.5 rounded-lg hover:bg-[#FAF9FE] cursor-pointer"
+                    className="flex items-center gap-2 text-[0.75rem] p-1.5 rounded-lg hover:bg-[#F5F8FE] cursor-pointer"
                   >
                     <input
                       type="checkbox"
                       checked={c.checked}
                       onChange={() => toggleVehicleCheck(rental, c.id)}
                     />
-                    <span className={c.checked ? 'line-through text-[#8E8AAE]' : 'text-[#1E1B3A]'}>
+                    <span className={c.checked ? 'line-through text-[#7C88A8]' : 'text-[#0E1A3B]'}>
                       {c.label}
                     </span>
                   </label>
@@ -542,12 +542,12 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-xl border border-[#ECEAF7] p-3">
+              <div className="rounded-xl border border-[#DCE3F2] p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[0.75rem] font-bold text-[#1E1B3A]">
+                  <span className="text-[0.75rem] font-bold text-[#0E1A3B]">
                     Fotos da carga ({card.cargoPhotos.length})
                   </span>
-                  <label className="px-2.5 py-1 rounded-lg bg-[#EFEAFE] text-[#5B2FD8] text-[0.7rem] font-semibold inline-flex items-center gap-1 cursor-pointer">
+                  <label className="px-2.5 py-1 rounded-lg bg-[#E8EEFC] text-[#163BB8] text-[0.7rem] font-semibold inline-flex items-center gap-1 cursor-pointer">
                     <Camera className="w-3.5 h-3.5" />
                     Anexar
                     <input
@@ -559,7 +559,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                   </label>
                 </div>
                 {card.cargoPhotos.length === 0 ? (
-                  <p className="text-[0.7rem] text-[#8E8AAE]">Nenhuma foto anexada.</p>
+                  <p className="text-[0.7rem] text-[#7C88A8]">Nenhuma foto anexada.</p>
                 ) : (
                   <div className="flex gap-2 overflow-x-auto">
                     {card.cargoPhotos.map((url, idx) => (
@@ -569,9 +569,9 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                 )}
               </div>
 
-              <div className="rounded-xl border border-[#ECEAF7] p-3">
+              <div className="rounded-xl border border-[#DCE3F2] p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[0.75rem] font-bold text-[#1E1B3A]">
+                  <span className="text-[0.75rem] font-bold text-[#0E1A3B]">
                     Fotos da montagem ({card.setupPhotos.length})
                   </span>
                   <label className="px-2.5 py-1 rounded-lg bg-[#E7F8EE] text-[#15803D] text-[0.7rem] font-semibold inline-flex items-center gap-1 cursor-pointer">
@@ -586,7 +586,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                   </label>
                 </div>
                 {card.setupPhotos.length === 0 ? (
-                  <p className="text-[0.7rem] text-[#8E8AAE]">Nenhuma foto anexada.</p>
+                  <p className="text-[0.7rem] text-[#7C88A8]">Nenhuma foto anexada.</p>
                 ) : (
                   <div className="flex gap-2 overflow-x-auto">
                     {card.setupPhotos.map((url, idx) => (
@@ -602,8 +602,8 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
         {/* TAB 4: Delivery & collection */}
         {tab === 'entrega' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-xl border border-[#ECEAF7] p-3 space-y-2.5">
-              <p className="text-[0.78rem] font-bold text-[#1E1B3A]">Entrega e assinatura na tela</p>
+            <div className="rounded-xl border border-[#DCE3F2] p-3 space-y-2.5">
+              <p className="text-[0.78rem] font-bold text-[#0E1A3B]">Entrega e assinatura na tela</p>
               <ZincInput
                 label="Horário real da entrega"
                 type="time"
@@ -618,11 +618,11 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
               />
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[0.72rem] font-semibold text-[#6B6A86]">Assinatura do cliente</span>
+                  <span className="text-[0.72rem] font-semibold text-[#526082]">Assinatura do cliente</span>
                   <button
                     type="button"
                     onClick={clearSignature}
-                    className="text-[0.68rem] font-semibold text-[#5B2FD8] cursor-pointer"
+                    className="text-[0.68rem] font-semibold text-[#163BB8] cursor-pointer"
                   >
                     Limpar
                   </button>
@@ -635,7 +635,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
                   onPointerLeave={handlePointerUp}
-                  className="w-full h-[110px] rounded-xl border border-dashed border-[#C7C2E4] bg-[#FAF9FE] touch-none cursor-crosshair"
+                  className="w-full h-[110px] rounded-xl border border-dashed border-[#C7C2E4] bg-[#F5F8FE] touch-none cursor-crosshair"
                 />
                 {card.deliverySignature && !hasDrawnSig && (
                   <p className="text-[0.68rem] text-[#15803D] mt-1 font-semibold">
@@ -648,9 +648,9 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
               </ZincButton>
             </div>
 
-            <div className="rounded-xl border border-[#ECEAF7] p-3 space-y-2.5">
-              <p className="text-[0.78rem] font-bold text-[#1E1B3A]">Coleta rápida no local</p>
-              <p className="text-[0.72rem] text-[#6B6A86]">
+            <div className="rounded-xl border border-[#DCE3F2] p-3 space-y-2.5">
+              <p className="text-[0.78rem] font-bold text-[#0E1A3B]">Coleta rápida no local</p>
+              <p className="text-[0.72rem] text-[#526082]">
                 Registre o estado rápido das peças na retirada pós-evento.
               </p>
               <ZincInput
@@ -686,7 +686,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                   Registrar pendência
                 </ZincButton>
               </div>
-              <div className="pt-3 border-t border-[#F3F2FA]">
+              <div className="pt-3 border-t border-[#F1F5FC]">
                 <ZincButton variant="ghost" size="sm" onClick={onOpenStock}>
                   Abrir Estoque / Reposição
                 </ZincButton>
@@ -716,17 +716,17 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
               />
             </div>
 
-            <div className="rounded-xl border border-[#ECEAF7] p-3 max-h-[34vh] overflow-y-auto space-y-1.5">
-              <p className="text-[0.75rem] font-bold text-[#1E1B3A] mb-1">Histórico operacional</p>
+            <div className="rounded-xl border border-[#DCE3F2] p-3 max-h-[34vh] overflow-y-auto space-y-1.5">
+              <p className="text-[0.75rem] font-bold text-[#0E1A3B] mb-1">Histórico operacional</p>
               {card.history.map((h) => (
                 <div
                   key={h.id}
-                  className="text-[0.72rem] flex items-center justify-between gap-2 border-b border-[#F3F2FA] pb-1 last:border-b-0"
+                  className="text-[0.72rem] flex items-center justify-between gap-2 border-b border-[#F1F5FC] pb-1 last:border-b-0"
                 >
-                  <span className="text-[#1E1B3A]">
-                    <strong className="text-[#5B2FD8]">{h.actor}:</strong> {h.message}
+                  <span className="text-[#0E1A3B]">
+                    <strong className="text-[#163BB8]">{h.actor}:</strong> {h.message}
                   </span>
-                  <span className="text-[#8E8AAE] shrink-0 zinc-tabular">{h.at}</span>
+                  <span className="text-[#7C88A8] shrink-0 zinc-tabular">{h.at}</span>
                 </div>
               ))}
             </div>

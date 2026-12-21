@@ -6,34 +6,34 @@
   --font-script: "Great Vibes", cursive;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-zinc-bg: #F3F2FA;
-  --color-zinc-primary: #5B2FD8;
-  --color-zinc-primary-light: #7C3AED;
-  --color-zinc-gold: #E5B65B;
-  --color-zinc-gold-light: #F3D27A;
-  --color-zinc-gold-dark: #C89B3C;
-  --color-zinc-ink: #1E1B3A;
-  --color-zinc-muted: #6B6A86;
-  --color-zinc-border: #ECEAF7;
+  --color-zinc-bg: #F1F5FC;
+  --color-zinc-primary: #163BB8;
+  --color-zinc-primary-light: #2553E8;
+  --color-zinc-gold: #DFBC72;
+  --color-zinc-gold-light: #F3DC9F;
+  --color-zinc-gold-dark: #B9913F;
+  --color-zinc-ink: #0E1A3B;
+  --color-zinc-muted: #526082;
+  --color-zinc-border: #DCE3F2;
   --color-zinc-wine: #B0185A;
-  --color-zinc-sidebar-top: #0B0820;
-  --color-zinc-sidebar-bottom: #150C36;
-  --color-zinc-section: #8E8AAE;
+  --color-zinc-sidebar-top: #071342;
+  --color-zinc-sidebar-bottom: #0E2780;
+  --color-zinc-section: #7C88A8;
 }
 
 :root {
-  --bg-app: #F3F2FA;
-  --sidebar-start: #0B0820;
-  --sidebar-end: #150C36;
-  --primary: #5B2FD8;
-  --primary-light: #7C3AED;
-  --gold: #E5B65B;
-  --gold-start: #F3D27A;
-  --gold-end: #C89B3C;
-  --text-main: #1E1B3A;
-  --text-muted: #6B6A86;
-  --card-border: #ECEAF7;
-  --card-shadow: 0 4px 16px rgba(30, 27, 58, 0.06);
+  --bg-app: #F1F5FC;
+  --sidebar-start: #071342;
+  --sidebar-end: #0E2780;
+  --primary: #163BB8;
+  --primary-light: #2553E8;
+  --gold: #DFBC72;
+  --gold-start: #F3DC9F;
+  --gold-end: #B9913F;
+  --text-main: #0E1A3B;
+  --text-muted: #526082;
+  --card-border: #DCE3F2;
+  --card-shadow: 0 4px 16px rgba(14, 26, 59, 0.06);
   --success: #16A34A;
   --warning: #F59E0B;
   --danger: #DC2626;
@@ -79,7 +79,7 @@ body,
 }
 
 .zinc-sidebar-dark {
-  background: linear-gradient(180deg, var(--sidebar-start) 0%, #10092A 52%, var(--sidebar-end) 100%);
+  background: linear-gradient(180deg, var(--sidebar-start) 0%, #0A1B5C 52%, var(--sidebar-end) 100%);
 }
 
 .zinc-sidebar-light {
@@ -91,14 +91,93 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle bokeh atmosphere for hero banner */
+/* Luminous royal blue & champagne gold atmosphere for hero banner */
 .zinc-banner-bg {
   background:
-    radial-gradient(ellipse 36% 70% at 86% 24%, rgba(232, 175, 110, 0.34), transparent 68%),
-    radial-gradient(ellipse 32% 60% at 62% 16%, rgba(190, 92, 180, 0.24), transparent 65%),
-    radial-gradient(ellipse 28% 58% at 72% 88%, rgba(243, 210, 122, 0.22), transparent 64%),
-    radial-gradient(ellipse 46% 90% at 18% 52%, rgba(76, 29, 149, 0.42), transparent 72%),
-    linear-gradient(115deg, #090617 0%, #130B2E 48%, #1C103A 100%);
+    radial-gradient(ellipse 38% 72% at 88% 18%, rgba(243, 220, 159, 0.28), transparent 68%),
+    radial-gradient(ellipse 34% 66% at 64% 12%, rgba(223, 188, 114, 0.16), transparent 65%),
+    radial-gradient(ellipse 32% 62% at 72% 92%, rgba(243, 220, 159, 0.18), transparent 64%),
+    radial-gradient(ellipse 52% 96% at 24% 48%, rgba(37, 83, 232, 0.56), transparent 72%),
+    linear-gradient(118deg, #071654 0%, #0E2B9B 48%, #163BB8 100%);
+}
+
+/* Login screen royal blue art-deco backdrop & glassmorphism */
+.zinc-login-backdrop {
+  background:
+    radial-gradient(circle at 12% 4%, rgba(246, 228, 178, 0.30) 0%, rgba(246, 228, 178, 0.06) 18%, transparent 40%),
+    radial-gradient(circle at 88% 4%, rgba(246, 228, 178, 0.32) 0%, rgba(246, 228, 178, 0.07) 18%, transparent 42%),
+    radial-gradient(ellipse 58% 68% at 50% 44%, #1E44F0 0%, #1030BF 42%, #081C84 78%, #051360 100%);
+}
+
+.zinc-login-card {
+  background: linear-gradient(
+    165deg,
+    rgba(30, 62, 184, 0.68) 0%,
+    rgba(16, 40, 138, 0.72) 48%,
+    rgba(10, 25, 92, 0.80) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 28px 64px -12px rgba(3, 10, 48, 0.68),
+    0 0 0 1px rgba(223, 188, 114, 0.58),
+    inset 0 1px 0 rgba(255, 245, 214, 0.22);
+}
+
+.zinc-gold-btn {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 249, 226, 0.25) 0%,
+      rgba(255, 255, 255, 0) 28%,
+      rgba(255, 245, 212, 0.22) 56%,
+      rgba(138, 99, 28, 0.14) 100%
+    ),
+    linear-gradient(180deg, #F0D594 0%, #D9B463 50%, #BF9542 100%);
+  color: #101A3B;
+  box-shadow:
+    0 8px 22px -6px rgba(223, 188, 114, 0.45),
+    inset 0 1px 0 rgba(255, 250, 232, 0.72),
+    inset 0 -1px 0 rgba(120, 84, 22, 0.35);
+}
+
+.zinc-gold-btn:hover {
+  filter: brightness(1.05);
+}
+
+.zinc-gold-btn:active {
+  filter: brightness(0.97);
+}
+
+.zinc-gold-title {
+  background: linear-gradient(180deg, #FFF0C4 0%, #E7C477 52%, #C49B47 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(4, 12, 54, 0.45));
+}
+
+@keyframes zincSparkleTwinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.zinc-sparkle-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: zincSparkleTwinkle 3.8s ease-in-out infinite;
+}
+
+.zinc-sparkle-twinkle-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: zincSparkleTwinkle 5.2s ease-in-out infinite;
 }
 
 .zinc-bokeh-dot {
@@ -114,10 +193,10 @@ body,
   scrollbar-width: thin;
 }
 .zinc-sidebar-scroll-dark {
-  scrollbar-color: rgba(142, 138, 174, 0.35) transparent;
+  scrollbar-color: rgba(164, 180, 224, 0.35) transparent;
 }
 .zinc-sidebar-scroll-light {
-  scrollbar-color: rgba(142, 138, 174, 0.45) transparent;
+  scrollbar-color: rgba(124, 136, 168, 0.45) transparent;
 }
 .zinc-sidebar-scroll::-webkit-scrollbar {
   width: 5px;
@@ -126,14 +205,14 @@ body,
   background: transparent;
 }
 .zinc-sidebar-scroll-dark::-webkit-scrollbar-thumb {
-  background: rgba(142, 138, 174, 0.32);
+  background: rgba(164, 180, 224, 0.32);
   border-radius: 9999px;
 }
 .zinc-sidebar-scroll-dark::-webkit-scrollbar-thumb:hover {
-  background: rgba(229, 182, 91, 0.55);
+  background: rgba(223, 188, 114, 0.65);
 }
 .zinc-sidebar-scroll-light::-webkit-scrollbar-thumb {
-  background: rgba(142, 138, 174, 0.4);
+  background: rgba(124, 136, 168, 0.4);
   border-radius: 9999px;
 }
 
@@ -174,7 +253,9 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zinc-animate-in {
+  .zinc-animate-in,
+  .zinc-sparkle-twinkle,
+  .zinc-sparkle-twinkle-slow {
     animation: none;
   }
 }

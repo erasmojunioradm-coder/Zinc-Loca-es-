@@ -168,8 +168,8 @@ export const AdvancedRentalsPanel: React.FC<{
               onClick={() => setSection(item.id as typeof section)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[0.75rem] font-bold border cursor-pointer ${
                 section === item.id
-                  ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
-                  : 'bg-white text-[#4B4968] border-[#DEDBF0] hover:bg-[#FAF9FE]'
+                  ? 'bg-[#163BB8] text-white border-[#163BB8]'
+                  : 'bg-white text-[#2E3D66] border-[#CED8EC] hover:bg-[#F5F8FE]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -183,8 +183,8 @@ export const AdvancedRentalsPanel: React.FC<{
       {section === 'aditivos' && (
         <div className="flex-1 min-h-0 grid grid-cols-[23rem_1fr] gap-3 zinc-print-expand">
           <ZincCard className="p-4 flex flex-col gap-2.5 overflow-auto zinc-no-print">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Novo Termo Aditivo</h3>
-            <p className="text-[0.7rem] text-[#6B6A86]">
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Novo Termo Aditivo</h3>
+            <p className="text-[0.7rem] text-[#526082]">
               Única forma de alterar contrato assinado: gera versão 2, 3... e atualiza saldo e datas.
             </p>
             <ZincSelect
@@ -232,7 +232,7 @@ export const AdvancedRentalsPanel: React.FC<{
                   onChange={(e) => setNovaData(e.target.value)}
                 />
                 {extensionPreview && (
-                  <p className="text-[0.7rem] font-semibold text-[#5B2FD8]">
+                  <p className="text-[0.7rem] font-semibold text-[#163BB8]">
                     +{extensionPreview.extraDays} dia(s) · Taxa calculada:{' '}
                     {formatBRL(extensionPreview.feeCents)} ({rentalRules.prorrogacaoTaxaDiaPercent}%/dia)
                   </p>
@@ -271,7 +271,7 @@ export const AdvancedRentalsPanel: React.FC<{
 
           <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden zinc-print-col-full zinc-print-expand">
             <div className="flex items-center justify-between shrink-0">
-              <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">
+              <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
                 Aditivos registrados ({addendums.length})
               </h3>
               <ZincButton size="sm" variant="secondary" className="zinc-no-print" onClick={() => window.print()}>
@@ -279,18 +279,18 @@ export const AdvancedRentalsPanel: React.FC<{
                 Imprimir
               </ZincButton>
             </div>
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA] border border-[#ECEAF7] rounded-xl zinc-print-expand">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl zinc-print-expand">
               {addendums.map((adt) => (
                 <div key={adt.id} className="p-3 flex items-center justify-between gap-3 text-[0.77rem]">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="font-bold text-[#1E1B3A]">
+                      <p className="font-bold text-[#0E1A3B]">
                         {adt.numero} · {adt.rentalNumero} (v{adt.versaoContrato})
                       </p>
                       <ZincStatusTag label={KIND_LABELS[adt.tipo]} bg="#DBEAFE" color="#1D4ED8" />
                     </div>
-                    <p className="text-[#4B4968] truncate">{adt.descricao}</p>
-                    <p className="text-[0.67rem] text-[#8E8AAE]">
+                    <p className="text-[#2E3D66] truncate">{adt.descricao}</p>
+                    <p className="text-[0.67rem] text-[#7C88A8]">
                       {adt.clienteNome} · {adt.criadoEm} · por {adt.criadoPor}
                     </p>
                   </div>
@@ -303,7 +303,7 @@ export const AdvancedRentalsPanel: React.FC<{
                       {adt.diferencaCents >= 0 ? '+' : ''}
                       {formatBRL(adt.diferencaCents)}
                     </p>
-                    <span className="text-[0.66rem] text-[#6B6A86]">Assinado ✓</span>
+                    <span className="text-[0.66rem] text-[#526082]">Assinado ✓</span>
                   </div>
                 </div>
               ))}
@@ -316,17 +316,17 @@ export const AdvancedRentalsPanel: React.FC<{
       {section === 'espera' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-3">
           <ZincCard className="p-4 flex flex-col gap-2.5 overflow-auto">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Opções com prazo ({rentalRules.validadeOpcaoHoras}h)
             </h3>
-            <p className="text-[0.72rem] text-[#6B6A86]">
+            <p className="text-[0.72rem] text-[#526082]">
               Segura peças temporariamente até o cliente confirmar o sinal.
             </p>
             {optionHolds.map((h) => (
-              <div key={h.id} className="rounded-xl border border-[#ECEAF7] p-3 flex items-center justify-between gap-2 text-[0.77rem]">
+              <div key={h.id} className="rounded-xl border border-[#DCE3F2] p-3 flex items-center justify-between gap-2 text-[0.77rem]">
                 <div>
-                  <p className="font-bold text-[#1E1B3A]">{h.clienteNome}</p>
-                  <p className="text-[#4B4968]">
+                  <p className="font-bold text-[#0E1A3B]">{h.clienteNome}</p>
+                  <p className="text-[#2E3D66]">
                     {h.quantidade}x {h.produtoNome} · {h.dataRetirada.split('-').reverse().join('/')}
                   </p>
                 </div>
@@ -349,17 +349,17 @@ export const AdvancedRentalsPanel: React.FC<{
           </ZincCard>
 
           <ZincCard className="p-4 flex flex-col gap-2.5 overflow-auto">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Lista de espera ({waitlist.length})
             </h3>
-            <p className="text-[0.72rem] text-[#6B6A86]">
+            <p className="text-[0.72rem] text-[#526082]">
               Quando uma data abre vaga, envie o aviso pronto por WhatsApp em 1 clique.
             </p>
             {waitlist.map((w) => (
-              <div key={w.id} className="rounded-xl border border-[#ECEAF7] p-3 flex items-center justify-between gap-2 text-[0.77rem]">
+              <div key={w.id} className="rounded-xl border border-[#DCE3F2] p-3 flex items-center justify-between gap-2 text-[0.77rem]">
                 <div>
-                  <p className="font-bold text-[#1E1B3A]">{w.clienteNome}</p>
-                  <p className="text-[#4B4968]">
+                  <p className="font-bold text-[#0E1A3B]">{w.clienteNome}</p>
+                  <p className="text-[#2E3D66]">
                     {w.quantidade}x {w.produtoNome} · {w.dataDesejada.split('-').reverse().join('/')}
                   </p>
                 </div>
@@ -390,7 +390,7 @@ export const AdvancedRentalsPanel: React.FC<{
       {section === 'locais' && (
         <div className="flex-1 min-h-0 grid grid-cols-[20rem_1fr] gap-3">
           <ZincCard className="p-4 flex flex-col gap-2.5">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Cadastrar local</h3>
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Cadastrar local</h3>
             <ZincInput label="Nome do salão/buffet" value={venueName} onChange={(e) => setVenueName(e.target.value)} placeholder="Ex.: Espaço Jardim" />
             <ZincInput label="Endereço" value={venueAddr} onChange={(e) => setVenueAddr(e.target.value)} placeholder="Rua, número e bairro" />
             <ZincInput label="Horário de montagem" value={venueHours} onChange={(e) => setVenueHours(e.target.value)} />
@@ -431,20 +431,20 @@ export const AdvancedRentalsPanel: React.FC<{
                 <ZincCard key={v.id} className="p-4 flex flex-col gap-2 text-[0.76rem]">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-bold text-[0.9rem] text-[#1E1B3A]">{v.nome}</p>
-                      <p className="text-[#6B6A86]">{v.endereco}</p>
+                      <p className="font-bold text-[0.9rem] text-[#0E1A3B]">{v.nome}</p>
+                      <p className="text-[#526082]">{v.endereco}</p>
                     </div>
-                    <ZincStatusTag label={`${v.eventosRealizados} eventos`} bg="#EFEAFE" color="#5B2FD8" />
+                    <ZincStatusTag label={`${v.eventosRealizados} eventos`} bg="#E8EEFC" color="#163BB8" />
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-[0.68rem]">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F3F2FA] font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F1F5FC] font-semibold">
                       <Truck className="w-3 h-3" />
                       {v.acessoCaminhao ? 'Aceita caminhão' : 'Só VUC / van'}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-[#F3F2FA] font-semibold">
+                    <span className="px-2 py-0.5 rounded bg-[#F1F5FC] font-semibold">
                       {v.temElevador ? 'Com elevador' : 'Térreo / escada'}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-[#F3F2FA] font-semibold">
+                    <span className="px-2 py-0.5 rounded bg-[#F1F5FC] font-semibold">
                       Montagem: {v.horarioMontagem}
                     </span>
                   </div>
@@ -452,7 +452,7 @@ export const AdvancedRentalsPanel: React.FC<{
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     {v.restricoes}
                   </p>
-                  <p className="text-[0.68rem] text-[#6B6A86]">
+                  <p className="text-[0.68rem] text-[#526082]">
                     Sugestão operacional: {crew.montadores} montador(es), chegar {crew.antecedenciaHoras}h antes.
                   </p>
                 </ZincCard>
@@ -466,7 +466,7 @@ export const AdvancedRentalsPanel: React.FC<{
       {section === 'danos' && (
         <div className="flex-1 min-h-0 grid grid-cols-[20rem_1fr] gap-3">
           <ZincCard className="p-4 flex flex-col gap-3">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Simulador de cancelamento escalonado
             </h3>
             <ZincInput
@@ -476,32 +476,32 @@ export const AdvancedRentalsPanel: React.FC<{
               value={cancelDaysBefore}
               onChange={(e) => setCancelDaysBefore(Math.max(0, Number(e.target.value) || 0))}
             />
-            <div className="rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] p-3 text-[0.76rem] space-y-1">
-              <p className="font-bold text-[#1E1B3A]">{cancelPreview.faixaLabel}</p>
+            <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-3 text-[0.76rem] space-y-1">
+              <p className="font-bold text-[#0E1A3B]">{cancelPreview.faixaLabel}</p>
               <p className="text-[#B45309]">
                 Retenção do sinal: <strong>{cancelPreview.retencaoPercent}%</strong> ({formatBRL(cancelPreview.retencaoCents)})
               </p>
               <p className="text-[#15803D]">
                 Reembolso/crédito: <strong>{formatBRL(cancelPreview.reembolsoCents)}</strong>
               </p>
-              <p className="text-[0.68rem] text-[#6B6A86] pt-1">
+              <p className="text-[0.68rem] text-[#526082] pt-1">
                 Remarcações grátis permitidas: {rentalRules.remarcacoesGratis} · Tolerância de quebra em louças: {rentalRules.toleranciaQuebraLoucaPercent}%
               </p>
             </div>
           </ZincCard>
 
           <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Tabela de danos e cobrança automática ({damageRules.length})
             </h3>
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA] border border-[#ECEAF7] rounded-xl">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl">
               {damageRules.map((dr) => (
                 <div key={dr.id} className="px-3.5 py-2.5 flex items-center justify-between text-[0.76rem]">
                   <div>
-                    <p className="font-bold text-[#1E1B3A]">
+                    <p className="font-bold text-[#0E1A3B]">
                       {dr.categoria} — {dr.tipoDano}
                     </p>
-                    <p className="text-[0.69rem] text-[#6B6A86]">
+                    <p className="text-[0.69rem] text-[#526082]">
                       Foto obrigatória acima de {formatBRL(dr.exigeFotoAcimaCents)} ·{' '}
                       {dr.aproveitavel ? 'Peça aproveitável' : 'Baixa definitiva'}
                     </p>

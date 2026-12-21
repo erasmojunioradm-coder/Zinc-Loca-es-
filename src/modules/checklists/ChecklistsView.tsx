@@ -200,14 +200,14 @@ export const ChecklistsView: React.FC<{
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       {/* Cabeçalho */}
       <div className="flex items-start justify-between gap-4 shrink-0 flex-wrap">
         <div>
-          <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[#1E1B3A] leading-tight">
+          <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[#0E1A3B] leading-tight">
             Checklists & Portal do Cliente
           </h1>
-          <p className="text-[0.8rem] text-[#6B6A86] mt-0.5">
+          <p className="text-[0.8rem] text-[#526082] mt-0.5">
             Conferência completa de entrega, devolução e higienização + resumo pronto em HTML/PDF e WhatsApp.
           </p>
         </div>
@@ -251,8 +251,8 @@ export const ChecklistsView: React.FC<{
         <ZincCard className="flex-1 flex items-center justify-center p-10 text-center">
           <div>
             <CheckCircle2 className="w-10 h-10 text-[#C4C0DF] mx-auto mb-2" />
-            <p className="text-[0.95rem] font-bold text-[#1E1B3A]">Nenhuma locação ativa encontrada</p>
-            <p className="text-[0.78rem] text-[#6B6A86] mt-1">
+            <p className="text-[0.95rem] font-bold text-[#0E1A3B]">Nenhuma locação ativa encontrada</p>
+            <p className="text-[0.78rem] text-[#526082] mt-1">
               Crie uma locação para usar os checklists por evento e gerar o portal do cliente.
             </p>
           </div>
@@ -265,11 +265,11 @@ export const ChecklistsView: React.FC<{
           {/* Progresso por etapa */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 shrink-0">
             <ZincCard className="p-3.5">
-              <p className="text-[0.7rem] font-semibold text-[#6B6A86]">Progresso geral</p>
-              <p className="text-[1.25rem] font-extrabold text-[#5B2FD8] zinc-tabular mt-0.5">
+              <p className="text-[0.7rem] font-semibold text-[#526082]">Progresso geral</p>
+              <p className="text-[1.25rem] font-extrabold text-[#163BB8] zinc-tabular mt-0.5">
                 {overallStats.percent}%
               </p>
-              <p className="text-[0.68rem] text-[#8E8AAE]">
+              <p className="text-[0.68rem] text-[#7C88A8]">
                 {overallStats.done} de {overallStats.total} itens concluídos
               </p>
             </ZincCard>
@@ -290,12 +290,12 @@ export const ChecklistsView: React.FC<{
                   onClick={() => setActivePhase(phase)}
                   className={`text-left rounded-2xl border p-3.5 transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-white border-[#5B2FD8] shadow-sm ring-2 ring-[#5B2FD8]/15'
-                      : 'bg-white border-[#ECEAF7] hover:border-[#C8C4E3]'
+                      ? 'bg-white border-[#163BB8] shadow-sm ring-2 ring-[#163BB8]/15'
+                      : 'bg-white border-[#DCE3F2] hover:border-[#C8C4E3]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[0.74rem] font-bold text-[#1E1B3A]">
+                    <span className="text-[0.74rem] font-bold text-[#0E1A3B]">
                       {meta.shortLabel}
                     </span>
                     <ZincStatusTag
@@ -304,13 +304,13 @@ export const ChecklistsView: React.FC<{
                       color={meta.color}
                     />
                   </div>
-                  <div className="w-full h-1.5 bg-[#ECEAF7] rounded-full overflow-hidden mt-2.5">
+                  <div className="w-full h-1.5 bg-[#DCE3F2] rounded-full overflow-hidden mt-2.5">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{ width: `${stats.percent}%`, backgroundColor: meta.color }}
                     />
                   </div>
-                  <p className="text-[0.68rem] text-[#8E8AAE] mt-1.5">
+                  <p className="text-[0.68rem] text-[#7C88A8] mt-1.5">
                     {stats.done}/{stats.total} feitos
                     {stats.mandatoryPending > 0 ? ` · ${stats.mandatoryPending} obrig.` : ''}
                   </p>
@@ -324,10 +324,10 @@ export const ChecklistsView: React.FC<{
             <ZincCard className="p-4 flex flex-col min-h-0 overflow-hidden">
               <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
                 <div>
-                  <h2 className="text-[0.95rem] font-bold text-[#1E1B3A]">
+                  <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">
                     {CHECKLIST_PHASE_META[activePhase].label}
                   </h2>
-                  <p className="text-[0.74rem] text-[#6B6A86]">
+                  <p className="text-[0.74rem] text-[#526082]">
                     {CHECKLIST_PHASE_META[activePhase].description}
                   </p>
                 </div>
@@ -350,21 +350,21 @@ export const ChecklistsView: React.FC<{
                   return (
                     <div
                       key={item.id}
-                      className="py-2.5 px-2 flex items-start justify-between gap-3 hover:bg-[#FAF9FE] rounded-lg"
+                      className="py-2.5 px-2 flex items-start justify-between gap-3 hover:bg-[#F5F8FE] rounded-lg"
                     >
                       <label className="flex items-start gap-2.5 flex-1 cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleItem(selectedRental.id, item.id)}
-                          className="mt-0.5 rounded border-[#C8C4E3] text-[#5B2FD8] focus:ring-[#5B2FD8]"
+                          className="mt-0.5 rounded border-[#C8C4E3] text-[#163BB8] focus:ring-[#163BB8]"
                         />
                         <div className="min-w-0">
                           <span
                             className={`text-[0.82rem] leading-snug ${
                               checked
-                                ? 'line-through text-[#8E8AAE]'
-                                : 'text-[#1E1B3A] font-medium'
+                                ? 'line-through text-[#7C88A8]'
+                                : 'text-[#0E1A3B] font-medium'
                             }`}
                           >
                             {item.texto}
@@ -374,7 +374,7 @@ export const ChecklistsView: React.FC<{
                               <ZincStatusTag label="Obrigatório" bg="#FEE2E2" color="#B91C1C" />
                             )}
                             {item.isCustom && (
-                              <ZincStatusTag label="Exclusivo do evento" bg="#EFEAFE" color="#5B2FD8" />
+                              <ZincStatusTag label="Exclusivo do evento" bg="#E8EEFC" color="#163BB8" />
                             )}
                           </div>
                         </div>
@@ -384,7 +384,7 @@ export const ChecklistsView: React.FC<{
                           type="button"
                           onClick={() => removeCustomItem(selectedRental.id, item.id)}
                           aria-label="Remover item"
-                          className="p-1 text-[#9896B0] hover:text-[#DC2626] cursor-pointer"
+                          className="p-1 text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -395,7 +395,7 @@ export const ChecklistsView: React.FC<{
               </div>
 
               {/* Adicionar item exclusivo deste evento */}
-              <div className="pt-3 mt-2 border-t border-[#ECEAF7] flex flex-wrap items-center gap-2 shrink-0">
+              <div className="pt-3 mt-2 border-t border-[#DCE3F2] flex flex-wrap items-center gap-2 shrink-0">
                 <input
                   type="text"
                   value={newCustomText}
@@ -404,14 +404,14 @@ export const ChecklistsView: React.FC<{
                     if (e.key === 'Enter') handleAddCustom();
                   }}
                   placeholder="Adicionar tarefa específica deste evento..."
-                  className="flex-1 min-w-[12rem] rounded-xl border border-[#DEDBF0] bg-[#FAF9FE] px-3 py-2 text-[0.8rem] focus:bg-white focus:border-[#5B2FD8] focus:outline-none"
+                  className="flex-1 min-w-[12rem] rounded-xl border border-[#CED8EC] bg-[#F5F8FE] px-3 py-2 text-[0.8rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
                 />
-                <label className="flex items-center gap-1.5 text-[0.74rem] text-[#4B4968] cursor-pointer">
+                <label className="flex items-center gap-1.5 text-[0.74rem] text-[#2E3D66] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={newCustomRequired}
                     onChange={(e) => setNewCustomRequired(e.target.checked)}
-                    className="rounded border-[#C8C4E3] text-[#5B2FD8]"
+                    className="rounded border-[#C8C4E3] text-[#163BB8]"
                   />
                   Obrig.
                 </label>
@@ -425,35 +425,35 @@ export const ChecklistsView: React.FC<{
             {/* Resumo lateral do evento */}
             <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
               <div>
-                <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#6B6A86]">
+                <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082]">
                   Contrato selecionado
                 </p>
-                <h3 className="text-[0.95rem] font-extrabold text-[#1E1B3A] mt-0.5">
+                <h3 className="text-[0.95rem] font-extrabold text-[#0E1A3B] mt-0.5">
                   {selectedRental.numero}
                 </h3>
-                <p className="text-[0.78rem] text-[#4B4968]">{selectedRental.clienteNome}</p>
-                <p className="text-[0.72rem] text-[#8E8AAE]">
+                <p className="text-[0.78rem] text-[#2E3D66]">{selectedRental.clienteNome}</p>
+                <p className="text-[0.72rem] text-[#7C88A8]">
                   {selectedRental.eventoTipo} · {selectedRental.convidados} convidados
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] text-[0.76rem] flex flex-col gap-1">
+              <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] text-[0.76rem] flex flex-col gap-1">
                 <div className="flex justify-between">
-                  <span className="text-[#6B6A86]">Retirada:</span>
-                  <strong className="text-[#1E1B3A]">{formatDateBR(selectedRental.dataRetirada)}</strong>
+                  <span className="text-[#526082]">Retirada:</span>
+                  <strong className="text-[#0E1A3B]">{formatDateBR(selectedRental.dataRetirada)}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#6B6A86]">Evento:</span>
-                  <strong className="text-[#1E1B3A]">{formatDateBR(selectedRental.dataEvento)}</strong>
+                  <span className="text-[#526082]">Evento:</span>
+                  <strong className="text-[#0E1A3B]">{formatDateBR(selectedRental.dataEvento)}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#6B6A86]">Devolução:</span>
-                  <strong className="text-[#1E1B3A]">
+                  <span className="text-[#526082]">Devolução:</span>
+                  <strong className="text-[#0E1A3B]">
                     {formatDateBR(selectedRental.dataDevolucaoPrevista)}
                   </strong>
                 </div>
-                <div className="flex justify-between pt-1 border-t border-[#ECEAF7]">
-                  <span className="text-[#6B6A86]">Saldo:</span>
+                <div className="flex justify-between pt-1 border-t border-[#DCE3F2]">
+                  <span className="text-[#526082]">Saldo:</span>
                   <strong className={selectedRental.saldoCents > 0 ? 'text-[#B45309]' : 'text-[#15803D]'}>
                     {formatBRL(selectedRental.saldoCents)}
                   </strong>
@@ -461,14 +461,14 @@ export const ChecklistsView: React.FC<{
               </div>
 
               <div className="flex flex-col gap-1.5 flex-1">
-                <label className="text-[0.74rem] font-semibold text-[#4B4968]">
+                <label className="text-[0.74rem] font-semibold text-[#2E3D66]">
                   Observações de conferência
                 </label>
                 <textarea
                   value={currentProgress.observacoes}
                   onChange={(e) => setRentalNotes(selectedRental.id, e.target.value)}
                   placeholder="Ex.: portaria pede lista de placa, entregar perto da varanda coberta..."
-                  className="w-full flex-1 min-h-[7rem] rounded-xl border border-[#DEDBF0] bg-white p-2.5 text-[0.78rem] text-[#1E1B3A] resize-none focus:border-[#5B2FD8] focus:outline-none"
+                  className="w-full flex-1 min-h-[7rem] rounded-xl border border-[#CED8EC] bg-white p-2.5 text-[0.78rem] text-[#0E1A3B] resize-none focus:border-[#163BB8] focus:outline-none"
                 />
               </div>
 
@@ -486,8 +486,8 @@ export const ChecklistsView: React.FC<{
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[19rem_1fr] gap-3.5 overflow-hidden">
           <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
             <div>
-              <h2 className="text-[0.9rem] font-bold text-[#1E1B3A]">Personalizar página</h2>
-              <p className="text-[0.72rem] text-[#6B6A86]">
+              <h2 className="text-[0.9rem] font-bold text-[#0E1A3B]">Personalizar página</h2>
+              <p className="text-[0.72rem] text-[#526082]">
                 Arquivo HTML único, leve e pronto para o cliente abrir no celular ou imprimir.
               </p>
             </div>
@@ -503,7 +503,7 @@ export const ChecklistsView: React.FC<{
             ).map(([key, label]) => (
               <label
                 key={key}
-                className="flex items-center gap-2 text-[0.78rem] text-[#1E1B3A] cursor-pointer select-none"
+                className="flex items-center gap-2 text-[0.78rem] text-[#0E1A3B] cursor-pointer select-none"
               >
                 <input
                   type="checkbox"
@@ -511,14 +511,14 @@ export const ChecklistsView: React.FC<{
                   onChange={(e) =>
                     setPortalOptions((prev) => ({ ...prev, [key]: e.target.checked }))
                   }
-                  className="rounded border-[#C8C4E3] text-[#5B2FD8]"
+                  className="rounded border-[#C8C4E3] text-[#163BB8]"
                 />
                 <span>{label}</span>
               </label>
             ))}
 
             <div className="flex flex-col gap-1">
-              <label className="text-[0.74rem] font-semibold text-[#4B4968]">
+              <label className="text-[0.74rem] font-semibold text-[#2E3D66]">
                 Recado opcional para o cliente
               </label>
               <textarea
@@ -527,7 +527,7 @@ export const ChecklistsView: React.FC<{
                   setPortalOptions((prev) => ({ ...prev, mensagemExtra: e.target.value }))
                 }
                 placeholder="Ex.: Estamos muito felizes em fazer parte do seu grande dia!"
-                className="w-full min-h-[5rem] rounded-xl border border-[#DEDBF0] bg-white p-2.5 text-[0.78rem] resize-none focus:border-[#5B2FD8] focus:outline-none"
+                className="w-full min-h-[5rem] rounded-xl border border-[#CED8EC] bg-white p-2.5 text-[0.78rem] resize-none focus:border-[#163BB8] focus:outline-none"
               />
             </div>
 
@@ -576,10 +576,10 @@ export const ChecklistsView: React.FC<{
         <ZincCard className="flex-1 min-h-0 flex flex-col p-4 overflow-hidden">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-3 shrink-0">
             <div>
-              <h2 className="text-[0.95rem] font-bold text-[#1E1B3A]">
+              <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">
                 Modelos reutilizáveis de checklist ({templates.length})
               </h2>
-              <p className="text-[0.76rem] text-[#6B6A86]">
+              <p className="text-[0.76rem] text-[#526082]">
                 Estes itens aparecem automaticamente em todas as locações e no portal enviado ao cliente.
               </p>
             </div>
@@ -596,7 +596,7 @@ export const ChecklistsView: React.FC<{
             </ZincButton>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-[12rem_1fr_auto_auto] gap-2.5 items-end mb-3 pb-3 border-b border-[#ECEAF7] shrink-0">
+          <div className="grid grid-cols-1 md:grid-cols-[12rem_1fr_auto_auto] gap-2.5 items-end mb-3 pb-3 border-b border-[#DCE3F2] shrink-0">
             <ZincSelect
               label="Fase"
               value={newTplPhase}
@@ -612,12 +612,12 @@ export const ChecklistsView: React.FC<{
               onChange={(e) => setNewTplText(e.target.value)}
               placeholder="Ex.: Conferir capa protetora de transporte..."
             />
-            <label className="flex items-center gap-1.5 text-[0.76rem] text-[#4B4968] pb-2 cursor-pointer">
+            <label className="flex items-center gap-1.5 text-[0.76rem] text-[#2E3D66] pb-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={newTplRequired}
                 onChange={(e) => setNewTplRequired(e.target.checked)}
-                className="rounded border-[#C8C4E3] text-[#5B2FD8]"
+                className="rounded border-[#C8C4E3] text-[#163BB8]"
               />
               Obrigatório
             </label>
@@ -633,11 +633,11 @@ export const ChecklistsView: React.FC<{
               return (
                 <div
                   key={tpl.id}
-                  className="py-2.5 px-2 flex items-center justify-between gap-3 hover:bg-[#FAF9FE] rounded-lg"
+                  className="py-2.5 px-2 flex items-center justify-between gap-3 hover:bg-[#F5F8FE] rounded-lg"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <ZincStatusTag label={meta.shortLabel} bg={meta.bg} color={meta.color} />
-                    <span className="text-[0.8rem] text-[#1E1B3A] truncate">{tpl.texto}</span>
+                    <span className="text-[0.8rem] text-[#0E1A3B] truncate">{tpl.texto}</span>
                     {tpl.obrigatorio && (
                       <ZincStatusTag label="Obrig." bg="#FEE2E2" color="#B91C1C" />
                     )}
@@ -649,7 +649,7 @@ export const ChecklistsView: React.FC<{
                       onNotify('Item removido do modelo padrão.', 'info');
                     }}
                     aria-label="Excluir modelo"
-                    className="p-1 text-[#9896B0] hover:text-[#DC2626] cursor-pointer shrink-0"
+                    className="p-1 text-[#7C88A8] hover:text-[#DC2626] cursor-pointer shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

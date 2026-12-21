@@ -85,10 +85,10 @@ export const RentalOperationsModal: React.FC<{
             onChange={(e) => setRecebedor(e.target.value)}
           />
 
-          <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA] max-h-48 overflow-y-auto zinc-print-expand">
+          <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC] max-h-48 overflow-y-auto zinc-print-expand">
             {rental.itens.map((item) => (
               <div key={item.id} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem]">
-                <span className="font-semibold text-[#1E1B3A]">
+                <span className="font-semibold text-[#0E1A3B]">
                   {item.quantidade}× {item.nome}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[#15803D] font-semibold">
@@ -98,7 +98,7 @@ export const RentalOperationsModal: React.FC<{
             ))}
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#ECEAF7] zinc-no-print">
+          <div className="flex items-center justify-between pt-2 border-t border-[#DCE3F2] zinc-no-print">
             <ZincButton size="sm" variant="secondary" onClick={() => window.print()}>
               <Printer className="w-3.5 h-3.5" />
               Imprimir romaneio
@@ -123,10 +123,10 @@ export const RentalOperationsModal: React.FC<{
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="rounded-xl border border-[#ECEAF7] overflow-hidden">
+          <div className="rounded-xl border border-[#DCE3F2] overflow-hidden">
             <table className="w-full text-left border-collapse text-[0.76rem]">
               <thead>
-                <tr className="bg-[#FAF9FE] border-b border-[#ECEAF7] text-[0.68rem] uppercase text-[#6B6A86]">
+                <tr className="bg-[#F5F8FE] border-b border-[#DCE3F2] text-[0.68rem] uppercase text-[#526082]">
                   <th className="py-2 px-3">Item</th>
                   <th className="py-2 px-2 text-center">OK</th>
                   <th className="py-2 px-2 text-center">Quebrado</th>
@@ -134,7 +134,7 @@ export const RentalOperationsModal: React.FC<{
                   <th className="py-2 px-3 text-right">Reposição</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F3F2FA]">
+              <tbody className="divide-y divide-[#F1F5FC]">
                 {rental.itens.map((line) => {
                   const r = rows.find((x) => x.lineId === line.id) ?? {
                     lineId: line.id,
@@ -149,8 +149,8 @@ export const RentalOperationsModal: React.FC<{
                   };
                   return (
                     <tr key={line.id}>
-                      <td className="py-2 px-3 font-semibold text-[#1E1B3A]">
-                        {line.nome} <span className="text-[#8E8AAE]">(saiu {line.quantidade})</span>
+                      <td className="py-2 px-3 font-semibold text-[#0E1A3B]">
+                        {line.nome} <span className="text-[#7C88A8]">(saiu {line.quantidade})</span>
                       </td>
                       <td className="py-2 px-2 text-center">
                         <input
@@ -159,7 +159,7 @@ export const RentalOperationsModal: React.FC<{
                           max={line.quantidade}
                           value={r.okQty}
                           onChange={(e) => updateRow({ okQty: Math.max(0, Number(e.target.value)) })}
-                          className="w-14 text-center rounded border border-[#DEDBF0] px-1 py-0.5"
+                          className="w-14 text-center rounded border border-[#CED8EC] px-1 py-0.5"
                         />
                       </td>
                       <td className="py-2 px-2 text-center">
@@ -194,7 +194,7 @@ export const RentalOperationsModal: React.FC<{
                           className="w-14 text-center rounded border border-[#FCA5A5] bg-[#FEF2F2] px-1 py-0.5"
                         />
                       </td>
-                      <td className="py-2 px-3 text-right zinc-tabular text-[#6B6A86]">
+                      <td className="py-2 px-3 text-right zinc-tabular text-[#526082]">
                         {formatBRL(line.valorReposicaoCents)}
                       </td>
                     </tr>
@@ -217,7 +217,7 @@ export const RentalOperationsModal: React.FC<{
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#ECEAF7]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#DCE3F2]">
             <ZincButton variant="secondary" size="sm" onClick={onClose}>
               Cancelar
             </ZincButton>

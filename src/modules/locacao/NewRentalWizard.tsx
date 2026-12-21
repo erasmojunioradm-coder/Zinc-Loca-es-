@@ -315,10 +315,10 @@ export const NewRentalWizard: React.FC<{
               onClick={() => setStep(idx)}
               className={`px-2.5 py-1.5 rounded-lg text-[0.72rem] font-bold whitespace-nowrap cursor-pointer transition-colors ${
                 step === idx
-                  ? 'bg-[#5B2FD8] text-white'
+                  ? 'bg-[#163BB8] text-white'
                   : idx < step
                   ? 'bg-[#E7F8EE] text-[#15803D]'
-                  : 'bg-[#F3F2FA] text-[#6B6A86]'
+                  : 'bg-[#F1F5FC] text-[#526082]'
               }`}
             >
               {label}
@@ -347,8 +347,8 @@ export const NewRentalWizard: React.FC<{
                 </ZincButton>
               </div>
               {selectedCustomer && (
-                <div className="p-3.5 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] text-[0.78rem] space-y-1">
-                  <p className="font-bold text-[#1E1B3A] flex items-center gap-2">
+                <div className="p-3.5 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] text-[0.78rem] space-y-1">
+                  <p className="font-bold text-[#0E1A3B] flex items-center gap-2">
                     {selectedCustomer.nome}
                     {selectedCustomer.clienteDeRisco && (
                       <span className="inline-flex items-center gap-1 text-[0.68rem] px-2 py-0.5 rounded bg-[#FEE2E2] text-[#B91C1C]">
@@ -356,10 +356,10 @@ export const NewRentalWizard: React.FC<{
                       </span>
                     )}
                   </p>
-                  <p className="text-[#4B4968]">
+                  <p className="text-[#2E3D66]">
                     WhatsApp: {selectedCustomer.telefone} · Doc: {selectedCustomer.documento || 'Não informado'}
                   </p>
-                  <p className="text-[#6B6A86] text-[0.72rem]">
+                  <p className="text-[#526082] text-[0.72rem]">
                     Autorizados a retirar:{' '}
                     <strong>
                       {selectedCustomer.autorizados.map((a) => a.nome).join(', ') || 'Somente titular'}
@@ -398,7 +398,7 @@ export const NewRentalWizard: React.FC<{
                 onChange={(e) => setDataDevolucao(e.target.value)}
               />
 
-              <div className="col-span-3 p-2.5 rounded-xl bg-[#EFEAFE]/60 border border-[#DDD4FB] text-[0.75rem] text-[#3F1F9E]">
+              <div className="col-span-3 p-2.5 rounded-xl bg-[#E8EEFC]/60 border border-[#CFDCF8] text-[0.75rem] text-[#3F1F9E]">
                 O estoque ficará bloqueado por <strong>{blockWindow.blockedDays} dia(s)</strong> (de{' '}
                 {blockWindow.blockStart.split('-').reverse().join('/')} até{' '}
                 {blockWindow.blockEnd.split('-').reverse().join('/')}, incluindo folgas de preparo e higienização).
@@ -417,7 +417,7 @@ export const NewRentalWizard: React.FC<{
                     href={`https://maps.google.com/?q=${encodeURIComponent(enderecoEntrega)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#DEDBF0] bg-white text-[0.74rem] font-semibold text-[#1D4ED8]"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#CED8EC] bg-white text-[0.74rem] font-semibold text-[#1D4ED8]"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Abrir mapa
@@ -435,14 +435,14 @@ export const NewRentalWizard: React.FC<{
                   value={itemSearch}
                   onChange={(e) => setItemSearch(e.target.value)}
                   placeholder="Buscar produto ou serviço..."
-                  className="flex-1 rounded-lg border border-[#DEDBF0] bg-[#FAF9FE] px-3 py-1.5 text-[0.78rem]"
+                  className="flex-1 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] px-3 py-1.5 text-[0.78rem]"
                 />
                 <input
                   type="number"
                   min={1}
                   value={addQty}
                   onChange={(e) => setAddQty(Math.max(1, Number(e.target.value)))}
-                  className="w-16 rounded-lg border border-[#DEDBF0] bg-white px-2 py-1.5 text-[0.78rem] text-center"
+                  className="w-16 rounded-lg border border-[#CED8EC] bg-white px-2 py-1.5 text-[0.78rem] text-center"
                 />
                 <select
                   defaultValue=""
@@ -468,17 +468,17 @@ export const NewRentalWizard: React.FC<{
                     key={p.id}
                     type="button"
                     onClick={() => addProductLine(p.id, p.tipo === 'servico' ? 1 : addQty)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#DEDBF0] bg-white hover:border-[#5B2FD8] text-[0.72rem] font-semibold text-[#1E1B3A] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#CED8EC] bg-white hover:border-[#163BB8] text-[0.72rem] font-semibold text-[#0E1A3B] cursor-pointer"
                   >
-                    <Plus className="w-3 h-3 text-[#5B2FD8]" />
+                    <Plus className="w-3 h-3 text-[#163BB8]" />
                     {p.nome} · {formatBRL(p.valorLocacaoCents)}
                   </button>
                 ))}
               </div>
 
-              <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+              <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
                 {lines.length === 0 ? (
-                  <p className="p-6 text-center text-[0.76rem] text-[#8E8AAE]">
+                  <p className="p-6 text-center text-[0.76rem] text-[#7C88A8]">
                     Clique nos itens acima para montar a locação.
                   </p>
                 ) : (
@@ -488,10 +488,10 @@ export const NewRentalWizard: React.FC<{
                       <div key={line.id} className="p-2.5 flex flex-col gap-1.5">
                         <div className="flex items-center justify-between gap-2 text-[0.78rem]">
                           <div className="min-w-0 flex-1">
-                            <p className="font-bold text-[#1E1B3A] truncate">
+                            <p className="font-bold text-[#0E1A3B] truncate">
                               {line.codigo} · {line.nome}
                             </p>
-                            <p className="text-[0.68rem] text-[#6B6A86] zinc-tabular">
+                            <p className="text-[0.68rem] text-[#526082] zinc-tabular">
                               Valor único: {formatBRL(line.valorUnitarioCents)} × {line.quantidade} ={' '}
                               <strong>{formatBRL(line.valorUnitarioCents * line.quantidade)}</strong>
                             </p>
@@ -532,12 +532,12 @@ export const NewRentalWizard: React.FC<{
                                 )
                               )
                             }
-                            className="w-16 text-center rounded border border-[#DEDBF0] px-1.5 py-0.5 text-[0.76rem]"
+                            className="w-16 text-center rounded border border-[#CED8EC] px-1.5 py-0.5 text-[0.76rem]"
                           />
                           <button
                             type="button"
                             onClick={() => setLines((prev) => prev.filter((l) => l.id !== line.id))}
-                            className="text-[#9896B0] hover:text-[#DC2626] cursor-pointer"
+                            className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -554,7 +554,7 @@ export const NewRentalWizard: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => handleSwapSimilar(line.id, check.suggestedSimilars[0].id)}
-                                className="px-2 py-0.5 rounded bg-[#5B2FD8] text-white font-semibold cursor-pointer"
+                                className="px-2 py-0.5 rounded bg-[#163BB8] text-white font-semibold cursor-pointer"
                               >
                                 Trocar por {check.suggestedSimilars[0].nome}
                               </button>
@@ -587,12 +587,12 @@ export const NewRentalWizard: React.FC<{
 
           {step === 4 && (
             <div className="flex flex-col gap-3">
-              <div className="p-3.5 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] flex items-center justify-between">
                 <div>
-                  <p className="text-[0.76rem] font-bold text-[#1E1B3A]">
+                  <p className="text-[0.76rem] font-bold text-[#0E1A3B]">
                     Sinal sugerido ({rentalRules.sinalPercentPadrao}%): {formatBRL(financials.sinalSugeridoCents)}
                   </p>
-                  <p className="text-[0.72rem] text-[#6B6A86]">
+                  <p className="text-[0.72rem] text-[#526082]">
                     Você pode receber agora (Pix, Dinheiro, Cartão ou Dividido) ou registrar &quot;pagar depois&quot;.
                   </p>
                 </div>
@@ -601,15 +601,15 @@ export const NewRentalWizard: React.FC<{
                 </ZincButton>
               </div>
 
-              <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+              <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
                 {pendingPayments.length === 0 ? (
-                  <p className="p-5 text-center text-[0.76rem] text-[#8E8AAE]">
+                  <p className="p-5 text-center text-[0.76rem] text-[#7C88A8]">
                     Nenhum pagamento lançado agora — contrato ficará como <strong>Aguardando sinal</strong>.
                   </p>
                 ) : (
                   pendingPayments.map((p, idx) => (
                     <div key={idx} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem]">
-                      <span className="font-semibold uppercase text-[#1E1B3A]">
+                      <span className="font-semibold uppercase text-[#0E1A3B]">
                         {p.objetivo} · {p.metodo}
                       </span>
                       <span className="font-bold text-[#15803D] zinc-tabular">
@@ -633,7 +633,7 @@ export const NewRentalWizard: React.FC<{
                   <strong>Aviso:</strong> há item(ns) com conflito de disponibilidade neste período. Você pode voltar na etapa 3 para trocar por similar.
                 </div>
               )}
-              <p className="text-[#4B4968]">
+              <p className="text-[#2E3D66]">
                 Cliente: <strong>{selectedCustomer?.nome}</strong> · Período:{' '}
                 <strong>{dataRetirada.split('-').reverse().join('/')}</strong> até{' '}
                 <strong>{dataDevolucao.split('-').reverse().join('/')}</strong> · {lines.length} item(ns).
@@ -642,7 +642,7 @@ export const NewRentalWizard: React.FC<{
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[#ECEAF7] shrink-0">
+        <div className="flex items-center justify-between pt-3 border-t border-[#DCE3F2] shrink-0">
           <ZincButton
             size="sm"
             variant="secondary"
@@ -667,7 +667,7 @@ export const NewRentalWizard: React.FC<{
       </ZincCard>
 
       {/* Direita: Resumo fixo em tempo real */}
-      <ZincCard className="p-4 flex flex-col gap-3 bg-[#1E1B3A] text-white border-[#2E295A]">
+      <ZincCard className="p-4 flex flex-col gap-3 bg-[#0E1A3B] text-white border-[#2E295A]">
         <div className="border-b border-white/10 pb-2.5">
           <p className="text-[0.68rem] uppercase tracking-wider text-[#E8C670] font-bold">
             Resumo da locação (valor único)

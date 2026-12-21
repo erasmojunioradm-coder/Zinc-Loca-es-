@@ -283,14 +283,14 @@ export const CalculatorView: React.FC<{
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       {/* Cabeçalho */}
       <div className="flex items-start justify-between gap-4 shrink-0 flex-wrap">
         <div>
-          <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[#1E1B3A] leading-tight">
+          <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[#0E1A3B] leading-tight">
             Calculadora de Eventos
           </h1>
-          <p className="text-[0.8rem] text-[#6B6A86] mt-0.5">
+          <p className="text-[0.8rem] text-[#526082] mt-0.5">
             Estime quantidades, cruze com seu estoque real na data e converta em orçamento com 1 clique.
           </p>
         </div>
@@ -329,14 +329,14 @@ export const CalculatorView: React.FC<{
           {/* Painel esquerdo: parâmetros */}
           <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#EFEAFE] text-[#5B2FD8] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center shrink-0">
                 <Calculator className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-[0.88rem] font-bold text-[#1E1B3A] leading-tight">
+                <h2 className="text-[0.88rem] font-bold text-[#0E1A3B] leading-tight">
                   Dados do evento
                 </h2>
-                <p className="text-[0.7rem] text-[#6B6A86] truncate">
+                <p className="text-[0.7rem] text-[#526082] truncate">
                   {EVENT_PRESETS[input.eventoTipo].descricao}
                 </p>
               </div>
@@ -431,8 +431,8 @@ export const CalculatorView: React.FC<{
             </div>
 
             {/* Datas para checagem real de estoque */}
-            <div className="pt-2 border-t border-[#ECEAF7] flex flex-col gap-2">
-              <p className="text-[0.72rem] font-bold uppercase tracking-wider text-[#6B6A86]">
+            <div className="pt-2 border-t border-[#DCE3F2] flex flex-col gap-2">
+              <p className="text-[0.72rem] font-bold uppercase tracking-wider text-[#526082]">
                 Datas (checagem de estoque)
               </p>
               <ZincInput
@@ -462,8 +462,8 @@ export const CalculatorView: React.FC<{
             </div>
 
             {/* Seções incluídas */}
-            <div className="pt-2 border-t border-[#ECEAF7] flex flex-col gap-1.5">
-              <p className="text-[0.72rem] font-bold uppercase tracking-wider text-[#6B6A86] mb-0.5">
+            <div className="pt-2 border-t border-[#DCE3F2] flex flex-col gap-1.5">
+              <p className="text-[0.72rem] font-bold uppercase tracking-wider text-[#526082] mb-0.5">
                 Incluir no cálculo
               </p>
               {(
@@ -477,7 +477,7 @@ export const CalculatorView: React.FC<{
               ).map(([field, label]) => (
                 <label
                   key={field}
-                  className="flex items-center gap-2 text-[0.78rem] text-[#1E1B3A] cursor-pointer select-none"
+                  className="flex items-center gap-2 text-[0.78rem] text-[#0E1A3B] cursor-pointer select-none"
                 >
                   <input
                     type="checkbox"
@@ -485,7 +485,7 @@ export const CalculatorView: React.FC<{
                     onChange={(e) =>
                       setInput((prev) => ({ ...prev, [field]: e.target.checked }))
                     }
-                    className="rounded border-[#C8C4E3] text-[#5B2FD8] focus:ring-[#5B2FD8]"
+                    className="rounded border-[#C8C4E3] text-[#163BB8] focus:ring-[#163BB8]"
                   />
                   <span>{label}</span>
                 </label>
@@ -493,17 +493,17 @@ export const CalculatorView: React.FC<{
             </div>
 
             {/* Frete / Desconto / Cliente */}
-            <div className="pt-2 border-t border-[#ECEAF7] flex flex-col gap-2.5">
+            <div className="pt-2 border-t border-[#DCE3F2] flex flex-col gap-2.5">
               <div className="grid grid-cols-2 gap-2.5 items-end">
                 <label className="flex flex-col gap-1">
-                  <span className="flex items-center gap-1.5 text-[0.76rem] font-semibold text-[#4B4968]">
+                  <span className="flex items-center gap-1.5 text-[0.76rem] font-semibold text-[#2E3D66]">
                     <input
                       type="checkbox"
                       checked={input.incluirFrete}
                       onChange={(e) =>
                         setInput((prev) => ({ ...prev, incluirFrete: e.target.checked }))
                       }
-                      className="rounded border-[#C8C4E3] text-[#5B2FD8]"
+                      className="rounded border-[#C8C4E3] text-[#163BB8]"
                     />
                     Frete (R$)
                   </span>
@@ -513,7 +513,7 @@ export const CalculatorView: React.FC<{
                     value={freteText}
                     onChange={(e) => setFreteText(e.target.value)}
                     onBlur={handleFreteBlur}
-                    className="w-full rounded-[0.65rem] border border-[#DEDBF0] bg-white disabled:bg-[#F3F2FA] px-3 py-2 text-[0.82rem] text-[#1E1B3A] zinc-tabular focus:border-[#5B2FD8] focus:outline-none"
+                    className="w-full rounded-[0.65rem] border border-[#CED8EC] bg-white disabled:bg-[#F1F5FC] px-3 py-2 text-[0.82rem] text-[#0E1A3B] zinc-tabular focus:border-[#163BB8] focus:outline-none"
                   />
                 </label>
                 <ZincInput
@@ -581,40 +581,40 @@ export const CalculatorView: React.FC<{
             {/* KPIs */}
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
               <ZincCard className="p-3.5">
-                <p className="text-[0.72rem] font-semibold text-[#6B6A86]">Valor único estimado</p>
-                <p className="text-[1.25rem] font-extrabold text-[#5B2FD8] zinc-tabular mt-0.5">
+                <p className="text-[0.72rem] font-semibold text-[#526082]">Valor único estimado</p>
+                <p className="text-[1.25rem] font-extrabold text-[#163BB8] zinc-tabular mt-0.5">
                   {formatBRL(result.summary.totalCents)}
                 </p>
-                <p className="text-[0.68rem] text-[#8E8AAE] mt-0.5">
+                <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Subtotal {formatBRL(result.summary.subtotalCents)}
                 </p>
               </ZincCard>
 
               <ZincCard className="p-3.5">
-                <p className="text-[0.72rem] font-semibold text-[#6B6A86]">
+                <p className="text-[0.72rem] font-semibold text-[#526082]">
                   Sinal sugerido ({result.summary.sinalPercent}%)
                 </p>
-                <p className="text-[1.25rem] font-extrabold text-[#1E1B3A] zinc-tabular mt-0.5">
+                <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-0.5">
                   {formatBRL(result.summary.sinalCents)}
                 </p>
-                <p className="text-[0.68rem] text-[#8E8AAE] mt-0.5">
+                <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Reposição {formatBRL(result.summary.reposicaoTotalCents)}
                 </p>
               </ZincCard>
 
               <ZincCard className="p-3.5">
-                <p className="text-[0.72rem] font-semibold text-[#6B6A86]">Estrutura e volume</p>
-                <p className="text-[1.25rem] font-extrabold text-[#1E1B3A] zinc-tabular mt-0.5">
+                <p className="text-[0.72rem] font-semibold text-[#526082]">Estrutura e volume</p>
+                <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-0.5">
                   {result.summary.totalPecas} peças
                 </p>
-                <p className="text-[0.68rem] text-[#8E8AAE] mt-0.5">
+                <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   {result.summary.mesasConvidados} mesas
                   {result.summary.mesasBistro > 0 ? ` · ${result.summary.mesasBistro} bistrôs` : ''}
                 </p>
               </ZincCard>
 
               <ZincCard className="p-3.5">
-                <p className="text-[0.72rem] font-semibold text-[#6B6A86]">Estoque na data</p>
+                <p className="text-[0.72rem] font-semibold text-[#526082]">Estoque na data</p>
                 <div className="flex items-center gap-1.5 mt-1">
                   {result.summary.itensComFalta > 0 ? (
                     <>
@@ -632,7 +632,7 @@ export const CalculatorView: React.FC<{
                     </>
                   )}
                 </div>
-                <p className="text-[0.68rem] text-[#8E8AAE] mt-0.5">
+                <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   {result.summary.itensSemVinculo > 0
                     ? `${result.summary.itensSemVinculo} sem vínculo no catálogo`
                     : `Período ${formatDateBR(input.dataRetirada)} → ${formatDateBR(input.dataDevolucao)}`}
@@ -642,12 +642,12 @@ export const CalculatorView: React.FC<{
 
             {/* Tabela de itens sugeridos */}
             <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-[#ECEAF7] flex items-center justify-between gap-2 shrink-0">
+              <div className="px-4 py-2.5 border-b border-[#DCE3F2] flex items-center justify-between gap-2 shrink-0">
                 <div>
-                  <h3 className="text-[0.86rem] font-bold text-[#1E1B3A]">
+                  <h3 className="text-[0.86rem] font-bold text-[#0E1A3B]">
                     Lista inteligente de itens ({result.lines.length})
                   </h3>
-                  <p className="text-[0.7rem] text-[#6B6A86]">
+                  <p className="text-[0.7rem] text-[#526082]">
                     Ajuste a quantidade ou troque o produto real vinculado conforme a preferência do cliente.
                   </p>
                 </div>
@@ -662,12 +662,12 @@ export const CalculatorView: React.FC<{
 
               <div className="flex-1 min-h-0 overflow-auto">
                 {result.lines.length === 0 ? (
-                  <div className="h-full flex items-center justify-center p-8 text-center text-[0.82rem] text-[#8E8AAE]">
+                  <div className="h-full flex items-center justify-center p-8 text-center text-[0.82rem] text-[#7C88A8]">
                     Informe ao menos 1 convidado (adulto ou criança) para calcular a estrutura do evento.
                   </div>
                 ) : (
                   <table className="w-full text-left border-collapse">
-                    <thead className="sticky top-0 bg-[#FAF9FE] z-10 text-[0.7rem] font-bold uppercase tracking-wider text-[#6B6A86] border-b border-[#ECEAF7]">
+                    <thead className="sticky top-0 bg-[#F5F8FE] z-10 text-[0.7rem] font-bold uppercase tracking-wider text-[#526082] border-b border-[#DCE3F2]">
                       <tr>
                         <th className="py-2.5 px-3">Item sugerido</th>
                         <th className="py-2.5 px-3">Produto do catálogo</th>
@@ -679,10 +679,10 @@ export const CalculatorView: React.FC<{
                     </thead>
                     <tbody className="divide-y divide-[#F1EFFA] text-[0.78rem]">
                       {result.lines.map((line) => (
-                        <tr key={line.key} className="hover:bg-[#FAF8FF] transition-colors">
+                        <tr key={line.key} className="hover:bg-[#F5F8FE] transition-colors">
                           <td className="py-2 px-3 align-middle">
-                            <p className="font-semibold text-[#1E1B3A]">{line.nome}</p>
-                            <p className="text-[0.68rem] text-[#6B6A86]">
+                            <p className="font-semibold text-[#0E1A3B]">{line.nome}</p>
+                            <p className="text-[0.68rem] text-[#526082]">
                               {CALC_CATEGORY_LABELS[line.categoria]} · {line.explicacao}
                             </p>
                           </td>
@@ -698,7 +698,7 @@ export const CalculatorView: React.FC<{
                                   return next;
                                 });
                               }}
-                              className="w-full rounded-lg border border-[#DEDBF0] bg-white px-2 py-1 text-[0.74rem] text-[#1E1B3A] focus:border-[#5B2FD8] focus:outline-none"
+                              className="w-full rounded-lg border border-[#CED8EC] bg-white px-2 py-1 text-[0.74rem] text-[#0E1A3B] focus:border-[#163BB8] focus:outline-none"
                             >
                               {!line.productId && (
                                 <option value="">Sem vínculo automático — escolha...</option>
@@ -724,13 +724,13 @@ export const CalculatorView: React.FC<{
                                 setOverridesQty((prev) => ({ ...prev, [line.key]: qty }));
                               }}
                               aria-label={`Quantidade de ${line.nome}`}
-                              className="w-16 text-center rounded-lg border border-[#DEDBF0] bg-white px-1.5 py-1 text-[0.78rem] font-bold text-[#1E1B3A] zinc-tabular focus:border-[#5B2FD8] focus:outline-none"
+                              className="w-16 text-center rounded-lg border border-[#CED8EC] bg-white px-1.5 py-1 text-[0.78rem] font-bold text-[#0E1A3B] zinc-tabular focus:border-[#163BB8] focus:outline-none"
                             />
                           </td>
-                          <td className="py-2 px-3 align-middle text-right zinc-tabular text-[#4B4968]">
+                          <td className="py-2 px-3 align-middle text-right zinc-tabular text-[#2E3D66]">
                             {line.productId ? formatBRL(line.valorUnitarioCents) : '—'}
                           </td>
-                          <td className="py-2 px-3 align-middle text-right zinc-tabular font-bold text-[#1E1B3A]">
+                          <td className="py-2 px-3 align-middle text-right zinc-tabular font-bold text-[#0E1A3B]">
                             {line.productId ? formatBRL(line.subtotalCents) : '—'}
                           </td>
                           <td className="py-2 px-3 align-middle text-right">
@@ -774,27 +774,27 @@ export const CalculatorView: React.FC<{
       {tab === 'Simulações salvas' && (
         <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden p-4">
           <div className="mb-3 shrink-0">
-            <h2 className="text-[0.95rem] font-bold text-[#1E1B3A]">
+            <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">
               Histórico de simulações salvas ({saved.length})
             </h2>
-            <p className="text-[0.76rem] text-[#6B6A86]">
+            <p className="text-[0.76rem] text-[#526082]">
               Salve estimativas rápidas durante o atendimento para reabrir ou transformar em orçamento depois.
             </p>
           </div>
           {saved.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center text-[0.82rem] text-[#8E8AAE]">
+            <div className="flex-1 flex items-center justify-center text-[0.82rem] text-[#7C88A8]">
               Nenhuma simulação salva ainda. Use o botão “Salvar” na aba Calcular evento.
             </div>
           ) : (
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#ECEAF7]">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#DCE3F2]">
               {saved.map((sim) => (
                 <div
                   key={sim.id}
-                  className="py-3 px-2 flex items-center justify-between gap-4 flex-wrap hover:bg-[#FAF9FE] rounded-lg"
+                  className="py-3 px-2 flex items-center justify-between gap-4 flex-wrap hover:bg-[#F5F8FE] rounded-lg"
                 >
                   <div className="min-w-0">
-                    <p className="text-[0.86rem] font-bold text-[#1E1B3A]">{sim.titulo}</p>
-                    <p className="text-[0.74rem] text-[#6B6A86]">
+                    <p className="text-[0.86rem] font-bold text-[#0E1A3B]">{sim.titulo}</p>
+                    <p className="text-[0.74rem] text-[#526082]">
                       {sim.clienteNome} · {EVENT_PRESETS[sim.input.eventoTipo].label} ·{' '}
                       {sim.input.convidados} adultos
                       {sim.input.criancas > 0 ? ` + ${sim.input.criancas} crianças` : ''} · Evento{' '}
@@ -803,10 +803,10 @@ export const CalculatorView: React.FC<{
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <p className="text-[0.88rem] font-extrabold text-[#5B2FD8] zinc-tabular">
+                      <p className="text-[0.88rem] font-extrabold text-[#163BB8] zinc-tabular">
                         {formatBRL(sim.totalEstimadoCents)}
                       </p>
-                      <p className="text-[0.68rem] text-[#8E8AAE] zinc-tabular">
+                      <p className="text-[0.68rem] text-[#7C88A8] zinc-tabular">
                         {sim.totalPecas} peças
                       </p>
                     </div>
@@ -841,10 +841,10 @@ export const CalculatorView: React.FC<{
         <ZincCard className="p-5 overflow-y-auto flex-1 min-h-0">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
             <div>
-              <h2 className="text-[0.98rem] font-bold text-[#1E1B3A]">
+              <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
                 Parâmetros padrão da calculadora
               </h2>
-              <p className="text-[0.78rem] text-[#6B6A86]">
+              <p className="text-[0.78rem] text-[#526082]">
                 Ajuste as proporções de atendimento da sua locadora. As alterações ficam salvas automaticamente.
               </p>
             </div>

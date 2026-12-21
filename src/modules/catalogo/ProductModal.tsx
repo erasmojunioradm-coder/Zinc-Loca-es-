@@ -492,13 +492,13 @@ export const ProductModal: React.FC<{
 
               <div className="col-span-2">
                 <label className="flex flex-col gap-1">
-                  <span className="text-[0.76rem] font-semibold text-[#4B4968]">Descrição</span>
+                  <span className="text-[0.76rem] font-semibold text-[#2E3D66]">Descrição</span>
                   <textarea
                     rows={2}
                     value={draft.descricao}
                     onChange={(e) => setDraft({ ...draft, descricao: e.target.value })}
                     placeholder="Detalhes úteis para orçamento, vitrine e separação..."
-                    className="w-full rounded-[0.65rem] border border-[#DEDBF0] bg-white px-3 py-1.5 text-[0.8rem] text-[#1E1B3A] focus:border-[#5B2FD8] focus:outline-none"
+                    className="w-full rounded-[0.65rem] border border-[#CED8EC] bg-white px-3 py-1.5 text-[0.8rem] text-[#0E1A3B] focus:border-[#163BB8] focus:outline-none"
                   />
                 </label>
               </div>
@@ -510,7 +510,7 @@ export const ProductModal: React.FC<{
               />
 
               <div className="col-span-3 flex flex-col gap-1.5">
-                <span className="text-[0.74rem] font-semibold text-[#4B4968]">Temas / estilos</span>
+                <span className="text-[0.74rem] font-semibold text-[#2E3D66]">Temas / estilos</span>
                 <div className="flex flex-wrap gap-1.5">
                   {STYLE_THEMES.map((tema) => {
                     const active = draft.temas.includes(tema);
@@ -521,8 +521,8 @@ export const ProductModal: React.FC<{
                         onClick={() => toggleMultiChip('temas', tema)}
                         className={`px-2.5 py-1 rounded-lg text-[0.72rem] font-semibold border cursor-pointer transition-colors ${
                           active
-                            ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
-                            : 'bg-white text-[#4B4968] border-[#DEDBF0] hover:bg-[#F3F2FA]'
+                            ? 'bg-[#163BB8] text-white border-[#163BB8]'
+                            : 'bg-white text-[#2E3D66] border-[#CED8EC] hover:bg-[#F1F5FC]'
                         }`}
                       >
                         {tema}
@@ -534,7 +534,7 @@ export const ProductModal: React.FC<{
 
               {!isService && (
                 <div className="col-span-3 flex flex-col gap-1.5">
-                  <span className="text-[0.74rem] font-semibold text-[#4B4968]">Cores</span>
+                  <span className="text-[0.74rem] font-semibold text-[#2E3D66]">Cores</span>
                   <div className="flex flex-wrap gap-1.5">
                     {COLOR_OPTIONS.map((cor) => {
                       const active = draft.cores.includes(cor);
@@ -545,8 +545,8 @@ export const ProductModal: React.FC<{
                           onClick={() => toggleMultiChip('cores', cor)}
                           className={`px-2.5 py-1 rounded-lg text-[0.72rem] font-semibold border cursor-pointer transition-colors ${
                             active
-                              ? 'bg-[#1E1B3A] text-white border-[#1E1B3A]'
-                              : 'bg-white text-[#4B4968] border-[#DEDBF0] hover:bg-[#F3F2FA]'
+                              ? 'bg-[#0E1A3B] text-white border-[#0E1A3B]'
+                              : 'bg-white text-[#2E3D66] border-[#CED8EC] hover:bg-[#F1F5FC]'
                           }`}
                         >
                           {cor}
@@ -584,24 +584,24 @@ export const ProductModal: React.FC<{
                     <Camera className="w-3.5 h-3.5" />
                     Câmera
                   </ZincButton>
-                  <span className="inline-flex items-center gap-1 text-[0.72rem] text-[#6B6A86]">
+                  <span className="inline-flex items-center gap-1 text-[0.72rem] text-[#526082]">
                     <ClipboardPaste className="w-3.5 h-3.5" />
                     Ou cole com Ctrl+V
                   </span>
                 </div>
-                <label className="inline-flex items-center gap-1.5 text-[0.74rem] text-[#4B4968] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-[0.74rem] text-[#2E3D66] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={applyWatermark}
                     onChange={(e) => setApplyWatermark(e.target.checked)}
-                    className="accent-[#5B2FD8]"
+                    className="accent-[#163BB8]"
                   />
                   Marca d&apos;água ZiNC
                 </label>
               </div>
 
               {cameraActive && (
-                <div className="rounded-xl border border-[#DEDBF0] bg-[#0B0820] p-3 flex flex-col items-center gap-2">
+                <div className="rounded-xl border border-[#CED8EC] bg-[#071342] p-3 flex flex-col items-center gap-2">
                   <video ref={videoRef} className="w-72 rounded-lg" muted playsInline />
                   <div className="flex items-center gap-2">
                     <ZincButton size="sm" variant="gold" onClick={handleCaptureCamera}>
@@ -626,13 +626,13 @@ export const ProductModal: React.FC<{
                       void addProcessedPhotos(files.map((f) => ({ blob: f, name: f.name })));
                     }
                   }}
-                  className="rounded-2xl border-2 border-dashed border-[#DEDBF0] bg-[#FAF9FE] py-10 text-center"
+                  className="rounded-2xl border-2 border-dashed border-[#CED8EC] bg-[#F5F8FE] py-10 text-center"
                 >
-                  <ImagePlus className="w-8 h-8 text-[#9896B0] mx-auto mb-2" />
-                  <p className="text-[0.82rem] font-semibold text-[#4B4968]">
+                  <ImagePlus className="w-8 h-8 text-[#7C88A8] mx-auto mb-2" />
+                  <p className="text-[0.82rem] font-semibold text-[#2E3D66]">
                     Arraste fotos aqui, cole com Ctrl+V ou use a câmera
                   </p>
-                  <p className="text-[0.72rem] text-[#8E8AAE] mt-0.5">
+                  <p className="text-[0.72rem] text-[#7C88A8] mt-0.5">
                     A primeira foto é usada como capa no catálogo e na vitrine.
                   </p>
                 </div>
@@ -648,7 +648,7 @@ export const ProductModal: React.FC<{
                         if (dragPhotoIdx !== null) handleReorderPhotos(dragPhotoIdx, idx);
                         setDragPhotoIdx(null);
                       }}
-                      className="rounded-xl border border-[#ECEAF7] bg-white overflow-hidden group cursor-move"
+                      className="rounded-xl border border-[#DCE3F2] bg-white overflow-hidden group cursor-move"
                     >
                       <div className="relative aspect-[4/3] bg-[#F5F3FC]">
                         <img
@@ -657,7 +657,7 @@ export const ProductModal: React.FC<{
                           className="w-full h-full object-cover"
                         />
                         {idx === 0 && (
-                          <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#5B2FD8] text-white text-[0.65rem] font-bold">
+                          <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#163BB8] text-white text-[0.65rem] font-bold">
                             <Star className="w-2.5 h-2.5 fill-current" />
                             Capa
                           </span>
@@ -667,7 +667,7 @@ export const ProductModal: React.FC<{
                         <button
                           type="button"
                           onClick={() => handleReorderPhotos(idx, 0)}
-                          className="text-[#5B2FD8] font-semibold hover:underline cursor-pointer"
+                          className="text-[#163BB8] font-semibold hover:underline cursor-pointer"
                           disabled={idx === 0}
                         >
                           {idx === 0 ? 'Principal' : 'Usar capa'}
@@ -682,7 +682,7 @@ export const ProductModal: React.FC<{
                                 .map((p, i) => ({ ...p, ordem: i + 1 })),
                             }))
                           }
-                          className="text-[#9896B0] hover:text-[#DC2626] cursor-pointer"
+                          className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                           aria-label="Remover foto"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -698,7 +698,7 @@ export const ProductModal: React.FC<{
           {/* ---------- PREÇOS ---------- */}
           {tab === 'Preços' && (
             <div className="flex flex-col gap-3.5">
-              <div className="p-3 rounded-xl bg-[#EFEAFE]/60 border border-[#DDD4FB] text-[0.76rem] text-[#3F1F9E]">
+              <div className="p-3 rounded-xl bg-[#E8EEFC]/60 border border-[#CFDCF8] text-[0.76rem] text-[#3F1F9E]">
                 <strong>Modelo oficial de valor único:</strong> o valor de locação é cobrado uma única vez pelo evento/período acordado (sem diária).
               </div>
 
@@ -776,20 +776,20 @@ export const ProductModal: React.FC<{
                   value={draft.dataCompra ?? ''}
                   onChange={(e) => setDraft({ ...draft, dataCompra: e.target.value || null })}
                 />
-                <label className="flex items-center gap-2 text-[0.78rem] font-semibold text-[#4B4968] mt-5 cursor-pointer">
+                <label className="flex items-center gap-2 text-[0.78rem] font-semibold text-[#2E3D66] mt-5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.sobConsulta}
                     onChange={(e) => setDraft({ ...draft, sobConsulta: e.target.checked })}
-                    className="accent-[#5B2FD8]"
+                    className="accent-[#163BB8]"
                   />
                   Marcar como &quot;Sob consulta&quot; na vitrine
                 </label>
               </div>
 
               {!isService && (
-                <div className="rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-3">
-                  <p className="text-[0.76rem] font-bold text-[#1E1B3A] mb-2">
+                <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3">
+                  <p className="text-[0.76rem] font-bold text-[#0E1A3B] mb-2">
                     Desconto por quantidade (opcional)
                   </p>
                   <div className="flex items-end gap-2 mb-2">
@@ -828,14 +828,14 @@ export const ProductModal: React.FC<{
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {draft.descontosPorQtd.length === 0 ? (
-                      <span className="text-[0.72rem] text-[#8E8AAE]">
+                      <span className="text-[0.72rem] text-[#7C88A8]">
                         Nenhuma faixa configurada.
                       </span>
                     ) : (
                       draft.descontosPorQtd.map((tier) => (
                         <span
                           key={tier.id}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#DEDBF0] text-[0.72rem] font-semibold text-[#1E1B3A] zinc-tabular"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#CED8EC] text-[0.72rem] font-semibold text-[#0E1A3B] zinc-tabular"
                         >
                           {tier.minQtd}+ un → -{tier.descontoPercent}%
                           <button
@@ -846,7 +846,7 @@ export const ProductModal: React.FC<{
                                 descontosPorQtd: prev.descontosPorQtd.filter((t) => t.id !== tier.id),
                               }))
                             }
-                            className="text-[#9896B0] hover:text-[#DC2626] cursor-pointer"
+                            className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                           >
                             ×
                           </button>
@@ -910,7 +910,7 @@ export const ProductModal: React.FC<{
                   setDraft({ ...draft, toleranciaQuebraPercent: Math.max(0, Number(e.target.value)) })
                 }
               />
-              <div className="col-span-3 p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] text-[0.74rem] text-[#6B6A86]">
+              <div className="col-span-3 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] text-[0.74rem] text-[#526082]">
                 A manutenção detalhada, controle de lavagens têxteis, perdas, inventário e itens de terceiros ficam integrados no módulo <strong>Estoque</strong> (Prompt 7).
               </div>
             </div>
@@ -919,7 +919,7 @@ export const ProductModal: React.FC<{
           {/* ---------- VARIAÇÕES ---------- */}
           {tab === 'Variações' && (
             <div className="flex flex-col gap-3">
-              <div className="grid grid-cols-5 gap-2 items-end bg-[#FAF9FE] p-3 rounded-xl border border-[#ECEAF7]">
+              <div className="grid grid-cols-5 gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
                 <div className="col-span-2">
                   <ZincInput
                     label="Nome da variação"
@@ -959,22 +959,22 @@ export const ProductModal: React.FC<{
                 </ZincButton>
               </div>
 
-              <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+              <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
                 {draft.variacoes.length === 0 ? (
-                  <p className="p-4 text-[0.76rem] text-[#8E8AAE] text-center">
+                  <p className="p-4 text-[0.76rem] text-[#7C88A8] text-center">
                     Nenhuma variação cadastrada (opcional — ex.: cores ou tamanhos com estoque próprio).
                   </p>
                 ) : (
                   draft.variacoes.map((v) => (
                     <div key={v.id} className="flex items-center justify-between px-3.5 py-2 text-[0.78rem]">
                       <div>
-                        <p className="font-semibold text-[#1E1B3A]">{v.nome}</p>
-                        <p className="text-[0.68rem] text-[#6B6A86] zinc-tabular">
+                        <p className="font-semibold text-[#0E1A3B]">{v.nome}</p>
+                        <p className="text-[0.68rem] text-[#526082] zinc-tabular">
                           SKU: {v.sku} · Cor: {v.cor} · Tamanho: {v.tamanho}
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-bold text-[#1E1B3A] zinc-tabular">{v.estoqueTotal} un</span>
+                        <span className="font-bold text-[#0E1A3B] zinc-tabular">{v.estoqueTotal} un</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -983,7 +983,7 @@ export const ProductModal: React.FC<{
                               variacoes: prev.variacoes.filter((x) => x.id !== v.id),
                             }))
                           }
-                          className="text-[#9896B0] hover:text-[#DC2626] cursor-pointer"
+                          className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -998,13 +998,13 @@ export const ProductModal: React.FC<{
           {/* ---------- CONTROLE POR PEÇA ---------- */}
           {tab === 'Por peça' && (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF9FE] p-3 rounded-xl border border-[#ECEAF7] zinc-no-print">
-                <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#1E1B3A] cursor-pointer">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2] zinc-no-print">
+                <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#0E1A3B] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.controlePorPeca}
                     onChange={(e) => setDraft({ ...draft, controlePorPeca: e.target.checked })}
-                    className="accent-[#5B2FD8]"
+                    className="accent-[#163BB8]"
                   />
                   Ativar controle peça a peça (QR / Código de barras)
                 </label>
@@ -1015,7 +1015,7 @@ export const ProductModal: React.FC<{
                     max={50}
                     value={unitsToGen}
                     onChange={(e) => setUnitsToGen(Math.max(1, Number(e.target.value)))}
-                    className="w-16 rounded-lg border border-[#DEDBF0] bg-white px-2 py-1 text-[0.78rem]"
+                    className="w-16 rounded-lg border border-[#CED8EC] bg-white px-2 py-1 text-[0.78rem]"
                   />
                   <ZincButton size="sm" onClick={handleGenerateUnits}>
                     <QrCode className="w-3.5 h-3.5" />
@@ -1031,7 +1031,7 @@ export const ProductModal: React.FC<{
               </div>
 
               {currentUnits.length === 0 ? (
-                <p className="p-6 text-center text-[0.76rem] text-[#8E8AAE] rounded-xl border border-dashed border-[#DEDBF0]">
+                <p className="p-6 text-center text-[0.76rem] text-[#7C88A8] rounded-xl border border-dashed border-[#CED8EC]">
                   Salve o produto e clique em &quot;Gerar etiquetas&quot; para numerar cada peça com EAN-13 e QR Code.
                 </p>
               ) : (
@@ -1039,16 +1039,16 @@ export const ProductModal: React.FC<{
                   {currentUnits.map((u) => (
                     <div
                       key={u.id}
-                      className="rounded-xl border border-[#ECEAF7] bg-white p-3 flex items-center justify-between gap-2"
+                      className="rounded-xl border border-[#DCE3F2] bg-white p-3 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <p className="text-[0.8rem] font-bold text-[#1E1B3A] zinc-tabular">
+                        <p className="text-[0.8rem] font-bold text-[#0E1A3B] zinc-tabular">
                           {u.numeroPatrimonio}
                         </p>
-                        <p className="text-[0.68rem] text-[#6B6A86] font-mono truncate">
+                        <p className="text-[0.68rem] text-[#526082] font-mono truncate">
                           EAN: {u.codigoBarras}
                         </p>
-                        <p className="text-[0.68rem] text-[#6B6A86] zinc-tabular">
+                        <p className="text-[0.68rem] text-[#526082] zinc-tabular">
                           {u.locacoesCount} locações · ROI {formatBRL(u.receitaAcumuladaCents)}
                         </p>
                       </div>
@@ -1085,16 +1085,16 @@ export const ProductModal: React.FC<{
           {/* ---------- SIMILARES ---------- */}
           {tab === 'Similares' && (
             <div className="flex flex-col gap-2">
-              <p className="text-[0.76rem] text-[#6B6A86]">
+              <p className="text-[0.76rem] text-[#526082]">
                 Marque produtos parecidos para sugerir <strong>substituição automática</strong> quando este item estiver indisponível no período.
               </p>
-              <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+              <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
                 {otherProducts.map((p) => {
                   const checked = draft.similaresIds.includes(p.id);
                   return (
                     <label
                       key={p.id}
-                      className="flex items-center gap-3 px-3.5 py-2 hover:bg-[#FAF9FE] cursor-pointer text-[0.78rem]"
+                      className="flex items-center gap-3 px-3.5 py-2 hover:bg-[#F5F8FE] cursor-pointer text-[0.78rem]"
                     >
                       <input
                         type="checkbox"
@@ -1107,13 +1107,13 @@ export const ProductModal: React.FC<{
                               : [...prev.similaresIds, p.id],
                           }))
                         }
-                        className="accent-[#5B2FD8]"
+                        className="accent-[#163BB8]"
                       />
-                      <span className="font-mono text-[0.7rem] text-[#6B6A86] w-16 shrink-0">
+                      <span className="font-mono text-[0.7rem] text-[#526082] w-16 shrink-0">
                         {p.codigo}
                       </span>
-                      <span className="font-semibold text-[#1E1B3A] flex-1 truncate">{p.nome}</span>
-                      <span className="text-[0.74rem] text-[#6B6A86] zinc-tabular">
+                      <span className="font-semibold text-[#0E1A3B] flex-1 truncate">{p.nome}</span>
+                      <span className="text-[0.74rem] text-[#526082] zinc-tabular">
                         {formatBRL(p.valorLocacaoCents)}
                       </span>
                     </label>
@@ -1127,7 +1127,7 @@ export const ProductModal: React.FC<{
           {tab === 'Histórico' && (
             <div className="flex flex-col gap-3">
               {editingItem && !isService && (
-                <div className="grid grid-cols-5 gap-2 items-end bg-[#FAF9FE] p-3 rounded-xl border border-[#ECEAF7]">
+                <div className="grid grid-cols-5 gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
                   <ZincSelect
                     label="Tipo"
                     value={adjustTipo}
@@ -1159,17 +1159,17 @@ export const ProductModal: React.FC<{
                 </div>
               )}
 
-              <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+              <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
                 {draft.movimentacoes.length === 0 ? (
-                  <p className="p-6 text-center text-[0.76rem] text-[#8E8AAE]">
+                  <p className="p-6 text-center text-[0.76rem] text-[#7C88A8]">
                     Nenhuma movimentação registrada ainda para este item.
                   </p>
                 ) : (
                   draft.movimentacoes.map((mv) => (
                     <div key={mv.id} className="flex items-center justify-between px-3.5 py-2 text-[0.76rem]">
                       <div>
-                        <p className="font-semibold text-[#1E1B3A]">{mv.motivo}</p>
-                        <p className="text-[0.68rem] text-[#6B6A86]">
+                        <p className="font-semibold text-[#0E1A3B]">{mv.motivo}</p>
+                        <p className="text-[0.68rem] text-[#526082]">
                           {mv.data} · {mv.usuario}
                         </p>
                       </div>
@@ -1179,7 +1179,7 @@ export const ProductModal: React.FC<{
                             ? 'text-[#15803D]'
                             : mv.quantidade < 0
                             ? 'text-[#B91C1C]'
-                            : 'text-[#6B6A86]'
+                            : 'text-[#526082]'
                         }`}
                       >
                         {mv.quantidade > 0 ? `+${mv.quantidade}` : mv.quantidade}
@@ -1192,7 +1192,7 @@ export const ProductModal: React.FC<{
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[#ECEAF7] shrink-0 zinc-no-print">
+        <div className="flex items-center justify-between pt-3 border-t border-[#DCE3F2] shrink-0 zinc-no-print">
           <div>
             {editingItem && (
               <ZincButton

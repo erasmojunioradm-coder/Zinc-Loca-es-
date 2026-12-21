@@ -4,11 +4,11 @@ type ThumbKey = 'mesa' | 'cadeira' | 'toalha' | 'aparador' | 'kit';
 
 export const ProductThumbSvg: React.FC<{ kind: ThumbKey }> = ({ kind }) => {
   return (
-    <div className="w-8 h-8 rounded-lg bg-[#F5F3FC] border border-[#ECEAF7] flex items-center justify-center shrink-0">
+    <div className="w-8 h-8 rounded-lg bg-[#F5F3FC] border border-[#DCE3F2] flex items-center justify-center shrink-0">
       <svg viewBox="0 0 32 32" className="w-6 h-6" aria-hidden="true">
         {kind === 'mesa' && (
-          <g fill="none" stroke="#5B2FD8" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            <ellipse cx="16" cy="11" rx="11" ry="4.5" fill="#EDE9FE" />
+          <g fill="none" stroke="#163BB8" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <ellipse cx="16" cy="11" rx="11" ry="4.5" fill="#E8EEFC" />
             <path d="M16 15.5 V25" />
             <path d="M10 26 Q16 23 22 26" />
           </g>

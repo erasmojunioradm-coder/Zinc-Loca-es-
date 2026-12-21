@@ -22,7 +22,7 @@ export const CUSTOMER_TAG_COLORS: Record<CustomerTag, { bg: string; color: strin
   VIP: { bg: '#FEF3C7', color: '#B45309' },
   'Bom pagador': { bg: '#E7F8EE', color: '#15803D' },
   Atenção: { bg: '#FEE2E2', color: '#B91C1C' },
-  Cerimonialista: { bg: '#EFEAFE', color: '#5B2FD8' },
+  Cerimonialista: { bg: '#E8EEFC', color: '#163BB8' },
   'Buffet parceiro': { bg: '#DBEAFE', color: '#1D4ED8' },
   Decoradora: { bg: '#FCE7F3', color: '#BE185D' },
 };

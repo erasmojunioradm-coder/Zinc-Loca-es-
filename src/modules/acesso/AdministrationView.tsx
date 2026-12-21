@@ -25,7 +25,11 @@ import {
 import { useAccessStore } from './accessStore';
 import { ContractTemplatesManager } from '../contratos/ContractTemplatesManager';
 import { BackupAndUpdatePanel } from '../backup/BackupAndUpdatePanel';
-import { hasDemoData, purgeAllDemoData } from './demoCleanup';
+import {
+  previewDemoCleanup,
+  purgeAllDemoData,
+  type DemoCleanupPreview,
+} from './demoCleanup';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { parseBRLToCents } from '../../shared/utils/money';
@@ -90,7 +94,8 @@ export const AdministrationView: React.FC<{
   const [auditPage, setAuditPage] = useState(1);
 
   // Estados de importação e limpeza de demonstração
-  const [hasDemo, setHasDemo] = useState(hasDemoData());
+  const [purgePreview, setPurgePreview] = useState<DemoCleanupPreview>(() => previewDemoCleanup());
+  const hasDemo = purgePreview.total > 0;
   const [showPurgeConfirm, setShowPurgeConfirm] = useState(false);
   const [isPurging, setIsPurging] = useState(false);
   const [importType, setImportType] = useState<'clientes' | 'produtos'>('clientes');
@@ -100,7 +105,7 @@ export const AdministrationView: React.FC<{
 
   useEffect(() => {
     if (activeTab === 'Importar/Exportar') {
-      setHasDemo(hasDemoData());
+      setPurgePreview(previewDemoCleanup());
     }
   }, [activeTab]);
 
@@ -466,29 +471,33 @@ export const AdministrationView: React.FC<{
     setIsPurging(true);
     try {
       const res = await purgeAllDemoData();
-      setHasDemo(false);
+      setPurgePreview(previewDemoCleanup());
       setShowPurgeConfirm(false);
       onNotify(
-        `Limpeza concluída! Removidos: ${res.clientesRemovidos} clientes, ${res.produtosRemovidos} produtos e ${res.locacoesRemovidas} locações demo. Sistema limpo para produção!`,
+        `Limpeza concluída com backup prévio! Removidos: ${res.clientesRemovidos} clientes, ${res.produtosRemovidos} produtos, ${res.locacoesRemovidas} locações, ${res.orcamentosRemovidos} orçamentos e ${res.financeiroRemovidos} lançamentos de exemplo. Dados reais foram preservados.`,
         'success'
       );
-    } catch {
-      onNotify('Erro ao limpar dados de demonstração.', 'warning');
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Erro ao limpar dados de demonstração. Nenhum registro foi removido.';
+      onNotify(msg, 'warning');
     } finally {
       setIsPurging(false);
     }
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-4 p-[1.25rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-4 p-[1.25rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       <div className="flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-[#EFEAFE] border border-[#DDD4FB] flex items-center justify-center shrink-0">
-            <Building2 className="w-5 h-5 text-[#5B2FD8]" />
+          <div className="w-11 h-11 rounded-2xl bg-[#E8EEFC] border border-[#CFDCF8] flex items-center justify-center shrink-0">
+            <Building2 className="w-5 h-5 text-[#163BB8]" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[1.25rem] font-bold text-[#1E1B3A] truncate">Administração</h1>
-            <p className="text-[0.8rem] text-[#6B6A86] truncate">
+            <h1 className="text-[1.25rem] font-bold text-[#0E1A3B] truncate">Administração</h1>
+            <p className="text-[0.8rem] text-[#526082] truncate">
               Dados da empresa, regras da locação (valor único), modelos, auditoria e lixeira.
             </p>
           </div>
@@ -549,7 +558,7 @@ export const AdministrationView: React.FC<{
               onChange={(e) => setCompany({ chavePix: e.target.value })}
             />
           </div>
-          <div className="flex justify-end pt-2 border-t border-[#F3F2FA]">
+          <div className="flex justify-end pt-2 border-t border-[#F1F5FC]">
             <ZincButton
               onClick={() => {
                 persistNow();
@@ -567,8 +576,8 @@ export const AdministrationView: React.FC<{
       {activeTab === 'Regras da locação' && (
         <ZincCard className="flex-1 min-h-0 p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between shrink-0">
-            <p className="text-[0.8rem] text-[#6B6A86]">
-              Modelo oficial: <strong className="text-[#1E1B3A]">valor único por locação</strong> (sem cobrança por diária). Valores iniciais sugeridos — <span className="text-[#5B2FD8] font-semibold">ajuste ao seu negócio</span>.
+            <p className="text-[0.8rem] text-[#526082]">
+              Modelo oficial: <strong className="text-[#0E1A3B]">valor único por locação</strong> (sem cobrança por diária). Valores iniciais sugeridos — <span className="text-[#163BB8] font-semibold">ajuste ao seu negócio</span>.
             </p>
             <ZincStatusTag label="Editável por contrato" />
           </div>
@@ -704,8 +713,8 @@ export const AdministrationView: React.FC<{
             />
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#F3F2FA] shrink-0">
-            <span className="text-[0.72rem] text-[#6B6A86]">
+          <div className="flex items-center justify-between pt-2 border-t border-[#F1F5FC] shrink-0">
+            <span className="text-[0.72rem] text-[#526082]">
               Cancelamento escalonado: {rentalRules.cancelamentoFaixa30DiasPercent}% (30d+) ·{' '}
               {rentalRules.cancelamentoFaixa15DiasPercent}% (15d) ·{' '}
               {rentalRules.cancelamentoFaixa7DiasPercent}% (&lt;7d)
@@ -737,8 +746,8 @@ export const AdministrationView: React.FC<{
               onClick={() => setTemplateSection('contratos')}
               className={`px-3 py-1.5 rounded-xl text-[0.76rem] font-bold border cursor-pointer ${
                 templateSection === 'contratos'
-                  ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
-                  : 'bg-white text-[#4B4968] border-[#DEDBF0]'
+                  ? 'bg-[#163BB8] text-white border-[#163BB8]'
+                  : 'bg-white text-[#2E3D66] border-[#CED8EC]'
               }`}
             >
               Contratos de locação (4 modelos)
@@ -748,8 +757,8 @@ export const AdministrationView: React.FC<{
               onClick={() => setTemplateSection('outros')}
               className={`px-3 py-1.5 rounded-xl text-[0.76rem] font-bold border cursor-pointer ${
                 templateSection === 'outros'
-                  ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
-                  : 'bg-white text-[#4B4968] border-[#DEDBF0]'
+                  ? 'bg-[#163BB8] text-white border-[#163BB8]'
+                  : 'bg-white text-[#2E3D66] border-[#CED8EC]'
               }`}
             >
               Orçamentos e WhatsApp
@@ -769,12 +778,12 @@ export const AdministrationView: React.FC<{
                       onClick={() => setSelectedTplId(tpl.id)}
                       className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
                         tpl.id === selectedTpl.id
-                          ? 'bg-[#EFEAFE] border-[#5B2FD8]'
-                          : 'bg-white border-[#ECEAF7] hover:bg-[#FAF9FE]'
+                          ? 'bg-[#E8EEFC] border-[#163BB8]'
+                          : 'bg-white border-[#DCE3F2] hover:bg-[#F5F8FE]'
                       }`}
                     >
-                      <p className="text-[0.8rem] font-bold text-[#1E1B3A]">{tpl.nome}</p>
-                      <p className="text-[0.68rem] text-[#6B6A86] uppercase mt-0.5">
+                      <p className="text-[0.8rem] font-bold text-[#0E1A3B]">{tpl.nome}</p>
+                      <p className="text-[0.68rem] text-[#526082] uppercase mt-0.5">
                         {tpl.tipo} · {tpl.versao}
                       </p>
                     </button>
@@ -783,13 +792,13 @@ export const AdministrationView: React.FC<{
 
                 <ZincCard className="p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[0.94rem] font-bold text-[#1E1B3A]">{selectedTpl.nome}</h2>
+                    <h2 className="text-[0.94rem] font-bold text-[#0E1A3B]">{selectedTpl.nome}</h2>
                     <ZincStatusTag label="Variáveis: {{cliente.nome}}, {{valor_total}}" />
                   </div>
                   <textarea
                     value={selectedTpl.conteudo}
                     onChange={(e) => updateTemplate(selectedTpl.id, e.target.value)}
-                    className="flex-1 min-h-0 w-full rounded-xl border border-[#DEDBF0] p-3 text-[0.82rem] text-[#1E1B3A] leading-relaxed resize-none focus:border-[#5B2FD8] focus:outline-none"
+                    className="flex-1 min-h-0 w-full rounded-xl border border-[#CED8EC] p-3 text-[0.82rem] text-[#0E1A3B] leading-relaxed resize-none focus:border-[#163BB8] focus:outline-none"
                   />
                   <div className="flex items-center justify-between">
                     <span className="text-[0.72rem] text-[#B45309] font-medium">
@@ -815,18 +824,18 @@ export const AdministrationView: React.FC<{
 
       {activeTab === 'Auditoria' && (
         <ZincCard className="flex-1 min-h-0 flex flex-col p-4 gap-3">
-          <div className="flex-1 min-h-0 divide-y divide-[#F3F2FA] border border-[#ECEAF7] rounded-xl overflow-hidden">
+          <div className="flex-1 min-h-0 divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl overflow-hidden">
             {pagedAudit.map((entry) => (
               <div
                 key={entry.id}
                 className="grid grid-cols-[10rem_11rem_10rem_1fr] items-center px-4 py-2.5 text-[0.78rem]"
               >
-                <span className="font-mono text-[0.7rem] text-[#6B6A86] zinc-tabular">
+                <span className="font-mono text-[0.7rem] text-[#526082] zinc-tabular">
                   {new Date(entry.dataIso).toLocaleString('pt-BR')}
                 </span>
-                <span className="font-semibold text-[#1E1B3A] truncate pr-2">{entry.usuario}</span>
-                <span className="text-[#5B2FD8] font-semibold truncate pr-2">{entry.acao}</span>
-                <span className="text-[#6B6A86] truncate">{entry.detalhe}</span>
+                <span className="font-semibold text-[#0E1A3B] truncate pr-2">{entry.usuario}</span>
+                <span className="text-[#163BB8] font-semibold truncate pr-2">{entry.acao}</span>
+                <span className="text-[#526082] truncate">{entry.detalhe}</span>
               </div>
             ))}
           </div>
@@ -841,12 +850,12 @@ export const AdministrationView: React.FC<{
 
       {activeTab === 'Lixeira' && (
         <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3">
-          <p className="text-[0.78rem] text-[#6B6A86]">
+          <p className="text-[0.78rem] text-[#526082]">
             Registros excluídos ficam guardados por 90 dias e podem ser restaurados a qualquer momento.
           </p>
-          <div className="flex-1 min-h-0 divide-y divide-[#F3F2FA] border border-[#ECEAF7] rounded-xl overflow-hidden">
+          <div className="flex-1 min-h-0 divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl overflow-hidden">
             {trashItems.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-[0.82rem] text-[#6B6A86]">
+              <div className="h-full flex items-center justify-center text-[0.82rem] text-[#526082]">
                 A lixeira está vazia.
               </div>
             ) : (
@@ -856,8 +865,8 @@ export const AdministrationView: React.FC<{
                   className="flex items-center justify-between px-4 py-3 text-[0.8rem]"
                 >
                   <div>
-                    <p className="font-semibold text-[#1E1B3A]">{item.nome}</p>
-                    <p className="text-[0.7rem] text-[#6B6A86]">
+                    <p className="font-semibold text-[#0E1A3B]">{item.nome}</p>
+                    <p className="text-[0.7rem] text-[#526082]">
                       Tabela: {item.tabela} · Excluído por {item.excluidoPor}
                     </p>
                   </div>
@@ -889,10 +898,10 @@ export const AdministrationView: React.FC<{
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-[0.95rem] font-bold text-[#1E1B3A]">
+                  <h3 className="text-[0.95rem] font-bold text-[#0E1A3B]">
                     Limpeza de Demonstração (Começar do Zero)
                   </h3>
-                  <p className="text-[0.76rem] text-[#6B6A86]">
+                  <p className="text-[0.76rem] text-[#526082]">
                     Purga todos os cadastros e registros fictícios de teste, deixando o sistema 100% pronto para uso real da sua empresa.
                   </p>
                 </div>
@@ -904,12 +913,12 @@ export const AdministrationView: React.FC<{
               />
             </div>
 
-            <div className="bg-[#FAF9FE] border border-[#ECEAF7] rounded-xl p-3.5 text-[0.78rem] text-[#4B4968] leading-relaxed flex flex-col gap-1.5">
+            <div className="bg-[#F5F8FE] border border-[#DCE3F2] rounded-xl p-3.5 text-[0.78rem] text-[#2E3D66] leading-relaxed flex flex-col gap-1.5">
               <p>
-                Ao clicar em <strong>"Limpar dados de demonstração"</strong>, todos os clientes, produtos, orçamentos, locações, contratos e registros fictícios serão excluídos.
+                Ao clicar em <strong>"Limpar dados de demonstração"</strong>, um backup completo será gerado automaticamente e somente os registros comprovadamente de exemplo serão removidos.
               </p>
-              <p className="text-[#6B6A86]">
-                <strong className="text-[#1E1B3A]">O que é preservado com total segurança:</strong> os dados da sua empresa (nome, CNPJ, Pix), suas regras de locação configuradas e o seu usuário administrador atual.
+              <p className="text-[#526082]">
+                <strong className="text-[#0E1A3B]">O que é preservado com total segurança:</strong> seus orçamentos, vendas e caixa do PDV, lançamentos financeiros, compras, logística, checklists, fechamentos contábeis, histórico do WhatsApp, modelos de contrato, dados da empresa e usuário administrador atual.
               </p>
             </div>
 
@@ -917,10 +926,28 @@ export const AdministrationView: React.FC<{
               <div className="bg-[#FEF2F2] border border-[#FCA5A5] rounded-xl p-4 flex flex-col gap-3">
                 <div className="flex items-center gap-2 text-[#991B1B] text-[0.84rem] font-bold">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>Confirmação obrigatória: Deseja realmente remover todos os dados fictícios?</span>
+                  <span>
+                    {purgePreview.total > 0
+                      ? `Confirmação obrigatória: ${purgePreview.total} registro(s) de exemplo serão removidos`
+                      : 'Nenhum registro de exemplo encontrado para remover'}
+                  </span>
                 </div>
-                <p className="text-[0.76rem] text-[#7F1D1D]">
-                  Esta ação não pode ser desfeita. Recomendamos exportar um backup antes caso queira guardar os exemplos.
+                {purgePreview.items.length > 0 ? (
+                  <div className="bg-white/80 border border-[#FECACA] rounded-lg p-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[0.75rem] text-[#7F1D1D]">
+                    {purgePreview.items.map((item) => (
+                      <div key={item.label} className="flex items-center justify-between gap-2">
+                        <span className="truncate">{item.label}</span>
+                        <strong className="tabular-nums shrink-0">{item.count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[0.76rem] text-[#7F1D1D]">
+                    Todos os registros atuais foram preservados por não serem de demonstração.
+                  </p>
+                )}
+                <p className="text-[0.74rem] text-[#7F1D1D]">
+                  Um backup automático será criado antes da remoção. Se o backup falhar, nenhum dado será apagado.
                 </p>
                 <div className="flex items-center gap-2 justify-end">
                   <ZincButton
@@ -935,12 +962,12 @@ export const AdministrationView: React.FC<{
                     size="sm"
                     variant="danger"
                     onClick={handleConfirmPurge}
-                    disabled={isPurging}
+                    disabled={isPurging || purgePreview.total === 0}
                   >
                     {isPurging ? (
                       <>
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        Limpando banco...
+                        Gerando backup e limpando...
                       </>
                     ) : (
                       <>
@@ -953,13 +980,18 @@ export const AdministrationView: React.FC<{
               </div>
             ) : (
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[0.72rem] text-[#6B6A86]">
-                  Ação recomendada antes de cadastrar seu estoque e clientes reais.
+                <span className="text-[0.72rem] text-[#526082]">
+                  {hasDemo
+                    ? `${purgePreview.total} registro(s) de exemplo prontos para revisão e limpeza.`
+                    : 'Nenhum registro de exemplo pendente.'}
                 </span>
                 <ZincButton
                   size="sm"
                   variant={hasDemo ? 'danger' : 'outline'}
-                  onClick={() => setShowPurgeConfirm(true)}
+                  onClick={() => {
+                    setPurgePreview(previewDemoCleanup());
+                    setShowPurgeConfirm(true);
+                  }}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Limpar dados de demonstração
@@ -972,20 +1004,20 @@ export const AdministrationView: React.FC<{
           <div className="grid grid-cols-2 gap-4">
             <ZincCard className="p-4 flex flex-col justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#EFEAFE] text-[#5B2FD8] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center shrink-0">
                   <FileJson className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">
+                  <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">
                     Configurações da Empresa (JSON)
                   </h3>
-                  <p className="text-[0.74rem] text-[#6B6A86]">
+                  <p className="text-[0.74rem] text-[#526082]">
                     Exportar ou restaurar regras de locação, dados cadastrais e modelos.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-2 border-t border-[#F3F2FA]">
+              <div className="flex items-center gap-2 pt-2 border-t border-[#F1F5FC]">
                 <ZincButton size="sm" variant="outline" onClick={handleExportJson}>
                   <Download className="w-3.5 h-3.5" />
                   Exportar JSON
@@ -1016,22 +1048,22 @@ export const AdministrationView: React.FC<{
                     <FileSpreadsheet className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">
+                    <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">
                       Importar Planilha (CSV ou JSON)
                     </h3>
-                    <p className="text-[0.74rem] text-[#6B6A86]">
+                    <p className="text-[0.74rem] text-[#526082]">
                       Migre facilmente seu histórico de clientes ou produtos de outros sistemas.
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 bg-[#F3F2FA] p-1 rounded-lg">
+                <div className="flex items-center gap-1 bg-[#F1F5FC] p-1 rounded-lg">
                   <button
                     type="button"
                     onClick={() => setImportType('clientes')}
                     className={`px-2 py-0.5 rounded text-[0.7rem] font-bold cursor-pointer ${
                       importType === 'clientes'
-                        ? 'bg-[#5B2FD8] text-white shadow-xs'
-                        : 'text-[#6B6A86]'
+                        ? 'bg-[#163BB8] text-white shadow-xs'
+                        : 'text-[#526082]'
                     }`}
                   >
                     Clientes
@@ -1041,8 +1073,8 @@ export const AdministrationView: React.FC<{
                     onClick={() => setImportType('produtos')}
                     className={`px-2 py-0.5 rounded text-[0.7rem] font-bold cursor-pointer ${
                       importType === 'produtos'
-                        ? 'bg-[#5B2FD8] text-white shadow-xs'
-                        : 'text-[#6B6A86]'
+                        ? 'bg-[#163BB8] text-white shadow-xs'
+                        : 'text-[#526082]'
                     }`}
                   >
                     Produtos
@@ -1057,8 +1089,8 @@ export const AdministrationView: React.FC<{
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-2 border-t border-[#F3F2FA]">
-                <span className="text-[0.7rem] text-[#6B6A86]">
+              <div className="flex items-center justify-between pt-2 border-t border-[#F1F5FC]">
+                <span className="text-[0.7rem] text-[#526082]">
                   {importType === 'clientes'
                     ? 'Colunas: Nome, Telefone, Email, Documento, Endereço'
                     : 'Colunas: Nome, Preço, Reposição, Quantidade'}

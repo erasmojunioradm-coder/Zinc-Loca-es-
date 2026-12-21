@@ -67,7 +67,7 @@ export const ContractTemplatesManager: React.FC<{
       <div className="flex-1 min-h-0 grid grid-cols-[16rem_17rem_1fr] gap-3">
         {/* Lista dos 4 modelos */}
         <ZincCard className="p-2.5 flex flex-col gap-1.5 min-h-0 overflow-auto">
-          <p className="px-2 pt-1 text-[0.68rem] font-bold uppercase text-[#6B6A86]">
+          <p className="px-2 pt-1 text-[0.68rem] font-bold uppercase text-[#526082]">
             Modelos de contrato
           </p>
           {templates.map((tpl) => (
@@ -81,24 +81,24 @@ export const ContractTemplatesManager: React.FC<{
               }}
               className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
                 tpl.id === selectedTpl.id
-                  ? 'bg-[#EFEAFE] border-[#5B2FD8]'
-                  : 'bg-white border-[#ECEAF7] hover:bg-[#FAF9FE]'
+                  ? 'bg-[#E8EEFC] border-[#163BB8]'
+                  : 'bg-white border-[#DCE3F2] hover:bg-[#F5F8FE]'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <p className="text-[0.78rem] font-bold text-[#1E1B3A] leading-tight">{tpl.nome}</p>
-                <span className="text-[0.65rem] font-semibold text-[#5B2FD8] bg-white px-1.5 py-0.5 rounded-md border border-[#DEDBF0]">
+                <p className="text-[0.78rem] font-bold text-[#0E1A3B] leading-tight">{tpl.nome}</p>
+                <span className="text-[0.65rem] font-semibold text-[#163BB8] bg-white px-1.5 py-0.5 rounded-md border border-[#CED8EC]">
                   {tpl.versao}
                 </span>
               </div>
-              <p className="text-[0.68rem] text-[#6B6A86] mt-1 line-clamp-2">{tpl.descricao}</p>
+              <p className="text-[0.68rem] text-[#526082] mt-1 line-clamp-2">{tpl.descricao}</p>
             </button>
           ))}
         </ZincCard>
 
         {/* Lista de cláusulas ligáveis/desligáveis */}
         <ZincCard className="p-2.5 flex flex-col gap-1 min-h-0 overflow-auto">
-          <p className="px-2 pt-1 text-[0.68rem] font-bold uppercase text-[#6B6A86]">
+          <p className="px-2 pt-1 text-[0.68rem] font-bold uppercase text-[#526082]">
             Cláusulas ({selectedTpl.clausulas.filter((c) => c.ativa || c.obrigatoria).length} ativas)
           </p>
           {selectedTpl.clausulas.map((cl) => (
@@ -110,11 +110,11 @@ export const ContractTemplatesManager: React.FC<{
               }}
               className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border text-[0.73rem] cursor-pointer ${
                 selectedClause?.id === cl.id && !showPreview
-                  ? 'bg-[#EFEAFE] border-[#5B2FD8]'
-                  : 'bg-white border-[#F3F2FA] hover:bg-[#FAF9FE]'
+                  ? 'bg-[#E8EEFC] border-[#163BB8]'
+                  : 'bg-white border-[#F1F5FC] hover:bg-[#F5F8FE]'
               }`}
             >
-              <span className="truncate font-medium text-[#1E1B3A]">
+              <span className="truncate font-medium text-[#0E1A3B]">
                 {cl.numero}. {cl.titulo}
               </span>
               <input
@@ -126,7 +126,7 @@ export const ContractTemplatesManager: React.FC<{
                   updateTemplateClause(selectedTpl.id, cl.id, { ativa: e.target.checked })
                 }
                 title={cl.obrigatoria ? 'Cláusula obrigatória' : 'Ligar / desligar cláusula'}
-                className="accent-[#5B2FD8] cursor-pointer shrink-0"
+                className="accent-[#163BB8] cursor-pointer shrink-0"
               />
             </div>
           ))}
@@ -136,10 +136,10 @@ export const ContractTemplatesManager: React.FC<{
         <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
           <div className="flex items-center justify-between gap-2 shrink-0">
             <div className="min-w-0">
-              <h3 className="text-[0.95rem] font-bold text-[#1E1B3A] truncate">
+              <h3 className="text-[0.95rem] font-bold text-[#0E1A3B] truncate">
                 {selectedTpl.nome} · {selectedTpl.versao}
               </h3>
-              <p className="text-[0.7rem] text-[#6B6A86]">
+              <p className="text-[0.7rem] text-[#526082]">
                 Atualizado em {selectedTpl.atualizadoEm.split('-').reverse().join('/')}
               </p>
             </div>
@@ -168,20 +168,20 @@ export const ContractTemplatesManager: React.FC<{
           {!showPreview && selectedClause && (
             <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
               <div className="shrink-0">
-                <label className="block text-[0.69rem] font-bold text-[#6B6A86] mb-1">
+                <label className="block text-[0.69rem] font-bold text-[#526082] mb-1">
                   Texto de abertura do contrato
                 </label>
                 <textarea
                   value={selectedTpl.cabecalhoIntro}
                   onChange={(e) => updateTemplateIntro(selectedTpl.id, e.target.value)}
                   rows={2}
-                  className="w-full rounded-xl border border-[#DEDBF0] bg-[#FAF9FE] p-2.5 text-[0.76rem] text-[#1E1B3A] focus:bg-white focus:border-[#5B2FD8] focus:outline-none resize-none"
+                  className="w-full rounded-xl border border-[#CED8EC] bg-[#F5F8FE] p-2.5 text-[0.76rem] text-[#0E1A3B] focus:bg-white focus:border-[#163BB8] focus:outline-none resize-none"
                 />
               </div>
 
               <div className="flex-1 min-h-0 flex flex-col gap-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[0.73rem] font-bold text-[#1E1B3A]">
+                  <span className="text-[0.73rem] font-bold text-[#0E1A3B]">
                     Cláusula {selectedClause.numero} — {selectedClause.titulo}
                   </span>
                   {selectedClause.obrigatoria ? (
@@ -195,12 +195,12 @@ export const ContractTemplatesManager: React.FC<{
                   onChange={(e) =>
                     updateTemplateClause(selectedTpl.id, selectedClause.id, { texto: e.target.value })
                   }
-                  className="flex-1 min-h-0 w-full rounded-xl border border-[#DEDBF0] p-3 text-[0.8rem] text-[#1E1B3A] leading-relaxed resize-none focus:border-[#5B2FD8] focus:outline-none"
+                  className="flex-1 min-h-0 w-full rounded-xl border border-[#CED8EC] p-3 text-[0.8rem] text-[#0E1A3B] leading-relaxed resize-none focus:border-[#163BB8] focus:outline-none"
                 />
               </div>
 
-              <div className="shrink-0 flex flex-wrap gap-1 pt-1 border-t border-[#F3F2FA]">
-                <span className="text-[0.66rem] font-bold text-[#6B6A86] mr-1 self-center">
+              <div className="shrink-0 flex flex-wrap gap-1 pt-1 border-t border-[#F1F5FC]">
+                <span className="text-[0.66rem] font-bold text-[#526082] mr-1 self-center">
                   Variáveis:
                 </span>
                 {CONTRACT_VARIABLES_HELP.slice(0, 10).map((v) => (
@@ -212,7 +212,7 @@ export const ContractTemplatesManager: React.FC<{
                         texto: `${selectedClause.texto} ${v}`,
                       })
                     }
-                    className="px-1.5 py-0.5 rounded bg-[#F3F2FA] hover:bg-[#EFEAFE] text-[0.64rem] font-mono text-[#5B2FD8] cursor-pointer"
+                    className="px-1.5 py-0.5 rounded bg-[#F1F5FC] hover:bg-[#E8EEFC] text-[0.64rem] font-mono text-[#163BB8] cursor-pointer"
                     title="Clique para inserir esta variável na cláusula"
                   >
                     {v}
@@ -223,20 +223,20 @@ export const ContractTemplatesManager: React.FC<{
           )}
 
           {showPreview && previewRendered && (
-            <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-4 space-y-2 text-[0.76rem] text-[#1E1B3A]">
-              <p className="font-bold text-[#5B2FD8]">
+            <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-4 space-y-2 text-[0.76rem] text-[#0E1A3B]">
+              <p className="font-bold text-[#163BB8]">
                 Prévia preenchida com exemplo ({rentals[0]?.numero}):
               </p>
-              <p className="italic text-[#4B4968]">{previewRendered.introducao}</p>
+              <p className="italic text-[#2E3D66]">{previewRendered.introducao}</p>
               {previewRendered.clausulas.slice(0, 6).map((c) => (
-                <div key={c.numero} className="pt-1.5 border-t border-[#ECEAF7]">
+                <div key={c.numero} className="pt-1.5 border-t border-[#DCE3F2]">
                   <p className="font-bold">
                     {c.numero}. {c.titulo}
                   </p>
-                  <p className="text-[#4B4968]">{c.texto}</p>
+                  <p className="text-[#2E3D66]">{c.texto}</p>
                 </div>
               ))}
-              <p className="text-[0.7rem] text-[#6B6A86] pt-2">
+              <p className="text-[0.7rem] text-[#526082] pt-2">
                 + {Math.max(0, previewRendered.clausulas.length - 6)} cláusula(s) e 4 anexos automáticos (A–D).
               </p>
             </div>

@@ -151,21 +151,21 @@ export const OperationsView: React.FC<{
       {/* Header bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 zinc-no-print">
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl bg-white border border-[#ECEAF7] p-1 gap-1">
+          <div className="inline-flex rounded-xl bg-white border border-[#DCE3F2] p-1 gap-1">
             <button
               type="button"
               onClick={() => setActiveTab('roteiro')}
               className={`px-3 py-1.5 rounded-lg text-[0.78rem] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 activeTab === 'roteiro'
-                  ? 'bg-[#5B2FD8] text-white'
-                  : 'text-[#5C5B75] hover:bg-[#F3F2FA]'
+                  ? 'bg-[#163BB8] text-white'
+                  : 'text-[#445275] hover:bg-[#F1F5FC]'
               }`}
             >
               <ListChecks className="w-4 h-4" />
               Roteiro do dia
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[0.66rem] font-bold ${
-                  activeTab === 'roteiro' ? 'bg-white/20 text-white' : 'bg-[#EFEAFE] text-[#5B2FD8]'
+                  activeTab === 'roteiro' ? 'bg-white/20 text-white' : 'bg-[#E8EEFC] text-[#163BB8]'
                 }`}
               >
                 {progress.pending}
@@ -176,8 +176,8 @@ export const OperationsView: React.FC<{
               onClick={() => setActiveTab('quadro')}
               className={`px-3 py-1.5 rounded-lg text-[0.78rem] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 activeTab === 'quadro'
-                  ? 'bg-[#5B2FD8] text-white'
-                  : 'text-[#5C5B75] hover:bg-[#F3F2FA]'
+                  ? 'bg-[#163BB8] text-white'
+                  : 'text-[#445275] hover:bg-[#F1F5FC]'
               }`}
             >
               <KanbanSquare className="w-4 h-4" />
@@ -220,20 +220,20 @@ export const OperationsView: React.FC<{
           <ZincCard className="p-3.5 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div>
-                <h2 className="text-[0.9rem] font-bold text-[#1E1B3A]">
+                <h2 className="text-[0.9rem] font-bold text-[#0E1A3B]">
                   Linha do tempo do dia — {progress.percent}% concluído
                 </h2>
-                <p className="text-[0.72rem] text-[#6B6A86]">
+                <p className="text-[0.72rem] text-[#526082]">
                   {progress.completed} concluídas · {progress.inProgress} em andamento · {progress.skipped} puladas · {progress.overdue} atrasada(s)
                 </p>
               </div>
-              <span className="text-[0.72rem] font-semibold text-[#6B6A86] zinc-tabular">
+              <span className="text-[0.72rem] font-semibold text-[#526082] zinc-tabular">
                 Horário atual: {nowHHMM}
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-[#ECEAF7] overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-[#DCE3F2] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#5B2FD8] transition-all duration-300"
+                className="h-full rounded-full bg-[#163BB8] transition-all duration-300"
                 style={{ width: `${progress.percent}%` }}
               />
             </div>
@@ -260,7 +260,7 @@ export const OperationsView: React.FC<{
                       ? 'bg-[#F6FCF8] border-[#CBEBD6]'
                       : step.status === 'pulada'
                       ? 'bg-[#F9FAFB] border-[#E5E7EB]'
-                      : 'bg-white border-[#ECEAF7]'
+                      : 'bg-white border-[#DCE3F2]'
                   }`}
                 >
                   <div
@@ -270,8 +270,8 @@ export const OperationsView: React.FC<{
                         : step.status === 'concluida'
                         ? 'bg-[#15803D] text-white'
                         : step.status === 'em_andamento'
-                        ? 'bg-[#5B2FD8] text-white'
-                        : 'bg-[#ECEAF7] text-[#5C5B75]'
+                        ? 'bg-[#163BB8] text-white'
+                        : 'bg-[#DCE3F2] text-[#445275]'
                     }`}
                   >
                     {step.status === 'concluida' ? <CheckCircle2 className="w-4 h-4" /> : step.numero}
@@ -279,12 +279,12 @@ export const OperationsView: React.FC<{
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[0.84rem] font-bold text-[#1E1B3A]">{step.titulo}</span>
-                      <span className="text-[0.7rem] text-[#6B6A86] inline-flex items-center gap-1 zinc-tabular">
+                      <span className="text-[0.84rem] font-bold text-[#0E1A3B]">{step.titulo}</span>
+                      <span className="text-[0.7rem] text-[#526082] inline-flex items-center gap-1 zinc-tabular">
                         <Clock className="w-3 h-3" />
                         {step.horario}
                       </span>
-                      <span className="text-[0.7rem] text-[#6B6A86]">· {step.responsavel}</span>
+                      <span className="text-[0.7rem] text-[#526082]">· {step.responsavel}</span>
                       {overdue && (
                         <ZincStatusTag label="Atrasada" bg="#FEE2E2" color="#B91C1C" />
                       )}
@@ -296,7 +296,7 @@ export const OperationsView: React.FC<{
                         />
                       )}
                     </div>
-                    <p className="text-[0.74rem] font-semibold text-[#5B2FD8] mt-0.5">
+                    <p className="text-[0.74rem] font-semibold text-[#163BB8] mt-0.5">
                       {dynamicSummary}
                     </p>
                   </div>
@@ -344,7 +344,7 @@ export const OperationsView: React.FC<{
                     <button
                       type="button"
                       onClick={() => openEditStep(step)}
-                      className="p-1.5 rounded-lg text-[#6B6A86] hover:bg-[#ECEAF7] cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#526082] hover:bg-[#DCE3F2] cursor-pointer"
                       title="Editar etapa"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
@@ -361,7 +361,7 @@ export const OperationsView: React.FC<{
       {activeTab === 'quadro' && (
         <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <p className="text-[0.76rem] text-[#6B6A86]">
+            <p className="text-[0.76rem] text-[#526082]">
               Clique em um cartão para separação, código de barras, conferência dupla, fotos e assinatura.
             </p>
             <div className="flex items-center gap-2">
@@ -385,7 +385,7 @@ export const OperationsView: React.FC<{
                 return (
                   <div
                     key={col.id}
-                    className="w-[235px] h-full flex flex-col rounded-2xl border border-[#ECEAF7] bg-[#FAF9FE] overflow-hidden shrink-0"
+                    className="w-[235px] h-full flex flex-col rounded-2xl border border-[#DCE3F2] bg-[#F5F8FE] overflow-hidden shrink-0"
                   >
                     <div
                       className="px-3 py-2 flex items-center justify-between shrink-0"
@@ -415,32 +415,32 @@ export const OperationsView: React.FC<{
                               if (e.key === 'Enter') handleOpenCard(r);
                             }}
                             className={`rounded-xl border p-2.5 bg-white text-left cursor-pointer transition-all hover:shadow-sm ${
-                              overdue ? 'border-[#FCA5A5]' : 'border-[#ECEAF7] hover:border-[#5B2FD8]/50'
+                              overdue ? 'border-[#FCA5A5]' : 'border-[#DCE3F2] hover:border-[#163BB8]/50'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1 mb-1">
-                              <span className="text-[0.68rem] font-bold text-[#5B2FD8] zinc-tabular">
+                              <span className="text-[0.68rem] font-bold text-[#163BB8] zinc-tabular">
                                 {r.numero}
                               </span>
                               {overdue && (
                                 <ZincStatusTag label="Atraso" bg="#FEE2E2" color="#B91C1C" />
                               )}
                             </div>
-                            <p className="text-[0.78rem] font-bold text-[#1E1B3A] truncate">
+                            <p className="text-[0.78rem] font-bold text-[#0E1A3B] truncate">
                               {r.clienteNome}
                             </p>
-                            <p className="text-[0.68rem] text-[#6B6A86] truncate">
+                            <p className="text-[0.68rem] text-[#526082] truncate">
                               {r.horaEvento} · {r.localEvento}
                             </p>
-                            <div className="mt-2 pt-1.5 border-t border-[#F3F2FA] flex items-center justify-between gap-1">
-                              <span className="text-[0.66rem] text-[#6B6A86] truncate">
+                            <div className="mt-2 pt-1.5 border-t border-[#F1F5FC] flex items-center justify-between gap-1">
+                              <span className="text-[0.66rem] text-[#526082] truncate">
                                 {qty} pçs · {responsibleOf(r).split(' ')[0]}
                               </span>
                               {hasNext && (
                                 <button
                                   type="button"
                                   onClick={(e) => handleQuickAdvance(e, r)}
-                                  className="px-1.5 py-0.5 rounded-md bg-[#EFEAFE] text-[#5B2FD8] text-[0.64rem] font-bold inline-flex items-center gap-0.5 hover:bg-[#E1D8FD] cursor-pointer shrink-0"
+                                  className="px-1.5 py-0.5 rounded-md bg-[#E8EEFC] text-[#163BB8] text-[0.64rem] font-bold inline-flex items-center gap-0.5 hover:bg-[#D7E2FA] cursor-pointer shrink-0"
                                   title="Avançar para próxima coluna"
                                 >
                                   <ArrowRight className="w-3 h-3" />
@@ -467,10 +467,10 @@ export const OperationsView: React.FC<{
                                 {m.quantidade} un.
                               </span>
                             </div>
-                            <p className="text-[0.74rem] font-bold text-[#1E1B3A] leading-tight">
+                            <p className="text-[0.74rem] font-bold text-[#0E1A3B] leading-tight">
                               {m.produtoNome}
                             </p>
-                            <p className="text-[0.66rem] text-[#6B6A86]">
+                            <p className="text-[0.66rem] text-[#526082]">
                               {m.tipo === 'higienizacao' ? 'Higienização' : 'Conserto'} · {m.responsavel}
                             </p>
                             <ZincButton
@@ -606,9 +606,9 @@ export const OperationsView: React.FC<{
         subtitle="Resumo de locações ativas, finalizadas e volume de peças sob responsabilidade."
         onClose={() => setPerfModalOpen(false)}
       >
-        <div className="rounded-xl border border-[#ECEAF7] overflow-hidden">
+        <div className="rounded-xl border border-[#DCE3F2] overflow-hidden">
           <table className="w-full text-[0.78rem]">
-            <thead className="bg-[#F6F5FC] text-[#5C5B75]">
+            <thead className="bg-[#F6F5FC] text-[#445275]">
               <tr>
                 <th className="px-3 py-2 text-left">Pessoa</th>
                 <th className="px-3 py-2 text-center">Ativas</th>
@@ -616,10 +616,10 @@ export const OperationsView: React.FC<{
                 <th className="px-3 py-2 text-right">Peças</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F3F2FA]">
+            <tbody className="divide-y divide-[#F1F5FC]">
               {performanceRows.map((row) => (
                 <tr key={row.pessoa}>
-                  <td className="px-3 py-2 font-semibold text-[#1E1B3A]">{row.pessoa}</td>
+                  <td className="px-3 py-2 font-semibold text-[#0E1A3B]">{row.pessoa}</td>
                   <td className="px-3 py-2 text-center zinc-tabular">{row.ativas}</td>
                   <td className="px-3 py-2 text-center zinc-tabular text-[#15803D] font-bold">
                     {row.finalizadas}
@@ -640,7 +640,7 @@ export const OperationsView: React.FC<{
         onClose={() => setSummaryModalOpen(false)}
       >
         <div className="space-y-3">
-          <pre className="whitespace-pre-wrap text-[0.75rem] bg-[#FAF9FE] border border-[#ECEAF7] rounded-xl p-3 max-h-[45vh] overflow-y-auto font-sans text-[#1E1B3A] zinc-print-expand">
+          <pre className="whitespace-pre-wrap text-[0.75rem] bg-[#F5F8FE] border border-[#DCE3F2] rounded-xl p-3 max-h-[45vh] overflow-y-auto font-sans text-[#0E1A3B] zinc-print-expand">
             {summaryText}
           </pre>
           <div className="flex flex-wrap justify-end gap-2 zinc-no-print">
@@ -666,7 +666,7 @@ export const OperationsView: React.FC<{
         <div className="fixed inset-0 z-50 bg-[#0F0C24] text-white p-6 flex flex-col gap-5 overflow-hidden">
           <div className="flex items-center justify-between border-b border-white/15 pb-4 shrink-0">
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-[#E5B65B]">
+              <h1 className="text-3xl font-extrabold tracking-tight text-[#DFBC72]">
                 ZiNC · Tela da Equipe (Depósito)
               </h1>
               <p className="text-lg text-white/75 mt-1">
@@ -685,7 +685,7 @@ export const OperationsView: React.FC<{
 
           <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-5 overflow-hidden">
             <div className="rounded-2xl bg-white/5 border border-white/10 p-5 overflow-y-auto space-y-3">
-              <h2 className="text-xl font-bold text-[#E5B65B]">Etapas de hoje</h2>
+              <h2 className="text-xl font-bold text-[#DFBC72]">Etapas de hoje</h2>
               {dailySteps.map((s) => {
                 const overdue = isStepOverdue(s, nowHHMM);
                 return (
@@ -711,7 +711,7 @@ export const OperationsView: React.FC<{
             </div>
 
             <div className="rounded-2xl bg-white/5 border border-white/10 p-5 overflow-y-auto space-y-3">
-              <h2 className="text-xl font-bold text-[#E5B65B]">Pedidos em operação</h2>
+              <h2 className="text-xl font-bold text-[#DFBC72]">Pedidos em operação</h2>
               {activeRentals.map((r) => {
                 const col = OPERATION_COLUMNS.find((c) => c.id === stageOf(r));
                 return (
@@ -727,7 +727,7 @@ export const OperationsView: React.FC<{
                         {r.horaEvento} · {r.localEvento}
                       </p>
                     </div>
-                    <span className="px-3 py-1 rounded-full bg-[#5B2FD8] text-white text-sm font-bold shrink-0">
+                    <span className="px-3 py-1 rounded-full bg-[#163BB8] text-white text-sm font-bold shrink-0">
                       {col?.shortLabel}
                     </span>
                   </div>

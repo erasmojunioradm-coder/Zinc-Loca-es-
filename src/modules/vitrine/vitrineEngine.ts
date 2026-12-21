@@ -211,7 +211,7 @@ export const AVAILABILITY_LABELS: Record<
   livre: { label: 'Livre para a data', color: '#15803D', bg: '#DCFCE7' },
   poucas_unidades: { label: 'Poucas unidades', color: '#B45309', bg: '#FEF3C7' },
   indisponivel: { label: 'Indisponível na data', color: '#B91C1C', bg: '#FEE2E2' },
-  consulte: { label: 'Consulte na equipe', color: '#4B4968', bg: '#EFEAFE' },
+  consulte: { label: 'Consulte na equipe', color: '#2E3D66', bg: '#E8EEFC' },
 };
 
 export function buildVitrineSnapshot(input: {
@@ -497,10 +497,10 @@ export function buildOpenGraphSvg1200x630(input: {
 }): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">` +
-    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1A1228"/><stop offset="100%" stop-color="#2B1C48"/></linearGradient></defs>` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071654"/><stop offset="100%" stop-color="#112D96"/></linearGradient></defs>` +
     `<rect width="1200" height="630" fill="url(#g)"/>` +
-    `<rect x="56" y="56" width="1088" height="518" rx="28" fill="none" stroke="#E5B65B" stroke-opacity="0.45" stroke-width="2"/>` +
-    `<text x="104" y="140" fill="#E5B65B" font-family="system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="3">${escapeHtml(input.eyebrow.toUpperCase())}</text>` +
+    `<rect x="56" y="56" width="1088" height="518" rx="28" fill="none" stroke="#DFBC72" stroke-opacity="0.45" stroke-width="2"/>` +
+    `<text x="104" y="140" fill="#DFBC72" font-family="system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="3">${escapeHtml(input.eyebrow.toUpperCase())}</text>` +
     `<text x="104" y="258" fill="#FFFFFF" font-family="Georgia, serif" font-size="54" font-weight="700">${escapeHtml(input.title.slice(0, 36))}</text>` +
     `<text x="104" y="332" fill="#D5D0EA" font-family="system-ui, sans-serif" font-size="28">${escapeHtml(input.subtitle.slice(0, 68))}</text>` +
     `<rect x="104" y="438" width="380" height="64" rx="14" fill="${escapeHtml(input.accentHex)}"/>` +
@@ -596,7 +596,7 @@ export function generateStaticVitrineFiles(
 
   files.push({
     path: 'favicon.svg',
-    content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${escapeHtml(snapshot.config.primaryColor)}"/><text x="32" y="42" text-anchor="middle" fill="#E5B65B" font-family="Georgia,serif" font-size="32" font-weight="700">Z</text></svg>`,
+    content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${escapeHtml(snapshot.config.primaryColor)}"/><text x="32" y="42" text-anchor="middle" fill="#DFBC72" font-family="Georgia,serif" font-size="32" font-weight="700">Z</text></svg>`,
   });
 
   files.push({
@@ -606,7 +606,7 @@ export function generateStaticVitrineFiles(
 
   // CSS leve mobile-first (meta < 2s em 4G, >= 44px touch targets, sem cookies)
   const css = `
-:root{--bg:#FAF9FE;--surface:#FFFFFF;--ink:#1E1B3A;--muted:#6B6A86;--border:#ECEAF7;--accent:${snapshot.config.primaryColor};--gold:${snapshot.config.goldColor};}
+:root{--bg:#F5F8FE;--surface:#FFFFFF;--ink:#0E1A3B;--muted:#526082;--border:#DCE3F2;--accent:${snapshot.config.primaryColor};--gold:${snapshot.config.goldColor};}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding-bottom:84px}
 a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
@@ -623,7 +623,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 .muted{color:var(--muted);font-size:.84rem}
 .bottom-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .btn-wa{background:#15803D;color:#fff;border:none;border-radius:12px;padding:12px 18px;font-weight:700;font-size:.92rem;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-input,textarea,select{width:100%;padding:11px 12px;border:1px solid #DEDBF0;border-radius:10px;font-size:.95rem;background:#fff;min-height:44px}
+input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;border-radius:10px;font-size:.95rem;background:#fff;min-height:44px}
 .link-btn{display:block;width:100%;padding:16px;border-radius:14px;border:1px solid var(--border);background:#fff;margin-bottom:10px;font-weight:700}
 `;
   files.push({ path: 'assets/vitrine.css', content: css.trim() });

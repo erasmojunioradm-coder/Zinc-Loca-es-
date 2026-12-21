@@ -169,14 +169,14 @@ export const LogisticsView: React.FC<{
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       {/* Cabeçalho */}
       <div className="flex items-start justify-between gap-4 shrink-0 flex-wrap">
         <div>
-          <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[#1E1B3A] leading-tight">
+          <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[#0E1A3B] leading-tight">
             Rotas & Romaneio
           </h1>
-          <p className="text-[0.8rem] text-[#6B6A86] mt-0.5">
+          <p className="text-[0.8rem] text-[#526082] mt-0.5">
             Organize a ordem de entregas e coletas, confira a carga do veículo e gere o romaneio pronto.
           </p>
         </div>
@@ -201,14 +201,14 @@ export const LogisticsView: React.FC<{
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="rounded-[0.65rem] border border-[#DEDBF0] bg-white px-3 py-1.5 text-[0.8rem] text-[#1E1B3A] focus:border-[#5B2FD8] focus:outline-none"
+              className="rounded-[0.65rem] border border-[#CED8EC] bg-white px-3 py-1.5 text-[0.8rem] text-[#0E1A3B] focus:border-[#163BB8] focus:outline-none"
             />
-            <label className="flex items-center gap-1.5 text-[0.76rem] text-[#4B4968] cursor-pointer">
+            <label className="flex items-center gap-1.5 text-[0.76rem] text-[#2E3D66] cursor-pointer">
               <input
                 type="checkbox"
                 checked={includeWeek}
                 onChange={(e) => setIncludeWeek(e.target.checked)}
-                className="rounded border-[#C8C4E3] text-[#5B2FD8]"
+                className="rounded border-[#C8C4E3] text-[#163BB8]"
               />
               Ver próximos 7 dias
             </label>
@@ -222,37 +222,37 @@ export const LogisticsView: React.FC<{
           {/* KPIs de capacidade */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
             <ZincCard className="p-3.5">
-              <p className="text-[0.7rem] font-semibold text-[#6B6A86]">Paradas na rota</p>
-              <p className="text-[1.25rem] font-extrabold text-[#1E1B3A] zinc-tabular mt-0.5">
+              <p className="text-[0.7rem] font-semibold text-[#526082]">Paradas na rota</p>
+              <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-0.5">
                 {stats.totalStops}
               </p>
-              <p className="text-[0.68rem] text-[#8E8AAE]">
+              <p className="text-[0.68rem] text-[#7C88A8]">
                 {stats.deliveriesCount} entrega(s) · {stats.pickupsCount} coleta(s)
               </p>
             </ZincCard>
 
             <ZincCard className="p-3.5">
-              <p className="text-[0.7rem] font-semibold text-[#6B6A86]">Volume de embarque</p>
-              <p className="text-[1.25rem] font-extrabold text-[#5B2FD8] zinc-tabular mt-0.5">
+              <p className="text-[0.7rem] font-semibold text-[#526082]">Volume de embarque</p>
+              <p className="text-[1.25rem] font-extrabold text-[#163BB8] zinc-tabular mt-0.5">
                 {stats.deliveryPieces} peças
               </p>
-              <p className="text-[0.68rem] text-[#8E8AAE]">
+              <p className="text-[0.68rem] text-[#7C88A8]">
                 {stats.piecesUsagePercent}% da capacidade ({selectedVehicle?.maxPecas ?? 0} un)
               </p>
             </ZincCard>
 
             <ZincCard className="p-3.5">
-              <p className="text-[0.7rem] font-semibold text-[#6B6A86]">Peso estimado</p>
-              <p className="text-[1.25rem] font-extrabold text-[#1E1B3A] zinc-tabular mt-0.5">
+              <p className="text-[0.7rem] font-semibold text-[#526082]">Peso estimado</p>
+              <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-0.5">
                 {stats.deliveryWeightKg} kg
               </p>
-              <p className="text-[0.68rem] text-[#8E8AAE]">
+              <p className="text-[0.68rem] text-[#7C88A8]">
                 {stats.weightUsagePercent}% de {selectedVehicle?.capacidadeKg ?? 0} kg
               </p>
             </ZincCard>
 
             <ZincCard className="p-3.5">
-              <p className="text-[0.7rem] font-semibold text-[#6B6A86]">Situação do veículo</p>
+              <p className="text-[0.7rem] font-semibold text-[#526082]">Situação do veículo</p>
               <div className="flex items-center gap-1.5 mt-1">
                 {stats.overloaded ? (
                   <>
@@ -266,7 +266,7 @@ export const LogisticsView: React.FC<{
                   </>
                 )}
               </div>
-              <p className="text-[0.68rem] text-[#8E8AAE] mt-0.5 truncate">
+              <p className="text-[0.68rem] text-[#7C88A8] mt-0.5 truncate">
                 {selectedVehicle?.nome ?? '—'}
               </p>
             </ZincCard>
@@ -276,17 +276,17 @@ export const LogisticsView: React.FC<{
             {/* Lista ordenada de paradas */}
             <ZincCard className="p-4 flex flex-col min-h-0 overflow-hidden">
               <div className="mb-2.5 shrink-0">
-                <h2 className="text-[0.92rem] font-bold text-[#1E1B3A]">
+                <h2 className="text-[0.92rem] font-bold text-[#0E1A3B]">
                   Sequência de paradas ({stops.length})
                 </h2>
-                <p className="text-[0.72rem] text-[#6B6A86]">
+                <p className="text-[0.72rem] text-[#526082]">
                   Use as setas para definir a ordem ideal de saída e marque conforme concluir.
                 </p>
               </div>
 
               <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
                 {stops.length === 0 ? (
-                  <div className="h-full flex items-center justify-center p-8 text-center text-[0.82rem] text-[#8E8AAE]">
+                  <div className="h-full flex items-center justify-center p-8 text-center text-[0.82rem] text-[#7C88A8]">
                     Nenhuma entrega ou coleta programada para {formatDateBR(selectedDate)}. Experimente marcar “Ver próximos 7 dias”.
                   </div>
                 ) : (
@@ -297,14 +297,14 @@ export const LogisticsView: React.FC<{
                         key={stop.id}
                         className={`rounded-xl border p-3 flex items-start gap-3 transition-all ${
                           done
-                            ? 'bg-[#FAF9FE] border-[#ECEAF7] opacity-75'
+                            ? 'bg-[#F5F8FE] border-[#DCE3F2] opacity-75'
                             : stop.atrasada
                             ? 'bg-[#FEF2F2] border-[#FECACA]'
-                            : 'bg-white border-[#DEDBF0]'
+                            : 'bg-white border-[#CED8EC]'
                         }`}
                       >
                         <div className="flex flex-col items-center gap-1 shrink-0">
-                          <span className="w-6 h-6 rounded-full bg-[#EFEAFE] text-[#5B2FD8] text-[0.72rem] font-extrabold flex items-center justify-center">
+                          <span className="w-6 h-6 rounded-full bg-[#E8EEFC] text-[#163BB8] text-[0.72rem] font-extrabold flex items-center justify-center">
                             {idx + 1}
                           </span>
                           <button
@@ -312,7 +312,7 @@ export const LogisticsView: React.FC<{
                             disabled={idx === 0}
                             onClick={() => moveStop(idx, -1)}
                             aria-label="Subir parada"
-                            className="p-0.5 text-[#6B6A86] hover:text-[#5B2FD8] disabled:opacity-30 cursor-pointer"
+                            className="p-0.5 text-[#526082] hover:text-[#163BB8] disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
@@ -321,7 +321,7 @@ export const LogisticsView: React.FC<{
                             disabled={idx === stops.length - 1}
                             onClick={() => moveStop(idx, 1)}
                             aria-label="Descer parada"
-                            className="p-0.5 text-[#6B6A86] hover:text-[#5B2FD8] disabled:opacity-30 cursor-pointer"
+                            className="p-0.5 text-[#526082] hover:text-[#163BB8] disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
@@ -339,34 +339,34 @@ export const LogisticsView: React.FC<{
                               }
                               bg={
                                 stop.kind === 'entrega'
-                                  ? '#EFEAFE'
+                                  ? '#E8EEFC'
                                   : stop.atrasada
                                   ? '#FEE2E2'
                                   : '#DBEAFE'
                               }
                               color={
                                 stop.kind === 'entrega'
-                                  ? '#5B2FD8'
+                                  ? '#163BB8'
                                   : stop.atrasada
                                   ? '#B91C1C'
                                   : '#1D4ED8'
                               }
                             />
-                            <strong className="text-[0.82rem] text-[#1E1B3A]">
+                            <strong className="text-[0.82rem] text-[#0E1A3B]">
                               {stop.numero} · {stop.clienteNome}
                             </strong>
-                            <span className="text-[0.72rem] text-[#6B6A86] ml-auto">
+                            <span className="text-[0.72rem] text-[#526082] ml-auto">
                               {formatDateBR(stop.data)} · {stop.horario}
                             </span>
                           </div>
-                          <p className="text-[0.74rem] text-[#4B4968] mt-1 truncate">
+                          <p className="text-[0.74rem] text-[#2E3D66] mt-1 truncate">
                             {stop.endereco}
                           </p>
-                          <p className="text-[0.7rem] text-[#8E8AAE] mt-0.5">
+                          <p className="text-[0.7rem] text-[#7C88A8] mt-0.5">
                             {stop.totalPecas} peças (~{stop.pesoEstimadoKg} kg) · Tel.: {stop.clienteTelefone}
                           </p>
                           <div className="flex items-center gap-3 mt-2">
-                            <label className="flex items-center gap-1.5 text-[0.74rem] font-semibold text-[#1E1B3A] cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-[0.74rem] font-semibold text-[#0E1A3B] cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={done}
@@ -379,7 +379,7 @@ export const LogisticsView: React.FC<{
                               href={buildGoogleMapsLink(stop.endereco)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[0.72rem] font-semibold text-[#5B2FD8] hover:underline"
+                              className="inline-flex items-center gap-1 text-[0.72rem] font-semibold text-[#163BB8] hover:underline"
                             >
                               <MapPin className="w-3 h-3" />
                               Abrir no mapa
@@ -396,8 +396,8 @@ export const LogisticsView: React.FC<{
             {/* Equipe, veículo e carga consolidada */}
             <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
               <div className="flex items-center gap-2">
-                <Truck className="w-4 h-4 text-[#5B2FD8]" />
-                <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">Expedição</h3>
+                <Truck className="w-4 h-4 text-[#163BB8]" />
+                <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Expedição</h3>
               </div>
 
               <ZincSelect
@@ -418,32 +418,32 @@ export const LogisticsView: React.FC<{
               />
 
               <div className="flex flex-col gap-1">
-                <label className="text-[0.74rem] font-semibold text-[#4B4968]">
+                <label className="text-[0.74rem] font-semibold text-[#2E3D66]">
                   Observações da saída
                 </label>
                 <textarea
                   value={routePlan.observacoes}
                   onChange={(e) => updateRouteMeta(selectedDate, { observacoes: e.target.value })}
                   placeholder="Ex.: levar cintas extras e carrinho plataforma..."
-                  className="w-full min-h-[4.5rem] rounded-xl border border-[#DEDBF0] bg-white p-2.5 text-[0.76rem] resize-none focus:border-[#5B2FD8] focus:outline-none"
+                  className="w-full min-h-[4.5rem] rounded-xl border border-[#CED8EC] bg-white p-2.5 text-[0.76rem] resize-none focus:border-[#163BB8] focus:outline-none"
                 />
               </div>
 
-              <div className="pt-2 border-t border-[#ECEAF7]">
-                <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#6B6A86] mb-1.5">
+              <div className="pt-2 border-t border-[#DCE3F2]">
+                <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082] mb-1.5">
                   Carga consolidada ({consolidated.length})
                 </p>
                 {consolidated.length === 0 ? (
-                  <p className="text-[0.74rem] text-[#8E8AAE]">Sem entregas para embarcar nesta data.</p>
+                  <p className="text-[0.74rem] text-[#7C88A8]">Sem entregas para embarcar nesta data.</p>
                 ) : (
                   <ul className="space-y-1 text-[0.76rem]">
                     {consolidated.map((item) => (
                       <li
                         key={`${item.codigo}-${item.nome}`}
-                        className="flex justify-between gap-2 py-1 border-b border-[#F3F2FA]"
+                        className="flex justify-between gap-2 py-1 border-b border-[#F1F5FC]"
                       >
-                        <span className="text-[#1E1B3A] truncate">{item.nome}</span>
-                        <strong className="text-[#5B2FD8] zinc-tabular shrink-0">
+                        <span className="text-[#0E1A3B] truncate">{item.nome}</span>
+                        <strong className="text-[#163BB8] zinc-tabular shrink-0">
                           {item.quantidadeTotal}x
                         </strong>
                       </li>
@@ -471,11 +471,11 @@ export const LogisticsView: React.FC<{
       {/* ABA 3: FROTA */}
       {tab === 'Frota' && (
         <ZincCard className="flex-1 min-h-0 p-4 flex flex-col overflow-hidden">
-          <h2 className="text-[0.95rem] font-bold text-[#1E1B3A] mb-3 shrink-0">
+          <h2 className="text-[0.95rem] font-bold text-[#0E1A3B] mb-3 shrink-0">
             Veículos da frota ({vehicles.length})
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_8rem_8rem_8rem_auto] gap-2.5 items-end pb-3 mb-3 border-b border-[#ECEAF7] shrink-0">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_8rem_8rem_8rem_auto] gap-2.5 items-end pb-3 mb-3 border-b border-[#DCE3F2] shrink-0">
             <ZincInput
               label="Nome do veículo"
               value={vehNome}
@@ -510,14 +510,14 @@ export const LogisticsView: React.FC<{
             {vehicles.map((v) => (
               <div
                 key={v.id}
-                className="py-3 px-2 flex items-center justify-between gap-4 hover:bg-[#FAF9FE] rounded-lg"
+                className="py-3 px-2 flex items-center justify-between gap-4 hover:bg-[#F5F8FE] rounded-lg"
               >
                 <div>
-                  <p className="text-[0.86rem] font-bold text-[#1E1B3A]">
+                  <p className="text-[0.86rem] font-bold text-[#0E1A3B]">
                     {v.nome}{' '}
-                    <span className="text-[0.74rem] font-medium text-[#6B6A86]">({v.placa})</span>
+                    <span className="text-[0.74rem] font-medium text-[#526082]">({v.placa})</span>
                   </p>
-                  <p className="text-[0.72rem] text-[#6B6A86]">
+                  <p className="text-[0.72rem] text-[#526082]">
                     Capacidade: {v.capacidadeKg} kg · Limite sugerido: {v.maxPecas} peças
                   </p>
                 </div>
@@ -529,7 +529,7 @@ export const LogisticsView: React.FC<{
                     onNotify('Veículo removido.', 'info');
                   }}
                   aria-label="Excluir veículo"
-                  className="p-1.5 text-[#9896B0] hover:text-[#DC2626] disabled:opacity-30 cursor-pointer"
+                  className="p-1.5 text-[#7C88A8] hover:text-[#DC2626] disabled:opacity-30 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

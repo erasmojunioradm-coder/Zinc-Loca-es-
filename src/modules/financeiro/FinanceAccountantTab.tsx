@@ -155,12 +155,12 @@ export const FinanceAccountantTab: React.FC<{
       <ZincCard className="p-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <label className="text-[0.74rem] font-bold text-[#4B4968]">Competência:</label>
+            <label className="text-[0.74rem] font-bold text-[#2E3D66]">Competência:</label>
             <input
               type="month"
               value={monthPrefix}
               onChange={(e) => setMonthPrefix(e.target.value || todayIso.slice(0, 7))}
-              className="px-2.5 py-1.5 rounded-lg border border-[#DEDBF0] bg-[#FAF9FE] text-[0.78rem] font-semibold text-[#1E1B3A]"
+              className="px-2.5 py-1.5 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] text-[0.78rem] font-semibold text-[#0E1A3B]"
             />
           </div>
           <ZincStatusTag
@@ -170,13 +170,13 @@ export const FinanceAccountantTab: React.FC<{
           />
           <ZincStatusTag
             label={closedInfo ? `Mês Fechado (${closedInfo.closedBy})` : 'Competência Aberta'}
-            bg={closedInfo ? '#EFEAFE' : '#FEF3C7'}
-            color={closedInfo ? '#5B2FD8' : '#92400E'}
+            bg={closedInfo ? '#E8EEFC' : '#FEF3C7'}
+            color={closedInfo ? '#163BB8' : '#92400E'}
           />
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center bg-[#FAF9FE] border border-[#ECEAF7] rounded-lg p-0.5 text-[0.72rem]">
+          <div className="flex items-center bg-[#F5F8FE] border border-[#DCE3F2] rounded-lg p-0.5 text-[0.72rem]">
             {(
               [
                 { id: 'pacote', label: 'Resumo & Exportação' },
@@ -189,7 +189,7 @@ export const FinanceAccountantTab: React.FC<{
                 type="button"
                 onClick={() => setSubPanel(opt.id)}
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
-                  subPanel === opt.id ? 'bg-[#5B2FD8] text-white' : 'text-[#4B4968]'
+                  subPanel === opt.id ? 'bg-[#163BB8] text-white' : 'text-[#2E3D66]'
                 }`}
               >
                 {opt.label}
@@ -230,32 +230,32 @@ export const FinanceAccountantTab: React.FC<{
       {/* KPI summary */}
       <div className="grid grid-cols-4 gap-3 shrink-0">
         <ZincCard className="p-3">
-          <p className="text-[0.68rem] uppercase font-bold text-[#6B6A86]">Receita Bruta ({monthPrefix})</p>
+          <p className="text-[0.68rem] uppercase font-bold text-[#526082]">Receita Bruta ({monthPrefix})</p>
           <p className="text-[1.15rem] font-bold text-[#15803D] zinc-tabular mt-0.5">
             {formatBRL(summary.dre.receitaBrutaCents)}
           </p>
-          <p className="text-[0.68rem] text-[#6B6A86]">{summary.dailyRevenues.length} dia(s) com recebimento</p>
+          <p className="text-[0.68rem] text-[#526082]">{summary.dailyRevenues.length} dia(s) com recebimento</p>
         </ZincCard>
         <ZincCard className="p-3">
-          <p className="text-[0.68rem] uppercase font-bold text-[#6B6A86]">Despesas &amp; Custos</p>
+          <p className="text-[0.68rem] uppercase font-bold text-[#526082]">Despesas &amp; Custos</p>
           <p className="text-[1.15rem] font-bold text-[#B91C1C] zinc-tabular mt-0.5">
             {formatBRL(summary.totalExpensesCents)}
           </p>
-          <p className="text-[0.68rem] text-[#6B6A86]">{summary.expensesByAccount.length} conta(s) contábeis</p>
+          <p className="text-[0.68rem] text-[#526082]">{summary.expensesByAccount.length} conta(s) contábeis</p>
         </ZincCard>
         <ZincCard className="p-3">
-          <p className="text-[0.68rem] uppercase font-bold text-[#6B6A86]">Resultado Líquido</p>
-          <p className="text-[1.15rem] font-bold text-[#5B2FD8] zinc-tabular mt-0.5">
+          <p className="text-[0.68rem] uppercase font-bold text-[#526082]">Resultado Líquido</p>
+          <p className="text-[1.15rem] font-bold text-[#163BB8] zinc-tabular mt-0.5">
             {formatBRL(summary.dre.resultadoLiquidoCents)}
           </p>
-          <p className="text-[0.68rem] text-[#6B6A86]">Margem {summary.dre.margemPercent}%</p>
+          <p className="text-[0.68rem] text-[#526082]">Margem {summary.dre.margemPercent}%</p>
         </ZincCard>
         <ZincCard className="p-3">
-          <p className="text-[0.68rem] uppercase font-bold text-[#6B6A86]">Clientes Faturados &amp; Caução</p>
-          <p className="text-[1.15rem] font-bold text-[#1E1B3A] zinc-tabular mt-0.5">
+          <p className="text-[0.68rem] uppercase font-bold text-[#526082]">Clientes Faturados &amp; Caução</p>
+          <p className="text-[1.15rem] font-bold text-[#0E1A3B] zinc-tabular mt-0.5">
             {summary.customerBillings.length} cliente(s)
           </p>
-          <p className="text-[0.68rem] text-[#6B6A86]">
+          <p className="text-[0.68rem] text-[#526082]">
             Caução retida: {formatBRL(summary.totalRetainedDepositsCents)}
           </p>
         </ZincCard>
@@ -266,24 +266,24 @@ export const FinanceAccountantTab: React.FC<{
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 overflow-hidden">
           <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between shrink-0">
-              <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">Recebimentos por Forma de Pagamento</h3>
+              <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Recebimentos por Forma de Pagamento</h3>
               <span className="text-[0.72rem] font-bold text-[#15803D] zinc-tabular">
                 Total: {formatBRL(summary.totalByPaymentMethodCents)}
               </span>
             </div>
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA]">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
               {summary.paymentMethods.length === 0 ? (
-                <p className="py-6 text-center text-[0.76rem] text-[#8E8AAE]">
+                <p className="py-6 text-center text-[0.76rem] text-[#7C88A8]">
                   Nenhum recebimento pago em {monthPrefix}.
                 </p>
               ) : (
                 summary.paymentMethods.map((m) => (
                   <div key={m.method} className="py-2 flex items-center justify-between text-[0.78rem]">
                     <div>
-                      <p className="font-semibold text-[#1E1B3A]">{m.methodLabel}</p>
-                      <p className="text-[0.68rem] text-[#6B6A86]">{m.titulosCount} título(s)</p>
+                      <p className="font-semibold text-[#0E1A3B]">{m.methodLabel}</p>
+                      <p className="text-[0.68rem] text-[#526082]">{m.titulosCount} título(s)</p>
                     </div>
-                    <span className="font-bold text-[#1E1B3A] zinc-tabular">{formatBRL(m.totalCents)}</span>
+                    <span className="font-bold text-[#0E1A3B] zinc-tabular">{formatBRL(m.totalCents)}</span>
                   </div>
                 ))
               )}
@@ -292,14 +292,14 @@ export const FinanceAccountantTab: React.FC<{
 
           <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between shrink-0">
-              <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">Despesas por Plano de Contas</h3>
+              <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Despesas por Plano de Contas</h3>
               <span className="text-[0.72rem] font-bold text-[#B91C1C] zinc-tabular">
                 Total: {formatBRL(summary.totalExpensesCents)}
               </span>
             </div>
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA]">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
               {summary.expensesByAccount.length === 0 ? (
-                <p className="py-6 text-center text-[0.76rem] text-[#8E8AAE]">
+                <p className="py-6 text-center text-[0.76rem] text-[#7C88A8]">
                   Nenhuma conta a pagar registrada em {monthPrefix}.
                 </p>
               ) : (
@@ -309,15 +309,15 @@ export const FinanceAccountantTab: React.FC<{
                     className="py-2 flex items-center justify-between gap-2 text-[0.76rem]"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-[#1E1B3A] truncate">
-                        <span className="text-[#5B2FD8] font-mono mr-1.5">{e.accountCode}</span>
+                      <p className="font-semibold text-[#0E1A3B] truncate">
+                        <span className="text-[#163BB8] font-mono mr-1.5">{e.accountCode}</span>
                         {e.accountName}
                       </p>
-                      <p className="text-[0.68rem] text-[#6B6A86]">
+                      <p className="text-[0.68rem] text-[#526082]">
                         {e.categoria} · Centro: {e.centroCusto} ({e.titulosCount})
                       </p>
                     </div>
-                    <span className="font-bold text-[#1E1B3A] zinc-tabular shrink-0">
+                    <span className="font-bold text-[#0E1A3B] zinc-tabular shrink-0">
                       {formatBRL(e.totalPrevistoCents)}
                     </span>
                   </div>
@@ -331,27 +331,27 @@ export const FinanceAccountantTab: React.FC<{
       {subPanel === 'plano' && (
         <div className="flex-1 min-h-0 grid grid-cols-[1fr_22rem] gap-3 overflow-hidden">
           <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
-            <h3 className="text-[0.88rem] font-bold text-[#1E1B3A] shrink-0">
+            <h3 className="text-[0.88rem] font-bold text-[#0E1A3B] shrink-0">
               Mapeamento De/Para — Plano de Contas do Contador
             </h3>
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA]">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
               {chartOfAccounts.map((entry) => (
                 <div key={entry.id} className="py-2 grid grid-cols-[8rem_7rem_1fr] items-center gap-2 text-[0.76rem]">
                   <div>
-                    <span className="font-bold text-[#1E1B3A]">{entry.zincCategory}</span>
-                    <span className="ml-1.5 text-[0.66rem] uppercase text-[#8E8AAE]">{entry.kind}</span>
+                    <span className="font-bold text-[#0E1A3B]">{entry.zincCategory}</span>
+                    <span className="ml-1.5 text-[0.66rem] uppercase text-[#7C88A8]">{entry.kind}</span>
                   </div>
                   <input
                     type="text"
                     value={entry.accountCode}
                     onChange={(e) => updateChartEntry(entry.id, { accountCode: e.target.value })}
-                    className="px-2 py-1 rounded border border-[#DEDBF0] font-mono text-[0.74rem]"
+                    className="px-2 py-1 rounded border border-[#CED8EC] font-mono text-[0.74rem]"
                   />
                   <input
                     type="text"
                     value={entry.accountName}
                     onChange={(e) => updateChartEntry(entry.id, { accountName: e.target.value })}
-                    className="px-2 py-1 rounded border border-[#DEDBF0] text-[0.74rem]"
+                    className="px-2 py-1 rounded border border-[#CED8EC] text-[0.74rem]"
                   />
                 </div>
               ))}
@@ -359,8 +359,8 @@ export const FinanceAccountantTab: React.FC<{
           </ZincCard>
 
           <ZincCard className="p-4 flex flex-col gap-2.5 text-[0.76rem]">
-            <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">Importar colunas do contador (CSV)</h3>
-            <p className="text-[#6B6A86]">
+            <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Importar colunas do contador (CSV)</h3>
+            <p className="text-[#526082]">
               Cole linhas no formato <code>categoria;codigo;nome_conta</code> para atualizar o plano em lote.
             </p>
             <textarea
@@ -368,7 +368,7 @@ export const FinanceAccountantTab: React.FC<{
               value={csvImportText}
               onChange={(e) => setCsvImportText(e.target.value)}
               placeholder={'Fornecedores;4.1.10;Servicos Terceirizados\nManutenção;4.1.11;Manutencao de Acervo'}
-              className="w-full rounded-xl border border-[#DEDBF0] bg-[#FAF9FE] p-2.5 font-mono text-[0.72rem]"
+              className="w-full rounded-xl border border-[#CED8EC] bg-[#F5F8FE] p-2.5 font-mono text-[0.72rem]"
             />
             <ZincButton
               size="sm"
@@ -393,25 +393,25 @@ export const FinanceAccountantTab: React.FC<{
       {subPanel === 'historico' && (
         <ZincCard className="flex-1 min-h-0 p-4 grid grid-cols-2 gap-4 overflow-hidden">
           <div className="flex flex-col min-h-0 overflow-hidden">
-            <h3 className="text-[0.88rem] font-bold text-[#1E1B3A] mb-2 shrink-0 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#5B2FD8]" />
+            <h3 className="text-[0.88rem] font-bold text-[#0E1A3B] mb-2 shrink-0 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#163BB8]" />
               Pacotes Gerados
             </h3>
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA] text-[0.75rem]">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] text-[0.75rem]">
               {packageHistory.length === 0 ? (
-                <p className="py-6 text-center text-[#8E8AAE]">Nenhum pacote ZIP gerado ainda.</p>
+                <p className="py-6 text-center text-[#7C88A8]">Nenhum pacote ZIP gerado ainda.</p>
               ) : (
                 packageHistory.map((pkg) => (
                   <div key={pkg.id} className="py-2 flex items-center justify-between gap-2">
                     <div>
-                      <p className="font-bold text-[#1E1B3A]">
+                      <p className="font-bold text-[#0E1A3B]">
                         {pkg.monthPrefix} · {pkg.fileCount} arquivos
                       </p>
-                      <p className="text-[0.68rem] text-[#6B6A86]">
+                      <p className="text-[0.68rem] text-[#526082]">
                         Por {pkg.generatedBy} em {pkg.generatedAtIso.slice(0, 10)}
                       </p>
                     </div>
-                    <span className="font-bold text-[#5B2FD8] zinc-tabular">
+                    <span className="font-bold text-[#163BB8] zinc-tabular">
                       {formatBRL(pkg.resultadoLiquidoCents)}
                     </span>
                   </div>
@@ -421,17 +421,17 @@ export const FinanceAccountantTab: React.FC<{
           </div>
 
           <div className="flex flex-col min-h-0 overflow-hidden">
-            <h3 className="text-[0.88rem] font-bold text-[#1E1B3A] mb-2 shrink-0 flex items-center gap-1.5">
+            <h3 className="text-[0.88rem] font-bold text-[#0E1A3B] mb-2 shrink-0 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
               Meses Fechados e Reaberturas
             </h3>
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA] text-[0.75rem]">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] text-[0.75rem]">
               {Object.values(closedMonths).map((c) => (
                 <div key={c.monthPrefix} className="py-2">
-                  <p className="font-bold text-[#5B2FD8]">
+                  <p className="font-bold text-[#163BB8]">
                     Fechado: {c.monthPrefix} (por {c.closedBy})
                   </p>
-                  <p className="text-[0.68rem] text-[#6B6A86]">
+                  <p className="text-[0.68rem] text-[#526082]">
                     Resultado travado: {formatBRL(c.resultadoLiquidoCents)} · {c.closedAtIso.slice(0, 10)}
                   </p>
                 </div>
@@ -439,11 +439,11 @@ export const FinanceAccountantTab: React.FC<{
               {reopenHistory.map((r) => (
                 <div key={r.id} className="py-2">
                   <p className="font-bold text-[#92400E]">Reaberto: {r.monthPrefix} (por {r.reopenedBy})</p>
-                  <p className="text-[0.68rem] text-[#4B4968]">Motivo: {r.justification}</p>
+                  <p className="text-[0.68rem] text-[#2E3D66]">Motivo: {r.justification}</p>
                 </div>
               ))}
               {Object.keys(closedMonths).length === 0 && reopenHistory.length === 0 && (
-                <p className="py-6 text-center text-[#8E8AAE]">Nenhum fechamento registrado.</p>
+                <p className="py-6 text-center text-[#7C88A8]">Nenhum fechamento registrado.</p>
               )}
             </div>
           </div>
@@ -463,7 +463,7 @@ export const FinanceAccountantTab: React.FC<{
             title="Resumo Contábil"
             sandbox=""
             srcDoc={previewHtml}
-            className="w-full h-[65vh] rounded-xl border border-[#ECEAF7] bg-white"
+            className="w-full h-[65vh] rounded-xl border border-[#DCE3F2] bg-white"
           />
         )}
       </ZincModal>

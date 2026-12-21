@@ -17,8 +17,8 @@ export const CHECKLIST_PHASE_META: Record<
     label: 'Entrega e Montagem',
     shortLabel: 'Entrega',
     description: 'Itens conferidos antes da saída e no momento da entrega/montagem no local.',
-    color: '#5B2FD8',
-    bg: '#EFEAFE',
+    color: '#163BB8',
+    bg: '#E8EEFC',
   },
   devolucao: {
     label: 'Conferência de Devolução',
@@ -237,12 +237,12 @@ export function buildClientEventPortalHtml(params: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Resumo do Evento ${e(rental.numero)} — ${e(company.nomeFantasia)}</title>
   <style>
-    :root { --primary:#5B2FD8; --ink:#1E1B3A; --muted:#6B6A86; --bg:#F3F2FA; --line:#ECEAF7; }
+    :root { --primary:#163BB8; --ink:#0E1A3B; --muted:#526082; --bg:#F1F5FC; --line:#DCE3F2; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
     .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
-    header { background:linear-gradient(135deg,#0B0820,#3B1FA6); color:#fff; border-radius:16px; padding:22px; margin-bottom:16px; }
-    header .brand { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#E5B65B; font-weight:700; }
+    header { background:linear-gradient(135deg,#071342,#3B1FA6); color:#fff; border-radius:16px; padding:22px; margin-bottom:16px; }
+    header .brand { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#DFBC72; font-weight:700; }
     header h1 { margin:6px 0 4px; font-size:22px; }
     header p { margin:0; opacity:.88; font-size:13px; }
     .timeline { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:16px; }
@@ -252,7 +252,7 @@ export function buildClientEventPortalHtml(params: {
     .step small { color:var(--muted); font-size:12px; }
     .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; }
     .card h2 { margin:0 0 12px; font-size:15px; color:var(--primary); }
-    .note { border-left:4px solid #E5B65B; }
+    .note { border-left:4px solid #DFBC72; }
     table { width:100%; border-collapse:collapse; font-size:13px; }
     th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); }
     th { font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:.04em; }
@@ -262,16 +262,16 @@ export function buildClientEventPortalHtml(params: {
     .chk input { margin-top:3px; accent-color:var(--primary); }
     .care-list { list-style:none; padding:0; margin:0; display:grid; gap:8px; font-size:13px; }
     .fin-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
-    .fin-grid div { background:#FAF9FE; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+    .fin-grid div { background:#F5F8FE; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
     .fin-grid span { font-size:11px; color:var(--muted); display:block; }
     .fin-grid strong { font-size:16px; font-variant-numeric:tabular-nums; }
     .ok { color:#15803D; }
     .warn { color:#B45309; }
-    .pix-box { margin-top:12px; padding:10px 12px; border-radius:10px; background:#EFEAFE; font-size:13px; }
+    .pix-box { margin-top:12px; padding:10px 12px; border-radius:10px; background:#E8EEFC; font-size:13px; }
     .small { font-size:12.5px; color:#3E3C59; margin:0 0 8px; }
     .small:last-child { margin-bottom:0; }
     .sign-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:26px; font-size:12px; color:var(--muted); text-align:center; }
-    .sign-line { border-top:1px solid #9896B0; padding-top:6px; }
+    .sign-line { border-top:1px solid #7C88A8; padding-top:6px; }
     .actions { display:flex; gap:10px; justify-content:flex-end; margin-bottom:12px; }
     button { background:var(--primary); color:#fff; border:none; border-radius:10px; padding:8px 14px; font-weight:600; font-size:13px; cursor:pointer; }
     footer { text-align:center; font-size:12px; color:var(--muted); margin-top:18px; }

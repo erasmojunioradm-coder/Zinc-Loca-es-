@@ -229,30 +229,30 @@ export function buildManifestHtml(params: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Romaneio de Carga — ${e(formatDateBR(params.date))}</title>
   <style>
-    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F3F2FA; color:#1E1B3A; font-size:13px; }
+    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F1F5FC; color:#0E1A3B; font-size:13px; }
     .wrap { max-width:900px; margin:0 auto; padding:20px 16px 40px; }
-    header { background:#1A1228; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
+    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
     header h1 { margin:4px 0; font-size:20px; }
     header p { margin:0; font-size:12.5px; opacity:.88; }
-    .brand { font-size:11px; color:#E5B65B; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-    .card { background:#fff; border:1px solid #ECEAF7; border-radius:12px; padding:16px; margin-bottom:14px; }
-    h2 { margin:0 0 10px; font-size:14px; color:#5B2FD8; }
+    .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .card { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:16px; margin-bottom:14px; }
+    h2 { margin:0 0 10px; font-size:14px; color:#163BB8; }
     table { width:100%; border-collapse:collapse; font-size:12.5px; }
-    th, td { border-bottom:1px solid #ECEAF7; padding:7px 8px; text-align:left; }
-    th { font-size:11px; text-transform:uppercase; color:#6B6A86; }
+    th, td { border-bottom:1px solid #DCE3F2; padding:7px 8px; text-align:left; }
+    th { font-size:11px; text-transform:uppercase; color:#526082; }
     .num { text-align:right; font-variant-numeric:tabular-nums; }
     .chk { text-align:center; width:64px; }
-    .stop { border:1px solid #DEDBF0; border-radius:10px; padding:12px; margin-bottom:10px; break-inside:avoid; }
+    .stop { border:1px solid #CED8EC; border-radius:10px; padding:12px; margin-bottom:10px; break-inside:avoid; }
     .stop-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
     .badge { padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700; }
-    .badge.entrega { background:#EFEAFE; color:#5B2FD8; }
+    .badge.entrega { background:#E8EEFC; color:#163BB8; }
     .badge.coleta { background:#DBEAFE; color:#1D4ED8; }
-    .muted { color:#6B6A86; margin-left:auto; }
-    .small { font-size:12px; color:#4B4968; }
+    .muted { color:#526082; margin-left:auto; }
+    .small { font-size:12px; color:#2E3D66; }
     .stop p { margin:3px 0; }
-    .sign { margin-top:10px; padding-top:8px; border-top:1px dashed #C8C4E3; font-size:11.5px; color:#6B6A86; }
+    .sign { margin-top:10px; padding-top:8px; border-top:1px dashed #C8C4E3; font-size:11.5px; color:#526082; }
     .actions { text-align:right; margin-bottom:10px; }
-    button { background:#5B2FD8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
     @media print { .actions { display:none; } body { background:#fff; } }
   </style>
 </head>

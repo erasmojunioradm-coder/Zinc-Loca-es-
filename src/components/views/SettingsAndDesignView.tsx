@@ -64,17 +64,17 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
   }, [initialTab]);
 
   return (
-    <div className="w-full h-full flex flex-col gap-4 p-[1.25rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-4 p-[1.25rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       <div className="flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#EFEAFE] border border-[#DDD4FB] flex items-center justify-center">
-            <SlidersHorizontal className="w-5 h-5 text-[#5B2FD8]" />
+          <div className="w-11 h-11 rounded-2xl bg-[#E8EEFC] border border-[#CFDCF8] flex items-center justify-center">
+            <SlidersHorizontal className="w-5 h-5 text-[#163BB8]" />
           </div>
           <div>
-            <h1 className="text-[1.25rem] font-bold text-[#1E1B3A]">
+            <h1 className="text-[1.25rem] font-bold text-[#0E1A3B]">
               Configurações &amp; Design System
             </h1>
-            <p className="text-[0.8rem] text-[#6B6A86]">
+            <p className="text-[0.8rem] text-[#526082]">
               Alterne o tema do menu, alertas, atualizações via GitHub e diagnóstico do ZiNC.
             </p>
           </div>
@@ -88,12 +88,12 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
       {activeTab === 'Aparência' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-4">
           <ZincCard className="p-5 flex flex-col gap-4">
-            <h2 className="flex items-center gap-2 text-[0.98rem] font-bold text-[#1E1B3A]">
-              <Palette className="w-4.5 h-4.5 text-[#5B2FD8]" />
+            <h2 className="flex items-center gap-2 text-[0.98rem] font-bold text-[#0E1A3B]">
+              <Palette className="w-4.5 h-4.5 text-[#163BB8]" />
               <span>Tema do Menu Lateral</span>
             </h2>
-            <p className="text-[0.8rem] text-[#6B6A86] leading-relaxed">
-              O tema padrão segue a identidade clara em branco e lavanda com destaque dourado. Você também pode alternar para o menu escuro.
+            <p className="text-[0.8rem] text-[#526082] leading-relaxed">
+              O tema padrão segue a identidade clara em branco e azul royal suave com destaque dourado champanhe. Você também pode alternar para o menu azul royal escuro.
             </p>
 
             <div className="grid grid-cols-2 gap-3 mt-1">
@@ -105,25 +105,25 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                 }}
                 className={`p-4 rounded-xl border-2 text-left transition-all cursor-pointer ${
                   sidebarTheme === 'dark'
-                    ? 'border-[#5B2FD8] bg-[#FAF8FF]'
-                    : 'border-[#ECEAF7] bg-white hover:border-[#C7B8F6]'
+                    ? 'border-[#163BB8] bg-[#F5F8FE]'
+                    : 'border-[#DCE3F2] bg-white hover:border-[#9BB3F2]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <Moon className="w-4.5 h-4.5 text-[#5B2FD8]" />
+                  <Moon className="w-4.5 h-4.5 text-[#163BB8]" />
                   {sidebarTheme === 'dark' && (
-                    <span className="w-5 h-5 rounded-full bg-[#5B2FD8] text-white flex items-center justify-center">
+                    <span className="w-5 h-5 rounded-full bg-[#163BB8] text-white flex items-center justify-center">
                       <Check className="w-3 h-3" />
                     </span>
                   )}
                 </div>
-                <div className="h-14 rounded-lg mb-2.5 flex flex-col justify-center gap-1.5 px-2.5 bg-gradient-to-b from-[#0B0820] to-[#150C36]">
-                  <span className="h-2 w-12 rounded bg-[#E5B65B]" />
-                  <span className="h-2.5 w-full rounded bg-[#5B2FD8]" />
+                <div className="h-14 rounded-lg mb-2.5 flex flex-col justify-center gap-1.5 px-2.5 bg-gradient-to-b from-[#071342] to-[#0E2780]">
+                  <span className="h-2 w-12 rounded bg-[#DFBC72]" />
+                  <span className="h-2.5 w-full rounded bg-[#163BB8]" />
                   <span className="h-2 w-4/5 rounded bg-white/25" />
                 </div>
-                <p className="text-[0.84rem] font-bold text-[#1E1B3A]">Menu Escuro</p>
-                <p className="text-[0.72rem] text-[#6B6A86]">#0B0820 → #150C36</p>
+                <p className="text-[0.84rem] font-bold text-[#0E1A3B]">Menu Escuro</p>
+                <p className="text-[0.72rem] text-[#526082]">#071342 → #0E2780</p>
               </button>
 
               <button
@@ -134,59 +134,59 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                 }}
                 className={`p-4 rounded-xl border-2 text-left transition-all cursor-pointer ${
                   sidebarTheme === 'light'
-                    ? 'border-[#5B2FD8] bg-[#FAF8FF]'
-                    : 'border-[#ECEAF7] bg-white hover:border-[#C7B8F6]'
+                    ? 'border-[#163BB8] bg-[#F5F8FE]'
+                    : 'border-[#DCE3F2] bg-white hover:border-[#9BB3F2]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <Sun className="w-4.5 h-4.5 text-[#C89B3C]" />
+                  <Sun className="w-4.5 h-4.5 text-[#B9913F]" />
                   {sidebarTheme === 'light' && (
-                    <span className="w-5 h-5 rounded-full bg-[#5B2FD8] text-white flex items-center justify-center">
+                    <span className="w-5 h-5 rounded-full bg-[#163BB8] text-white flex items-center justify-center">
                       <Check className="w-3 h-3" />
                     </span>
                   )}
                 </div>
-                <div className="h-14 rounded-lg mb-2.5 flex flex-col justify-center gap-1.5 px-2.5 bg-white border border-[#ECEAF7]">
-                  <span className="h-2 w-12 rounded bg-[#C89B3C]" />
-                  <span className="h-2.5 w-full rounded bg-[#F1E9F6]" />
-                  <span className="h-2 w-4/5 rounded bg-[#D7D4E8]" />
+                <div className="h-14 rounded-lg mb-2.5 flex flex-col justify-center gap-1.5 px-2.5 bg-white border border-[#DCE3F2]">
+                  <span className="h-2 w-12 rounded bg-[#B9913F]" />
+                  <span className="h-2.5 w-full rounded bg-[#E8EEFC]" />
+                  <span className="h-2 w-4/5 rounded bg-[#CED8EC]" />
                 </div>
-                <p className="text-[0.84rem] font-bold text-[#1E1B3A]">Menu Claro (Padrão)</p>
-                <p className="text-[0.72rem] text-[#6B6A86]">Branco + lavanda #F1E9F6</p>
+                <p className="text-[0.84rem] font-bold text-[#0E1A3B]">Menu Claro (Padrão)</p>
+                <p className="text-[0.72rem] text-[#526082]">Branco + azul royal #E8EEFC</p>
               </button>
             </div>
           </ZincCard>
 
           <ZincCard className="p-5 flex flex-col gap-3">
-            <h2 className="text-[0.98rem] font-bold text-[#1E1B3A]">Tipografia da Marca</h2>
+            <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">Tipografia da Marca</h2>
             <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
-              <div className="rounded-xl bg-[#0B0820] px-4 py-3 flex items-center justify-between">
+              <div className="rounded-xl bg-[#071342] px-4 py-3 flex items-center justify-between">
                 <div>
-                  <p className="text-[0.68rem] text-[#8E8AAE] uppercase tracking-wider">
+                  <p className="text-[0.68rem] text-[#7C88A8] uppercase tracking-wider">
                     Títulos &amp; Logotipo · Playfair Display
                   </p>
-                  <p className="font-serif text-[1.5rem] font-bold text-[#F3D27A] leading-tight">
+                  <p className="font-serif text-[1.5rem] font-bold text-[#F3DC9F] leading-tight">
                     ZiNC Decor &amp; Festas
                   </p>
                 </div>
               </div>
-              <div className="rounded-xl bg-[#F8F7FC] border border-[#ECEAF7] px-4 py-2.5">
-                <p className="text-[0.68rem] text-[#6B6A86] uppercase tracking-wider">
+              <div className="rounded-xl bg-[#F3F6FC] border border-[#DCE3F2] px-4 py-2.5">
+                <p className="text-[0.68rem] text-[#526082] uppercase tracking-wider">
                   Assinatura · Great Vibes
                 </p>
-                <p className="font-script text-[1.6rem] text-[#5B2FD8] leading-tight">
+                <p className="font-script text-[1.6rem] text-[#163BB8] leading-tight">
                   Locação que faz a diferença!
                 </p>
               </div>
-              <div className="rounded-xl bg-[#F8F7FC] border border-[#ECEAF7] px-4 py-2.5">
-                <p className="text-[0.68rem] text-[#6B6A86] uppercase tracking-wider">
+              <div className="rounded-xl bg-[#F3F6FC] border border-[#DCE3F2] px-4 py-2.5">
+                <p className="text-[0.68rem] text-[#526082] uppercase tracking-wider">
                   Interface · Plus Jakarta Sans &amp; Números · JetBrains Mono
                 </p>
                 <div className="flex items-baseline justify-between mt-1">
-                  <span className="text-[0.88rem] font-semibold text-[#1E1B3A]">
+                  <span className="text-[0.88rem] font-semibold text-[#0E1A3B]">
                     Texto legível, contraste alto e respiro
                   </span>
-                  <span className="font-mono text-[0.86rem] font-semibold text-[#5B2FD8] zinc-tabular">
+                  <span className="font-mono text-[0.86rem] font-semibold text-[#163BB8] zinc-tabular">
                     R$ 32.680,00
                   </span>
                 </div>
@@ -199,10 +199,10 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
       {activeTab === 'Guia de Design' && (
         <ZincCard className="flex-1 min-h-0 p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between shrink-0">
-            <h2 className="text-[0.98rem] font-bold text-[#1E1B3A]">
+            <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
               Paleta de Cores &amp; Tokens Semânticos
             </h2>
-            <span className="text-[0.74rem] text-[#6B6A86]">
+            <span className="text-[0.74rem] text-[#526082]">
               Escala automática proporcional (1366×768 até 4K) sem barras de rolagem
             </span>
           </div>
@@ -210,16 +210,16 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
             {DESIGN_COLOR_TOKENS.map((t) => (
               <div
                 key={t.token}
-                className="rounded-xl border border-[#ECEAF7] p-3 flex items-center gap-3 bg-white"
+                className="rounded-xl border border-[#DCE3F2] p-3 flex items-center gap-3 bg-white"
               >
                 <div
                   className="w-10 h-10 rounded-lg shrink-0 border border-black/5"
                   style={{ backgroundColor: t.hex }}
                 />
                 <div className="min-w-0 leading-tight">
-                  <p className="text-[0.8rem] font-bold text-[#1E1B3A] truncate">{t.name}</p>
-                  <p className="font-mono text-[0.68rem] text-[#5B2FD8]">{t.hex}</p>
-                  <p className="text-[0.68rem] text-[#6B6A86] truncate mt-0.5">{t.usage}</p>
+                  <p className="text-[0.8rem] font-bold text-[#0E1A3B] truncate">{t.name}</p>
+                  <p className="font-mono text-[0.68rem] text-[#163BB8]">{t.hex}</p>
+                  <p className="text-[0.68rem] text-[#526082] truncate mt-0.5">{t.usage}</p>
                 </div>
               </div>
             ))}
@@ -230,7 +230,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
       {activeTab === 'Componentes Base' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-4">
           <ZincCard className="p-5 flex flex-col gap-4">
-            <h2 className="text-[0.96rem] font-bold text-[#1E1B3A]">Botões &amp; Etiquetas</h2>
+            <h2 className="text-[0.96rem] font-bold text-[#0E1A3B]">Botões &amp; Etiquetas</h2>
             <div className="flex flex-wrap items-center gap-2.5">
               <ZincButton onClick={() => onNotify('Botão primário clicado!', 'success')}>
                 Salvar locação
@@ -248,8 +248,8 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                 Excluir
               </ZincButton>
             </div>
-            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F3F2FA]">
-              <ZincStatusTag label="Locação" bg="#EFEAFE" color="#5B2FD8" />
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F1F5FC]">
+              <ZincStatusTag label="Locação" bg="#E8EEFC" color="#163BB8" />
               <ZincStatusTag label="Confirmado" bg="#E7F8EE" color="#15803D" />
               <ZincStatusTag label="Orçamento" bg="#E8F0FE" color="#1D4ED8" />
               <ZincStatusTag label="Atrasado" bg="#FEE2E2" color="#B91C1C" />
@@ -258,7 +258,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
           </ZincCard>
 
           <ZincCard className="p-5 flex flex-col gap-3">
-            <h2 className="text-[0.96rem] font-bold text-[#1E1B3A]">Formulários Base</h2>
+            <h2 className="text-[0.96rem] font-bold text-[#0E1A3B]">Formulários Base</h2>
             <div className="grid grid-cols-2 gap-3">
               <ZincInput label="Nome do cliente" placeholder="Ex.: Mariana Souza" />
               <ZincInput label="WhatsApp" placeholder="(11) 98421-3310" />
@@ -286,7 +286,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
 
       {activeTab === 'Impressão' && (
         <ZincCard className="flex-1 min-h-0 p-5 flex flex-col gap-4 max-w-2xl">
-          <h2 className="text-[1rem] font-bold text-[#1E1B3A]">Preferências de Impressão</h2>
+          <h2 className="text-[1rem] font-bold text-[#0E1A3B]">Preferências de Impressão</h2>
           <ZincSelect
             label="Formato padrão de cupom / recibo"
             value={pFormat}
@@ -325,10 +325,10 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
         <ZincCard className="flex-1 min-h-0 p-5 flex flex-col gap-4 overflow-y-auto">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-[1rem] font-bold text-[#1E1B3A]">
+              <h2 className="text-[1rem] font-bold text-[#0E1A3B]">
                 Preferências do Sino de Alertas
               </h2>
-              <p className="text-[0.78rem] text-[#6B6A86]">
+              <p className="text-[0.78rem] text-[#526082]">
                 Escolha quais tipos de aviso aparecem no sininho do topo.
               </p>
             </div>
@@ -378,7 +378,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               return (
                 <label
                   key={opt.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] px-3.5 py-2.5 text-[0.8rem] font-semibold text-[#1E1B3A] cursor-pointer"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] px-3.5 py-2.5 text-[0.8rem] font-semibold text-[#0E1A3B] cursor-pointer"
                 >
                   <span>{opt.label}</span>
                   <input

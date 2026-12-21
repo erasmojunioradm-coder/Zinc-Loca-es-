@@ -70,15 +70,15 @@ export const RentalsView: React.FC<{
   const paged = list.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#FCE7F3] border border-[#FBCFE8] flex items-center justify-center shrink-0">
             <FileText className="w-5 h-5 text-[#B0185A]" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[1.2rem] font-bold text-[#1E1B3A] truncate">Locação (Contrato)</h1>
-            <p className="text-[0.76rem] text-[#6B6A86] truncate">
+            <h1 className="text-[1.2rem] font-bold text-[#0E1A3B] truncate">Locação (Contrato)</h1>
+            <p className="text-[0.76rem] text-[#526082] truncate">
               Núcleo operacional de valor único: assistente, bloqueio de datas, pagamentos, saída e devolução.
             </p>
           </div>
@@ -131,7 +131,7 @@ export const RentalsView: React.FC<{
           <div className="flex-1 min-h-0 overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#ECEAF7] bg-[#FAF9FE] text-[0.7rem] font-bold uppercase text-[#6B6A86]">
+                <tr className="border-b border-[#DCE3F2] bg-[#F5F8FE] text-[0.7rem] font-bold uppercase text-[#526082]">
                   <th className="py-2.5 px-4">Contrato / Cliente</th>
                   <th className="py-2.5 px-2">Período</th>
                   <th className="py-2.5 px-2 text-right">Total / Saldo</th>
@@ -140,28 +140,28 @@ export const RentalsView: React.FC<{
                   <th className="py-2.5 px-4 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F3F2FA] text-[0.78rem]">
+              <tbody className="divide-y divide-[#F1F5FC] text-[0.78rem]">
                 {paged.map((r) => {
                   const st = RENTAL_STATUS_META[r.status];
                   const pg = PAYMENT_STATUS_META[r.statusPagamento];
                   return (
-                    <tr key={r.id} className="hover:bg-[#FAF8FF]">
+                    <tr key={r.id} className="hover:bg-[#F5F8FE]">
                       <td className="py-2.5 px-4">
-                        <p className="font-bold text-[#1E1B3A]">
+                        <p className="font-bold text-[#0E1A3B]">
                           {r.numero} · {r.clienteNome}
                         </p>
-                        <p className="text-[0.68rem] text-[#6B6A86]">
+                        <p className="text-[0.68rem] text-[#526082]">
                           {r.eventoTipo} · {r.itens.length} item(ns){' '}
                           {r.contratoAssinado ? '· Assinado ✓' : '· Sem assinatura'}
                         </p>
                       </td>
-                      <td className="py-2.5 px-2 text-[0.73rem] zinc-tabular text-[#4B4968]">
+                      <td className="py-2.5 px-2 text-[0.73rem] zinc-tabular text-[#2E3D66]">
                         {r.dataRetirada.split('-').reverse().join('/')} →{' '}
                         {r.dataDevolucaoPrevista.split('-').reverse().join('/')}
                       </td>
                       <td className="py-2.5 px-2 text-right zinc-tabular">
-                        <p className="font-bold text-[#1E1B3A]">{formatBRL(r.totalCents)}</p>
-                        <p className="text-[0.68rem] text-[#6B6A86]">Saldo: {formatBRL(r.saldoCents)}</p>
+                        <p className="font-bold text-[#0E1A3B]">{formatBRL(r.totalCents)}</p>
+                        <p className="text-[0.68rem] text-[#526082]">Saldo: {formatBRL(r.saldoCents)}</p>
                       </td>
                       <td className="py-2.5 px-2 text-center">
                         <ZincStatusTag label={st.label} bg={st.bg} color={st.color} />
@@ -184,7 +184,7 @@ export const RentalsView: React.FC<{
                               return linked && isContractLocked(linked) ? (
                                 <Lock className="w-3.5 h-3.5 text-[#15803D]" />
                               ) : (
-                                <FileText className="w-3.5 h-3.5 text-[#5B2FD8]" />
+                                <FileText className="w-3.5 h-3.5 text-[#163BB8]" />
                               );
                             })()}
                             Contrato
@@ -226,7 +226,7 @@ export const RentalsView: React.FC<{
                               const copy = duplicateRental(r.id, actorName);
                               if (copy) onNotify(`Evento repetido como ${copy.numero}!`, 'success');
                             }}
-                            className="p-1.5 rounded-lg text-[#6B6A86] hover:bg-[#F3F2FA] cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer"
                             title="Repetir evento (duplicar)"
                           >
                             <Copy className="w-3.5 h-3.5" />
@@ -238,7 +238,7 @@ export const RentalsView: React.FC<{
                 })}
                 {paged.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-[0.8rem] text-[#8E8AAE]">
+                    <td colSpan={6} className="py-10 text-center text-[0.8rem] text-[#7C88A8]">
                       <CheckCircle2 className="w-6 h-6 mx-auto mb-1 text-[#CBD5E1]" />
                       Nenhuma locação nesta aba.
                     </td>
@@ -247,7 +247,7 @@ export const RentalsView: React.FC<{
               </tbody>
             </table>
           </div>
-          <div className="px-4 py-2.5 border-t border-[#ECEAF7] bg-[#FAF9FE] shrink-0">
+          <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
             <ZincPagination
               page={safePage}
               totalPages={totalPages}

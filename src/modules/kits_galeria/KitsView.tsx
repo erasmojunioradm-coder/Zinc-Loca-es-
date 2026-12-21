@@ -79,15 +79,15 @@ export const KitsView: React.FC<{
   const showcaseCount = kits.filter((k) => k.mostrarNaVitrine).length;
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#FEF3C7] border border-[#F5D67B] flex items-center justify-center shrink-0">
             <Gift className="w-5 h-5 text-[#B8872B]" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[1.2rem] font-bold text-[#1E1B3A] truncate">Kits (Tema)</h1>
-            <p className="text-[0.76rem] text-[#6B6A86] truncate">
+            <h1 className="text-[1.2rem] font-bold text-[#0E1A3B] truncate">Kits (Tema)</h1>
+            <p className="text-[0.76rem] text-[#526082] truncate">
               Combos por tema com economia automática, item limitante e expansão para separação.
             </p>
           </div>
@@ -106,7 +106,7 @@ export const KitsView: React.FC<{
 
       <div className="grid grid-cols-4 gap-3 shrink-0">
         {[
-          { label: 'Kits cadastrados', value: String(kits.length), icon: Gift, bg: '#EFEAFE', color: '#5B2FD8' },
+          { label: 'Kits cadastrados', value: String(kits.length), icon: Gift, bg: '#E8EEFC', color: '#163BB8' },
           { label: 'Publicados na vitrine', value: String(showcaseCount), icon: Store, bg: '#DBEAFE', color: '#1D4ED8' },
           { label: 'Economia média', value: `${avgSavings}%`, icon: Sparkles, bg: '#E7F8EE', color: '#15803D' },
           { label: 'Baixa disponibilidade', value: String(limitedCount), icon: AlertTriangle, bg: '#FEF3C7', color: '#B45309' },
@@ -121,8 +121,8 @@ export const KitsView: React.FC<{
                 <Icon className="w-4.5 h-4.5" />
               </div>
               <div>
-                <p className="text-[0.68rem] font-semibold text-[#6B6A86]">{kpi.label}</p>
-                <p className="text-[1.1rem] font-extrabold text-[#1E1B3A] zinc-tabular leading-tight">
+                <p className="text-[0.68rem] font-semibold text-[#526082]">{kpi.label}</p>
+                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] zinc-tabular leading-tight">
                   {kpi.value}
                 </p>
               </div>
@@ -134,7 +134,7 @@ export const KitsView: React.FC<{
       <ZincCard className="px-3 py-2 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 text-[#8E8AAE] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
@@ -143,7 +143,7 @@ export const KitsView: React.FC<{
                 setPage(1);
               }}
               placeholder="Buscar kit, tema ou código..."
-              className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-[#DEDBF0] bg-[#FAF9FE] text-[0.76rem] focus:bg-white focus:border-[#5B2FD8] focus:outline-none"
+              className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] text-[0.76rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
             />
           </div>
           <select
@@ -152,7 +152,7 @@ export const KitsView: React.FC<{
               setTemaFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-[#DEDBF0] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#1E1B3A]"
+            className="rounded-lg border border-[#CED8EC] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#0E1A3B]"
           >
             <option value="">Todos os temas</option>
             {STYLE_THEMES.map((t) => (
@@ -170,7 +170,7 @@ export const KitsView: React.FC<{
             className={`px-2.5 py-1.5 rounded-lg text-[0.72rem] font-semibold border cursor-pointer ${
               onlyShowcase
                 ? 'bg-[#DBEAFE] text-[#1D4ED8] border-[#93C5FD]'
-                : 'bg-white text-[#4B4968] border-[#DEDBF0]'
+                : 'bg-white text-[#2E3D66] border-[#CED8EC]'
             }`}
           >
             Só na vitrine
@@ -183,9 +183,9 @@ export const KitsView: React.FC<{
           {paged.map(({ kit, economics, availability }) => (
             <div
               key={kit.id}
-              className="rounded-2xl border border-[#ECEAF7] bg-white overflow-hidden flex min-h-0 hover:border-[#B5A5F2] transition-colors"
+              className="rounded-2xl border border-[#DCE3F2] bg-white overflow-hidden flex min-h-0 hover:border-[#B5A5F2] transition-colors"
             >
-              <div className="w-[40%] relative bg-[#1E1B3A] shrink-0">
+              <div className="w-[40%] relative bg-[#0E1A3B] shrink-0">
                 {kit.fotos[0] ? (
                   <img
                     src={kit.fotos[0]}
@@ -206,8 +206,8 @@ export const KitsView: React.FC<{
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[0.66rem] font-mono text-[#8E8AAE]">{kit.codigo}</p>
-                      <h3 className="text-[0.94rem] font-bold text-[#1E1B3A] truncate">
+                      <p className="text-[0.66rem] font-mono text-[#7C88A8]">{kit.codigo}</p>
+                      <h3 className="text-[0.94rem] font-bold text-[#0E1A3B] truncate">
                         {kit.nome}
                       </h3>
                     </div>
@@ -217,11 +217,11 @@ export const KitsView: React.FC<{
                       color={kit.mostrarNaVitrine ? '#1D4ED8' : '#4B5563'}
                     />
                   </div>
-                  <p className="text-[0.72rem] text-[#6B6A86] mt-1 line-clamp-2">
+                  <p className="text-[0.72rem] text-[#526082] mt-1 line-clamp-2">
                     {kit.descricao}
                   </p>
-                  <p className="inline-flex items-center gap-1.5 text-[0.7rem] text-[#4B4968] font-medium mt-1.5">
-                    <Users className="w-3.5 h-3.5 text-[#5B2FD8]" />
+                  <p className="inline-flex items-center gap-1.5 text-[0.7rem] text-[#2E3D66] font-medium mt-1.5">
+                    <Users className="w-3.5 h-3.5 text-[#163BB8]" />
                     {kit.capacidadePessoas} pessoas · {kit.capacidadeMesas} mesas · {kit.itens.length} itens
                   </p>
                 </div>
@@ -229,10 +229,10 @@ export const KitsView: React.FC<{
                 <div className="space-y-1.5">
                   <div className="flex items-baseline justify-between gap-2">
                     <div>
-                      <span className="text-[0.68rem] text-[#8E8AAE] line-through mr-1.5 zinc-tabular">
+                      <span className="text-[0.68rem] text-[#7C88A8] line-through mr-1.5 zinc-tabular">
                         {formatBRL(economics.separateTotalCents)}
                       </span>
-                      <span className="text-[1.05rem] font-extrabold text-[#5B2FD8] zinc-tabular">
+                      <span className="text-[1.05rem] font-extrabold text-[#163BB8] zinc-tabular">
                         {formatBRL(economics.kitPriceCents)}
                       </span>
                     </div>
@@ -288,7 +288,7 @@ export const KitsView: React.FC<{
                         setEditingKit(kit);
                         setModalOpen(true);
                       }}
-                      className="p-1.5 rounded-lg text-[#5B2FD8] hover:bg-[#EFEAFE] cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#163BB8] hover:bg-[#E8EEFC] cursor-pointer"
                       title="Editar"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -299,7 +299,7 @@ export const KitsView: React.FC<{
                         const copy = duplicateKit(kit.id);
                         if (copy) onNotify(`Kit duplicado como ${copy.codigo}!`, 'success');
                       }}
-                      className="p-1.5 rounded-lg text-[#6B6A86] hover:bg-[#F3F2FA] cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer"
                       title="Duplicar"
                     >
                       <Copy className="w-3.5 h-3.5" />
@@ -310,7 +310,7 @@ export const KitsView: React.FC<{
                         deleteKit(kit.id);
                         onNotify(`Kit "${kit.nome}" excluído.`, 'info');
                       }}
-                      className="p-1.5 rounded-lg text-[#9896B0] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#7C88A8] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
                       title="Excluir"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -322,7 +322,7 @@ export const KitsView: React.FC<{
           ))}
         </div>
 
-        <div className="px-4 py-2.5 border-t border-[#ECEAF7] bg-[#FAF9FE] shrink-0">
+        <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
           <ZincPagination
             page={safePage}
             totalPages={totalPages}

@@ -2,7 +2,7 @@ import type { DailyStepRecord, OperationColumnDef, VehicleChecklistItem } from '
 
 export const OPERATION_COLUMNS: OperationColumnDef[] = [
   { id: 'a_separar', label: 'A separar', shortLabel: 'A separar', accentBg: '#F3F4F6', accentText: '#374151' },
-  { id: 'separando', label: 'Separando', shortLabel: 'Separando', accentBg: '#EFEAFE', accentText: '#5B2FD8' },
+  { id: 'separando', label: 'Separando', shortLabel: 'Separando', accentBg: '#E8EEFC', accentText: '#163BB8' },
   { id: 'conferido', label: 'Conferido', shortLabel: 'Conferido', accentBg: '#DBEAFE', accentText: '#1D4ED8' },
   { id: 'carregado', label: 'Carregado', shortLabel: 'Carregado', accentBg: '#E0E7FF', accentText: '#4338CA' },
   { id: 'em_rota', label: 'Em rota', shortLabel: 'Em rota', accentBg: '#FFEDD5', accentText: '#C2410C' },

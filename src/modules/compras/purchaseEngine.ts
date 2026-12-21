@@ -181,21 +181,21 @@ export function buildPurchaseOrderHtml(params: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pedido de Compra ${e(o.numero)}</title>
   <style>
-    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F3F2FA; color:#1E1B3A; font-size:13px; }
+    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F1F5FC; color:#0E1A3B; font-size:13px; }
     .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
-    header { background:#1A1228; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
+    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
     header h1 { margin:4px 0; font-size:20px; }
-    .brand { font-size:11px; color:#E5B65B; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-    .card { background:#fff; border:1px solid #ECEAF7; border-radius:12px; padding:16px; margin-bottom:14px; }
+    .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .card { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:16px; margin-bottom:14px; }
     table { width:100%; border-collapse:collapse; font-size:12.5px; }
-    th, td { border-bottom:1px solid #ECEAF7; padding:8px; text-align:left; }
-    th { font-size:11px; text-transform:uppercase; color:#6B6A86; }
+    th, td { border-bottom:1px solid #DCE3F2; padding:8px; text-align:left; }
+    th { font-size:11px; text-transform:uppercase; color:#526082; }
     .num { text-align:right; font-variant-numeric:tabular-nums; }
     .totals { max-width:300px; margin-left:auto; margin-top:12px; font-size:13px; }
     .totals div { display:flex; justify-content:space-between; padding:3px 0; }
-    .totals .grand { border-top:1px solid #DEDBF0; margin-top:6px; padding-top:6px; font-size:15px; font-weight:700; color:#5B2FD8; }
+    .totals .grand { border-top:1px solid #CED8EC; margin-top:6px; padding-top:6px; font-size:15px; font-weight:700; color:#163BB8; }
     .actions { text-align:right; margin-bottom:10px; }
-    button { background:#5B2FD8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
     @media print { .actions { display:none; } body { background:#fff; } }
   </style>
 </head>

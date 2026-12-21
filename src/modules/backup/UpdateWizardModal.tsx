@@ -239,27 +239,27 @@ export const UpdateWizardModal: React.FC<{
       <div className="space-y-4">
         {/* Barra de progresso por etapas */}
         <div className="space-y-1.5">
-          <div className="flex justify-between text-[0.72rem] font-semibold text-[#6B6A86]">
+          <div className="flex justify-between text-[0.72rem] font-semibold text-[#526082]">
             <span>1. Verificações</span>
             <span>2. Backup seguro</span>
             <span>3. Baixar</span>
             <span>4. Instalar</span>
             <span>5. Concluído</span>
           </div>
-          <div className="w-full h-2.5 rounded-full bg-[#ECEAF7] overflow-hidden">
+          <div className="w-full h-2.5 rounded-full bg-[#DCE3F2] overflow-hidden">
             <div
-              className="h-full bg-[#5B2FD8] transition-all duration-300"
+              className="h-full bg-[#163BB8] transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
         </div>
 
         {/* Notas da Release */}
-        <div className="p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7]">
-          <p className="text-[0.72rem] font-bold uppercase tracking-wider text-[#5B2FD8] mb-1">
+        <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2]">
+          <p className="text-[0.72rem] font-bold uppercase tracking-wider text-[#163BB8] mb-1">
             O que mudou / erros corrigidos
           </p>
-          <pre className="text-[0.78rem] text-[#1E1B3A] whitespace-pre-wrap font-sans leading-relaxed">
+          <pre className="text-[0.78rem] text-[#0E1A3B] whitespace-pre-wrap font-sans leading-relaxed">
             {availableRelease.releaseNotes}
           </pre>
         </div>
@@ -288,7 +288,7 @@ export const UpdateWizardModal: React.FC<{
               </div>
             )}
 
-            <p className="text-[0.8rem] text-[#4B4968]">
+            <p className="text-[0.8rem] text-[#2E3D66]">
               O ZiNC criará um <strong>backup completo e verificado</strong> antes de baixar e instalar a nova versão. Se algo falhar, seus dados permanecem intactos.
             </p>
 
@@ -331,13 +331,13 @@ export const UpdateWizardModal: React.FC<{
 
         {/* ETAPA 2: BACKUP */}
         {stage === 'backup' && (
-          <div className="p-4 rounded-xl border border-[#ECEAF7] bg-white flex items-center gap-3">
-            <HardDriveDownload className="w-5 h-5 text-[#5B2FD8]" />
+          <div className="p-4 rounded-xl border border-[#DCE3F2] bg-white flex items-center gap-3">
+            <HardDriveDownload className="w-5 h-5 text-[#163BB8]" />
             <div className="text-[0.82rem]">
-              <p className="font-bold text-[#1E1B3A]">
+              <p className="font-bold text-[#0E1A3B]">
                 {busy ? 'Gerando e verificando integridade do backup...' : 'Backup interrompido'}
               </p>
-              <p className="text-[#6B6A86]">
+              <p className="text-[#526082]">
                 Empacotando tabelas locais, configurações e modelos em arquivo ZIP datado.
               </p>
             </div>
@@ -355,17 +355,17 @@ export const UpdateWizardModal: React.FC<{
             </div>
 
             {matchingAsset ? (
-              <div className="p-3.5 rounded-xl border border-[#ECEAF7] bg-white space-y-2">
+              <div className="p-3.5 rounded-xl border border-[#DCE3F2] bg-white space-y-2">
                 <div className="flex items-center justify-between text-[0.82rem]">
-                  <span className="font-bold text-[#1E1B3A] flex items-center gap-2">
-                    <Laptop className="w-4 h-4 text-[#5B2FD8]" />
+                  <span className="font-bold text-[#0E1A3B] flex items-center gap-2">
+                    <Laptop className="w-4 h-4 text-[#163BB8]" />
                     Instalador ({clientOs === 'windows' ? 'Windows .exe' : 'Linux .deb'}): {matchingAsset.name}
                   </span>
-                  <span className="text-[#6B6A86] zinc-tabular">
+                  <span className="text-[#526082] zinc-tabular">
                     {formatBytesReadable(matchingAsset.sizeBytes)}
                   </span>
                 </div>
-                <p className="text-[0.74rem] text-[#6B6A86]">
+                <p className="text-[0.74rem] text-[#526082]">
                   {clientOs === 'windows'
                     ? 'No Windows, o ZiNC aplica via electron-updater (ou baixa o .exe e executa em modo silencioso /S) e reinicia.'
                     : 'No Linux (Pop!_OS / Ubuntu), o ZiNC baixa o pacote .deb oficial, executa pkexec dpkg -i pedindo sua senha do sistema e reinicia automaticamente.'}
@@ -376,7 +376,7 @@ export const UpdateWizardModal: React.FC<{
                       href={matchingAsset.downloadUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#DEDBF0] text-[0.76rem] font-semibold text-[#1E1B3A]"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#CED8EC] text-[0.76rem] font-semibold text-[#0E1A3B]"
                     >
                       <Download className="w-3.5 h-3.5" /> Baixar manual
                     </a>
@@ -402,14 +402,14 @@ export const UpdateWizardModal: React.FC<{
 
         {/* ETAPA 4: INSTALANDO */}
         {stage === 'install' && (
-          <div className="p-4 rounded-xl border border-[#ECEAF7] bg-white flex items-center gap-3">
-            <RefreshCw className="w-5 h-5 text-[#5B2FD8] animate-spin shrink-0" />
+          <div className="p-4 rounded-xl border border-[#DCE3F2] bg-white flex items-center gap-3">
+            <RefreshCw className="w-5 h-5 text-[#163BB8] animate-spin shrink-0" />
             <div className="text-[0.82rem]">
-              <p className="font-bold text-[#1E1B3A]">
+              <p className="font-bold text-[#0E1A3B]">
                 {installStatusText ||
                   `Aplicando atualização e verificando migração (#00${getLatestMigrationVersion()})...`}
               </p>
-              <p className="text-[#6B6A86]">
+              <p className="text-[#526082]">
                 Em caso de qualquer falha, o backup de segurança já salvo mantém seus dados protegidos.
               </p>
             </div>

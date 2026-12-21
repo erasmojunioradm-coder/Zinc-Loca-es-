@@ -32,15 +32,15 @@ export const StockView: React.FC<{
   const [activeTab, setActiveTab] = useState('Visão geral');
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#E7F8EE] border border-[#BBF7D0] flex items-center justify-center shrink-0">
             <Package className="w-5 h-5 text-[#15803D]" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[1.2rem] font-bold text-[#1E1B3A] truncate">Estoque</h1>
-            <p className="text-[0.76rem] text-[#6B6A86] truncate">
+            <h1 className="text-[1.2rem] font-bold text-[#0E1A3B] truncate">Estoque</h1>
+            <p className="text-[0.76rem] text-[#526082] truncate">
               Disponibilidade por data, peças na rua, inventário, higienização, reposição e etiquetas.
             </p>
           </div>

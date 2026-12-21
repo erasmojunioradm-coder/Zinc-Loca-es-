@@ -308,17 +308,17 @@ export function buildAccountantSummaryHtml(summary: AccountantPackageSummary): s
 <meta charset="UTF-8" />
 <title>Resumo Contábil — ${escapeHtml(summary.monthPrefix)}</title>
 <style>
-  body { font-family: Arial, sans-serif; color: #1E1B3A; padding: 24px; font-size: 12px; }
-  h1 { font-size: 18px; margin: 0 0 4px; color: #5B2FD8; }
-  h2 { font-size: 13px; margin: 16px 0 6px; border-bottom: 1px solid #ECEAF7; padding-bottom: 4px; }
-  .meta { color: #6B6A86; margin-bottom: 14px; }
+  body { font-family: Arial, sans-serif; color: #0E1A3B; padding: 24px; font-size: 12px; }
+  h1 { font-size: 18px; margin: 0 0 4px; color: #163BB8; }
+  h2 { font-size: 13px; margin: 16px 0 6px; border-bottom: 1px solid #DCE3F2; padding-bottom: 4px; }
+  .meta { color: #526082; margin-bottom: 14px; }
   .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-  .box { border: 1px solid #ECEAF7; border-radius: 8px; padding: 8px 10px; background: #FAF9FE; }
-  .box .lbl { font-size: 10px; color: #6B6A86; text-transform: uppercase; }
+  .box { border: 1px solid #DCE3F2; border-radius: 8px; padding: 8px 10px; background: #F5F8FE; }
+  .box .lbl { font-size: 10px; color: #526082; text-transform: uppercase; }
   .box .val { font-size: 14px; font-weight: bold; margin-top: 2px; }
   table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-  th, td { border: 1px solid #ECEAF7; padding: 5px 7px; text-align: left; }
-  th { background: #F3F2FA; font-size: 11px; }
+  th, td { border: 1px solid #DCE3F2; padding: 5px 7px; text-align: left; }
+  th { background: #F1F5FC; font-size: 11px; }
 </style>
 </head>
 <body>

@@ -2,7 +2,8 @@ export type BackupReason =
   | 'manual'
   | 'automatico'
   | 'pre_atualizacao'
-  | 'pre_restauracao';
+  | 'pre_restauracao'
+  | 'pre_limpeza';
 
 export type UpdateCheckFrequency = 'startup' | '6h' | 'manual' | 'nunca';
 

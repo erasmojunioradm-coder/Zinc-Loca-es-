@@ -61,8 +61,8 @@ export const ZincLogo: React.FC<ZincLogoProps> = ({
             className="font-serif font-bold tracking-tight leading-none text-[2.2rem]"
             style={{
               background: isLight
-                ? 'linear-gradient(135deg, #B88628 0%, #8C6115 100%)'
-                : 'linear-gradient(180deg, #F8E3A3 0%, #E5B65B 52%, #C89B3C 100%)',
+                ? 'linear-gradient(135deg, #B9913F 0%, #8E6A22 100%)'
+                : 'linear-gradient(180deg, #FFF0C4 0%, #DFBC72 52%, #B9913F 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}
@@ -71,7 +71,7 @@ export const ZincLogo: React.FC<ZincLogoProps> = ({
           </div>
           <div
             className={`font-serif font-medium tracking-[0.06em] mt-0.5 text-[0.8rem] ${
-              isLight ? 'text-[#2D1F4B]' : 'text-white/95'
+              isLight ? 'text-[#0E1A3B]' : 'text-[#F5ECD4]'
             }`}
           >
             Decor &amp; Festas

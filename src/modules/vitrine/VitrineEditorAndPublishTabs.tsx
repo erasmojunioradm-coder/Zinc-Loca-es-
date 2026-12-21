@@ -118,8 +118,8 @@ export const VitrineEditorTab: React.FC<{
               }}
               className={`w-full text-left px-3 py-2 rounded-xl text-[0.78rem] font-semibold cursor-pointer transition-colors ${
                 subMode === btn.id
-                  ? 'bg-[#EFEAFE] text-[#5B2FD8]'
-                  : 'text-[#4B4968] hover:bg-[#F7F6FC]'
+                  ? 'bg-[#E8EEFC] text-[#163BB8]'
+                  : 'text-[#2E3D66] hover:bg-[#F3F6FC]'
               }`}
             >
               {btn.label}
@@ -127,8 +127,8 @@ export const VitrineEditorTab: React.FC<{
           ))}
         </div>
 
-        <div className="pt-2 border-t border-[#ECEAF7] flex-1 min-h-0 flex flex-col overflow-hidden">
-          <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#6B6A86] mb-2 shrink-0">
+        <div className="pt-2 border-t border-[#DCE3F2] flex-1 min-h-0 flex flex-col overflow-hidden">
+          <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082] mb-2 shrink-0">
             Categorias visíveis no site
           </p>
           <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
@@ -139,13 +139,13 @@ export const VitrineEditorTab: React.FC<{
                   key={cat.id}
                   type="button"
                   onClick={() => toggleCategoryVisibility(cat.id)}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-[#ECEAF7] bg-white hover:bg-[#FAF9FE] text-[0.76rem] cursor-pointer"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-[#DCE3F2] bg-white hover:bg-[#F5F8FE] text-[0.76rem] cursor-pointer"
                 >
-                  <span className={hidden ? 'line-through text-[#9896B0]' : 'text-[#1E1B3A] font-medium'}>
+                  <span className={hidden ? 'line-through text-[#7C88A8]' : 'text-[#0E1A3B] font-medium'}>
                     {cat.nome}
                   </span>
                   {hidden ? (
-                    <EyeOff className="w-3.5 h-3.5 text-[#9896B0]" />
+                    <EyeOff className="w-3.5 h-3.5 text-[#7C88A8]" />
                   ) : (
                     <Eye className="w-3.5 h-3.5 text-[#15803D]" />
                   )}
@@ -162,10 +162,10 @@ export const VitrineEditorTab: React.FC<{
           <>
             <div className="flex items-center justify-between mb-2 shrink-0">
               <div>
-                <h2 className="text-[0.98rem] font-bold text-[#1E1B3A]">
+                <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
                   Curadoria de produtos e valores
                 </h2>
-                <p className="text-[0.74rem] text-[#6B6A86]">
+                <p className="text-[0.74rem] text-[#526082]">
                   Defina o que aparece no site e se exibe valor fixo, “A partir de” ou “Sob consulta”.
                 </p>
               </div>
@@ -174,7 +174,7 @@ export const VitrineEditorTab: React.FC<{
             <div className="flex-1 min-h-0 overflow-x-auto">
               <table className="w-full text-left border-collapse text-[0.78rem]">
                 <thead>
-                  <tr className="border-b border-[#ECEAF7] text-[0.68rem] uppercase tracking-wider text-[#6B6A86]">
+                  <tr className="border-b border-[#DCE3F2] text-[0.68rem] uppercase tracking-wider text-[#526082]">
                     <th className="py-2 pr-3">Produto</th>
                     <th className="py-2 pr-3">Locação</th>
                     <th className="py-2 pr-3">Exibição do preço</th>
@@ -183,7 +183,7 @@ export const VitrineEditorTab: React.FC<{
                     <th className="py-2">Na vitrine</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F3F2FA]">
+                <tbody className="divide-y divide-[#F1F5FC]">
                   {visibleProds.map((p) => {
                     const ov = productOverrides[p.id] ?? {
                       visible: true,
@@ -194,7 +194,7 @@ export const VitrineEditorTab: React.FC<{
                     };
                     return (
                       <tr key={p.id}>
-                        <td className="py-2.5 pr-3 font-semibold text-[#1E1B3A]">{p.nome}</td>
+                        <td className="py-2.5 pr-3 font-semibold text-[#0E1A3B]">{p.nome}</td>
                         <td className="py-2.5 pr-3 zinc-tabular">{formatBRL(p.valorLocacaoCents)}</td>
                         <td className="py-2.5 pr-3 w-40">
                           <ZincSelect
@@ -213,7 +213,7 @@ export const VitrineEditorTab: React.FC<{
                             type="checkbox"
                             checked={ov.featured}
                             onChange={(e) => setProductOverride(p.id, { featured: e.target.checked })}
-                            className="accent-[#5B2FD8]"
+                            className="accent-[#163BB8]"
                           />
                         </td>
                         <td className="py-2.5 pr-3">
@@ -221,7 +221,7 @@ export const VitrineEditorTab: React.FC<{
                             type="checkbox"
                             checked={ov.novidade}
                             onChange={(e) => setProductOverride(p.id, { novidade: e.target.checked })}
-                            className="accent-[#5B2FD8]"
+                            className="accent-[#163BB8]"
                           />
                         </td>
                         <td className="py-2.5">
@@ -244,7 +244,7 @@ export const VitrineEditorTab: React.FC<{
               </table>
             </div>
 
-            <div className="pt-2.5 border-t border-[#ECEAF7] shrink-0">
+            <div className="pt-2.5 border-t border-[#DCE3F2] shrink-0">
               <ZincPagination
                 page={safePage}
                 totalPages={totalPages}
@@ -257,20 +257,20 @@ export const VitrineEditorTab: React.FC<{
 
         {subMode === 'kits' && (
           <>
-            <h2 className="text-[0.98rem] font-bold text-[#1E1B3A] mb-2 shrink-0">
+            <h2 className="text-[0.98rem] font-bold text-[#0E1A3B] mb-2 shrink-0">
               Kits por tema na vitrine
             </h2>
             <div className="flex-1 min-h-0 overflow-x-auto">
               <table className="w-full text-left border-collapse text-[0.78rem]">
                 <thead>
-                  <tr className="border-b border-[#ECEAF7] text-[0.68rem] uppercase tracking-wider text-[#6B6A86]">
+                  <tr className="border-b border-[#DCE3F2] text-[0.68rem] uppercase tracking-wider text-[#526082]">
                     <th className="py-2 pr-3">Kit / Tema</th>
                     <th className="py-2 pr-3">Valor</th>
                     <th className="py-2 pr-3">Exibição do preço</th>
                     <th className="py-2">Visível</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F3F2FA]">
+                <tbody className="divide-y divide-[#F1F5FC]">
                   {visibleKits.map((k) => {
                     const ov = kitOverrides[k.id] ?? {
                       visible: k.mostrarNaVitrine,
@@ -281,8 +281,8 @@ export const VitrineEditorTab: React.FC<{
                     };
                     return (
                       <tr key={k.id}>
-                        <td className="py-2.5 pr-3 font-semibold text-[#1E1B3A]">
-                          {k.nome} <span className="text-[#6B6A86] font-normal">· {k.tema}</span>
+                        <td className="py-2.5 pr-3 font-semibold text-[#0E1A3B]">
+                          {k.nome} <span className="text-[#526082] font-normal">· {k.tema}</span>
                         </td>
                         <td className="py-2.5 pr-3 zinc-tabular">{formatBRL(k.precoKitCents)}</td>
                         <td className="py-2.5 pr-3 w-40">
@@ -316,7 +316,7 @@ export const VitrineEditorTab: React.FC<{
                 </tbody>
               </table>
             </div>
-            <div className="pt-2.5 border-t border-[#ECEAF7] shrink-0">
+            <div className="pt-2.5 border-t border-[#DCE3F2] shrink-0">
               <ZincPagination
                 page={safePage}
                 totalPages={totalPages}
@@ -329,7 +329,7 @@ export const VitrineEditorTab: React.FC<{
 
         {subMode === 'textos' && (
           <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3">
-            <h2 className="text-[0.98rem] font-bold text-[#1E1B3A]">
+            <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
               Textos, Banner, Contato e WhatsApp da Vitrine
             </h2>
             <div className="grid grid-cols-2 gap-3">
@@ -382,14 +382,14 @@ export const VitrineEditorTab: React.FC<{
             </div>
 
             <label className="flex flex-col gap-1">
-              <span className="text-[0.76rem] font-semibold text-[#4B4968]">
+              <span className="text-[0.76rem] font-semibold text-[#2E3D66]">
                 Texto “Sobre a empresa”
               </span>
               <textarea
                 rows={2}
                 value={config.aboutText}
                 onChange={(e) => updateConfig({ aboutText: e.target.value })}
-                className="w-full rounded-[0.65rem] border border-[#DEDBF0] bg-white px-3 py-2 text-[0.8rem]"
+                className="w-full rounded-[0.65rem] border border-[#CED8EC] bg-white px-3 py-2 text-[0.8rem]"
               />
             </label>
 
@@ -409,18 +409,18 @@ export const VitrineEditorTab: React.FC<{
 
         {subMode === 'faq' && (
           <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-            <h2 className="text-[0.98rem] font-bold text-[#1E1B3A] shrink-0">
+            <h2 className="text-[0.98rem] font-bold text-[#0E1A3B] shrink-0">
               Perguntas frequentes exibidas no site
             </h2>
             <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
               {config.faqs.map((faq) => (
                 <div
                   key={faq.id}
-                  className="p-3 rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] flex items-start justify-between gap-2"
+                  className="p-3 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] flex items-start justify-between gap-2"
                 >
                   <div>
-                    <p className="text-[0.8rem] font-bold text-[#1E1B3A]">{faq.pergunta}</p>
-                    <p className="text-[0.76rem] text-[#4B4968] mt-0.5">{faq.resposta}</p>
+                    <p className="text-[0.8rem] font-bold text-[#0E1A3B]">{faq.pergunta}</p>
+                    <p className="text-[0.76rem] text-[#2E3D66] mt-0.5">{faq.resposta}</p>
                   </div>
                   <button
                     type="button"
@@ -434,7 +434,7 @@ export const VitrineEditorTab: React.FC<{
               ))}
             </div>
 
-            <div className="pt-2 border-t border-[#ECEAF7] grid grid-cols-12 gap-2 shrink-0">
+            <div className="pt-2 border-t border-[#DCE3F2] grid grid-cols-12 gap-2 shrink-0">
               <div className="col-span-4">
                 <ZincInput
                   placeholder="Nova pergunta..."
@@ -530,8 +530,8 @@ export const VitrineInstagramTab: React.FC<{
       <ZincCard className="col-span-7 min-h-0 flex flex-col p-4 gap-3 overflow-hidden">
         <div className="flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
-            <Instagram className="w-4 h-4 text-[#5B2FD8]" />
-            <h2 className="text-[0.98rem] font-bold text-[#1E1B3A]">
+            <Instagram className="w-4 h-4 text-[#163BB8]" />
+            <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
               Legenda pronta e cartão de compartilhamento (1200×630)
             </h2>
           </div>
@@ -548,11 +548,11 @@ export const VitrineInstagramTab: React.FC<{
         {/* Prévia real do cartão 1200x630 */}
         <div className="grid grid-cols-12 gap-3 flex-1 min-h-0 overflow-hidden">
           <div className="col-span-6 flex flex-col gap-2">
-            <p className="text-[0.72rem] font-bold text-[#6B6A86]">
+            <p className="text-[0.72rem] font-bold text-[#526082]">
               Prévia automática ao enviar no WhatsApp / Stories:
             </p>
             <div
-              className="w-full aspect-[1200/630] rounded-xl overflow-hidden border border-[#ECEAF7]"
+              className="w-full aspect-[1200/630] rounded-xl overflow-hidden border border-[#DCE3F2]"
               dangerouslySetInnerHTML={{ __html: ogSvg }}
             />
             <button
@@ -565,20 +565,20 @@ export const VitrineInstagramTab: React.FC<{
                 );
                 onNotify('Imagem 1200×630 baixada.', 'success');
               }}
-              className="text-[0.74rem] font-semibold text-[#5B2FD8] text-left cursor-pointer"
+              className="text-[0.74rem] font-semibold text-[#163BB8] text-left cursor-pointer"
             >
               Baixar imagem de compartilhamento (1200×630) →
             </button>
           </div>
 
           <div className="col-span-6 flex flex-col gap-2 min-h-0">
-            <p className="text-[0.72rem] font-bold text-[#6B6A86]">
+            <p className="text-[0.72rem] font-bold text-[#526082]">
               Legenda gerada com link curto:
             </p>
             <textarea
               readOnly
               value={caption}
-              className="flex-1 min-h-0 rounded-xl border border-[#DEDBF0] bg-[#FAF9FE] p-2.5 text-[0.76rem] text-[#1E1B3A] resize-none"
+              className="flex-1 min-h-0 rounded-xl border border-[#CED8EC] bg-[#F5F8FE] p-2.5 text-[0.76rem] text-[#0E1A3B] resize-none"
             />
             <ZincButton
               size="sm"
@@ -594,14 +594,14 @@ export const VitrineInstagramTab: React.FC<{
       <ZincCard className="col-span-5 min-h-0 flex flex-col p-4 gap-3 overflow-y-auto">
         <div className="flex items-start gap-3">
           <div
-            className="p-2 bg-white border border-[#ECEAF7] rounded-xl shrink-0"
+            className="p-2 bg-white border border-[#DCE3F2] rounded-xl shrink-0"
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
           <div className="space-y-1.5 min-w-0">
-            <h3 className="text-[0.94rem] font-bold text-[#1E1B3A] flex items-center gap-1.5">
-              <QrCode className="w-4 h-4 text-[#5B2FD8]" /> QR Code do catálogo
+            <h3 className="text-[0.94rem] font-bold text-[#0E1A3B] flex items-center gap-1.5">
+              <QrCode className="w-4 h-4 text-[#163BB8]" /> QR Code do catálogo
             </h3>
-            <p className="text-[0.74rem] text-[#4B4968]">
+            <p className="text-[0.74rem] text-[#2E3D66]">
               Use nos Stories, cartões de visita, etiquetas de mesa ou showroom.
             </p>
             <ZincButton
@@ -617,24 +617,24 @@ export const VitrineInstagramTab: React.FC<{
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] space-y-2">
+        <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-[0.76rem] font-bold text-[#1E1B3A]">Texto pronto para sua Bio</p>
+            <p className="text-[0.76rem] font-bold text-[#0E1A3B]">Texto pronto para sua Bio</p>
             <button
               type="button"
               onClick={() => copyText(bioReadyText, 'Texto da Bio copiado!')}
-              className="text-[0.72rem] font-semibold text-[#5B2FD8] cursor-pointer"
+              className="text-[0.72rem] font-semibold text-[#163BB8] cursor-pointer"
             >
               Copiar texto
             </button>
           </div>
-          <pre className="text-[0.72rem] text-[#4B4968] whitespace-pre-wrap font-sans">
+          <pre className="text-[0.72rem] text-[#2E3D66] whitespace-pre-wrap font-sans">
             {bioReadyText}
           </pre>
         </div>
 
-        <div className="space-y-1 text-[0.74rem] text-[#4B4968]">
-          <p className="font-bold text-[#1E1B3A]">Como colocar o link na bio do Instagram:</p>
+        <div className="space-y-1 text-[0.74rem] text-[#2E3D66]">
+          <p className="font-bold text-[#0E1A3B]">Como colocar o link na bio do Instagram:</p>
           <p>1. Abra o perfil da sua empresa no Instagram e toque em <strong>Editar perfil</strong>.</p>
           <p>2. Toque em <strong>Links</strong> → <strong>Adicionar link externo</strong>.</p>
           <p>3. Cole o link curto da página <strong>/links</strong> e escreva “Catálogo e Orçamento”.</p>
@@ -716,7 +716,7 @@ export const VitrinePublishTab: React.FC<{
 
         {/* 3 modos de publicação gratuita */}
         <div className="space-y-2">
-          <p className="text-[0.76rem] font-bold text-[#1E1B3A]">
+          <p className="text-[0.76rem] font-bold text-[#0E1A3B]">
             Escolha como publicar de graça:
           </p>
 
@@ -745,12 +745,12 @@ export const VitrinePublishTab: React.FC<{
                 onClick={() => setPublishMethod(opt.id)}
                 className={`w-full text-left p-3 rounded-xl border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#EFEAFE]/70 border-[#5B2FD8]'
-                    : 'bg-white border-[#ECEAF7] hover:bg-[#FAF9FE]'
+                    ? 'bg-[#E8EEFC]/70 border-[#163BB8]'
+                    : 'bg-white border-[#DCE3F2] hover:bg-[#F5F8FE]'
                 }`}
               >
-                <p className="text-[0.82rem] font-bold text-[#1E1B3A]">{opt.title}</p>
-                <p className="text-[0.74rem] text-[#4B4968] mt-0.5">{opt.desc}</p>
+                <p className="text-[0.82rem] font-bold text-[#0E1A3B]">{opt.title}</p>
+                <p className="text-[0.74rem] text-[#2E3D66] mt-0.5">{opt.desc}</p>
               </button>
             );
           })}
@@ -771,12 +771,12 @@ export const VitrinePublishTab: React.FC<{
           />
         </div>
 
-        <label className="inline-flex items-center gap-2 text-[0.76rem] text-[#1E1B3A] cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-[0.76rem] text-[#0E1A3B] cursor-pointer">
           <input
             type="checkbox"
             checked={config.autoRepublish}
             onChange={(e) => updateConfig({ autoRepublish: e.target.checked })}
-            className="accent-[#5B2FD8]"
+            className="accent-[#163BB8]"
           />
           <span>Republicar automaticamente quando houver alteração relevante com internet ativa</span>
         </label>
@@ -786,18 +786,18 @@ export const VitrinePublishTab: React.FC<{
       <ZincCard className="col-span-5 min-h-0 flex flex-col p-4 justify-between gap-3">
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[#5B2FD8]" />
-            <h3 className="text-[0.94rem] font-bold text-[#1E1B3A]">
+            <Globe className="w-4 h-4 text-[#163BB8]" />
+            <h3 className="text-[0.94rem] font-bold text-[#0E1A3B]">
               Pacote Estático e Verificação
             </h3>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] space-y-2">
-            <p className="text-[0.74rem] font-bold text-[#1E1B3A]">
+          <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] space-y-2">
+            <p className="text-[0.74rem] font-bold text-[#0E1A3B]">
               Endereço da sua vitrine:
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#DEDBF0] text-[0.74rem] truncate">
+              <code className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#CED8EC] text-[0.74rem] truncate">
                 {activeUrl}
               </code>
               <ZincButton
@@ -822,7 +822,7 @@ export const VitrinePublishTab: React.FC<{
                   setLinkChecked('ok');
                   onNotify(`Estrutura validada: ${snapshot.products.length} produtos, ${snapshot.kits.length} kits e disponibilidade de 12 meses prontos.`, 'success');
                 }}
-                className="text-[0.74rem] font-semibold text-[#5B2FD8] inline-flex items-center gap-1 cursor-pointer"
+                className="text-[0.74rem] font-semibold text-[#163BB8] inline-flex items-center gap-1 cursor-pointer"
               >
                 {linkChecked === 'ok' ? (
                   <>
@@ -847,8 +847,8 @@ export const VitrinePublishTab: React.FC<{
           </ZincButton>
         </div>
 
-        <div className="p-3 rounded-xl border border-[#ECEAF7] bg-white space-y-1 text-[0.74rem] text-[#4B4968]">
-          <p className="font-bold text-[#1E1B3A] flex items-center gap-1.5">
+        <div className="p-3 rounded-xl border border-[#DCE3F2] bg-white space-y-1 text-[0.74rem] text-[#2E3D66]">
+          <p className="font-bold text-[#0E1A3B] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-[#15803D]" /> Privacidade e Desempenho garantidos
           </p>
           <p>• Nunca publica custos de compra, fornecedores, quantidades exatas ou dados de clientes.</p>

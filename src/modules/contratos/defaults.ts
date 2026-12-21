@@ -16,7 +16,7 @@ export const CONTRACT_STATUS_META: Record<
   aguardando_assinatura: { label: 'Aguardando assinatura', bg: '#FEF3C7', color: '#B45309' },
   assinado: { label: 'Assinado', bg: '#E7F8EE', color: '#15803D' },
   aditado: { label: 'Aditado', bg: '#DBEAFE', color: '#1D4ED8' },
-  encerrado: { label: 'Encerrado', bg: '#EFEAFE', color: '#5B2FD8' },
+  encerrado: { label: 'Encerrado', bg: '#E8EEFC', color: '#163BB8' },
   cancelado: { label: 'Cancelado', bg: '#FEE2E2', color: '#B91C1C' },
 };
 

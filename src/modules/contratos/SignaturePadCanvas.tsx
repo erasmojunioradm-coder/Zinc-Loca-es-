@@ -27,7 +27,7 @@ export const SignaturePadCanvas: React.FC<SignaturePadCanvasProps> = ({
     ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#1E1B3A';
+    ctx.strokeStyle = '#0E1A3B';
 
     if (existingDataUrl) {
       const img = new Image();
@@ -93,19 +93,19 @@ export const SignaturePadCanvas: React.FC<SignaturePadCanvasProps> = ({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between">
-        <span className="text-[0.73rem] font-semibold text-[#1E1B3A]">{label}</span>
+        <span className="text-[0.73rem] font-semibold text-[#0E1A3B]">{label}</span>
         <button
           type="button"
           onClick={handleClear}
-          className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#6B6A86] hover:text-[#B91C1C] cursor-pointer"
+          className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#526082] hover:text-[#B91C1C] cursor-pointer"
         >
           <RotateCcw className="w-3 h-3" />
           Limpar
         </button>
       </div>
-      <div className="relative rounded-xl border border-dashed border-[#C7C2E4] bg-[#FAF9FE] overflow-hidden">
+      <div className="relative rounded-xl border border-dashed border-[#C7C2E4] bg-[#F5F8FE] overflow-hidden">
         {!hasStroke && (
-          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[0.72rem] text-[#8E8AAE]">
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[0.72rem] text-[#7C88A8]">
             Assine aqui com o mouse ou dedo
           </span>
         )}
@@ -120,7 +120,7 @@ export const SignaturePadCanvas: React.FC<SignaturePadCanvasProps> = ({
           className="w-full touch-none cursor-crosshair block"
           style={{ height: `${height}px` }}
         />
-        <div className="pointer-events-none mx-4 mb-2 border-t border-[#DEDBF0]" />
+        <div className="pointer-events-none mx-4 mb-2 border-t border-[#CED8EC]" />
       </div>
     </div>
   );

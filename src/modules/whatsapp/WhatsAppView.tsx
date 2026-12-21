@@ -144,7 +144,7 @@ export const WhatsAppView: React.FC<{
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#E7F8EE] border border-[#BBF7D0] flex items-center justify-center shrink-0">
@@ -152,7 +152,7 @@ export const WhatsAppView: React.FC<{
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-[1.2rem] font-bold text-[#1E1B3A]">Central de WhatsApp</h1>
+              <h1 className="text-[1.2rem] font-bold text-[#0E1A3B]">Central de WhatsApp</h1>
               <ZincStatusTag
                 label={
                   providerMode === 'official_api'
@@ -166,18 +166,18 @@ export const WhatsAppView: React.FC<{
                     ? serverStatus.configured
                       ? '#E7F8EE'
                       : '#FEF3C7'
-                    : '#EFEAFE'
+                    : '#E8EEFC'
                 }
                 color={
                   providerMode === 'official_api'
                     ? serverStatus.configured
                       ? '#15803D'
                       : '#92400E'
-                    : '#5B2FD8'
+                    : '#163BB8'
                 }
               />
             </div>
-            <p className="text-[0.74rem] text-[#6B6A86]">
+            <p className="text-[0.74rem] text-[#526082]">
               Provedor atual: <strong>{activeProvider.displayName}</strong> · {pendingCount} pendência(s) hoje · {sentToday}/{dailyLimit} disparos hoje.
             </p>
           </div>
@@ -200,9 +200,9 @@ export const WhatsAppView: React.FC<{
 
       {/* HOJE */}
       {tab === 'Hoje' && (
-        <ZincCard className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA]">
+        <ZincCard className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
           {queue.length === 0 ? (
-            <div className="p-8 text-center text-[0.82rem] text-[#6B6A86]">
+            <div className="p-8 text-center text-[0.82rem] text-[#526082]">
               Nenhum atendimento pendente na fila de hoje.
             </div>
           ) : (
@@ -213,11 +213,11 @@ export const WhatsAppView: React.FC<{
                 <div key={item.id} className="p-3.5 flex items-center justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-bold text-[0.84rem] text-[#1E1B3A]">{item.clienteNome}</p>
+                      <p className="font-bold text-[0.84rem] text-[#0E1A3B]">{item.clienteNome}</p>
                       <ZincStatusTag
                         label={item.motivo}
-                        bg={item.categoria === 'atraso' ? '#FEE2E2' : '#EFEAFE'}
-                        color={item.categoria === 'atraso' ? '#B91C1C' : '#5B2FD8'}
+                        bg={item.categoria === 'atraso' ? '#FEE2E2' : '#E8EEFC'}
+                        color={item.categoria === 'atraso' ? '#B91C1C' : '#163BB8'}
                       />
                       {item.doNotDisturb && (
                         <ZincStatusTag
@@ -227,7 +227,7 @@ export const WhatsAppView: React.FC<{
                         />
                       )}
                     </div>
-                    <p className="text-[0.75rem] text-[#4B4968] mt-1">{item.mensagem}</p>
+                    <p className="text-[0.75rem] text-[#2E3D66] mt-1">{item.mensagem}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <ZincStatusTag
@@ -242,7 +242,7 @@ export const WhatsAppView: React.FC<{
                       className={`px-2 py-1.5 rounded-lg text-[0.7rem] font-semibold border cursor-pointer ${
                         item.doNotDisturb
                           ? 'bg-[#FEE2E2] border-[#FCA5A5] text-[#B91C1C]'
-                          : 'bg-white border-[#ECEAF7] text-[#6B6A86] hover:text-[#1E1B3A]'
+                          : 'bg-white border-[#DCE3F2] text-[#526082] hover:text-[#0E1A3B]'
                       }`}
                     >
                       LGPD
@@ -296,17 +296,17 @@ export const WhatsAppView: React.FC<{
           {FUNNEL_COLS.map((col) => {
             const cards = funnel.filter((c) => c.stage === col.id);
             return (
-              <ZincCard key={col.id} className="p-2 flex flex-col gap-2 min-h-0 overflow-hidden bg-[#FAF9FE]">
+              <ZincCard key={col.id} className="p-2 flex flex-col gap-2 min-h-0 overflow-hidden bg-[#F5F8FE]">
                 <div className="flex items-center justify-between px-1 shrink-0">
-                  <p className="text-[0.68rem] font-bold uppercase text-[#4B4968] truncate">{col.label}</p>
-                  <span className="text-[0.66rem] font-bold text-[#5B2FD8]">{cards.length}</span>
+                  <p className="text-[0.68rem] font-bold uppercase text-[#2E3D66] truncate">{col.label}</p>
+                  <span className="text-[0.66rem] font-bold text-[#163BB8]">{cards.length}</span>
                 </div>
                 <div className="flex-1 min-h-0 overflow-auto space-y-2">
                   {cards.map((card) => (
-                    <div key={card.id} className="rounded-xl bg-white border border-[#ECEAF7] p-2.5 text-[0.7rem] space-y-1 shadow-xs">
-                      <p className="font-bold text-[#1E1B3A] leading-tight">{card.contatoNome}</p>
-                      <p className="text-[#6B6A86]">{card.eventoTipo} · {card.origem}</p>
-                      <p className="font-bold text-[#5B2FD8] zinc-tabular">{formatBRL(card.valorEstimadoCents)}</p>
+                    <div key={card.id} className="rounded-xl bg-white border border-[#DCE3F2] p-2.5 text-[0.7rem] space-y-1 shadow-xs">
+                      <p className="font-bold text-[#0E1A3B] leading-tight">{card.contatoNome}</p>
+                      <p className="text-[#526082]">{card.eventoTipo} · {card.origem}</p>
+                      <p className="font-bold text-[#163BB8] zinc-tabular">{formatBRL(card.valorEstimadoCents)}</p>
                       <div className="flex flex-wrap gap-1 pt-1">
                         {card.stage !== 'fechado' && (
                           <button
@@ -324,7 +324,7 @@ export const WhatsAppView: React.FC<{
                           <button
                             type="button"
                             onClick={() => moveFunnelCard(card.id, 'orcamento')}
-                            className="px-1.5 py-0.5 rounded bg-[#EFEAFE] text-[#5B2FD8] font-bold cursor-pointer"
+                            className="px-1.5 py-0.5 rounded bg-[#E8EEFC] text-[#163BB8] font-bold cursor-pointer"
                           >
                             Avançar
                           </button>
@@ -343,7 +343,7 @@ export const WhatsAppView: React.FC<{
       {tab === 'Conversas' && (
         <div className="flex-1 min-h-0 grid grid-cols-[20rem_1fr] gap-3">
           <ZincCard className="p-4 flex flex-col gap-2.5">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Registrar anotação</h3>
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Registrar anotação</h3>
             <ZincInput label="Cliente" value={noteClient} onChange={(e) => setNoteClient(e.target.value)} />
             <ZincInput label="Resumo da conversa" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
             <ZincInput label="Próximo passo" value={noteNext} onChange={(e) => setNoteNext(e.target.value)} />
@@ -362,12 +362,12 @@ export const WhatsAppView: React.FC<{
               Salvar registro
             </ZincButton>
           </ZincCard>
-          <ZincCard className="p-4 divide-y divide-[#F3F2FA] overflow-auto">
+          <ZincCard className="p-4 divide-y divide-[#F1F5FC] overflow-auto">
             {notes.map((n) => (
               <div key={n.id} className="py-2.5 text-[0.78rem]">
-                <p className="font-bold text-[#1E1B3A]">{n.clienteNome} <span className="text-[0.68rem] text-[#8E8AAE]">· {n.dataHora}</span></p>
-                <p className="text-[#4B4968]">{n.resumo}</p>
-                <p className="text-[0.7rem] text-[#5B2FD8] font-medium">Próximo passo: {n.proximoPasso}</p>
+                <p className="font-bold text-[#0E1A3B]">{n.clienteNome} <span className="text-[0.68rem] text-[#7C88A8]">· {n.dataHora}</span></p>
+                <p className="text-[#2E3D66]">{n.resumo}</p>
+                <p className="text-[0.7rem] text-[#163BB8] font-medium">Próximo passo: {n.proximoPasso}</p>
               </div>
             ))}
           </ZincCard>
@@ -378,7 +378,7 @@ export const WhatsAppView: React.FC<{
       {tab === 'Modelos' && (
         <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Modelos, templates Meta e respostas rápidas</h3>
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Modelos, templates Meta e respostas rápidas</h3>
             <ZincButton
               size="sm"
               variant="gold"
@@ -390,16 +390,16 @@ export const WhatsAppView: React.FC<{
           </div>
           <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 overflow-auto">
             {templates.map((t) => (
-              <div key={t.id} className="rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-3 text-[0.76rem] flex flex-col justify-between gap-2">
+              <div key={t.id} className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 text-[0.76rem] flex flex-col justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <ZincStatusTag label={t.categoria} bg="#EFEAFE" color="#5B2FD8" />
+                    <ZincStatusTag label={t.categoria} bg="#E8EEFC" color="#163BB8" />
                     {t.templateName && (
                       <ZincStatusTag label={`Meta: ${t.templateName}`} bg="#E7F8EE" color="#15803D" />
                     )}
                   </div>
-                  <p className="font-bold text-[#1E1B3A] mt-1">{t.titulo}</p>
-                  <p className="text-[#4B4968] mt-1">{t.conteudo}</p>
+                  <p className="font-bold text-[#0E1A3B] mt-1">{t.titulo}</p>
+                  <p className="text-[#2E3D66] mt-1">{t.conteudo}</p>
                 </div>
                 <ZincButton size="sm" variant="secondary" onClick={() => void copyText(t.conteudo, `Modelo "${t.titulo}" copiado!`)}>
                   Copiar modelo
@@ -413,21 +413,21 @@ export const WhatsAppView: React.FC<{
       {/* AUTOMAÇÕES */}
       {tab === 'Automações' && (
         <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-auto">
-          <div className="rounded-xl bg-[#EFEAFE] p-3 text-[0.74rem] text-[#4C1D95] flex items-center justify-between">
+          <div className="rounded-xl bg-[#E8EEFC] p-3 text-[0.74rem] text-[#0D2578] flex items-center justify-between">
             <span><strong>Proteções ativas:</strong> horário permitido {quietHoursEnd} às {quietHoursStart} · limite {dailyLimit}/dia · respeita &quot;não perturbe&quot; (LGPD).</span>
             <ShieldCheck className="w-4 h-4 shrink-0" />
           </div>
           {automations.map((a) => (
-            <div key={a.id} className="flex items-center justify-between rounded-xl border border-[#ECEAF7] p-3 text-[0.78rem]">
+            <div key={a.id} className="flex items-center justify-between rounded-xl border border-[#DCE3F2] p-3 text-[0.78rem]">
               <div>
-                <p className="font-bold text-[#1E1B3A]">{a.gatilho}</p>
-                <p className="text-[0.7rem] text-[#6B6A86]">{a.detalhe}</p>
+                <p className="font-bold text-[#0E1A3B]">{a.gatilho}</p>
+                <p className="text-[0.7rem] text-[#526082]">{a.detalhe}</p>
               </div>
               <input
                 type="checkbox"
                 checked={a.ativo}
                 onChange={() => toggleAutomation(a.id)}
-                className="w-4 h-4 accent-[#5B2FD8] cursor-pointer"
+                className="w-4 h-4 accent-[#163BB8] cursor-pointer"
               />
             </div>
           ))}
@@ -439,8 +439,8 @@ export const WhatsAppView: React.FC<{
         <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
             <div>
-              <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Registro de disparos e bloqueios de proteção</h3>
-              <p className="text-[0.72rem] text-[#6B6A86]">
+              <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Registro de disparos e bloqueios de proteção</h3>
+              <p className="text-[0.72rem] text-[#526082]">
                 Enviados hoje: <strong>{sentToday}</strong> de <strong>{dailyLimit}</strong> permitidos por dia.
               </p>
             </div>
@@ -458,9 +458,9 @@ export const WhatsAppView: React.FC<{
               </ZincButton>
             )}
           </div>
-          <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA]">
+          <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
             {dispatchLogs.length === 0 ? (
-              <div className="p-8 text-center text-[0.8rem] text-[#6B6A86]">
+              <div className="p-8 text-center text-[0.8rem] text-[#526082]">
                 Nenhum disparo registrado ainda. Envie ou teste um item na aba <strong>Hoje</strong>.
               </div>
             ) : (
@@ -469,7 +469,7 @@ export const WhatsAppView: React.FC<{
                   log.status === 'enviado_api'
                     ? { label: 'API Oficial', bg: '#E7F8EE', color: '#15803D' }
                     : log.status === 'aberto_link'
-                      ? { label: 'Link wa.me', bg: '#EFEAFE', color: '#5B2FD8' }
+                      ? { label: 'Link wa.me', bg: '#E8EEFC', color: '#163BB8' }
                       : log.status === 'bloqueado_regra'
                         ? { label: 'Bloqueado (regra)', bg: '#FEF3C7', color: '#92400E' }
                         : { label: 'Falha', bg: '#FEE2E2', color: '#B91C1C' };
@@ -477,11 +477,11 @@ export const WhatsAppView: React.FC<{
                   <div key={log.id} className="py-2.5 flex items-center justify-between gap-3 text-[0.76rem]">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-[#1E1B3A]">{log.clienteNome}</span>
-                        <span className="text-[0.68rem] text-[#8E8AAE]">{log.telefone} · {log.timestamp}</span>
+                        <span className="font-bold text-[#0E1A3B]">{log.clienteNome}</span>
+                        <span className="text-[0.68rem] text-[#7C88A8]">{log.telefone} · {log.timestamp}</span>
                         <ZincStatusTag label={badge.label} bg={badge.bg} color={badge.color} />
                       </div>
-                      <p className="text-[#4B4968] truncate mt-0.5">{log.detail}</p>
+                      <p className="text-[#2E3D66] truncate mt-0.5">{log.detail}</p>
                     </div>
                   </div>
                 );
@@ -495,19 +495,19 @@ export const WhatsAppView: React.FC<{
       {tab === 'Configuração' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 overflow-auto">
           <ZincCard className="p-4 space-y-3 text-[0.78rem]">
-            <h3 className="text-[0.95rem] font-bold text-[#1E1B3A]">Modo de envio e API Oficial (Meta Cloud)</h3>
+            <h3 className="text-[0.95rem] font-bold text-[#0E1A3B]">Modo de envio e API Oficial (Meta Cloud)</h3>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => switchProvider('wa_me_link')}
                 className={`p-3 rounded-xl border text-left cursor-pointer transition ${
                   providerMode === 'wa_me_link'
-                    ? 'border-[#5B2FD8] bg-[#EFEAFE]/60'
-                    : 'border-[#ECEAF7] bg-white hover:bg-[#FAF9FE]'
+                    ? 'border-[#163BB8] bg-[#E8EEFC]/60'
+                    : 'border-[#DCE3F2] bg-white hover:bg-[#F5F8FE]'
                 }`}
               >
-                <p className="font-bold text-[#1E1B3A]">Link oficial wa.me</p>
-                <p className="text-[0.7rem] text-[#6B6A86] mt-0.5">Abre no WhatsApp Web/App sem custos ou token.</p>
+                <p className="font-bold text-[#0E1A3B]">Link oficial wa.me</p>
+                <p className="text-[0.7rem] text-[#526082] mt-0.5">Abre no WhatsApp Web/App sem custos ou token.</p>
               </button>
               <button
                 type="button"
@@ -515,35 +515,35 @@ export const WhatsAppView: React.FC<{
                 className={`p-3 rounded-xl border text-left cursor-pointer transition ${
                   providerMode === 'official_api'
                     ? 'border-[#16A34A] bg-[#E7F8EE]/60'
-                    : 'border-[#ECEAF7] bg-white hover:bg-[#FAF9FE]'
+                    : 'border-[#DCE3F2] bg-white hover:bg-[#F5F8FE]'
                 }`}
               >
-                <p className="font-bold text-[#1E1B3A]">API Oficial Meta Cloud</p>
-                <p className="text-[0.7rem] text-[#6B6A86] mt-0.5">Disparo direto via servidor com fallback automático.</p>
+                <p className="font-bold text-[#0E1A3B]">API Oficial Meta Cloud</p>
+                <p className="text-[0.7rem] text-[#526082] mt-0.5">Disparo direto via servidor com fallback automático.</p>
               </button>
             </div>
 
-            <div className="rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-3 space-y-1.5">
+            <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-[#1E1B3A]">Status no servidor (/api/whatsapp/status)</span>
+                <span className="font-bold text-[#0E1A3B]">Status no servidor (/api/whatsapp/status)</span>
                 <ZincStatusTag
                   label={serverStatus.configured ? 'Configurada no servidor' : 'Aguardando variáveis .env'}
                   bg={serverStatus.configured ? '#E7F8EE' : '#FEF3C7'}
                   color={serverStatus.configured ? '#15803D' : '#92400E'}
                 />
               </div>
-              <p className="text-[0.72rem] text-[#4B4968]">
+              <p className="text-[0.72rem] text-[#2E3D66]">
                 Versão Graph API: <strong>{serverStatus.apiVersion}</strong>
                 {serverStatus.phoneNumberIdMasked ? ` · Phone ID: ${serverStatus.phoneNumberIdMasked}` : ''}
               </p>
-              <p className="text-[0.7rem] text-[#6B6A86]">
+              <p className="text-[0.7rem] text-[#526082]">
                 Por segurança, tokens e credenciais da Meta (<code>WHATSAPP_PHONE_NUMBER_ID</code> e <code>WHATSAPP_ACCESS_TOKEN</code>) ficam apenas nas variáveis de ambiente do servidor e nunca no navegador.
               </p>
             </div>
           </ZincCard>
 
           <ZincCard className="p-4 space-y-3 text-[0.78rem]">
-            <h3 className="text-[0.95rem] font-bold text-[#1E1B3A]">Regras de horário, limite e guia</h3>
+            <h3 className="text-[0.95rem] font-bold text-[#0E1A3B]">Regras de horário, limite e guia</h3>
             <div className="grid grid-cols-2 gap-2.5">
               <ZincInput
                 label="Início do silêncio (LGPD)"
@@ -569,7 +569,7 @@ export const WhatsAppView: React.FC<{
                 onChange={(e) => updateSettings({ businessPhone: e.target.value })}
               />
             </div>
-            <div className="rounded-xl bg-[#EFEAFE]/70 p-3 space-y-1 text-[0.72rem] text-[#4C1D95]">
+            <div className="rounded-xl bg-[#E8EEFC]/70 p-3 space-y-1 text-[0.72rem] text-[#0D2578]">
               <p className="font-bold flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
                 Boas práticas do WhatsApp Business

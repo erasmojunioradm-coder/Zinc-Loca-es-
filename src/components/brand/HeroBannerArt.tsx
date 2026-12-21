@@ -11,41 +11,31 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
       className="relative w-full h-full rounded-[1.125rem] overflow-hidden zinc-banner-bg flex items-center justify-between px-7 select-none"
       aria-label="Destaque ZiNC Decor & Festas"
     >
-      {/* Subtle bokeh lights built purely with CSS */}
-      <span
-        className="zinc-bokeh-dot w-24 h-24 top-[-1.5rem] right-[26%]"
-        style={{ background: 'radial-gradient(circle, rgba(243,210,122,0.34), transparent 72%)' }}
+      {/* Subtle Art-Deco geometric gold lines & corner flare (no bubble bokeh) */}
+      <svg
+        viewBox="0 0 900 220"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 w-full h-full opacity-55"
         aria-hidden="true"
-      />
-      <span
-        className="zinc-bokeh-dot w-16 h-16 top-[18%] right-[40%]"
-        style={{ background: 'radial-gradient(circle, rgba(244,114,182,0.28), transparent 72%)' }}
-        aria-hidden="true"
-      />
-      <span
-        className="zinc-bokeh-dot w-14 h-14 bottom-[10%] right-[33%]"
-        style={{ background: 'radial-gradient(circle, rgba(251,191,36,0.30), transparent 72%)' }}
-        aria-hidden="true"
-      />
-      <span
-        className="zinc-bokeh-dot w-28 h-28 bottom-[-2.5rem] left-[36%]"
-        style={{ background: 'radial-gradient(circle, rgba(124,58,237,0.32), transparent 70%)' }}
-        aria-hidden="true"
-      />
-      <span
-        className="zinc-bokeh-dot w-8 h-8 top-[32%] right-[12%]"
-        style={{ background: 'radial-gradient(circle, rgba(255,245,214,0.45), transparent 70%)' }}
-        aria-hidden="true"
-      />
-      <span
-        className="zinc-bokeh-dot w-10 h-10 top-[62%] right-[48%]"
-        style={{ background: 'radial-gradient(circle, rgba(232,121,249,0.22), transparent 70%)' }}
-        aria-hidden="true"
-      />
+      >
+        <defs>
+          <linearGradient id="bannerArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#DFBC72" stopOpacity="0.06" />
+            <stop offset="45%" stopColor="#F3DC9F" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="#DFBC72" stopOpacity="0.12" />
+          </linearGradient>
+        </defs>
+        <path d="M 380 220 Q 470 30 620 0" fill="none" stroke="url(#bannerArcGrad)" strokeWidth="1" />
+        <path d="M 430 220 Q 530 48 700 0" fill="none" stroke="url(#bannerArcGrad)" strokeWidth="0.7" />
+        <path d="M 0 18 L 120 18 L 145 0" fill="none" stroke="#DFBC72" strokeOpacity="0.28" strokeWidth="1" />
+        <path d="M 472 44 l 2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 z" fill="#FFF0C4" opacity="0.65" />
+        <path d="M 556 122 l 1.5 4.5 4.5 1.5 -4.5 1.5 -1.5 4.5 -1.5 -4.5 -4.5 -1.5 4.5 -1.5 z" fill="#F3DC9F" opacity="0.55" />
+        <path d="M 416 142 l 1.2 3.6 3.6 1.2 -3.6 1.2 -1.2 3.6 -1.2 -3.6 -3.6 -1.2 3.6 -1.2 z" fill="#FFF0C4" opacity="0.45" />
+      </svg>
 
       {/* Top-right discrete dashboard tabs: Visão Geral | Hoje */}
       <div
-        className="absolute top-3.5 right-4 z-20 flex items-center gap-1 p-1 rounded-lg bg-white/10 backdrop-blur-sm border border-white/15"
+        className="absolute top-3.5 right-4 z-20 flex items-center gap-1 p-1 rounded-lg bg-[#071342]/45 backdrop-blur-sm border border-[#DFBC72]/35"
         role="tablist"
         aria-label="Modo do painel"
       >
@@ -54,10 +44,10 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
           role="tab"
           aria-selected={activeTab === 'visao'}
           onClick={() => onTabChange('visao')}
-          className={`px-3 py-1 rounded-md text-[0.74rem] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D27A] ${
+          className={`px-3 py-1 rounded-md text-[0.74rem] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3DC9F] ${
             activeTab === 'visao'
-              ? 'bg-white text-[#1E1B3A] shadow-sm'
-              : 'text-white/80 hover:text-white'
+              ? 'bg-gradient-to-b from-[#F3DC9F] to-[#D4AE5E] text-[#101A3B] font-bold shadow-sm'
+              : 'text-white/85 hover:text-white'
           }`}
         >
           Visão Geral
@@ -67,10 +57,10 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
           role="tab"
           aria-selected={activeTab === 'hoje'}
           onClick={() => onTabChange('hoje')}
-          className={`px-3 py-1 rounded-md text-[0.74rem] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D27A] ${
+          className={`px-3 py-1 rounded-md text-[0.74rem] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3DC9F] ${
             activeTab === 'hoje'
-              ? 'bg-white text-[#1E1B3A] shadow-sm'
-              : 'text-white/80 hover:text-white'
+              ? 'bg-gradient-to-b from-[#F3DC9F] to-[#D4AE5E] text-[#101A3B] font-bold shadow-sm'
+              : 'text-white/85 hover:text-white'
           }`}
         >
           Hoje
@@ -86,7 +76,7 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
           <span
             className="font-semibold text-[2.3rem]"
             style={{
-              background: 'linear-gradient(180deg, #F8E3A3 0%, #E5B65B 60%, #C89B3C 100%)',
+              background: 'linear-gradient(180deg, #FFF0C4 0%, #DFBC72 58%, #B9913F 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}
@@ -110,14 +100,14 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
         >
           <defs>
             <linearGradient id="bannerTableGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#1E143B" stopOpacity="0" />
-              <stop offset="30%" stopColor="#2A1D4E" stopOpacity="0.6" />
-              <stop offset="100%" stopColor="#3B2B5C" stopOpacity="0.85" />
+              <stop offset="0%" stopColor="#071654" stopOpacity="0" />
+              <stop offset="30%" stopColor="#0A206E" stopOpacity="0.62" />
+              <stop offset="100%" stopColor="#0E2A8A" stopOpacity="0.88" />
             </linearGradient>
             <linearGradient id="crystalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.65" />
-              <stop offset="45%" stopColor="#E9D5FF" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#F3D27A" stopOpacity="0.35" />
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.68" />
+              <stop offset="45%" stopColor="#DCE8FF" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#F3DC9F" stopOpacity="0.38" />
             </linearGradient>
             <radialGradient id="candleFlame" cx="50%" cy="40%" r="55%">
               <stop offset="0%" stopColor="#FFFBEB" />
@@ -128,7 +118,7 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
 
           {/* Table cloth base */}
           <path d="M20 156 L460 144 L460 190 L0 190 Z" fill="url(#bannerTableGrad)" />
-          <path d="M35 156 Q240 146 460 152" stroke="#E5B65B" strokeOpacity="0.35" strokeWidth="1" fill="none" />
+          <path d="M35 156 Q240 146 460 152" stroke="#DFBC72" strokeOpacity="0.35" strokeWidth="1" fill="none" />
 
           {/* Tall greenery stems behind flowers */}
           <g stroke="#6D8E74" strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.8">
@@ -185,12 +175,12 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
             strokeWidth="1.2"
           />
           <path d="M224 103 L228 145 M237 103 L237 148 M250 103 L246 145" stroke="#FFFFFF" strokeOpacity="0.3" strokeWidth="1" />
-          <ellipse cx="237" cy="150" rx="22" ry="4" fill="url(#crystalGrad)" stroke="#F3D27A" strokeOpacity="0.45" strokeWidth="0.8" />
+          <ellipse cx="237" cy="150" rx="22" ry="4" fill="url(#crystalGrad)" stroke="#F3DC9F" strokeOpacity="0.45" strokeWidth="0.8" />
 
           {/* Left crystal goblet */}
           <g transform="translate(115, 92)">
             <path d="M12 10 Q12 40 27 42 Q42 40 42 10 Z" fill="url(#crystalGrad)" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1" />
-            <line x1="27" y1="42" x2="27" y2="69" stroke="#F3D27A" strokeOpacity="0.6" strokeWidth="1.6" />
+            <line x1="27" y1="42" x2="27" y2="69" stroke="#F3DC9F" strokeOpacity="0.6" strokeWidth="1.6" />
             <ellipse cx="27" cy="70" rx="11" ry="2.8" fill="url(#crystalGrad)" />
           </g>
 
@@ -199,13 +189,13 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
             <circle cx="9" cy="12" r="16" fill="url(#candleFlame)" opacity="0.45" />
             <path d="M9 6 Q13 13 9 18 Q5 13 9 6 Z" fill="#FDE68A" />
             <rect x="2" y="19" width="14" height="24" rx="2" fill="#FFF8EE" opacity="0.92" />
-            <rect x="2" y="38" width="14" height="5" rx="1" fill="#E5B65B" opacity="0.45" />
+            <rect x="2" y="38" width="14" height="5" rx="1" fill="#DFBC72" opacity="0.45" />
           </g>
 
           {/* Right tall champagne flute */}
           <g transform="translate(302, 84)">
             <path d="M12 8 L17 44 Q22 48 27 44 L32 8 Z" fill="url(#crystalGrad)" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="1" />
-            <line x1="22" y1="46" x2="22" y2="75" stroke="#F3D27A" strokeOpacity="0.6" strokeWidth="1.5" />
+            <line x1="22" y1="46" x2="22" y2="75" stroke="#F3DC9F" strokeOpacity="0.6" strokeWidth="1.5" />
             <ellipse cx="22" cy="76" rx="10" ry="2.6" fill="url(#crystalGrad)" />
           </g>
 
@@ -214,7 +204,7 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
             <circle cx="10" cy="12" r="18" fill="url(#candleFlame)" opacity="0.5" />
             <path d="M10 4 Q14.5 13 10 19 Q5.5 13 10 4 Z" fill="#FDE68A" />
             <rect x="2" y="20" width="16" height="30" rx="2" fill="#FFF8EE" opacity="0.95" />
-            <rect x="2" y="45" width="16" height="5" rx="1" fill="#E5B65B" opacity="0.45" />
+            <rect x="2" y="45" width="16" height="5" rx="1" fill="#DFBC72" opacity="0.45" />
           </g>
         </svg>
 
@@ -240,10 +230,10 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
       >
         <defs>
           <linearGradient id="goldCurveStroke" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#C89B3C" stopOpacity="0.05" />
-            <stop offset="35%" stopColor="#F3D27A" stopOpacity="0.72" />
-            <stop offset="70%" stopColor="#E5B65B" stopOpacity="0.48" />
-            <stop offset="100%" stopColor="#C89B3C" stopOpacity="0.05" />
+            <stop offset="0%" stopColor="#B9913F" stopOpacity="0.05" />
+            <stop offset="35%" stopColor="#F3DC9F" stopOpacity="0.72" />
+            <stop offset="70%" stopColor="#DFBC72" stopOpacity="0.48" />
+            <stop offset="100%" stopColor="#B9913F" stopOpacity="0.05" />
           </linearGradient>
         </defs>
         <path

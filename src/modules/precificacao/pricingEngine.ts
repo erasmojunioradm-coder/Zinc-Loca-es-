@@ -135,10 +135,10 @@ export function calculateEventPricing(
 
   const breakdown: PricingBreakdownItem[] = [
     { key: 'lucro', label: 'Lucro líquido', valorCents: Math.max(0, lucroLiquidoCents), percentReceita: pct(Math.max(0, lucroLiquidoCents)), color: '#16A34A' },
-    { key: 'equipe', label: 'Equipe / montagem', valorCents: custoEquipeCents, percentReceita: pct(custoEquipeCents), color: '#5B2FD8' },
+    { key: 'equipe', label: 'Equipe / montagem', valorCents: custoEquipeCents, percentReceita: pct(custoEquipeCents), color: '#163BB8' },
     { key: 'frete', label: 'Frete / combustível', valorCents: custoFreteRealCents, percentReceita: pct(custoFreteRealCents), color: '#2563EB' },
     { key: 'lavanderia', label: 'Lavanderia / limpeza', valorCents: custoLavanderiaCents, percentReceita: pct(custoLavanderiaCents), color: '#0891B2' },
-    { key: 'depreciacao', label: 'Depreciação / reserva', valorCents: depreciacaoCents, percentReceita: pct(depreciacaoCents), color: '#7C3AED' },
+    { key: 'depreciacao', label: 'Depreciação / reserva', valorCents: depreciacaoCents, percentReceita: pct(depreciacaoCents), color: '#2553E8' },
     { key: 'impostos', label: 'Impostos', valorCents: impostoCents, percentReceita: pct(impostoCents), color: '#D97706' },
     { key: 'comissao', label: 'Comissão', valorCents: comissaoCents, percentReceita: pct(comissaoCents), color: '#EA580C' },
     { key: 'taxa', label: 'Taxa de pagamento', valorCents: taxaPagamentoCents, percentReceita: pct(taxaPagamentoCents), color: '#DC2626' },

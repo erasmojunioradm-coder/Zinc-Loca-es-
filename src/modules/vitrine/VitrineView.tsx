@@ -96,15 +96,15 @@ export const VitrineView: React.FC<{
 
   if (!canAccessVitrine) {
     return (
-      <div className="w-full h-full flex items-center justify-center p-6 bg-[#F3F2FA]">
+      <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
         <ZincCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#EFEAFE] text-[#5B2FD8] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
-          <h2 className="text-[1.05rem] font-bold text-[#1E1B3A]">
+          <h2 className="text-[1.05rem] font-bold text-[#0E1A3B]">
             Vitrine Site restrita ao perfil atual
           </h2>
-          <p className="text-[0.82rem] text-[#6B6A86]">
+          <p className="text-[0.82rem] text-[#526082]">
             Peça ao administrador para liberar a gestão da Vitrine Online neste perfil.
           </p>
         </ZincCard>
@@ -113,18 +113,18 @@ export const VitrineView: React.FC<{
   }
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F1F5FC]">
       {/* Cabeçalho com resumo e seletor de celular vs computador */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFEAFE] text-[#5B2FD8] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center shrink-0">
             <Store className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-[1.2rem] font-extrabold text-[#1E1B3A] leading-tight">
+            <h1 className="text-[1.2rem] font-extrabold text-[#0E1A3B] leading-tight">
               Vitrine Site · Catálogo Online
             </h1>
-            <p className="text-[0.76rem] text-[#6B6A86]">
+            <p className="text-[0.76rem] text-[#526082]">
               {snapshot.products.length} produtos · {snapshot.kits.length} kits · {snapshot.gallery.length} álbuns autorizados · Site estático para Instagram e WhatsApp
             </p>
           </div>
@@ -133,7 +133,7 @@ export const VitrineView: React.FC<{
         <div className="flex items-center gap-2">
           <ZincTabs tabs={VITRINE_TABS} activeTab={activeTab} onChange={setActiveTab} />
           {activeTab === 'Pré-visualização' && (
-            <div className="flex items-center gap-1 p-1 bg-white border border-[#DEDBF0] rounded-xl">
+            <div className="flex items-center gap-1 p-1 bg-white border border-[#CED8EC] rounded-xl">
               <ZincButton
                 size="sm"
                 variant={previewDevice === 'mobile' ? 'primary' : 'ghost'}

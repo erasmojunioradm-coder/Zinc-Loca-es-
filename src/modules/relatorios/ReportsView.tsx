@@ -284,15 +284,15 @@ export const ReportsView: React.FC<{
 
   if (!canViewReports) {
     return (
-      <div className="w-full h-full flex items-center justify-center p-6 bg-[#F3F2FA]">
+      <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
         <ZincCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#EFEAFE] text-[#5B2FD8] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
-          <h2 className="text-[1.05rem] font-bold text-[#1E1B3A]">
+          <h2 className="text-[1.05rem] font-bold text-[#0E1A3B]">
             Relatórios restritos ao perfil atual
           </h2>
-          <p className="text-[0.82rem] text-[#6B6A86]">
+          <p className="text-[0.82rem] text-[#526082]">
             Peça ao administrador para liberar o acesso ao módulo de Relatórios ou entre com um perfil de gerência.
           </p>
         </ZincCard>
@@ -313,15 +313,15 @@ export const ReportsView: React.FC<{
       : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]';
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F3F2FA] zinc-print-expand">
+    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F1F5FC] zinc-print-expand">
       {/* Cabeçalho com período, comparação e ações de exportação */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
-          <h1 className="text-[1.2rem] font-extrabold text-[#1E1B3A] leading-tight">
+          <h1 className="text-[1.2rem] font-extrabold text-[#0E1A3B] leading-tight">
             Relatórios e Decisões
           </h1>
-          <p className="text-[0.76rem] text-[#6B6A86] zinc-tabular">
-            Período: <strong className="text-[#1E1B3A]">{period.label}</strong> · Comparado com{' '}
+          <p className="text-[0.76rem] text-[#526082] zinc-tabular">
+            Período: <strong className="text-[#0E1A3B]">{period.label}</strong> · Comparado com{' '}
             {formatDateBR(period.prevStartIso)} a {formatDateBR(period.prevEndIso)}
           </p>
         </div>
@@ -340,7 +340,7 @@ export const ReportsView: React.FC<{
           </div>
 
           {preset === 'personalizado' && (
-            <div className="flex items-center gap-1.5 bg-white border border-[#DEDBF0] rounded-[0.65rem] px-2.5 py-1.5 text-[0.76rem]">
+            <div className="flex items-center gap-1.5 bg-white border border-[#CED8EC] rounded-[0.65rem] px-2.5 py-1.5 text-[0.76rem]">
               <input
                 type="date"
                 aria-label="Data inicial"
@@ -349,9 +349,9 @@ export const ReportsView: React.FC<{
                   setCustomStart(e.target.value);
                   setPage(1);
                 }}
-                className="text-[#1E1B3A] focus:outline-none"
+                className="text-[#0E1A3B] focus:outline-none"
               />
-              <span className="text-[#8E8AAE]">até</span>
+              <span className="text-[#7C88A8]">até</span>
               <input
                 type="date"
                 aria-label="Data final"
@@ -360,13 +360,13 @@ export const ReportsView: React.FC<{
                   setCustomEnd(e.target.value);
                   setPage(1);
                 }}
-                className="text-[#1E1B3A] focus:outline-none"
+                className="text-[#0E1A3B] focus:outline-none"
               />
             </div>
           )}
 
           <ZincButton variant="outline" size="sm" onClick={() => handlePrintOrPdf('pdf')}>
-            <FileText className="w-3.5 h-3.5 text-[#5B2FD8]" />
+            <FileText className="w-3.5 h-3.5 text-[#163BB8]" />
             Exportar PDF
           </ZincButton>
           <ZincButton variant="outline" size="sm" onClick={handleExportXlsx}>
@@ -374,11 +374,11 @@ export const ReportsView: React.FC<{
             Excel (XLSX)
           </ZincButton>
           <ZincButton variant="outline" size="sm" onClick={handleExportCsv}>
-            <Download className="w-3.5 h-3.5 text-[#4B4968]" />
+            <Download className="w-3.5 h-3.5 text-[#2E3D66]" />
             CSV
           </ZincButton>
           <ZincButton variant="outline" size="sm" onClick={() => handlePrintOrPdf('print')}>
-            <Printer className="w-3.5 h-3.5 text-[#4B4968]" />
+            <Printer className="w-3.5 h-3.5 text-[#2E3D66]" />
             Imprimir
           </ZincButton>
 
@@ -418,25 +418,25 @@ export const ReportsView: React.FC<{
         {/* Coluna esquerda: busca e catálogo das 11 categorias */}
         <ZincCard className="col-span-3 min-h-0 flex flex-col p-3 overflow-hidden zinc-no-print">
           <div className="relative mb-2.5 shrink-0">
-            <Search className="w-3.5 h-3.5 text-[#8E8AAE] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar relatório..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#DEDBF0] bg-[#FAF9FE] text-[0.78rem] text-[#1E1B3A] placeholder:text-[#9896B0] focus:bg-white focus:border-[#5B2FD8] focus:outline-none"
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] text-[0.78rem] text-[#0E1A3B] placeholder:text-[#7C88A8] focus:bg-white focus:border-[#163BB8] focus:outline-none"
             />
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
             {groupedCatalog.length === 0 ? (
-              <p className="text-[0.76rem] text-[#8E8AAE] py-6 text-center">
+              <p className="text-[0.76rem] text-[#7C88A8] py-6 text-center">
                 Nenhum relatório encontrado para “{searchQuery}”.
               </p>
             ) : (
               groupedCatalog.map(([group, items]) => (
                 <div key={group}>
-                  <p className="px-2 pb-1 text-[0.66rem] font-bold uppercase tracking-wider text-[#8E8AAE]">
+                  <p className="px-2 pb-1 text-[0.66rem] font-bold uppercase tracking-wider text-[#7C88A8]">
                     {group}
                   </p>
                   <div className="space-y-0.5">
@@ -449,8 +449,8 @@ export const ReportsView: React.FC<{
                           onClick={() => handleSelectReport(item.id)}
                           className={`w-full text-left px-2.5 py-2 rounded-lg text-[0.78rem] font-medium transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#EFEAFE] text-[#5B2FD8] font-semibold'
-                              : 'text-[#4B4968] hover:bg-[#F7F6FC] hover:text-[#1E1B3A]'
+                              ? 'bg-[#E8EEFC] text-[#163BB8] font-semibold'
+                              : 'text-[#2E3D66] hover:bg-[#F3F6FC] hover:text-[#0E1A3B]'
                           }`}
                         >
                           {item.title}
@@ -470,14 +470,14 @@ export const ReportsView: React.FC<{
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[0.68rem] font-bold uppercase tracking-wider text-[#5B2FD8]">
+                  <span className="text-[0.68rem] font-bold uppercase tracking-wider text-[#163BB8]">
                     {report.categoryGroup}
                   </span>
                 </div>
-                <h2 className="text-[1.02rem] font-bold text-[#1E1B3A] truncate">
+                <h2 className="text-[1.02rem] font-bold text-[#0E1A3B] truncate">
                   {report.title}
                 </h2>
-                <p className="text-[0.78rem] text-[#4B4968] truncate">
+                <p className="text-[0.78rem] text-[#2E3D66] truncate">
                   {report.oneLineSummary}
                 </p>
               </div>
@@ -500,16 +500,16 @@ export const ReportsView: React.FC<{
             {report.kpis.map((kpi) => {
               const deltaColor =
                 kpi.deltaNum === undefined
-                  ? 'text-[#6B6A86]'
+                  ? 'text-[#526082]'
                   : kpi.deltaNum >= 0
                   ? 'text-[#15803D]'
                   : 'text-[#DC2626]';
               return (
                 <ZincCard key={kpi.label} className="p-3 flex flex-col justify-between">
-                  <p className="text-[0.72rem] font-medium text-[#6B6A86] truncate">
+                  <p className="text-[0.72rem] font-medium text-[#526082] truncate">
                     {kpi.label}
                   </p>
-                  <p className="text-[1.18rem] font-extrabold text-[#1E1B3A] zinc-tabular mt-1 truncate">
+                  <p className="text-[1.18rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-1 truncate">
                     {kpi.value}
                   </p>
                   <p className={`text-[0.7rem] font-semibold mt-0.5 truncate ${deltaColor}`}>
@@ -523,25 +523,25 @@ export const ReportsView: React.FC<{
           {/* Gráfico adaptativo + Tabela paginada (zero scroll) */}
           <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden zinc-print-expand">
             <ZincCard className="col-span-5 min-h-0 flex flex-col p-3.5 overflow-hidden zinc-print-expand">
-              <h3 className="text-[0.82rem] font-bold text-[#1E1B3A] mb-2 shrink-0 truncate">
+              <h3 className="text-[0.82rem] font-bold text-[#0E1A3B] mb-2 shrink-0 truncate">
                 {report.chartTitle}
               </h3>
               <div className="flex-1 min-h-0 w-full">
                 {report.chartData.length === 0 ? (
-                  <div className="w-full h-full flex items-center justify-center text-[0.78rem] text-[#8E8AAE]">
+                  <div className="w-full h-full flex items-center justify-center text-[0.78rem] text-[#7C88A8]">
                     Sem dados gráficos neste período.
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     {report.chartType === 'area' ? (
                       <AreaChart data={report.chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#ECEAF7" vertical={false} />
-                        <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#6B6A86' }} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fontSize: 11, fill: '#6B6A86' }} axisLine={false} tickLine={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#DCE3F2" vertical={false} />
+                        <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#526082' }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: '#526082' }} axisLine={false} tickLine={false} />
                         <Tooltip
                           contentStyle={{
                             borderRadius: '10px',
-                            border: '1px solid #ECEAF7',
+                            border: '1px solid #DCE3F2',
                             fontSize: '12px',
                           }}
                         />
@@ -560,13 +560,13 @@ export const ReportsView: React.FC<{
                       </AreaChart>
                     ) : (
                       <BarChart data={report.chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#ECEAF7" vertical={false} />
-                        <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#6B6A86' }} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fontSize: 11, fill: '#6B6A86' }} axisLine={false} tickLine={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#DCE3F2" vertical={false} />
+                        <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#526082' }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: '#526082' }} axisLine={false} tickLine={false} />
                         <Tooltip
                           contentStyle={{
                             borderRadius: '10px',
-                            border: '1px solid #ECEAF7',
+                            border: '1px solid #DCE3F2',
                             fontSize: '12px',
                           }}
                         />
@@ -588,10 +588,10 @@ export const ReportsView: React.FC<{
 
             <ZincCard className="col-span-7 min-h-0 flex flex-col p-3.5 overflow-hidden zinc-print-expand">
               <div className="flex items-center justify-between mb-2 shrink-0">
-                <h3 className="text-[0.82rem] font-bold text-[#1E1B3A]">
+                <h3 className="text-[0.82rem] font-bold text-[#0E1A3B]">
                   Detalhamento analítico
                 </h3>
-                <span className="text-[0.72rem] text-[#6B6A86] zinc-tabular">
+                <span className="text-[0.72rem] text-[#526082] zinc-tabular">
                   {report.rows.length} linha(s)
                 </span>
               </div>
@@ -599,7 +599,7 @@ export const ReportsView: React.FC<{
               <div className="flex-1 min-h-0 overflow-x-auto zinc-print-expand">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#ECEAF7] text-[0.68rem] font-bold uppercase tracking-wider text-[#6B6A86]">
+                    <tr className="border-b border-[#DCE3F2] text-[0.68rem] font-bold uppercase tracking-wider text-[#526082]">
                       {report.columns.map((col) => (
                         <th key={col} className="py-2 pr-3 whitespace-nowrap">
                           {col}
@@ -607,9 +607,9 @@ export const ReportsView: React.FC<{
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F3F2FA] text-[0.76rem] text-[#1E1B3A]">
+                  <tbody className="divide-y divide-[#F1F5FC] text-[0.76rem] text-[#0E1A3B]">
                     {visibleRows.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-[#FAF9FE]">
+                      <tr key={idx} className="hover:bg-[#F5F8FE]">
                         {row.map((cell, cIdx) => (
                           <td
                             key={cIdx}
@@ -626,7 +626,7 @@ export const ReportsView: React.FC<{
                 </table>
               </div>
 
-              <div className="pt-2.5 border-t border-[#ECEAF7] shrink-0 zinc-no-print">
+              <div className="pt-2.5 border-t border-[#DCE3F2] shrink-0 zinc-no-print">
                 <ZincPagination
                   page={safePage}
                   totalPages={totalPages}

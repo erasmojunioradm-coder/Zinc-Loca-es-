@@ -168,28 +168,28 @@ export const ContractPrintPreviewModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0820]/60 backdrop-blur-[2px] p-4 zinc-print-overlay"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/60 backdrop-blur-[2px] p-4 zinc-print-overlay"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-[78rem] h-[92vh] bg-[#F3F2FA] rounded-2xl border border-[#ECEAF7] shadow-2xl overflow-hidden flex flex-col zinc-print-shell">
+      <div className="w-full max-w-[78rem] h-[92vh] bg-[#F1F5FC] rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden flex flex-col zinc-print-shell">
         {/* Topo */}
-        <div className="flex items-center justify-between px-5 py-3 bg-white border-b border-[#ECEAF7] shrink-0 zinc-no-print">
+        <div className="flex items-center justify-between px-5 py-3 bg-white border-b border-[#DCE3F2] shrink-0 zinc-no-print">
           <div className="flex items-center gap-3 min-w-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-[1rem] font-bold text-[#1E1B3A] truncate">
+                <h2 className="text-[1rem] font-bold text-[#0E1A3B] truncate">
                   {doc ? `Contrato ${doc.numero} (v${doc.versao})` : `Gerar contrato · ${rental.numero}`}
                 </h2>
                 <ZincStatusTag label={stMeta.label} bg={stMeta.bg} color={stMeta.color} />
                 {locked && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1E1B3A] text-white text-[0.68rem] font-semibold">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0E1A3B] text-white text-[0.68rem] font-semibold">
                     <Lock className="w-3 h-3" />
                     Travado
                   </span>
                 )}
               </div>
-              <p className="text-[0.72rem] text-[#6B6A86] truncate">
+              <p className="text-[0.72rem] text-[#526082] truncate">
                 {rental.clienteNome} · Valor único: {formatBRL(rental.totalCents)} · {CONTRACT_LEGAL_WARNING}
               </p>
             </div>
@@ -212,7 +212,7 @@ export const ContractPrintPreviewModal: React.FC<{
               type="button"
               onClick={onClose}
               aria-label="Fechar"
-              className="p-1.5 rounded-lg text-[#6B6A86] hover:bg-[#F3F2FA] cursor-pointer"
+              className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer"
             >
               <X className="w-4.5 h-4.5" />
             </button>
@@ -241,13 +241,13 @@ export const ContractPrintPreviewModal: React.FC<{
           {/* Documento A4 com páginas e rubricas */}
           <div className="min-h-0 overflow-auto space-y-4 pr-1 zinc-print-document">
             {!doc ? (
-              <div className="bg-white rounded-2xl border border-[#ECEAF7] p-8 flex flex-col items-center justify-center text-center gap-4 h-full">
-                <PenTool className="w-10 h-10 text-[#5B2FD8]" />
+              <div className="bg-white rounded-2xl border border-[#DCE3F2] p-8 flex flex-col items-center justify-center text-center gap-4 h-full">
+                <PenTool className="w-10 h-10 text-[#163BB8]" />
                 <div>
-                  <h3 className="text-[1.05rem] font-bold text-[#1E1B3A]">
+                  <h3 className="text-[1.05rem] font-bold text-[#0E1A3B]">
                     Escolha o modelo para gerar o contrato completo
                   </h3>
-                  <p className="text-[0.8rem] text-[#6B6A86] max-w-md mt-1">
+                  <p className="text-[0.8rem] text-[#526082] max-w-md mt-1">
                     O sistema preenche automaticamente as 16 cláusulas numeradas e os 4 anexos (Romaneio, Tabela de danos, Termo de devolução e Política de cancelamento).
                   </p>
                 </div>
@@ -259,8 +259,8 @@ export const ContractPrintPreviewModal: React.FC<{
                       onClick={() => setSelectedKind(opt.value)}
                       className={`px-3 py-2.5 rounded-xl border text-[0.8rem] font-semibold cursor-pointer ${
                         selectedKind === opt.value
-                          ? 'bg-[#EFEAFE] border-[#5B2FD8] text-[#5B2FD8]'
-                          : 'bg-white border-[#DEDBF0] text-[#1E1B3A] hover:bg-[#FAF9FE]'
+                          ? 'bg-[#E8EEFC] border-[#163BB8] text-[#163BB8]'
+                          : 'bg-white border-[#CED8EC] text-[#0E1A3B] hover:bg-[#F5F8FE]'
                       }`}
                     >
                       {opt.label}
@@ -274,30 +274,30 @@ export const ContractPrintPreviewModal: React.FC<{
             ) : (
               <>
                 {/* Página 1 */}
-                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-3 text-[0.76rem] text-[#1E1B3A] leading-relaxed zinc-print-page">
-                  <header className="flex items-start justify-between border-b-2 border-[#5B2FD8] pb-3">
+                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-3 text-[0.76rem] text-[#0E1A3B] leading-relaxed zinc-print-page">
+                  <header className="flex items-start justify-between border-b-2 border-[#163BB8] pb-3">
                     <div>
-                      <p className="font-serif text-[1.4rem] font-bold text-[#1E1B3A] leading-none">
+                      <p className="font-serif text-[1.4rem] font-bold text-[#0E1A3B] leading-none">
                         ZiNC <span className="text-[#B88628] text-[0.85rem]">Decor &amp; Festas</span>
                       </p>
-                      <p className="text-[0.68rem] text-[#6B6A86] mt-1">
+                      <p className="text-[0.68rem] text-[#526082] mt-1">
                         {company.razaoSocial} · {company.documento}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-[0.85rem] text-[#5B2FD8]">{doc.numero}</p>
-                      <p className="text-[0.68rem] text-[#6B6A86]">
+                      <p className="font-bold text-[0.85rem] text-[#163BB8]">{doc.numero}</p>
+                      <p className="text-[0.68rem] text-[#526082]">
                         Locação {doc.rentalNumero} · Versão {doc.versao} · Modelo: {doc.templateNome}
                       </p>
                     </div>
                   </header>
 
-                  <p className="text-[0.74rem] text-[#4B4968] italic">{doc.introducao}</p>
+                  <p className="text-[0.74rem] text-[#2E3D66] italic">{doc.introducao}</p>
 
                   <div className="space-y-2">
                     {doc.clausulas.slice(0, 6).map((c) => (
                       <section key={c.numero}>
-                        <h4 className="font-bold text-[#1E1B3A]">
+                        <h4 className="font-bold text-[#0E1A3B]">
                           CLÁUSULA {c.numero} — {c.titulo.toUpperCase()}
                         </h4>
                         <p className="text-[#3A3856]">{c.texto}</p>
@@ -305,7 +305,7 @@ export const ContractPrintPreviewModal: React.FC<{
                     ))}
                   </div>
 
-                  <footer className="pt-3 mt-4 border-t border-[#ECEAF7] flex items-center justify-between text-[0.66rem] text-[#6B6A86]">
+                  <footer className="pt-3 mt-4 border-t border-[#DCE3F2] flex items-center justify-between text-[0.66rem] text-[#526082]">
                     <span>Rubrica Locador: ________ · Rubrica Locatário: ________</span>
                     <span>
                       Página 1 de {totalPages} {doc.codigoVerificacao ? `· Verif.: ${doc.codigoVerificacao}` : ''}
@@ -314,16 +314,16 @@ export const ContractPrintPreviewModal: React.FC<{
                 </article>
 
                 {/* Página 2 */}
-                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-3 text-[0.76rem] text-[#1E1B3A] leading-relaxed zinc-print-page">
-                  <header className="flex items-center justify-between border-b border-[#ECEAF7] pb-2 text-[0.7rem] text-[#6B6A86]">
-                    <span className="font-bold text-[#1E1B3A]">Contrato {doc.numero} — Cláusulas 7 a {doc.clausulas.length}</span>
+                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-3 text-[0.76rem] text-[#0E1A3B] leading-relaxed zinc-print-page">
+                  <header className="flex items-center justify-between border-b border-[#DCE3F2] pb-2 text-[0.7rem] text-[#526082]">
+                    <span className="font-bold text-[#0E1A3B]">Contrato {doc.numero} — Cláusulas 7 a {doc.clausulas.length}</span>
                     <span>{doc.clienteNome}</span>
                   </header>
 
                   <div className="space-y-2">
                     {doc.clausulas.slice(6).map((c) => (
                       <section key={c.numero}>
-                        <h4 className="font-bold text-[#1E1B3A]">
+                        <h4 className="font-bold text-[#0E1A3B]">
                           CLÁUSULA {c.numero} — {c.titulo.toUpperCase()}
                         </h4>
                         <p className="text-[#3A3856]">{c.texto}</p>
@@ -331,7 +331,7 @@ export const ContractPrintPreviewModal: React.FC<{
                     ))}
                   </div>
 
-                  <footer className="pt-3 mt-4 border-t border-[#ECEAF7] flex items-center justify-between text-[0.66rem] text-[#6B6A86]">
+                  <footer className="pt-3 mt-4 border-t border-[#DCE3F2] flex items-center justify-between text-[0.66rem] text-[#526082]">
                     <span>Rubrica Locador: ________ · Rubrica Locatário: ________</span>
                     <span>
                       Página 2 de {totalPages} {doc.codigoVerificacao ? `· Verif.: ${doc.codigoVerificacao}` : ''}
@@ -340,19 +340,19 @@ export const ContractPrintPreviewModal: React.FC<{
                 </article>
 
                 {/* Página 3: Anexos A–D + Assinaturas */}
-                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-4 text-[0.74rem] text-[#1E1B3A] zinc-print-page">
-                  <header className="flex items-center justify-between border-b border-[#ECEAF7] pb-2 text-[0.7rem] text-[#6B6A86]">
-                    <span className="font-bold text-[#1E1B3A]">Anexos A–D e Assinaturas · {doc.numero}</span>
+                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-4 text-[0.74rem] text-[#0E1A3B] zinc-print-page">
+                  <header className="flex items-center justify-between border-b border-[#DCE3F2] pb-2 text-[0.7rem] text-[#526082]">
+                    <span className="font-bold text-[#0E1A3B]">Anexos A–D e Assinaturas · {doc.numero}</span>
                     <span>{CONTRACT_LEGAL_WARNING}</span>
                   </header>
 
                   <div className="grid grid-cols-2 gap-3">
                     {doc.anexos.map((anexo) => (
-                      <div key={anexo.codigo} className="rounded-lg border border-[#ECEAF7] bg-[#FAF9FE] p-3">
-                        <p className="font-bold text-[#5B2FD8]">
+                      <div key={anexo.codigo} className="rounded-lg border border-[#DCE3F2] bg-[#F5F8FE] p-3">
+                        <p className="font-bold text-[#163BB8]">
                           ANEXO {anexo.codigo} — {anexo.titulo}
                         </p>
-                        <p className="text-[0.67rem] text-[#6B6A86] mb-1.5">{anexo.resumo}</p>
+                        <p className="text-[0.67rem] text-[#526082] mb-1.5">{anexo.resumo}</p>
                         <ul className="space-y-0.5 text-[0.67rem] text-[#3A3856]">
                           {anexo.linhas.slice(0, 6).map((l, idx) => (
                             <li key={idx}>• {l}</li>
@@ -363,7 +363,7 @@ export const ContractPrintPreviewModal: React.FC<{
                   </div>
 
                   {/* Bloco de assinaturas */}
-                  <div className="pt-3 border-t border-[#DEDBF0] grid grid-cols-2 gap-6 text-center">
+                  <div className="pt-3 border-t border-[#CED8EC] grid grid-cols-2 gap-6 text-center">
                     <div>
                       {doc.assinaturaEmpresaDataUrl ? (
                         <img
@@ -374,10 +374,10 @@ export const ContractPrintPreviewModal: React.FC<{
                       ) : (
                         <div className="h-14" />
                       )}
-                      <div className="border-t border-[#1E1B3A] pt-1 font-bold text-[0.72rem]">
+                      <div className="border-t border-[#0E1A3B] pt-1 font-bold text-[0.72rem]">
                         {doc.assinaturaEmpresaNome || company.nomeFantasia}
                       </div>
-                      <p className="text-[0.64rem] text-[#6B6A86]">LOCADORA</p>
+                      <p className="text-[0.64rem] text-[#526082]">LOCADORA</p>
                     </div>
 
                     <div>
@@ -390,27 +390,27 @@ export const ContractPrintPreviewModal: React.FC<{
                       ) : (
                         <div className="h-14" />
                       )}
-                      <div className="border-t border-[#1E1B3A] pt-1 font-bold text-[0.72rem]">
+                      <div className="border-t border-[#0E1A3B] pt-1 font-bold text-[0.72rem]">
                         {doc.assinaturaClienteNome || doc.clienteNome}
                       </div>
-                      <p className="text-[0.64rem] text-[#6B6A86]">LOCATÁRIO(A)</p>
+                      <p className="text-[0.64rem] text-[#526082]">LOCATÁRIO(A)</p>
                     </div>
                   </div>
 
                   {(doc.testemunha1 || doc.testemunha2) && (
-                    <div className="grid grid-cols-2 gap-6 text-[0.66rem] text-[#6B6A86] pt-1">
+                    <div className="grid grid-cols-2 gap-6 text-[0.66rem] text-[#526082] pt-1">
                       <p>Testemunha 1: {doc.testemunha1 || '________________'}</p>
                       <p>Testemunha 2: {doc.testemunha2 || '________________'}</p>
                     </div>
                   )}
 
                   {doc.hashSha256 && (
-                    <div className="rounded-lg bg-[#F3F2FA] p-2.5 text-[0.64rem] text-[#4B4968] font-mono break-all">
+                    <div className="rounded-lg bg-[#F1F5FC] p-2.5 text-[0.64rem] text-[#2E3D66] font-mono break-all">
                       Assinatura eletrônica simples · Verificação: <strong>{doc.codigoVerificacao}</strong> · SHA-256: {doc.hashSha256}
                     </div>
                   )}
 
-                  <footer className="pt-2 border-t border-[#ECEAF7] flex items-center justify-between text-[0.66rem] text-[#6B6A86]">
+                  <footer className="pt-2 border-t border-[#DCE3F2] flex items-center justify-between text-[0.66rem] text-[#526082]">
                     <span>Rubrica Locador: ________ · Rubrica Locatário: ________</span>
                     <span>Página 3 de {totalPages}</span>
                   </footer>
@@ -420,8 +420,8 @@ export const ContractPrintPreviewModal: React.FC<{
           </div>
 
           {/* Painel lateral de assinatura & trava */}
-          <aside className="bg-white rounded-2xl border border-[#ECEAF7] p-4 flex flex-col gap-3 min-h-0 overflow-auto zinc-no-print">
-            <div className="grid grid-cols-3 gap-1 bg-[#F3F2FA] p-1 rounded-xl shrink-0">
+          <aside className="bg-white rounded-2xl border border-[#DCE3F2] p-4 flex flex-col gap-3 min-h-0 overflow-auto zinc-no-print">
+            <div className="grid grid-cols-3 gap-1 bg-[#F1F5FC] p-1 rounded-xl shrink-0">
               {[
                 { id: 'assinar', label: 'Assinatura' },
                 { id: 'trava', label: 'Trava/Hash' },
@@ -432,7 +432,7 @@ export const ContractPrintPreviewModal: React.FC<{
                   type="button"
                   onClick={() => setRightTab(t.id as typeof rightTab)}
                   className={`py-1.5 rounded-lg text-[0.72rem] font-bold cursor-pointer ${
-                    rightTab === t.id ? 'bg-white text-[#5B2FD8] shadow-xs' : 'text-[#6B6A86]'
+                    rightTab === t.id ? 'bg-white text-[#163BB8] shadow-xs' : 'text-[#526082]'
                   }`}
                 >
                   {t.label}
@@ -442,7 +442,7 @@ export const ContractPrintPreviewModal: React.FC<{
 
             {rightTab === 'assinar' && (
               <div className="flex flex-col gap-3">
-                <div className="rounded-xl bg-[#EFEAFE] p-2.5 text-[0.7rem] text-[#4C1D95]">
+                <div className="rounded-xl bg-[#E8EEFC] p-2.5 text-[0.7rem] text-[#0D2578]">
                   <strong>Assinatura eletrônica simples:</strong> registra data/hora, usuário, código de verificação e hash SHA-256 imutável.
                 </div>
 
@@ -471,8 +471,8 @@ export const ContractPrintPreviewModal: React.FC<{
                           onClick={() => setSigMethod(m.id as SignatureMethod)}
                           className={`py-1.5 rounded-lg border text-[0.7rem] font-semibold cursor-pointer ${
                             sigMethod === m.id
-                              ? 'border-[#5B2FD8] bg-[#EFEAFE] text-[#5B2FD8]'
-                              : 'border-[#DEDBF0] text-[#6B6A86]'
+                              ? 'border-[#163BB8] bg-[#E8EEFC] text-[#163BB8]'
+                              : 'border-[#CED8EC] text-[#526082]'
                           }`}
                         >
                           {m.label}
@@ -512,17 +512,17 @@ export const ContractPrintPreviewModal: React.FC<{
                     )}
 
                     {(sigMethod === 'papel_anexado' || sigMethod === 'externa_govbr') && (
-                      <div className="rounded-xl border border-dashed border-[#C7C2E4] bg-[#FAF9FE] p-4 text-center space-y-2.5">
-                        <FileUp className="w-7 h-7 mx-auto text-[#5B2FD8]" />
-                        <p className="text-[0.76rem] font-semibold text-[#1E1B3A]">
+                      <div className="rounded-xl border border-dashed border-[#C7C2E4] bg-[#F5F8FE] p-4 text-center space-y-2.5">
+                        <FileUp className="w-7 h-7 mx-auto text-[#163BB8]" />
+                        <p className="text-[0.76rem] font-semibold text-[#0E1A3B]">
                           {sigMethod === 'externa_govbr'
                             ? 'Anexar PDF assinado (ex.: gov.br)'
                             : 'Anexar foto ou PDF assinado em papel'}
                         </p>
-                        <p className="text-[0.68rem] text-[#6B6A86]">
+                        <p className="text-[0.68rem] text-[#526082]">
                           Dica: primeiro clique em &quot;Imprimir / PDF A4&quot;, colha a assinatura e anexe o arquivo aqui.
                         </p>
-                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#5B2FD8] text-white text-[0.75rem] font-semibold cursor-pointer hover:bg-[#4C22BA]">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#163BB8] text-white text-[0.75rem] font-semibold cursor-pointer hover:bg-[#4C22BA]">
                           <FileUp className="w-3.5 h-3.5" />
                           Selecionar arquivo assinado
                           <input
@@ -547,7 +547,7 @@ export const ContractPrintPreviewModal: React.FC<{
                       ? 'bg-[#E7F8EE] border-[#BBF7D0] text-[#15803D]'
                       : integrity && !integrity.valid
                       ? 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]'
-                      : 'bg-[#FAF9FE] border-[#ECEAF7] text-[#6B6A86]'
+                      : 'bg-[#F5F8FE] border-[#DCE3F2] text-[#526082]'
                   }`}
                 >
                   <p className="font-bold flex items-center gap-1.5">
@@ -575,8 +575,8 @@ export const ContractPrintPreviewModal: React.FC<{
                   )}
                 </div>
 
-                <div className="rounded-xl border border-[#ECEAF7] p-3 space-y-2">
-                  <p className="font-bold text-[#1E1B3A]">Testar trava de edição pós-assinatura</p>
+                <div className="rounded-xl border border-[#DCE3F2] p-3 space-y-2">
+                  <p className="font-bold text-[#0E1A3B]">Testar trava de edição pós-assinatura</p>
                   <ZincInput
                     label="Tentar mudar valor total (R$)"
                     value={editAttemptTotal}
@@ -613,16 +613,16 @@ export const ContractPrintPreviewModal: React.FC<{
             {rightTab === 'resumo' && (
               <div className="flex flex-col gap-2">
                 {doc?.historico.map((h) => (
-                  <div key={h.id} className="rounded-lg border border-[#ECEAF7] p-2.5 text-[0.71rem]">
-                    <p className="font-bold text-[#1E1B3A]">{h.acao}</p>
-                    <p className="text-[#6B6A86]">{h.detalhe}</p>
-                    <p className="text-[0.64rem] text-[#8E8AAE] mt-0.5">
+                  <div key={h.id} className="rounded-lg border border-[#DCE3F2] p-2.5 text-[0.71rem]">
+                    <p className="font-bold text-[#0E1A3B]">{h.acao}</p>
+                    <p className="text-[#526082]">{h.detalhe}</p>
+                    <p className="text-[0.64rem] text-[#7C88A8] mt-0.5">
                       {h.dataHora} · {h.usuario}
                     </p>
                   </div>
                 ))}
                 {!doc && (
-                  <p className="text-[0.76rem] text-[#8E8AAE] text-center py-6">
+                  <p className="text-[0.76rem] text-[#7C88A8] text-center py-6">
                     Gere o contrato para acompanhar o histórico.
                   </p>
                 )}

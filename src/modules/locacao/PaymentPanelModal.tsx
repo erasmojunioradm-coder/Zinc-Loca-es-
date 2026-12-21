@@ -159,7 +159,7 @@ export const PaymentPanelModal: React.FC<{
         )}
 
         {metodo === 'dinheiro' && (
-          <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7]">
+          <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2]">
             <ZincInput
               label="Valor recebido (R$)"
               placeholder={valorText}
@@ -167,7 +167,7 @@ export const PaymentPanelModal: React.FC<{
               onChange={(e) => setRecebidoCashText(e.target.value)}
             />
             <div className="flex flex-col justify-center">
-              <span className="text-[0.72rem] text-[#6B6A86]">Troco a devolver</span>
+              <span className="text-[0.72rem] text-[#526082]">Troco a devolver</span>
               <span className="text-[1.1rem] font-extrabold text-[#15803D] zinc-tabular">
                 {formatBRL(trocoCents)}
               </span>
@@ -176,7 +176,7 @@ export const PaymentPanelModal: React.FC<{
         )}
 
         {metodo === 'credito' && (
-          <div className="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-[#EFEAFE]/60 border border-[#DDD4FB]">
+          <div className="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-[#E8EEFC]/60 border border-[#CFDCF8]">
             <ZincInput
               label="Parcelas"
               type="number"
@@ -193,8 +193,8 @@ export const PaymentPanelModal: React.FC<{
               onChange={(e) => setTaxaCard(Math.max(0, Number(e.target.value)))}
             />
             <div className="flex flex-col justify-center">
-              <span className="text-[0.68rem] text-[#5B2FD8] font-semibold">Líquido empresa</span>
-              <span className="text-[0.95rem] font-extrabold text-[#1E1B3A] zinc-tabular">
+              <span className="text-[0.68rem] text-[#163BB8] font-semibold">Líquido empresa</span>
+              <span className="text-[0.95rem] font-extrabold text-[#0E1A3B] zinc-tabular">
                 {formatBRL(liquidoCard)}
               </span>
             </div>
@@ -202,7 +202,7 @@ export const PaymentPanelModal: React.FC<{
         )}
 
         {metodo === 'dividido' && (
-          <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7]">
+          <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2]">
             <ZincSelect
               label="2ª forma de pagamento"
               value={secondMetodo}
@@ -222,9 +222,9 @@ export const PaymentPanelModal: React.FC<{
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-2 border-t border-[#ECEAF7]">
-          <span className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#6B6A86]">
-            <CreditCard className="w-3.5 h-3.5 text-[#5B2FD8]" />
+        <div className="flex items-center justify-between pt-2 border-t border-[#DCE3F2]">
+          <span className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#526082]">
+            <CreditCard className="w-3.5 h-3.5 text-[#163BB8]" />
             Lança no recibo e no saldo do contrato
           </span>
           <div className="flex gap-2">

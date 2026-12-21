@@ -98,27 +98,27 @@ export const ErrorCenterModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-[80] bg-[#0B0820]/60 backdrop-blur-[2px] flex items-center justify-center p-5"
+      className="fixed inset-0 z-[80] bg-[#071342]/60 backdrop-blur-[2px] flex items-center justify-center p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Central de Erros"
       onClick={() => setModalOpen(false)}
     >
       <div
-        className="zinc-animate-in w-full max-w-[68rem] h-[82vh] max-h-[42rem] bg-white rounded-2xl border border-[#ECEAF7] shadow-2xl flex flex-col overflow-hidden"
+        className="zinc-animate-in w-full max-w-[68rem] h-[82vh] max-h-[42rem] bg-white rounded-2xl border border-[#DCE3F2] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#ECEAF7] flex items-center justify-between gap-4 shrink-0">
+        <div className="px-5 py-3.5 border-b border-[#DCE3F2] flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-[1.02rem] font-bold text-[#1E1B3A]">
+              <h2 className="text-[1.02rem] font-bold text-[#0E1A3B]">
                 Central de Erros
               </h2>
-              <p className="text-[0.74rem] text-[#6B6A86]">
+              <p className="text-[0.74rem] text-[#526082]">
                 Copie o relatório completo e cole no Google AI Studio para corrigirmos rapidamente.
               </p>
             </div>
@@ -141,7 +141,7 @@ export const ErrorCenterModal: React.FC<{
               type="button"
               onClick={() => setModalOpen(false)}
               aria-label="Fechar Central de Erros"
-              className="p-1.5 rounded-lg text-[#6B6A86] hover:bg-[#F3F2FA] hover:text-[#1E1B3A] cursor-pointer"
+              className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] hover:text-[#0E1A3B] cursor-pointer"
             >
               <X className="w-4.5 h-4.5" />
             </button>
@@ -152,15 +152,15 @@ export const ErrorCenterModal: React.FC<{
         {errors.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 p-6">
             <CheckCircle2 className="w-10 h-10 text-[#16A34A]" />
-            <p className="text-[0.98rem] font-bold text-[#1E1B3A]">Nenhum erro registrado</p>
-            <p className="text-[0.8rem] text-[#6B6A86]">
+            <p className="text-[0.98rem] font-bold text-[#0E1A3B]">Nenhum erro registrado</p>
+            <p className="text-[0.8rem] text-[#526082]">
               Você pode testar esta tela usando o botão “Simular um erro (teste)” em Configurações &gt; Diagnóstico.
             </p>
           </div>
         ) : (
           <div className="flex-1 min-h-0 grid grid-cols-[20rem_1fr] overflow-hidden">
             {/* Left paginated list */}
-            <div className="border-r border-[#ECEAF7] bg-[#FAF9FE] p-3 flex flex-col gap-2 min-h-0">
+            <div className="border-r border-[#DCE3F2] bg-[#F5F8FE] p-3 flex flex-col gap-2 min-h-0">
               <div className="flex-1 min-h-0 flex flex-col gap-1.5">
                 {pagedErrors.map((err) => {
                   const sev = SEVERITY_STYLE[err.severity];
@@ -172,20 +172,20 @@ export const ErrorCenterModal: React.FC<{
                       onClick={() => selectError(err.id)}
                       className={`w-full text-left rounded-xl p-2.5 border transition-all cursor-pointer ${
                         isActive
-                          ? 'bg-white border-[#5B2FD8] shadow-sm'
-                          : 'bg-white/70 border-[#ECEAF7] hover:bg-white'
+                          ? 'bg-white border-[#163BB8] shadow-sm'
+                          : 'bg-white/70 border-[#DCE3F2] hover:bg-white'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-mono text-[0.68rem] font-bold text-[#5B2FD8]">
+                        <span className="font-mono text-[0.68rem] font-bold text-[#163BB8]">
                           {err.id}
                         </span>
                         <ZincStatusTag label={sev.label} bg={sev.bg} color={sev.color} />
                       </div>
-                      <p className="text-[0.78rem] font-bold text-[#1E1B3A] truncate mt-1">
+                      <p className="text-[0.78rem] font-bold text-[#0E1A3B] truncate mt-1">
                         {err.name}
                       </p>
-                      <p className="text-[0.68rem] text-[#6B6A86] truncate">
+                      <p className="text-[0.68rem] text-[#526082] truncate">
                         {err.moduleName} · {err.occurrences}x ·{' '}
                         {err.status === 'aberto'
                           ? 'Aberto'
@@ -197,7 +197,7 @@ export const ErrorCenterModal: React.FC<{
                   );
                 })}
               </div>
-              <div className="pt-2 border-t border-[#ECEAF7] shrink-0">
+              <div className="pt-2 border-t border-[#DCE3F2] shrink-0">
                 <ZincPagination
                   page={safePage}
                   totalPages={totalPages}
@@ -213,7 +213,7 @@ export const ErrorCenterModal: React.FC<{
                 <div className="flex items-start justify-between gap-3 shrink-0">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-[0.98rem] font-bold text-[#1E1B3A] truncate">
+                      <h3 className="text-[0.98rem] font-bold text-[#0E1A3B] truncate">
                         {activeError.name}
                       </h3>
                       <ZincStatusTag
@@ -225,7 +225,7 @@ export const ErrorCenterModal: React.FC<{
                     <p className="text-[0.78rem] text-[#B91C1C] font-medium mt-0.5 truncate">
                       {activeError.message}
                     </p>
-                    <p className="text-[0.72rem] text-[#6B6A86] mt-0.5">
+                    <p className="text-[0.72rem] text-[#526082] mt-0.5">
                       {activeError.friendlyHint}
                     </p>
                   </div>
@@ -233,23 +233,23 @@ export const ErrorCenterModal: React.FC<{
 
                 {/* Compact technical summary */}
                 <div className="grid grid-cols-3 gap-2 shrink-0 text-[0.72rem]">
-                  <div className="rounded-lg bg-[#F8F7FC] border border-[#ECEAF7] px-3 py-2">
-                    <span className="text-[#6B6A86] block">Módulo / tela</span>
-                    <strong className="text-[#1E1B3A] truncate block">{activeError.moduleName}</strong>
+                  <div className="rounded-lg bg-[#F3F6FC] border border-[#DCE3F2] px-3 py-2">
+                    <span className="text-[#526082] block">Módulo / tela</span>
+                    <strong className="text-[#0E1A3B] truncate block">{activeError.moduleName}</strong>
                   </div>
-                  <div className="rounded-lg bg-[#F8F7FC] border border-[#ECEAF7] px-3 py-2">
-                    <span className="text-[#6B6A86] block">Origem</span>
-                    <strong className="text-[#1E1B3A] uppercase">{activeError.source}</strong>
+                  <div className="rounded-lg bg-[#F3F6FC] border border-[#DCE3F2] px-3 py-2">
+                    <span className="text-[#526082] block">Origem</span>
+                    <strong className="text-[#0E1A3B] uppercase">{activeError.source}</strong>
                   </div>
-                  <div className="rounded-lg bg-[#F8F7FC] border border-[#ECEAF7] px-3 py-2">
-                    <span className="text-[#6B6A86] block">Ocorrências</span>
-                    <strong className="text-[#1E1B3A] zinc-tabular">{activeError.occurrences} vez(es)</strong>
+                  <div className="rounded-lg bg-[#F3F6FC] border border-[#DCE3F2] px-3 py-2">
+                    <span className="text-[#526082] block">Ocorrências</span>
+                    <strong className="text-[#0E1A3B] zinc-tabular">{activeError.occurrences} vez(es)</strong>
                   </div>
                 </div>
 
                 {/* Stack trace snippet */}
-                <div className="flex-1 min-h-0 rounded-xl bg-[#0B0820] text-[#E9D5FF] p-3 font-mono text-[0.68rem] leading-relaxed overflow-hidden flex flex-col">
-                  <span className="text-[#F3D27A] font-semibold mb-1 shrink-0">
+                <div className="flex-1 min-h-0 rounded-xl bg-[#071342] text-[#DBEAFE] p-3 font-mono text-[0.68rem] leading-relaxed overflow-hidden flex flex-col">
+                  <span className="text-[#F3DC9F] font-semibold mb-1 shrink-0">
                     Onde aconteceu (resumo do rastreio):
                   </span>
                   <pre className="whitespace-pre-wrap break-words line-clamp-[7] flex-1 min-h-0 m-0">
@@ -259,7 +259,7 @@ export const ErrorCenterModal: React.FC<{
 
                 {/* Optional user explanation */}
                 <label className="flex flex-col gap-1 shrink-0">
-                  <span className="text-[0.74rem] font-semibold text-[#4B4968]">
+                  <span className="text-[0.74rem] font-semibold text-[#2E3D66]">
                     Em palavras simples, o que você estava fazendo? (entra no relatório)
                   </span>
                   <input
@@ -267,12 +267,12 @@ export const ErrorCenterModal: React.FC<{
                     value={activeError.userNote}
                     onChange={(e) => updateUserNote(activeError.id, e.target.value)}
                     placeholder="Ex.: Cliquei em salvar um orçamento e apareceu este erro..."
-                    className="w-full rounded-lg border border-[#DEDBF0] px-3 py-1.5 text-[0.78rem] text-[#1E1B3A] focus:border-[#5B2FD8] focus:outline-none"
+                    className="w-full rounded-lg border border-[#CED8EC] px-3 py-1.5 text-[0.78rem] text-[#0E1A3B] focus:border-[#163BB8] focus:outline-none"
                   />
                 </label>
 
                 {/* Primary & secondary actions */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ECEAF7] shrink-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#DCE3F2] shrink-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <ZincButton onClick={() => void handleCopyFull()}>
                       <Copy className="w-4 h-4" />

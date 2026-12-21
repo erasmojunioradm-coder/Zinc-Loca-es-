@@ -61,16 +61,16 @@ export const FirstRunWizardModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-[80] bg-[#0B0820]/70 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[80] bg-[#071342]/70 backdrop-blur-sm flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Assistente de primeiro uso"
     >
-      <div className="zinc-animate-in w-full max-w-[46rem] bg-white rounded-3xl border border-[#ECEAF7] shadow-2xl overflow-hidden flex flex-col">
+      <div className="zinc-animate-in w-full max-w-[46rem] bg-white rounded-3xl border border-[#DCE3F2] shadow-2xl overflow-hidden flex flex-col">
         {/* Header with step indicator */}
-        <div className="bg-[#0B0820] px-6 py-4 text-white flex items-center justify-between gap-4">
+        <div className="bg-[#071342] px-6 py-4 text-white flex items-center justify-between gap-4">
           <div>
-            <p className="text-[0.68rem] uppercase tracking-wider text-[#F3D27A] font-semibold">
+            <p className="text-[0.68rem] uppercase tracking-wider text-[#F3DC9F] font-semibold">
               Passo {step + 1} de {STEP_LABELS.length} · {STEP_LABELS[step]}
             </p>
             <h2 className="text-[1.05rem] font-bold">Assistente de Primeiro Uso — ZiNC</h2>
@@ -91,10 +91,10 @@ export const FirstRunWizardModal: React.FC<{
             <div key={label} className="flex flex-col gap-1">
               <div
                 className={`h-1.5 rounded-full transition-colors ${
-                  idx <= step ? 'bg-[#5B2FD8]' : 'bg-[#ECEAF7]'
+                  idx <= step ? 'bg-[#163BB8]' : 'bg-[#DCE3F2]'
                 }`}
               />
-              <span className="text-[0.64rem] text-[#6B6A86] truncate">{label}</span>
+              <span className="text-[0.64rem] text-[#526082] truncate">{label}</span>
             </div>
           ))}
         </div>
@@ -103,13 +103,13 @@ export const FirstRunWizardModal: React.FC<{
         <div className="p-6 min-h-[16.5rem] flex flex-col justify-center">
           {step === 0 && (
             <div className="flex flex-col items-center text-center gap-3">
-              <div className="bg-[#0B0820] rounded-2xl px-6 py-2">
+              <div className="bg-[#071342] rounded-2xl px-6 py-2">
                 <ZincLogo theme="dark" compact />
               </div>
-              <h3 className="text-[1.15rem] font-bold text-[#1E1B3A]">
+              <h3 className="text-[1.15rem] font-bold text-[#0E1A3B]">
                 Bem-vindo ao ZiNC Decor &amp; Festas!
               </h3>
-              <p className="text-[0.82rem] text-[#6B6A86] max-w-[30rem] leading-relaxed">
+              <p className="text-[0.82rem] text-[#526082] max-w-[30rem] leading-relaxed">
                 Em menos de 2 minutos vamos configurar os dados da sua locadora, criar o acesso do Administrador e ajustar as regras iniciais da locação.
               </p>
             </div>
@@ -171,7 +171,7 @@ export const FirstRunWizardModal: React.FC<{
                   onChange={(e) => setAdminPassword(e.target.value)}
                 />
                 <div className="flex items-center gap-2 mt-0.5">
-                  <div className="flex-1 h-1.5 rounded-full bg-[#ECEAF7] overflow-hidden">
+                  <div className="flex-1 h-1.5 rounded-full bg-[#DCE3F2] overflow-hidden">
                     <div
                       className="h-full transition-all"
                       style={{
@@ -242,14 +242,14 @@ export const FirstRunWizardModal: React.FC<{
                 onClick={() => setStartMode('zero')}
                 className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
                   startMode === 'zero'
-                    ? 'border-[#5B2FD8] bg-[#FAF8FF]'
-                    : 'border-[#ECEAF7] hover:border-[#C7B8F6]'
+                    ? 'border-[#163BB8] bg-[#F5F8FE]'
+                    : 'border-[#DCE3F2] hover:border-[#9BB3F2]'
                 }`}
               >
-                <p className="text-[0.9rem] font-bold text-[#1E1B3A]">
+                <p className="text-[0.9rem] font-bold text-[#0E1A3B]">
                   Começar do zero (recomendado)
                 </p>
-                <p className="text-[0.76rem] text-[#6B6A86] mt-1">
+                <p className="text-[0.76rem] text-[#526082] mt-1">
                   Sistema limpo para cadastrar seus produtos, kits e clientes reais da locadora.
                 </p>
               </button>
@@ -258,15 +258,15 @@ export const FirstRunWizardModal: React.FC<{
                 onClick={() => setStartMode('demo')}
                 className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
                   startMode === 'demo'
-                    ? 'border-[#5B2FD8] bg-[#FAF8FF]'
-                    : 'border-[#ECEAF7] hover:border-[#C7B8F6]'
+                    ? 'border-[#163BB8] bg-[#F5F8FE]'
+                    : 'border-[#DCE3F2] hover:border-[#9BB3F2]'
                 }`}
               >
-                <p className="text-[0.9rem] font-bold text-[#1E1B3A] flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[#E5B65B]" />
+                <p className="text-[0.9rem] font-bold text-[#0E1A3B] flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#DFBC72]" />
                   Carregar demonstração
                 </p>
-                <p className="text-[0.76rem] text-[#6B6A86] mt-1">
+                <p className="text-[0.76rem] text-[#526082] mt-1">
                   Cria exemplos marcados para testar sem misturar com seus dados reais.
                 </p>
               </button>
@@ -278,8 +278,8 @@ export const FirstRunWizardModal: React.FC<{
               <div className="w-12 h-12 rounded-2xl bg-[#DCFCE7] text-[#16A34A] flex items-center justify-center">
                 <CheckCircle2 className="w-7 h-7" />
               </div>
-              <h3 className="text-[1.15rem] font-bold text-[#1E1B3A]">Tudo pronto!</h3>
-              <p className="text-[0.82rem] text-[#6B6A86] max-w-[30rem]">
+              <h3 className="text-[1.15rem] font-bold text-[#0E1A3B]">Tudo pronto!</h3>
+              <p className="text-[0.82rem] text-[#526082] max-w-[30rem]">
                 Empresa <strong>{company.nomeFantasia}</strong> configurada, Administrador{' '}
                 <strong>{adminName}</strong> criado e regras básicas aplicadas. Você pode alterar tudo a qualquer momento em Administração.
               </p>
@@ -288,7 +288,7 @@ export const FirstRunWizardModal: React.FC<{
         </div>
 
         {/* Footer nav */}
-        <div className="px-6 py-3.5 bg-[#FAF9FE] border-t border-[#ECEAF7] flex items-center justify-between">
+        <div className="px-6 py-3.5 bg-[#F5F8FE] border-t border-[#DCE3F2] flex items-center justify-between">
           <ZincButton
             variant="outline"
             size="sm"

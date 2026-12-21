@@ -19,7 +19,7 @@ export const BRAZIL_HOLIDAYS: Array<{ date: LocalDate; name: string }> = [
 ];
 
 export const AGENDA_COLOR_LEGEND = [
-  { label: 'Locação', bg: '#EFEAFE', color: '#5B2FD8' },
+  { label: 'Locação', bg: '#E8EEFC', color: '#163BB8' },
   { label: 'Confirmado', bg: '#E7F8EE', color: '#15803D' },
   { label: 'Orçamento', bg: '#DBEAFE', color: '#1D4ED8' },
   { label: 'Entrega/Retirada', bg: '#FFEDD5', color: '#C2410C' },
@@ -72,8 +72,8 @@ export function buildAgendaItems(input: {
       time: r.horaEvento,
       title: `${r.eventoTipo} · ${r.clienteNome}`,
       kind: 'evento',
-      colorBg: r.status === 'confirmada' ? '#E7F8EE' : '#EFEAFE',
-      colorText: r.status === 'confirmada' ? '#15803D' : '#5B2FD8',
+      colorBg: r.status === 'confirmada' ? '#E7F8EE' : '#E8EEFC',
+      colorText: r.status === 'confirmada' ? '#15803D' : '#163BB8',
       rentalId: r.id,
       rentalNumero: r.numero,
       clienteNome: r.clienteNome,

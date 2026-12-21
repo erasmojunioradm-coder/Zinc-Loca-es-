@@ -242,7 +242,7 @@ export function buildReportOutput(
         contratos: v.qtd,
         receita: Math.round(v.valorCents / 100),
       })),
-      chartBars: [{ key: 'contratos', name: 'Contratos', color: '#5B2FD8' }],
+      chartBars: [{ key: 'contratos', name: 'Contratos', color: '#163BB8' }],
       columns: ['Contrato', 'Cliente', 'Evento', 'Retirada → Devolução', 'Responsável', 'Status', 'Total'],
       rows: rentalsCur.map((r) => [
         r.numero,
@@ -314,7 +314,7 @@ export function buildReportOutput(
       chartTitle: `Sazonalidade mensal (${yearPrefix}) em R$`,
       chartType: 'area',
       chartData: seasonalChart,
-      chartBars: [{ key: 'locacoes', name: 'Faturamento (R$)', color: '#5B2FD8' }],
+      chartBars: [{ key: 'locacoes', name: 'Faturamento (R$)', color: '#163BB8' }],
       columns: ['Canal / Forma de pagamento', 'Origem', 'Total recebido / contratado', 'Participação %'],
       rows: [
         ['Locações (peças e kits)', 'Contratos', formatBRL(Math.max(0, rentalTotalCur - servicesCur)), `${roundHalfUp(((rentalTotalCur - servicesCur) * 100) / Math.max(1, grandCur))}%`],
@@ -467,7 +467,7 @@ export function buildReportOutput(
       })),
       chartBars: [
         { key: 'investido', name: 'Custo Total (R$)', color: '#CBD5E1' },
-        { key: 'receita', name: 'Receita (R$)', color: '#5B2FD8' },
+        { key: 'receita', name: 'Receita (R$)', color: '#163BB8' },
       ],
       columns: ['Produto', 'Compra + Manut.', 'Receita Acum.', 'ROI %', 'Retorno est.', 'Recomendação'],
       rows: sorted.map((x) => [
@@ -578,7 +578,7 @@ export function buildReportOutput(
       chartTitle: 'Clientes por canal de origem',
       chartType: 'bar',
       chartData: Array.from(originMap.entries()).map(([orig, qtd]) => ({ nome: orig, clientes: qtd })),
-      chartBars: [{ key: 'clientes', name: 'Clientes', color: '#5B2FD8' }],
+      chartBars: [{ key: 'clientes', name: 'Clientes', color: '#163BB8' }],
       columns: ['Cliente', 'Origem', 'Locações', 'Última locação', 'Total gasto'],
       rows: sortedClients.map((c) => [
         c.nome,
@@ -685,7 +685,7 @@ export function buildReportOutput(
         { nome: 'Desp. Admin.', valor: Math.round(data.dre.despesasAdministrativasCents / 100) },
         { nome: 'Resultado', valor: Math.round(data.dre.resultadoLiquidoCents / 100) },
       ],
-      chartBars: [{ key: 'valor', name: 'Valor (R$)', color: '#5B2FD8' }],
+      chartBars: [{ key: 'valor', name: 'Valor (R$)', color: '#163BB8' }],
       columns: ['Linha Financeira / DRE', 'Categoria', 'Status', 'Valor'],
       rows: [
         ['Receita Bruta (Locações + PDV)', 'Receita', 'Apurado', formatBRL(data.dre.receitaBrutaCents)],
@@ -777,7 +777,7 @@ export function buildReportOutput(
         nome: s.numero,
         valor: Math.round(s.totalCents / 100),
       })),
-      chartBars: [{ key: 'valor', name: 'Venda (R$)', color: '#5B2FD8' }],
+      chartBars: [{ key: 'valor', name: 'Venda (R$)', color: '#163BB8' }],
       columns: ['Venda', 'Operador / Vendedor', 'Cliente', 'Itens', 'Total'],
       rows:
         salesCur.length > 0
@@ -835,7 +835,7 @@ export function buildReportOutput(
       { nome: 'Custos+Desp.', valor: Math.round((data.dre.custosOperacionaisCents + data.dre.despesasAdministrativasCents) / 100) },
       { nome: 'Lucro Líquido', valor: Math.round(data.dre.resultadoLiquidoCents / 100) },
     ],
-    chartBars: [{ key: 'valor', name: 'Valor (R$)', color: '#5B2FD8' }],
+    chartBars: [{ key: 'valor', name: 'Valor (R$)', color: '#163BB8' }],
     columns: ['Indicador Chave', 'Período Atual', 'Referência / Comparativo', 'Situação'],
     rows: [
       ['Faturamento (Locações + PDV)', formatBRL(revTotalCur), dOwnerRev.label, revTotalCur > 0 ? 'Em movimento' : 'Sem vendas'],

@@ -173,27 +173,27 @@ export const KitModal: React.FC<{
     >
       <div className="flex flex-col gap-3 max-h-[70vh] min-h-0">
         {/* Faixa de cálculo ao vivo */}
-        <div className="grid grid-cols-4 gap-2.5 p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] shrink-0">
+        <div className="grid grid-cols-4 gap-2.5 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] shrink-0">
           <div>
-            <p className="text-[0.66rem] font-semibold text-[#6B6A86]">Se alugado separado</p>
-            <p className="text-[0.95rem] font-bold text-[#6B6A86] line-through zinc-tabular">
+            <p className="text-[0.66rem] font-semibold text-[#526082]">Se alugado separado</p>
+            <p className="text-[0.95rem] font-bold text-[#526082] line-through zinc-tabular">
               {formatBRL(economics.separateTotalCents)}
             </p>
           </div>
           <div>
-            <p className="text-[0.66rem] font-semibold text-[#6B6A86]">Preço do kit</p>
-            <p className="text-[0.95rem] font-extrabold text-[#5B2FD8] zinc-tabular">
+            <p className="text-[0.66rem] font-semibold text-[#526082]">Preço do kit</p>
+            <p className="text-[0.95rem] font-extrabold text-[#163BB8] zinc-tabular">
               {formatBRL(economics.kitPriceCents)}
             </p>
           </div>
           <div>
-            <p className="text-[0.66rem] font-semibold text-[#6B6A86]">Economia ao cliente</p>
+            <p className="text-[0.66rem] font-semibold text-[#526082]">Economia ao cliente</p>
             <p className="text-[0.95rem] font-extrabold text-[#15803D] zinc-tabular">
               {formatBRL(economics.savingsCents)} ({economics.savingsPercent.toFixed(1)}%)
             </p>
           </div>
           <div>
-            <p className="text-[0.66rem] font-semibold text-[#6B6A86]">Disponibilidade</p>
+            <p className="text-[0.66rem] font-semibold text-[#526082]">Disponibilidade</p>
             <p
               className={`text-[0.82rem] font-bold flex items-center gap-1 ${
                 availability.availableKits > 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
@@ -270,31 +270,31 @@ export const KitModal: React.FC<{
               </div>
               <div className="col-span-3">
                 <label className="flex flex-col gap-1">
-                  <span className="text-[0.76rem] font-semibold text-[#4B4968]">Descrição</span>
+                  <span className="text-[0.76rem] font-semibold text-[#2E3D66]">Descrição</span>
                   <textarea
                     rows={3}
                     value={draft.descricao}
                     onChange={(e) => setDraft({ ...draft, descricao: e.target.value })}
                     placeholder="O que inclui, perfil de evento e observações para o cliente..."
-                    className="w-full rounded-[0.65rem] border border-[#DEDBF0] bg-white px-3 py-2 text-[0.8rem] text-[#1E1B3A] focus:border-[#5B2FD8] focus:outline-none"
+                    className="w-full rounded-[0.65rem] border border-[#CED8EC] bg-white px-3 py-2 text-[0.8rem] text-[#0E1A3B] focus:border-[#163BB8] focus:outline-none"
                   />
                 </label>
               </div>
-              <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#4B4968] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#2E3D66] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draft.mostrarNaVitrine}
                   onChange={(e) => setDraft({ ...draft, mostrarNaVitrine: e.target.checked })}
-                  className="accent-[#5B2FD8]"
+                  className="accent-[#163BB8]"
                 />
                 Mostrar este kit na vitrine por tema
               </label>
-              <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#4B4968] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#2E3D66] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draft.ativo}
                   onChange={(e) => setDraft({ ...draft, ativo: e.target.checked })}
-                  className="accent-[#5B2FD8]"
+                  className="accent-[#163BB8]"
                 />
                 Kit ativo para orçamentos e locações
               </label>
@@ -303,7 +303,7 @@ export const KitModal: React.FC<{
 
           {tab === 'Itens e serviços' && (
             <div className="flex flex-col gap-3">
-              <div className="grid grid-cols-[1.8fr_0.55fr_0.8fr_auto] gap-2 items-end bg-[#FAF9FE] p-3 rounded-xl border border-[#ECEAF7]">
+              <div className="grid grid-cols-[1.8fr_0.55fr_0.8fr_auto] gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
                 <ZincSelect
                   label="Produto do catálogo"
                   value={addProdId}
@@ -335,9 +335,9 @@ export const KitModal: React.FC<{
                 </ZincButton>
               </div>
 
-              <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+              <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
                 {draft.itens.length === 0 ? (
-                  <p className="p-4 text-center text-[0.76rem] text-[#8E8AAE]">
+                  <p className="p-4 text-center text-[0.76rem] text-[#7C88A8]">
                     Nenhum item incluído ainda. Adicione produtos acima.
                   </p>
                 ) : (
@@ -350,7 +350,7 @@ export const KitModal: React.FC<{
                         className="flex items-center justify-between gap-2 px-3 py-2 text-[0.78rem]"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-[#1E1B3A] truncate">
+                          <p className="font-semibold text-[#0E1A3B] truncate">
                             {entry.quantidade}× {p?.nome ?? 'Item removido'}
                             {isLimiting && (
                               <span className="ml-2 text-[0.65rem] font-bold text-[#B45309] bg-[#FEF3C7] px-1.5 py-0.5 rounded">
@@ -358,14 +358,14 @@ export const KitModal: React.FC<{
                               </span>
                             )}
                           </p>
-                          <p className="text-[0.68rem] text-[#6B6A86] zinc-tabular">
+                          <p className="text-[0.68rem] text-[#526082] zinc-tabular">
                             Avulso: {formatBRL((p?.valorLocacaoCents ?? 0) * entry.quantidade)}
                           </p>
                         </div>
                         <ZincStatusTag
                           label={entry.obrigatorio ? 'Obrigatório' : 'Opcional'}
-                          bg={entry.obrigatorio ? '#EFEAFE' : '#F3F4F6'}
-                          color={entry.obrigatorio ? '#5B2FD8' : '#4B5563'}
+                          bg={entry.obrigatorio ? '#E8EEFC' : '#F3F4F6'}
+                          color={entry.obrigatorio ? '#163BB8' : '#4B5563'}
                         />
                         <button
                           type="button"
@@ -375,7 +375,7 @@ export const KitModal: React.FC<{
                               itens: prev.itens.filter((i) => i.productId !== entry.productId),
                             }))
                           }
-                          className="p-1 text-[#9896B0] hover:text-[#DC2626] cursor-pointer"
+                          className="p-1 text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -386,7 +386,7 @@ export const KitModal: React.FC<{
               </div>
 
               <div>
-                <p className="text-[0.74rem] font-bold text-[#4B4968] mb-1.5">
+                <p className="text-[0.74rem] font-bold text-[#2E3D66] mb-1.5">
                   Serviços incluídos no kit
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -406,8 +406,8 @@ export const KitModal: React.FC<{
                         }
                         className={`px-3 py-1.5 rounded-lg text-[0.74rem] font-semibold border cursor-pointer transition-colors ${
                           checked
-                            ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
-                            : 'bg-white text-[#4B4968] border-[#DEDBF0]'
+                            ? 'bg-[#163BB8] text-white border-[#163BB8]'
+                            : 'bg-white text-[#2E3D66] border-[#CED8EC]'
                         }`}
                       >
                         {srv.nome} · {formatBRL(srv.valorLocacaoCents)}
@@ -440,7 +440,7 @@ export const KitModal: React.FC<{
               </div>
               <div className="grid grid-cols-3 gap-3">
                 {draft.fotos.map((src, idx) => (
-                  <div key={idx} className="rounded-xl overflow-hidden border border-[#ECEAF7] relative">
+                  <div key={idx} className="rounded-xl overflow-hidden border border-[#DCE3F2] relative">
                     <img src={src} alt={`Foto ${idx + 1}`} className="w-full h-28 object-cover" />
                     <button
                       type="button"
@@ -462,24 +462,24 @@ export const KitModal: React.FC<{
 
           {tab === 'Expansão' && (
             <div className="flex flex-col gap-2.5">
-              <div className="p-3 rounded-xl bg-[#EFEAFE]/60 border border-[#DDD4FB] text-[0.75rem] text-[#3F1F9E]">
+              <div className="p-3 rounded-xl bg-[#E8EEFC]/60 border border-[#CFDCF8] text-[0.75rem] text-[#3F1F9E]">
                 No orçamento e no contrato, o cliente vê <strong>1 única linha</strong> (&quot;{draft.nome || 'Este kit'}&quot;). Na separação e saída do estoque, ele se expande automaticamente nas peças abaixo:
               </div>
-              <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+              <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
                 {expanded.map((line) => (
                   <div key={line.itemId} className="flex items-center justify-between px-3.5 py-2 text-[0.78rem]">
                     <div className="flex items-center gap-2">
-                      <Package className="w-3.5 h-3.5 text-[#5B2FD8]" />
-                      <span className="font-mono text-[0.7rem] text-[#6B6A86]">{line.codigo}</span>
-                      <span className="font-semibold text-[#1E1B3A]">{line.nome}</span>
+                      <Package className="w-3.5 h-3.5 text-[#163BB8]" />
+                      <span className="font-mono text-[0.7rem] text-[#526082]">{line.codigo}</span>
+                      <span className="font-semibold text-[#0E1A3B]">{line.nome}</span>
                     </div>
-                    <span className="font-bold text-[#1E1B3A] zinc-tabular">
+                    <span className="font-bold text-[#0E1A3B] zinc-tabular">
                       {line.quantidadeTotal}×
                     </span>
                   </div>
                 ))}
                 {expanded.length === 0 && (
-                  <p className="p-4 text-center text-[0.76rem] text-[#8E8AAE]">
+                  <p className="p-4 text-center text-[0.76rem] text-[#7C88A8]">
                     Inclua itens obrigatórios ou serviços para ver a lista de separação.
                   </p>
                 )}
@@ -488,7 +488,7 @@ export const KitModal: React.FC<{
           )}
         </div>
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-[#ECEAF7] shrink-0">
+        <div className="flex justify-end gap-2 pt-3 border-t border-[#DCE3F2] shrink-0">
           <ZincButton variant="secondary" size="sm" onClick={onClose}>
             Cancelar
           </ZincButton>

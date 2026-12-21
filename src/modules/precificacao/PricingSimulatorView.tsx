@@ -227,14 +227,14 @@ export const PricingSimulatorView: React.FC<{
   }));
 
   return (
-    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       {/* Cabeçalho */}
       <div className="flex items-start justify-between gap-4 shrink-0 flex-wrap">
         <div>
-          <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[#1E1B3A] leading-tight">
+          <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[#0E1A3B] leading-tight">
             Lucro & Precificação
           </h1>
-          <p className="text-[0.8rem] text-[#6B6A86] mt-0.5">
+          <p className="text-[0.8rem] text-[#526082] mt-0.5">
             Descubra a margem real de cada evento antes de fechar desconto, frete ou parcelamento no cartão.
           </p>
         </div>
@@ -349,8 +349,8 @@ export const PricingSimulatorView: React.FC<{
               />
             </div>
 
-            <div className="pt-2 border-t border-[#ECEAF7] flex flex-col gap-2.5">
-              <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#6B6A86]">
+            <div className="pt-2 border-t border-[#DCE3F2] flex flex-col gap-2.5">
+              <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082]">
                 Custos diretos do evento
               </p>
               <div className="grid grid-cols-2 gap-2.5">
@@ -421,8 +421,8 @@ export const PricingSimulatorView: React.FC<{
               </div>
             </div>
 
-            <div className="pt-2 border-t border-[#ECEAF7] flex flex-col gap-2.5">
-              <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#6B6A86]">
+            <div className="pt-2 border-t border-[#DCE3F2] flex flex-col gap-2.5">
+              <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082]">
                 Taxas, impostos e comissão
               </p>
               <ZincSelect
@@ -494,7 +494,7 @@ export const PricingSimulatorView: React.FC<{
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
               <ZincCard className="p-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.72rem] font-semibold text-[#6B6A86]">Lucro líquido</span>
+                  <span className="text-[0.72rem] font-semibold text-[#526082]">Lucro líquido</span>
                   <ZincStatusTag label={badge.label} bg={badge.bg} color={badge.color} />
                 </div>
                 <p
@@ -504,33 +504,33 @@ export const PricingSimulatorView: React.FC<{
                 >
                   {formatBRL(result.lucroLiquidoCents)}
                 </p>
-                <p className="text-[0.68rem] text-[#8E8AAE] mt-0.5">
+                <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Margem líquida: <strong>{result.margemLiquidaPercent}%</strong>
                 </p>
               </ZincCard>
 
               <ZincCard className="p-3.5">
-                <p className="text-[0.72rem] font-semibold text-[#6B6A86]">Receita líquida</p>
-                <p className="text-[1.3rem] font-extrabold text-[#1E1B3A] zinc-tabular mt-1">
+                <p className="text-[0.72rem] font-semibold text-[#526082]">Receita líquida</p>
+                <p className="text-[1.3rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-1">
                   {formatBRL(result.receitaLiquidaCents)}
                 </p>
-                <p className="text-[0.68rem] text-[#8E8AAE] mt-0.5">
+                <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Custos totais: {formatBRL(result.custoTotalCents)}
                 </p>
               </ZincCard>
 
               <ZincCard className="p-3.5">
-                <p className="text-[0.72rem] font-semibold text-[#6B6A86]">Preço sugerido</p>
-                <p className="text-[1.3rem] font-extrabold text-[#5B2FD8] zinc-tabular mt-1">
+                <p className="text-[0.72rem] font-semibold text-[#526082]">Preço sugerido</p>
+                <p className="text-[1.3rem] font-extrabold text-[#163BB8] zinc-tabular mt-1">
                   {formatBRL(result.precoSugeridoCents)}
                 </p>
-                <p className="text-[0.68rem] text-[#8E8AAE] mt-0.5">
+                <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Para meta de {input.margemAlvoPercent}% de lucro
                 </p>
               </ZincCard>
 
               <ZincCard className="p-3.5">
-                <p className="text-[0.72rem] font-semibold text-[#6B6A86]">
+                <p className="text-[0.72rem] font-semibold text-[#526082]">
                   Desconto máx. seguro
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
@@ -539,11 +539,11 @@ export const PricingSimulatorView: React.FC<{
                   ) : (
                     <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
                   )}
-                  <span className="text-[1.25rem] font-extrabold text-[#1E1B3A] zinc-tabular">
+                  <span className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular">
                     {result.descontoMaximoSeguroPercent}%
                   </span>
                 </div>
-                <p className="text-[0.68rem] text-[#8E8AAE] mt-0.5">
+                <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Empate: {formatBRL(result.pontoEquilibrioCents)}
                 </p>
               </ZincCard>
@@ -553,8 +553,8 @@ export const PricingSimulatorView: React.FC<{
             <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-2 gap-3 overflow-hidden">
               <ZincCard className="p-4 flex flex-col min-h-0 overflow-hidden">
                 <div className="flex items-center gap-2 mb-2 shrink-0">
-                  <TrendingUp className="w-4 h-4 text-[#5B2FD8]" />
-                  <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">
+                  <TrendingUp className="w-4 h-4 text-[#163BB8]" />
+                  <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">
                     Para onde vai cada real do evento
                   </h3>
                 </div>
@@ -570,7 +570,7 @@ export const PricingSimulatorView: React.FC<{
                         type="category"
                         dataKey="name"
                         width={125}
-                        tick={{ fontSize: 11, fill: '#4B4968' }}
+                        tick={{ fontSize: 11, fill: '#2E3D66' }}
                       />
                       <Tooltip
                         formatter={(val) => [`R$ ${Number(val).toLocaleString('pt-BR')}`, 'Valor']}
@@ -586,12 +586,12 @@ export const PricingSimulatorView: React.FC<{
               </ZincCard>
 
               <ZincCard className="p-4 flex flex-col min-h-0 overflow-hidden">
-                <h3 className="text-[0.88rem] font-bold text-[#1E1B3A] mb-2 shrink-0">
+                <h3 className="text-[0.88rem] font-bold text-[#0E1A3B] mb-2 shrink-0">
                   Impacto da forma de pagamento no lucro
                 </h3>
                 <div className="flex-1 min-h-0 overflow-auto">
                   <table className="w-full text-left border-collapse text-[0.78rem]">
-                    <thead className="sticky top-0 bg-[#FAF9FE] text-[0.68rem] font-bold uppercase tracking-wider text-[#6B6A86] border-b border-[#ECEAF7]">
+                    <thead className="sticky top-0 bg-[#F5F8FE] text-[0.68rem] font-bold uppercase tracking-wider text-[#526082] border-b border-[#DCE3F2]">
                       <tr>
                         <th className="py-2 px-2">Forma</th>
                         <th className="py-2 px-2 text-right">Taxa</th>
@@ -606,17 +606,17 @@ export const PricingSimulatorView: React.FC<{
                         return (
                           <tr
                             key={row.planId}
-                            className={selected ? 'bg-[#EFEAFE]/60' : 'hover:bg-[#FAF9FE]'}
+                            className={selected ? 'bg-[#E8EEFC]/60' : 'hover:bg-[#F5F8FE]'}
                           >
-                            <td className="py-2.5 px-2 font-semibold text-[#1E1B3A]">
+                            <td className="py-2.5 px-2 font-semibold text-[#0E1A3B]">
                               {row.label}
                               {selected && (
-                                <span className="ml-1.5 text-[0.65rem] text-[#5B2FD8]">
+                                <span className="ml-1.5 text-[0.65rem] text-[#163BB8]">
                                   (atual)
                                 </span>
                               )}
                             </td>
-                            <td className="py-2.5 px-2 text-right zinc-tabular text-[#6B6A86]">
+                            <td className="py-2.5 px-2 text-right zinc-tabular text-[#526082]">
                               {row.taxaPercent}% ({formatBRL(row.taxaCents)})
                             </td>
                             <td
@@ -648,23 +648,23 @@ export const PricingSimulatorView: React.FC<{
       {/* ABA 2: CENÁRIOS SALVOS */}
       {tab === 'Cenários salvos' && (
         <ZincCard className="flex-1 min-h-0 flex flex-col p-4 overflow-hidden">
-          <h2 className="text-[0.95rem] font-bold text-[#1E1B3A] mb-2 shrink-0">
+          <h2 className="text-[0.95rem] font-bold text-[#0E1A3B] mb-2 shrink-0">
             Cenários salvos ({scenarios.length})
           </h2>
           {scenarios.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center text-[0.82rem] text-[#8E8AAE]">
+            <div className="flex-1 flex items-center justify-center text-[0.82rem] text-[#7C88A8]">
               Nenhum cenário salvo ainda. Use “Salvar cenário” no simulador.
             </div>
           ) : (
-            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#ECEAF7]">
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#DCE3F2]">
               {scenarios.map((s) => (
                 <div
                   key={s.id}
-                  className="py-3 px-2 flex items-center justify-between gap-4 flex-wrap hover:bg-[#FAF9FE] rounded-lg"
+                  className="py-3 px-2 flex items-center justify-between gap-4 flex-wrap hover:bg-[#F5F8FE] rounded-lg"
                 >
                   <div>
-                    <p className="text-[0.86rem] font-bold text-[#1E1B3A]">{s.titulo}</p>
-                    <p className="text-[0.72rem] text-[#6B6A86]">
+                    <p className="text-[0.86rem] font-bold text-[#0E1A3B]">{s.titulo}</p>
+                    <p className="text-[0.72rem] text-[#526082]">
                       Salvo em {formatDateBR(s.criadoEm)} · Desc. {s.input.descontoPercent}% ·{' '}
                       {PAYMENT_PLAN_LABELS[s.input.formaPagamento]}
                     </p>
@@ -674,7 +674,7 @@ export const PricingSimulatorView: React.FC<{
                       <p className="text-[0.88rem] font-extrabold text-[#15803D] zinc-tabular">
                         {formatBRL(s.lucroLiquidoCents)}
                       </p>
-                      <p className="text-[0.68rem] text-[#6B6A86] zinc-tabular">
+                      <p className="text-[0.68rem] text-[#526082] zinc-tabular">
                         Margem {s.margemLiquidaPercent}%
                       </p>
                     </div>
@@ -709,10 +709,10 @@ export const PricingSimulatorView: React.FC<{
         <ZincCard className="p-5 overflow-y-auto flex-1 min-h-0">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
             <div>
-              <h2 className="text-[0.98rem] font-bold text-[#1E1B3A]">
+              <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
                 Custos padrão e taxas de maquininha
               </h2>
-              <p className="text-[0.78rem] text-[#6B6A86]">
+              <p className="text-[0.78rem] text-[#526082]">
                 Estes valores servem de base automática sempre que você abrir o simulador ou carregar um contrato.
               </p>
             </div>
@@ -774,7 +774,7 @@ export const PricingSimulatorView: React.FC<{
             />
           </div>
 
-          <h3 className="text-[0.86rem] font-bold text-[#1E1B3A] mt-6 mb-3">
+          <h3 className="text-[0.86rem] font-bold text-[#0E1A3B] mt-6 mb-3">
             Taxas por forma de pagamento (%)
           </h3>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 max-w-4xl">

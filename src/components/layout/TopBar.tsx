@@ -92,17 +92,17 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [alerts, filter]);
 
   return (
-    <header className="zinc-titlebar-drag relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#ECEAF7]/80 px-5 flex items-center justify-between gap-4 select-none zinc-no-print">
+    <header className="zinc-titlebar-drag relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#DCE3F2]/80 px-5 flex items-center justify-between gap-4 select-none zinc-no-print">
       {/* Left: user greeting + quick switch */}
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-[2.5rem] h-[2.5rem] rounded-full bg-[#EFEAFE] border border-[#DDD4FB] flex items-center justify-center shrink-0">
-          <User className="w-[1.25rem] h-[1.25rem] text-[#5B2FD8]" strokeWidth={2} />
+        <div className="w-[2.5rem] h-[2.5rem] rounded-full bg-[#E8EEFC] border border-[#CFDCF8] flex items-center justify-center shrink-0">
+          <User className="w-[1.25rem] h-[1.25rem] text-[#163BB8]" strokeWidth={2} />
         </div>
         <div className="min-w-0 leading-tight">
-          <p className="text-[0.92rem] font-bold text-[#1E1B3A] truncate">
+          <p className="text-[0.92rem] font-bold text-[#0E1A3B] truncate">
             Olá, {userName}!
           </p>
-          <p className="text-[0.74rem] text-[#6B6A86] truncate">
+          <p className="text-[0.74rem] text-[#526082] truncate">
             {roleLabel ? `${roleLabel} · ` : ''}Seja bem-vindo ao seu sistema de locações.
           </p>
         </div>
@@ -111,7 +111,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={onSwitchUser}
             title="Trocar usuário"
-            className="zinc-titlebar-no-drag ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF9FE] hover:bg-[#EFEAFE] text-[#5B2FD8] text-[0.72rem] font-semibold border border-[#E3DCFA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="zinc-titlebar-no-drag ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F5F8FE] hover:bg-[#E8EEFC] text-[#163BB8] text-[0.72rem] font-semibold border border-[#D4E0FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <LogOut className="w-3 h-3" />
             Trocar usuário
@@ -124,12 +124,12 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onOpenQuickCheck}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5F2FF] hover:bg-[#EAE3FF] text-[#5B2FD8] text-[0.78rem] font-semibold border border-[#E3DCFA] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8]"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF3FE] hover:bg-[#D7E2FA] text-[#163BB8] text-[0.78rem] font-semibold border border-[#D4E0FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
           title="Consulta rápida de disponibilidade (F2)"
         >
           <Zap className="w-3.5 h-3.5" />
           <span>Consulta rápida</span>
-          <kbd className="text-[0.66rem] px-1.5 py-0.5 rounded bg-white text-[#6B6A86] border border-[#E3DCFA] font-mono">
+          <kbd className="text-[0.66rem] px-1.5 py-0.5 rounded bg-white text-[#526082] border border-[#D4E0FA] font-mono">
             F2
           </kbd>
         </button>
@@ -137,12 +137,12 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onOpenGlobalSearch}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#F7F6FC] text-[#4B4968] text-[0.78rem] font-semibold border border-[#E3E0F2] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8]"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#F3F6FC] text-[#2E3D66] text-[0.78rem] font-semibold border border-[#D5DEEF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
           title="Buscar em tudo (Ctrl+K)"
         >
           <Search className="w-3.5 h-3.5" />
           <span>Buscar em tudo</span>
-          <kbd className="text-[0.66rem] px-1.5 py-0.5 rounded bg-[#F5F4FB] text-[#6B6A86] border border-[#E3E0F2] font-mono">
+          <kbd className="text-[0.66rem] px-1.5 py-0.5 rounded bg-[#EEF3FA] text-[#526082] border border-[#D5DEEF] font-mono">
             Ctrl+K
           </kbd>
         </button>
@@ -153,7 +153,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={() => setAlertsOpen((v) => !v)}
             aria-label="Alertas e notificações"
-            className="relative p-2 rounded-lg text-[#4B4968] hover:bg-[#F3F2FA] hover:text-[#5B2FD8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8]"
+            className="relative p-2 rounded-lg text-[#2E3D66] hover:bg-[#F1F5FC] hover:text-[#163BB8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
           >
             <Bell className="w-[1.15rem] h-[1.15rem]" />
             {unreadCount > 0 && (
@@ -164,9 +164,9 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           {alertsOpen && (
-            <div className="zinc-animate-in absolute right-0 top-[calc(100%+0.5rem)] w-[24rem] bg-white border border-[#ECEAF7] shadow-xl rounded-2xl overflow-hidden z-40">
-              <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#ECEAF7]">
-                <span className="text-[0.84rem] font-bold text-[#1E1B3A]">
+            <div className="zinc-animate-in absolute right-0 top-[calc(100%+0.5rem)] w-[24rem] bg-white border border-[#DCE3F2] shadow-xl rounded-2xl overflow-hidden z-40">
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#DCE3F2]">
+                <span className="text-[0.84rem] font-bold text-[#0E1A3B]">
                   Central de Alertas ({unreadCount} não lido(s))
                 </span>
                 <div className="flex items-center gap-2">
@@ -174,7 +174,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     <button
                       type="button"
                       onClick={onMarkAllAlertsRead}
-                      className="text-[0.7rem] text-[#5B2FD8] font-semibold inline-flex items-center gap-1 cursor-pointer hover:underline"
+                      className="text-[0.7rem] text-[#163BB8] font-semibold inline-flex items-center gap-1 cursor-pointer hover:underline"
                     >
                       <CheckCheck className="w-3.5 h-3.5" />
                       Marcar todas
@@ -183,7 +183,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <button
                     type="button"
                     onClick={() => setAlertsOpen(false)}
-                    className="text-[0.72rem] text-[#6B6A86] font-semibold cursor-pointer"
+                    className="text-[0.72rem] text-[#526082] font-semibold cursor-pointer"
                   >
                     Fechar
                   </button>
@@ -191,7 +191,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </div>
 
               {/* Filter pills */}
-              <div className="flex items-center gap-1 px-3 py-2 bg-[#FAF9FE] border-b border-[#ECEAF7] overflow-x-auto">
+              <div className="flex items-center gap-1 px-3 py-2 bg-[#F5F8FE] border-b border-[#DCE3F2] overflow-x-auto">
                 {(
                   [
                     { id: 'todos', label: 'Todos' },
@@ -207,8 +207,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                     onClick={() => setFilter(f.id)}
                     className={`px-2 py-0.5 rounded-md text-[0.68rem] font-semibold whitespace-nowrap cursor-pointer ${
                       filter === f.id
-                        ? 'bg-[#5B2FD8] text-white'
-                        : 'text-[#5C5B75] hover:bg-[#ECEAF7]'
+                        ? 'bg-[#163BB8] text-white'
+                        : 'text-[#445275] hover:bg-[#DCE3F2]'
                     }`}
                   >
                     {f.label}
@@ -216,9 +216,9 @@ export const TopBar: React.FC<TopBarProps> = ({
                 ))}
               </div>
 
-              <div className="max-h-[22rem] overflow-y-auto divide-y divide-[#F3F2FA]">
+              <div className="max-h-[22rem] overflow-y-auto divide-y divide-[#F1F5FC]">
                 {filteredAlerts.length === 0 ? (
-                  <div className="px-4 py-6 text-center text-[0.76rem] text-[#8E8AAE]">
+                  <div className="px-4 py-6 text-center text-[0.76rem] text-[#7C88A8]">
                     Nenhum alerta nesta categoria.
                   </div>
                 ) : (
@@ -228,7 +228,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       <div
                         key={a.id}
                         className={`px-4 py-2.5 flex items-start justify-between gap-2 transition-colors ${
-                          isRead ? 'bg-white opacity-60' : 'bg-[#FAF9FE]/60 hover:bg-[#F3F2FA]'
+                          isRead ? 'bg-white opacity-60' : 'bg-[#F5F8FE]/60 hover:bg-[#F1F5FC]'
                         }`}
                       >
                         <div className="min-w-0 flex-1">
@@ -243,7 +243,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                           >
                             {a.title}
                           </p>
-                          <p className="text-[0.7rem] text-[#6B6A86] mt-0.5">{a.description}</p>
+                          <p className="text-[0.7rem] text-[#526082] mt-0.5">{a.description}</p>
                         </div>
                         <div className="flex items-center gap-1 shrink-0 pt-0.5">
                           <button
@@ -253,7 +253,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                               onNavigateRoute(a.route);
                               setAlertsOpen(false);
                             }}
-                            className="px-2 py-1 rounded-md bg-[#EFEAFE] text-[#5B2FD8] text-[0.68rem] font-bold hover:bg-[#E1D8FD] cursor-pointer"
+                            className="px-2 py-1 rounded-md bg-[#E8EEFC] text-[#163BB8] text-[0.68rem] font-bold hover:bg-[#D7E2FA] cursor-pointer"
                           >
                             {a.actionLabel}
                           </button>
@@ -262,7 +262,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                               type="button"
                               onClick={() => onMarkAlertRead(a.id)}
                               title="Marcar como lida"
-                              className="p-1 rounded-md text-[#6B6A86] hover:bg-[#ECEAF7] cursor-pointer"
+                              className="p-1 rounded-md text-[#526082] hover:bg-[#DCE3F2] cursor-pointer"
                             >
                               <Check className="w-3.5 h-3.5" />
                             </button>
@@ -278,25 +278,25 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         {/* Vertical divider */}
-        <div className="w-px h-7 bg-[#E5E3F3] mx-0.5" aria-hidden="true" />
+        <div className="w-px h-7 bg-[#DCE3F2] mx-0.5" aria-hidden="true" />
 
         {/* Live date & time */}
-        <div className="flex items-center gap-2 text-[#1E1B3A] shrink-0">
-          <Calendar className="w-[1.05rem] h-[1.05rem] text-[#5B2FD8]" />
+        <div className="flex items-center gap-2 text-[#0E1A3B] shrink-0">
+          <Calendar className="w-[1.05rem] h-[1.05rem] text-[#163BB8]" />
           <div className="leading-tight">
             <p className="text-[0.78rem] font-bold zinc-tabular">{clock.dateStr}</p>
-            <p className="text-[0.68rem] text-[#6B6A86] zinc-tabular">{clock.subStr}</p>
+            <p className="text-[0.68rem] text-[#526082] zinc-tabular">{clock.subStr}</p>
           </div>
         </div>
 
         {/* Electron frameless window controls */}
-        <div className="zinc-titlebar-no-drag flex items-center gap-0.5 ml-1 pl-2 border-l border-[#ECEAF7]">
+        <div className="zinc-titlebar-no-drag flex items-center gap-0.5 ml-1 pl-2 border-l border-[#DCE3F2]">
           <button
             type="button"
             onClick={() => onWindowAction('minimize')}
             aria-label="Minimizar"
             title="Minimizar"
-            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#6B6A86] hover:bg-[#F3F2FA] hover:text-[#1E1B3A] transition-colors cursor-pointer"
+            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#526082] hover:bg-[#F1F5FC] hover:text-[#0E1A3B] transition-colors cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -305,7 +305,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={() => onWindowAction('maximize')}
             aria-label="Maximizar"
             title="Maximizar / Restaurar"
-            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#6B6A86] hover:bg-[#F3F2FA] hover:text-[#1E1B3A] transition-colors cursor-pointer"
+            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#526082] hover:bg-[#F1F5FC] hover:text-[#0E1A3B] transition-colors cursor-pointer"
           >
             <Square className="w-3 h-3" />
           </button>
@@ -314,7 +314,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={() => onWindowAction('close')}
             aria-label="Fechar"
             title="Fechar"
-            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#6B6A86] hover:bg-[#DC2626] hover:text-white transition-colors cursor-pointer"
+            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#526082] hover:bg-[#DC2626] hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>

@@ -143,18 +143,18 @@ export const CatalogView: React.FC<{
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       {/* Cabeçalho */}
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#EFEAFE] border border-[#DDD4FB] flex items-center justify-center shrink-0">
-            <Tag className="w-5 h-5 text-[#5B2FD8]" />
+          <div className="w-10 h-10 rounded-2xl bg-[#E8EEFC] border border-[#CFDCF8] flex items-center justify-center shrink-0">
+            <Tag className="w-5 h-5 text-[#163BB8]" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[1.2rem] font-bold text-[#1E1B3A] truncate">
+            <h1 className="text-[1.2rem] font-bold text-[#0E1A3B] truncate">
               Produtos e serviços
             </h1>
-            <p className="text-[0.76rem] text-[#6B6A86] truncate">
+            <p className="text-[0.76rem] text-[#526082] truncate">
               Catálogo de valor único por locação, reposição, variações e etiquetas por peça.
             </p>
           </div>
@@ -210,8 +210,8 @@ export const CatalogView: React.FC<{
             value: String(metrics.totalItems),
             sub: `${metrics.servicesCount} serviço(s) · ${metrics.withoutPhotoCount} sem foto`,
             icon: Package,
-            bg: '#EFEAFE',
-            color: '#5B2FD8',
+            bg: '#E8EEFC',
+            color: '#163BB8',
           },
           {
             label: 'Patrimônio (custo)',
@@ -248,11 +248,11 @@ export const CatalogView: React.FC<{
                 <Icon className="w-4.5 h-4.5" />
               </div>
               <div className="min-w-0">
-                <p className="text-[0.68rem] font-semibold text-[#6B6A86] truncate">{kpi.label}</p>
-                <p className="text-[1.08rem] font-extrabold text-[#1E1B3A] zinc-tabular truncate leading-tight">
+                <p className="text-[0.68rem] font-semibold text-[#526082] truncate">{kpi.label}</p>
+                <p className="text-[1.08rem] font-extrabold text-[#0E1A3B] zinc-tabular truncate leading-tight">
                   {kpi.value}
                 </p>
-                <p className="text-[0.64rem] text-[#8E8AAE] truncate">{kpi.sub}</p>
+                <p className="text-[0.64rem] text-[#7C88A8] truncate">{kpi.sub}</p>
               </div>
             </ZincCard>
           );
@@ -263,7 +263,7 @@ export const CatalogView: React.FC<{
       <ZincCard className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           <div className="relative w-56 shrink-0">
-            <Search className="w-3.5 h-3.5 text-[#8E8AAE] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               ref={searchInputRef}
               type="text"
@@ -273,7 +273,7 @@ export const CatalogView: React.FC<{
                 setPage(1);
               }}
               placeholder="Buscar nome, código, tag (Ctrl+F)"
-              className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-[#DEDBF0] bg-[#FAF9FE] text-[0.76rem] focus:bg-white focus:border-[#5B2FD8] focus:outline-none"
+              className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] text-[0.76rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
             />
           </div>
 
@@ -283,7 +283,7 @@ export const CatalogView: React.FC<{
               setCatFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-[#DEDBF0] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#1E1B3A]"
+            className="rounded-lg border border-[#CED8EC] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#0E1A3B]"
           >
             <option value="">Todas categorias</option>
             {rootCategories.map((c) => (
@@ -299,7 +299,7 @@ export const CatalogView: React.FC<{
               setTemaFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-[#DEDBF0] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#1E1B3A]"
+            className="rounded-lg border border-[#CED8EC] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#0E1A3B]"
           >
             <option value="">Tema</option>
             {STYLE_THEMES.map((t) => (
@@ -315,7 +315,7 @@ export const CatalogView: React.FC<{
               setCorFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-[#DEDBF0] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#1E1B3A]"
+            className="rounded-lg border border-[#CED8EC] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#0E1A3B]"
           >
             <option value="">Cor</option>
             {COLOR_OPTIONS.map((c) => (
@@ -331,7 +331,7 @@ export const CatalogView: React.FC<{
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-[#DEDBF0] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#1E1B3A]"
+            className="rounded-lg border border-[#CED8EC] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#0E1A3B]"
           >
             <option value="">Status</option>
             <option value="ativo">Ativo</option>
@@ -349,7 +349,7 @@ export const CatalogView: React.FC<{
             className={`px-2.5 py-1.5 rounded-lg text-[0.72rem] font-semibold border cursor-pointer transition-colors ${
               onlyLowStock
                 ? 'bg-[#FEE2E2] text-[#B91C1C] border-[#FCA5A5]'
-                : 'bg-white text-[#4B4968] border-[#DEDBF0] hover:bg-[#FAF9FE]'
+                : 'bg-white text-[#2E3D66] border-[#CED8EC] hover:bg-[#F5F8FE]'
             }`}
           >
             Estoque baixo
@@ -364,7 +364,7 @@ export const CatalogView: React.FC<{
             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[0.72rem] font-semibold border cursor-pointer transition-colors ${
               onlyNoPhoto
                 ? 'bg-[#FEF3C7] text-[#B45309] border-[#FCD34D]'
-                : 'bg-white text-[#4B4968] border-[#DEDBF0] hover:bg-[#FAF9FE]'
+                : 'bg-white text-[#2E3D66] border-[#CED8EC] hover:bg-[#F5F8FE]'
             }`}
           >
             <ImageOff className="w-3 h-3" />
@@ -372,12 +372,12 @@ export const CatalogView: React.FC<{
           </button>
         </div>
 
-        <div className="flex items-center gap-1 p-0.5 bg-[#ECEAF7] rounded-lg shrink-0">
+        <div className="flex items-center gap-1 p-0.5 bg-[#DCE3F2] rounded-lg shrink-0">
           <button
             type="button"
             onClick={() => setViewMode('tabela')}
             className={`p-1.5 rounded-md cursor-pointer ${
-              viewMode === 'tabela' ? 'bg-white text-[#5B2FD8] shadow-sm' : 'text-[#6B6A86]'
+              viewMode === 'tabela' ? 'bg-white text-[#163BB8] shadow-sm' : 'text-[#526082]'
             }`}
             aria-label="Visão em tabela"
           >
@@ -387,7 +387,7 @@ export const CatalogView: React.FC<{
             type="button"
             onClick={() => setViewMode('grade')}
             className={`p-1.5 rounded-md cursor-pointer ${
-              viewMode === 'grade' ? 'bg-white text-[#5B2FD8] shadow-sm' : 'text-[#6B6A86]'
+              viewMode === 'grade' ? 'bg-white text-[#163BB8] shadow-sm' : 'text-[#526082]'
             }`}
             aria-label="Visão em grade"
           >
@@ -398,7 +398,7 @@ export const CatalogView: React.FC<{
 
       {/* Ações em lote */}
       {selectedIds.length > 0 && (
-        <div className="px-3.5 py-2 rounded-xl bg-[#1E1B3A] text-white flex items-center justify-between gap-3 shrink-0 text-[0.76rem]">
+        <div className="px-3.5 py-2 rounded-xl bg-[#0E1A3B] text-white flex items-center justify-between gap-3 shrink-0 text-[0.76rem]">
           <span className="font-semibold">
             {selectedIds.length} item(ns) selecionado(s)
           </span>
@@ -413,11 +413,11 @@ export const CatalogView: React.FC<{
               }}
               className="rounded-lg bg-white/15 border border-white/25 px-2 py-1 text-[0.72rem] text-white"
             >
-              <option value="" className="text-[#1E1B3A]">
+              <option value="" className="text-[#0E1A3B]">
                 Mudar categoria...
               </option>
               {rootCategories.map((c) => (
-                <option key={c.id} value={c.id} className="text-[#1E1B3A]">
+                <option key={c.id} value={c.id} className="text-[#0E1A3B]">
                   {c.nome}
                 </option>
               ))}
@@ -466,7 +466,7 @@ export const CatalogView: React.FC<{
           <div className="flex-1 min-h-0 overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#ECEAF7] bg-[#FAF9FE] text-[0.7rem] font-bold uppercase tracking-wider text-[#6B6A86]">
+                <tr className="border-b border-[#DCE3F2] bg-[#F5F8FE] text-[0.7rem] font-bold uppercase tracking-wider text-[#526082]">
                   <th className="py-2.5 pl-4 pr-2 w-9">
                     <input
                       type="checkbox"
@@ -475,7 +475,7 @@ export const CatalogView: React.FC<{
                         pagedItems.every((i) => selectedIds.includes(i.id))
                       }
                       onChange={toggleSelectPage}
-                      className="accent-[#5B2FD8]"
+                      className="accent-[#163BB8]"
                     />
                   </th>
                   <th className="py-2.5 px-2">Produto / Serviço</th>
@@ -487,7 +487,7 @@ export const CatalogView: React.FC<{
                   <th className="py-2.5 pl-2 pr-4 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F3F2FA] text-[0.79rem]">
+              <tbody className="divide-y divide-[#F1F5FC] text-[0.79rem]">
                 {pagedItems.map((item) => {
                   const cat = categoryMap.get(item.categoriaId);
                   const sub = item.subcategoriaId ? categoryMap.get(item.subcategoriaId) : null;
@@ -499,13 +499,13 @@ export const CatalogView: React.FC<{
                   const cover = item.fotos[0]?.dataUrl;
 
                   return (
-                    <tr key={item.id} className="hover:bg-[#FAF8FF] transition-colors">
+                    <tr key={item.id} className="hover:bg-[#F5F8FE] transition-colors">
                       <td className="py-2.5 pl-4 pr-2">
                         <input
                           type="checkbox"
                           checked={selectedIds.includes(item.id)}
                           onChange={() => toggleSelect(item.id)}
-                          className="accent-[#5B2FD8]"
+                          className="accent-[#163BB8]"
                         />
                       </td>
                       <td className="py-2.5 px-2">
@@ -514,18 +514,18 @@ export const CatalogView: React.FC<{
                             <img
                               src={cover}
                               alt={item.nome}
-                              className="w-9 h-9 rounded-lg object-cover border border-[#ECEAF7] shrink-0"
+                              className="w-9 h-9 rounded-lg object-cover border border-[#DCE3F2] shrink-0"
                             />
                           ) : (
                             <CategoryIcon
                               icon={cat?.icone ?? 'sparkles'}
-                              color={cat?.cor ?? '#5B2FD8'}
+                              color={cat?.cor ?? '#163BB8'}
                               size="sm"
                             />
                           )}
                           <div className="min-w-0">
-                            <p className="font-bold text-[#1E1B3A] truncate">{item.nome}</p>
-                            <p className="text-[0.68rem] text-[#6B6A86] zinc-tabular truncate">
+                            <p className="font-bold text-[#0E1A3B] truncate">{item.nome}</p>
+                            <p className="text-[0.68rem] text-[#526082] zinc-tabular truncate">
                               {item.codigo} · {PRODUCT_TYPE_LABELS[item.tipo]}
                               {item.variacoes.length > 0 ? ` · ${item.variacoes.length} var.` : ''}
                               {item.controlePorPeca ? ' · QR/peça' : ''}
@@ -533,11 +533,11 @@ export const CatalogView: React.FC<{
                           </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-2 text-[0.75rem] text-[#4B4968]">
+                      <td className="py-2.5 px-2 text-[0.75rem] text-[#2E3D66]">
                         <p className="font-medium truncate">{cat?.nome ?? '—'}</p>
-                        {sub && <p className="text-[0.67rem] text-[#8E8AAE] truncate">{sub.nome}</p>}
+                        {sub && <p className="text-[0.67rem] text-[#7C88A8] truncate">{sub.nome}</p>}
                       </td>
-                      <td className="py-2.5 px-2 text-right font-bold text-[#1E1B3A] zinc-tabular">
+                      <td className="py-2.5 px-2 text-right font-bold text-[#0E1A3B] zinc-tabular">
                         {item.sobConsulta
                           ? 'Sob consulta'
                           : item.valorLocacaoCents > 0
@@ -546,16 +546,16 @@ export const CatalogView: React.FC<{
                           ? `${formatBRL(item.precoVendaCents)} (PDV)`
                           : '—'}
                       </td>
-                      <td className="py-2.5 px-2 text-right text-[#6B6A86] zinc-tabular">
+                      <td className="py-2.5 px-2 text-right text-[#526082] zinc-tabular">
                         {item.valorReposicaoCents > 0 ? formatBRL(item.valorReposicaoCents) : '—'}
                       </td>
                       <td className="py-2.5 px-2 text-center zinc-tabular">
                         {item.tipo === 'servico' ? (
-                          <span className="text-[0.7rem] text-[#8E8AAE]">Serviço</span>
+                          <span className="text-[0.7rem] text-[#7C88A8]">Serviço</span>
                         ) : (
                           <span
                             className={`font-bold ${
-                              isLow ? 'text-[#B91C1C]' : 'text-[#1E1B3A]'
+                              isLow ? 'text-[#B91C1C]' : 'text-[#0E1A3B]'
                             }`}
                           >
                             {item.estoqueTotal} {item.unidade}
@@ -571,7 +571,7 @@ export const CatalogView: React.FC<{
                           <button
                             type="button"
                             onClick={() => openEdit(item)}
-                            className="p-1.5 rounded-lg text-[#5B2FD8] hover:bg-[#EFEAFE] cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#163BB8] hover:bg-[#E8EEFC] cursor-pointer"
                             title="Editar"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -582,7 +582,7 @@ export const CatalogView: React.FC<{
                               const copy = duplicateItem(item.id, actorName);
                               if (copy) onNotify(`Duplicado como ${copy.codigo}!`, 'success');
                             }}
-                            className="p-1.5 rounded-lg text-[#6B6A86] hover:bg-[#F3F2FA] cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer"
                             title="Duplicar"
                           >
                             <Copy className="w-3.5 h-3.5" />
@@ -593,7 +593,7 @@ export const CatalogView: React.FC<{
                               softDeleteItem(item.id, actorName);
                               onNotify(`"${item.nome}" movido para a lixeira.`, 'info');
                             }}
-                            className="p-1.5 rounded-lg text-[#9896B0] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#7C88A8] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
                             title="Excluir"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -605,7 +605,7 @@ export const CatalogView: React.FC<{
                 })}
                 {pagedItems.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="py-10 text-center text-[0.82rem] text-[#8E8AAE]">
+                    <td colSpan={8} className="py-10 text-center text-[0.82rem] text-[#7C88A8]">
                       Nenhum produto ou serviço encontrado com esses filtros.
                     </td>
                   </tr>
@@ -623,7 +623,7 @@ export const CatalogView: React.FC<{
                 <div
                   key={item.id}
                   onClick={() => openEdit(item)}
-                  className="rounded-xl border border-[#ECEAF7] bg-white overflow-hidden hover:border-[#B5A5F2] hover:shadow-sm transition-all cursor-pointer flex flex-col"
+                  className="rounded-xl border border-[#DCE3F2] bg-white overflow-hidden hover:border-[#B5A5F2] hover:shadow-sm transition-all cursor-pointer flex flex-col"
                 >
                   <div className="h-24 bg-[#F5F3FC] flex items-center justify-center relative">
                     {cover ? (
@@ -631,7 +631,7 @@ export const CatalogView: React.FC<{
                     ) : (
                       <CategoryIcon
                         icon={cat?.icone ?? 'sparkles'}
-                        color={cat?.cor ?? '#5B2FD8'}
+                        color={cat?.cor ?? '#163BB8'}
                         size="lg"
                       />
                     )}
@@ -640,13 +640,13 @@ export const CatalogView: React.FC<{
                     </span>
                   </div>
                   <div className="p-2.5 flex flex-col gap-0.5">
-                    <p className="text-[0.65rem] font-mono text-[#8E8AAE]">{item.codigo}</p>
-                    <p className="text-[0.78rem] font-bold text-[#1E1B3A] truncate">{item.nome}</p>
+                    <p className="text-[0.65rem] font-mono text-[#7C88A8]">{item.codigo}</p>
+                    <p className="text-[0.78rem] font-bold text-[#0E1A3B] truncate">{item.nome}</p>
                     <div className="flex items-center justify-between mt-1 text-[0.74rem]">
-                      <span className="font-extrabold text-[#5B2FD8] zinc-tabular">
+                      <span className="font-extrabold text-[#163BB8] zinc-tabular">
                         {item.sobConsulta ? 'Consulta' : formatBRL(item.valorLocacaoCents)}
                       </span>
-                      <span className="text-[#6B6A86] zinc-tabular">
+                      <span className="text-[#526082] zinc-tabular">
                         {item.tipo === 'servico' ? 'Serviço' : `${item.estoqueTotal} ${item.unidade}`}
                       </span>
                     </div>
@@ -657,7 +657,7 @@ export const CatalogView: React.FC<{
           </div>
         )}
 
-        <div className="px-4 py-2.5 border-t border-[#ECEAF7] bg-[#FAF9FE] shrink-0">
+        <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
           <ZincPagination
             page={safePage}
             totalPages={totalPages}

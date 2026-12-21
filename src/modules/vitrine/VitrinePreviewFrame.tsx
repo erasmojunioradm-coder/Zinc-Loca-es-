@@ -166,7 +166,7 @@ export const VitrinePreviewFrame: React.FC<{
     return (
       <article
         key={prod.id}
-        className="group bg-white border border-[#ECEAF7] rounded-2xl overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
+        className="group bg-white border border-[#DCE3F2] rounded-2xl overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
       >
         <button
           type="button"
@@ -183,14 +183,14 @@ export const VitrinePreviewFrame: React.FC<{
         </button>
         <div className="p-3 flex-1 flex flex-col justify-between gap-2">
           <div>
-            <p className="text-[0.68rem] uppercase tracking-wider text-[#6B6A86] truncate">
+            <p className="text-[0.68rem] uppercase tracking-wider text-[#526082] truncate">
               {prod.categoriaNome}
               {prod.novidade ? ' · Novidade' : prod.featured ? ' · Destaque' : ''}
             </p>
             <button
               type="button"
               onClick={() => openProduct(prod)}
-              className="text-[0.86rem] font-semibold text-[#1E1B3A] text-left hover:text-[#5B2FD8] line-clamp-2 mt-0.5 cursor-pointer"
+              className="text-[0.86rem] font-semibold text-[#0E1A3B] text-left hover:text-[#163BB8] line-clamp-2 mt-0.5 cursor-pointer"
             >
               {prod.nome}
             </button>
@@ -204,7 +204,7 @@ export const VitrinePreviewFrame: React.FC<{
             )}
           </div>
           <div className="flex items-center justify-between gap-2 pt-1">
-            <span className="text-[0.84rem] font-bold text-[#1E1B3A] tabular-nums">
+            <span className="text-[0.84rem] font-bold text-[#0E1A3B] tabular-nums">
               {formatPublicPrice(prod.priceMode, prod.valorLocacaoCents)}
             </span>
             <button
@@ -248,16 +248,16 @@ export const VitrinePreviewFrame: React.FC<{
   return (
     <div className="w-full h-full flex flex-col items-center justify-start gap-2.5 overflow-hidden">
       {/* Barra superior da simulação: endereço curto + modo Instagram */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-white border border-[#ECEAF7] rounded-xl text-[0.74rem] shrink-0">
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-white border border-[#DCE3F2] rounded-xl text-[0.74rem] shrink-0">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="font-semibold text-[#6B6A86] shrink-0">URL curta:</span>
-          <code className="px-2 py-0.5 rounded bg-[#F7F6FC] border border-[#ECEAF7] text-[#1E1B3A] truncate">
+          <span className="font-semibold text-[#526082] shrink-0">URL curta:</span>
+          <code className="px-2 py-0.5 rounded bg-[#F3F6FC] border border-[#DCE3F2] text-[#0E1A3B] truncate">
             {currentFullUrl}
           </code>
           <button
             type="button"
             onClick={handleCopyCurrentLink}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#DEDBF0] hover:bg-[#F3F2FA] text-[#1E1B3A] font-semibold cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#CED8EC] hover:bg-[#F1F5FC] text-[#0E1A3B] font-semibold cursor-pointer shrink-0"
           >
             {copiedLink ? <Check className="w-3 h-3 text-[#15803D]" /> : <Copy className="w-3 h-3" />}
             Copiar
@@ -265,19 +265,19 @@ export const VitrinePreviewFrame: React.FC<{
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <label className="inline-flex items-center gap-1.5 cursor-pointer text-[#4B4968]">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer text-[#2E3D66]">
             <input
               type="checkbox"
               checked={fromInstagram}
               onChange={(e) => setFromInstagram(e.target.checked)}
-              className="accent-[#5B2FD8]"
+              className="accent-[#163BB8]"
             />
             <span>Simular clique via Instagram (?origem=instagram)</span>
           </label>
           <button
             type="button"
             onClick={() => setRoute({ page: 'links' })}
-            className="px-2.5 py-1 rounded-lg bg-[#EFEAFE] text-[#5B2FD8] font-semibold cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-[#E8EEFC] text-[#163BB8] font-semibold cursor-pointer"
           >
             Página Links (Bio)
           </button>
@@ -286,49 +286,49 @@ export const VitrinePreviewFrame: React.FC<{
 
       {/* Container da vitrine (Celular 390px ou Computador 100%) */}
       <div
-        className={`flex-1 min-h-0 flex flex-col bg-[#FAF9FE] border border-[#D9D5EC] overflow-hidden relative ${
+        className={`flex-1 min-h-0 flex flex-col bg-[#F5F8FE] border border-[#D9D5EC] overflow-hidden relative ${
           isMobile
-            ? 'w-[390px] max-w-full rounded-[28px] shadow-xl border-[6px] border-[#1E1B3A]'
+            ? 'w-[390px] max-w-full rounded-[28px] shadow-xl border-[6px] border-[#0E1A3B]'
             : 'w-full rounded-2xl shadow-sm'
         }`}
       >
         {/* Top bar (3 zones, single-line) */}
-        <header className="bg-white/95 backdrop-blur border-b border-[#ECEAF7] px-4 h-14 flex items-center justify-between gap-4 shrink-0">
+        <header className="bg-white/95 backdrop-blur border-b border-[#DCE3F2] px-4 h-14 flex items-center justify-between gap-4 shrink-0">
           <button
             type="button"
             onClick={() => setRoute({ page: 'home' })}
-            className="text-[0.98rem] font-extrabold text-[#1E1B3A] whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-[0.98rem] font-extrabold text-[#0E1A3B] whitespace-nowrap shrink-0 cursor-pointer"
           >
             {snapshot.config.logoText || snapshot.config.siteTitle}
           </button>
 
           {!isMobile && (
-            <nav className="flex items-center gap-5 text-[0.82rem] font-medium text-[#6B6A86]">
+            <nav className="flex items-center gap-5 text-[0.82rem] font-medium text-[#526082]">
               <button
                 type="button"
                 onClick={() => setRoute({ page: 'home' })}
-                className="hover:text-[#1E1B3A] whitespace-nowrap shrink-0 cursor-pointer"
+                className="hover:text-[#0E1A3B] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Início
               </button>
               <button
                 type="button"
                 onClick={() => setRoute({ page: 'kits' })}
-                className="hover:text-[#1E1B3A] whitespace-nowrap shrink-0 cursor-pointer"
+                className="hover:text-[#0E1A3B] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Kits
               </button>
               <button
                 type="button"
                 onClick={() => setRoute({ page: 'galeria' })}
-                className="hover:text-[#1E1B3A] whitespace-nowrap shrink-0 cursor-pointer"
+                className="hover:text-[#0E1A3B] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Galeria
               </button>
               <button
                 type="button"
                 onClick={() => setRoute({ page: 'faq' })}
-                className="hover:text-[#1E1B3A] whitespace-nowrap shrink-0 cursor-pointer"
+                className="hover:text-[#0E1A3B] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Dúvidas
               </button>
@@ -364,8 +364,8 @@ export const VitrinePreviewFrame: React.FC<{
                   onClick={() => setRoute(tab.p)}
                   className={`px-3 py-1.5 min-h-[36px] rounded-lg text-[0.74rem] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                     route.page === tab.p.page
-                      ? 'bg-[#1E1B3A] text-white'
-                      : 'bg-white border border-[#ECEAF7] text-[#4B4968]'
+                      ? 'bg-[#0E1A3B] text-white'
+                      : 'bg-white border border-[#DCE3F2] text-[#2E3D66]'
                   }`}
                 >
                   {tab.label}
@@ -379,7 +379,7 @@ export const VitrinePreviewFrame: React.FC<{
             <>
               {/* Hero */}
               <section
-                className={`bg-white border border-[#ECEAF7] rounded-2xl overflow-hidden grid ${
+                className={`bg-white border border-[#DCE3F2] rounded-2xl overflow-hidden grid ${
                   isMobile ? 'grid-cols-1' : 'grid-cols-12 items-stretch'
                 }`}
               >
@@ -388,13 +388,13 @@ export const VitrinePreviewFrame: React.FC<{
                     isMobile ? 'p-4' : 'col-span-6 p-6 flex flex-col justify-center'
                   }`}
                 >
-                  <p className="text-[0.72rem] font-semibold uppercase tracking-wider text-[#6B6A86]">
+                  <p className="text-[0.72rem] font-semibold uppercase tracking-wider text-[#526082]">
                     {snapshot.config.siteTitle} · Atualizado {snapshot.availability.generatedAtLabel}
                   </p>
-                  <h2 className="text-[1.4rem] font-extrabold text-[#1E1B3A] leading-tight mt-1 text-balance">
+                  <h2 className="text-[1.4rem] font-extrabold text-[#0E1A3B] leading-tight mt-1 text-balance">
                     {snapshot.config.bannerTitle}
                   </h2>
-                  <p className="text-[0.84rem] text-[#4B4968] mt-2 leading-relaxed">
+                  <p className="text-[0.84rem] text-[#2E3D66] mt-2 leading-relaxed">
                     {snapshot.config.bannerSubtitle}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -409,7 +409,7 @@ export const VitrinePreviewFrame: React.FC<{
                     <button
                       type="button"
                       onClick={() => setRoute({ page: 'kits' })}
-                      className="px-4 py-2.5 min-h-[44px] rounded-xl border border-[#DEDBF0] bg-white text-[#1E1B3A] text-[0.82rem] font-semibold cursor-pointer"
+                      className="px-4 py-2.5 min-h-[44px] rounded-xl border border-[#CED8EC] bg-white text-[#0E1A3B] text-[0.82rem] font-semibold cursor-pointer"
                     >
                       Ver kits por tema
                     </button>
@@ -427,9 +427,9 @@ export const VitrinePreviewFrame: React.FC<{
 
               {/* Seletor rápido de data + Categorias */}
               <section className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-[#ECEAF7] rounded-xl p-3">
-                  <div className="flex items-center gap-2 text-[0.78rem] font-semibold text-[#1E1B3A]">
-                    <CalendarDays className="w-4 h-4 text-[#5B2FD8]" />
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-[#DCE3F2] rounded-xl p-3">
+                  <div className="flex items-center gap-2 text-[0.78rem] font-semibold text-[#0E1A3B]">
+                    <CalendarDays className="w-4 h-4 text-[#163BB8]" />
                     <span>Data da sua festa (ver disponibilidade):</span>
                   </div>
                   <input
@@ -437,7 +437,7 @@ export const VitrinePreviewFrame: React.FC<{
                     aria-label="Data da festa na vitrine"
                     value={form.dataEvento}
                     onChange={(e) => setForm((f) => ({ ...f, dataEvento: e.target.value }))}
-                    className="px-3 py-1.5 min-h-[40px] rounded-lg border border-[#DEDBF0] text-[0.8rem] text-[#1E1B3A]"
+                    className="px-3 py-1.5 min-h-[40px] rounded-lg border border-[#CED8EC] text-[0.8rem] text-[#0E1A3B]"
                   />
                 </div>
 
@@ -447,7 +447,7 @@ export const VitrinePreviewFrame: React.FC<{
                       key={cat.id}
                       type="button"
                       onClick={() => setRoute({ page: 'categoria', slug: cat.slug })}
-                      className="px-3.5 py-2 min-h-[40px] rounded-xl bg-white border border-[#ECEAF7] hover:border-[#5B2FD8] text-[0.78rem] font-semibold text-[#1E1B3A] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-3.5 py-2 min-h-[40px] rounded-xl bg-white border border-[#DCE3F2] hover:border-[#163BB8] text-[0.78rem] font-semibold text-[#0E1A3B] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {cat.nome} ({cat.count})
                     </button>
@@ -458,7 +458,7 @@ export const VitrinePreviewFrame: React.FC<{
               {/* Destaques & Novidades */}
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[1rem] font-bold text-[#1E1B3A]">
+                  <h3 className="text-[1rem] font-bold text-[#0E1A3B]">
                     Mais pedidos e novidades
                   </h3>
                   {snapshot.categories[0] && (
@@ -467,7 +467,7 @@ export const VitrinePreviewFrame: React.FC<{
                       onClick={() =>
                         setRoute({ page: 'categoria', slug: snapshot.categories[0].slug })
                       }
-                      className="text-[0.76rem] font-semibold text-[#5B2FD8] cursor-pointer"
+                      className="text-[0.76rem] font-semibold text-[#163BB8] cursor-pointer"
                     >
                       Explorar tudo →
                     </button>
@@ -483,26 +483,26 @@ export const VitrinePreviewFrame: React.FC<{
               </section>
 
               {/* Como funciona + Rodapé institucional */}
-              <section className="bg-white border border-[#ECEAF7] rounded-2xl p-4 space-y-2">
-                <h3 className="text-[0.94rem] font-bold text-[#1E1B3A]">
+              <section className="bg-white border border-[#DCE3F2] rounded-2xl p-4 space-y-2">
+                <h3 className="text-[0.94rem] font-bold text-[#0E1A3B]">
                   Como funciona em 3 passos
                 </h3>
                 <div
-                  className={`grid gap-3 text-[0.78rem] text-[#4B4968] ${
+                  className={`grid gap-3 text-[0.78rem] text-[#2E3D66] ${
                     isMobile ? 'grid-cols-1' : 'grid-cols-3'
                   }`}
                 >
                   <div>
-                    <strong className="text-[#1E1B3A]">1. Escolha</strong> — Navegue por categorias ou kits e adicione ao orçamento.
+                    <strong className="text-[#0E1A3B]">1. Escolha</strong> — Navegue por categorias ou kits e adicione ao orçamento.
                   </div>
                   <div>
-                    <strong className="text-[#1E1B3A]">2. Peça no WhatsApp</strong> — Informe data e local em 1 clique.
+                    <strong className="text-[#0E1A3B]">2. Peça no WhatsApp</strong> — Informe data e local em 1 clique.
                   </div>
                   <div>
-                    <strong className="text-[#1E1B3A]">3. Confirmação</strong> — Validamos o estoque e enviamos o contrato oficial.
+                    <strong className="text-[#0E1A3B]">3. Confirmação</strong> — Validamos o estoque e enviamos o contrato oficial.
                   </div>
                 </div>
-                <div className="pt-2 border-t border-[#ECEAF7] flex flex-wrap items-center gap-3 text-[0.74rem] text-[#6B6A86]">
+                <div className="pt-2 border-t border-[#DCE3F2] flex flex-wrap items-center gap-3 text-[0.74rem] text-[#526082]">
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" /> {snapshot.config.address}
                   </span>
@@ -522,30 +522,30 @@ export const VitrinePreviewFrame: React.FC<{
                 <button
                   type="button"
                   onClick={() => setRoute({ page: 'home' })}
-                  className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#5B2FD8] cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#163BB8] cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" /> Voltar
                 </button>
-                <span className="text-[0.76rem] text-[#6B6A86]">
+                <span className="text-[0.76rem] text-[#526082]">
                   {activeCategory.nome}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-[#8E8AAE] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Buscar peça..."
-                    className="w-full pl-8 pr-3 py-2 min-h-[40px] rounded-xl border border-[#DEDBF0] bg-white text-[0.8rem]"
+                    className="w-full pl-8 pr-3 py-2 min-h-[40px] rounded-xl border border-[#CED8EC] bg-white text-[0.8rem]"
                   />
                 </div>
                 <select
                   value={selectedThemeFilter}
                   onChange={(e) => setSelectedThemeFilter(e.target.value)}
-                  className="px-3 py-2 min-h-[40px] rounded-xl border border-[#DEDBF0] bg-white text-[0.8rem]"
+                  className="px-3 py-2 min-h-[40px] rounded-xl border border-[#CED8EC] bg-white text-[0.8rem]"
                 >
                   <option value="">Todos os temas</option>
                   {allThemes.map((t) => (
@@ -557,7 +557,7 @@ export const VitrinePreviewFrame: React.FC<{
                 <select
                   value={selectedColorFilter}
                   onChange={(e) => setSelectedColorFilter(e.target.value)}
-                  className="px-3 py-2 min-h-[40px] rounded-xl border border-[#DEDBF0] bg-white text-[0.8rem]"
+                  className="px-3 py-2 min-h-[40px] rounded-xl border border-[#CED8EC] bg-white text-[0.8rem]"
                 >
                   <option value="">Todas as cores</option>
                   {allColors.map((c) => (
@@ -592,7 +592,7 @@ export const VitrinePreviewFrame: React.FC<{
                 onClick={() =>
                   setRoute({ page: 'categoria', slug: activeProduct.categoriaSlug })
                 }
-                className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#5B2FD8] cursor-pointer"
+                className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#163BB8] cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> {activeProduct.categoriaNome}
               </button>
@@ -603,7 +603,7 @@ export const VitrinePreviewFrame: React.FC<{
                 }`}
               >
                 <div className={isMobile ? '' : 'col-span-6 space-y-2'}>
-                  <div className="relative aspect-[4/3] bg-white border border-[#ECEAF7] rounded-2xl overflow-hidden">
+                  <div className="relative aspect-[4/3] bg-white border border-[#DCE3F2] rounded-2xl overflow-hidden">
                     <img
                       src={activeProduct.fotos[selectedPhotoIdx] ?? activeProduct.fotos[0]}
                       alt={activeProduct.nome}
@@ -618,7 +618,7 @@ export const VitrinePreviewFrame: React.FC<{
                         )
                       }
                       aria-label="Ampliar foto"
-                      className="absolute bottom-3 right-3 p-2 rounded-full bg-white/90 border border-[#ECEAF7] text-[#1E1B3A] cursor-pointer"
+                      className="absolute bottom-3 right-3 p-2 rounded-full bg-white/90 border border-[#DCE3F2] text-[#0E1A3B] cursor-pointer"
                     >
                       <ZoomIn className="w-4 h-4" />
                     </button>
@@ -631,7 +631,7 @@ export const VitrinePreviewFrame: React.FC<{
                           type="button"
                           onClick={() => setSelectedPhotoIdx(idx)}
                           className={`w-16 h-12 rounded-lg overflow-hidden border-2 cursor-pointer shrink-0 ${
-                            idx === selectedPhotoIdx ? 'border-[#5B2FD8]' : 'border-transparent'
+                            idx === selectedPhotoIdx ? 'border-[#163BB8]' : 'border-transparent'
                           }`}
                         >
                           <img src={url} alt="" className="w-full h-full object-cover" />
@@ -644,30 +644,30 @@ export const VitrinePreviewFrame: React.FC<{
                 <div
                   className={`${
                     isMobile ? '' : 'col-span-6'
-                  } bg-white border border-[#ECEAF7] rounded-2xl p-4 space-y-3`}
+                  } bg-white border border-[#DCE3F2] rounded-2xl p-4 space-y-3`}
                 >
-                  <p className="text-[0.72rem] font-semibold uppercase tracking-wider text-[#6B6A86]">
+                  <p className="text-[0.72rem] font-semibold uppercase tracking-wider text-[#526082]">
                     {activeProduct.categoriaNome} · {activeProduct.medidas}
                   </p>
-                  <h2 className="text-[1.25rem] font-extrabold text-[#1E1B3A]">
+                  <h2 className="text-[1.25rem] font-extrabold text-[#0E1A3B]">
                     {activeProduct.nome}
                   </h2>
-                  <p className="text-[0.84rem] text-[#4B4968] leading-relaxed">
+                  <p className="text-[0.84rem] text-[#2E3D66] leading-relaxed">
                     {activeProduct.descricao}
                   </p>
-                  <p className="text-[1.2rem] font-extrabold text-[#5B2FD8] tabular-nums">
+                  <p className="text-[1.2rem] font-extrabold text-[#163BB8] tabular-nums">
                     {formatPublicPrice(activeProduct.priceMode, activeProduct.valorLocacaoCents)}
                   </p>
 
-                  <div className="p-2.5 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] space-y-1.5">
-                    <label className="text-[0.74rem] font-semibold text-[#4B4968] block">
+                  <div className="p-2.5 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] space-y-1.5">
+                    <label className="text-[0.74rem] font-semibold text-[#2E3D66] block">
                       Consultar disponibilidade aproximada para sua data:
                     </label>
                     <input
                       type="date"
                       value={form.dataEvento}
                       onChange={(e) => setForm((f) => ({ ...f, dataEvento: e.target.value }))}
-                      className="w-full px-3 py-1.5 min-h-[40px] rounded-lg border border-[#DEDBF0] bg-white text-[0.8rem]"
+                      className="w-full px-3 py-1.5 min-h-[40px] rounded-lg border border-[#CED8EC] bg-white text-[0.8rem]"
                     />
                     {(() => {
                       const st = lookupProductDateAvailability(
@@ -711,7 +711,7 @@ export const VitrinePreviewFrame: React.FC<{
                     <button
                       type="button"
                       onClick={handleCopyCurrentLink}
-                      className="min-h-[44px] px-3 py-2 rounded-xl border border-[#DEDBF0] bg-white text-[#1E1B3A] text-[0.8rem] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[44px] px-3 py-2 rounded-xl border border-[#CED8EC] bg-white text-[#0E1A3B] text-[0.8rem] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Share2 className="w-4 h-4" /> Compartilhar
                     </button>
@@ -724,12 +724,12 @@ export const VitrinePreviewFrame: React.FC<{
           {/* ---------- PÁGINA KITS ---------- */}
           {route.page === 'kits' && (
             <section className="space-y-3">
-              <h2 className="text-[1.1rem] font-bold text-[#1E1B3A]">Kits por Tema</h2>
+              <h2 className="text-[1.1rem] font-bold text-[#0E1A3B]">Kits por Tema</h2>
               <div className={`grid gap-3 ${isMobile ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {snapshot.kits.map((kit) => (
                   <article
                     key={kit.id}
-                    className="bg-white border border-[#ECEAF7] rounded-2xl overflow-hidden flex flex-col"
+                    className="bg-white border border-[#DCE3F2] rounded-2xl overflow-hidden flex flex-col"
                   >
                     <div className="aspect-[16/9] bg-[#F5F4FA]">
                       <img
@@ -740,17 +740,17 @@ export const VitrinePreviewFrame: React.FC<{
                       />
                     </div>
                     <div className="p-3.5 space-y-1.5">
-                      <p className="text-[0.7rem] uppercase tracking-wider text-[#6B6A86]">
+                      <p className="text-[0.7rem] uppercase tracking-wider text-[#526082]">
                         {kit.tema} · Até {kit.capacidadePessoas} convidados
                       </p>
-                      <h3 className="text-[0.95rem] font-bold text-[#1E1B3A]">{kit.nome}</h3>
+                      <h3 className="text-[0.95rem] font-bold text-[#0E1A3B]">{kit.nome}</h3>
                       {kit.economiaCents > 0 && (
                         <p className="text-[0.74rem] font-semibold text-[#15803D]">
                           Economia de {formatBRL(kit.economiaCents)} no combo
                         </p>
                       )}
                       <div className="flex items-center justify-between pt-2">
-                        <span className="text-[0.95rem] font-extrabold text-[#5B2FD8] tabular-nums">
+                        <span className="text-[0.95rem] font-extrabold text-[#163BB8] tabular-nums">
                           {formatPublicPrice(kit.priceMode, kit.precoKitCents)}
                         </span>
                         <button
@@ -775,25 +775,25 @@ export const VitrinePreviewFrame: React.FC<{
               <button
                 type="button"
                 onClick={() => setRoute({ page: 'kits' })}
-                className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#5B2FD8] cursor-pointer"
+                className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#163BB8] cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> Voltar aos kits
               </button>
-              <div className="bg-white border border-[#ECEAF7] rounded-2xl p-4 space-y-3">
+              <div className="bg-white border border-[#DCE3F2] rounded-2xl p-4 space-y-3">
                 <img
                   src={activeKit.fotos[0]}
                   alt={activeKit.nome}
                   className="w-full h-48 object-cover rounded-xl"
                 />
-                <h2 className="text-[1.15rem] font-extrabold text-[#1E1B3A]">
+                <h2 className="text-[1.15rem] font-extrabold text-[#0E1A3B]">
                   {activeKit.nome}
                 </h2>
-                <p className="text-[0.82rem] text-[#4B4968]">{activeKit.descricao}</p>
-                <div className="p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7]">
-                  <p className="text-[0.74rem] font-bold text-[#1E1B3A] mb-1.5">
+                <p className="text-[0.82rem] text-[#2E3D66]">{activeKit.descricao}</p>
+                <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2]">
+                  <p className="text-[0.74rem] font-bold text-[#0E1A3B] mb-1.5">
                     Itens inclusos neste kit:
                   </p>
-                  <ul className="space-y-1 text-[0.78rem] text-[#4B4968]">
+                  <ul className="space-y-1 text-[0.78rem] text-[#2E3D66]">
                     {activeKit.itensNomes.map((it, idx) => (
                       <li key={idx}>
                         • {it.quantidade}x {it.nome}
@@ -803,7 +803,7 @@ export const VitrinePreviewFrame: React.FC<{
                 </div>
                 <div className="flex items-center justify-between pt-2">
                   <div>
-                    <p className="text-[1.1rem] font-extrabold text-[#5B2FD8] tabular-nums">
+                    <p className="text-[1.1rem] font-extrabold text-[#163BB8] tabular-nums">
                       {formatPublicPrice(activeKit.priceMode, activeKit.precoKitCents)}
                     </p>
                     {activeKit.economiaCents > 0 && (
@@ -839,14 +839,14 @@ export const VitrinePreviewFrame: React.FC<{
           {/* ---------- GALERIA ---------- */}
           {route.page === 'galeria' && (
             <section className="space-y-3">
-              <h2 className="text-[1.1rem] font-bold text-[#1E1B3A]">
+              <h2 className="text-[1.1rem] font-bold text-[#0E1A3B]">
                 Montagens realizadas
               </h2>
               <div className={`grid gap-3 ${isMobile ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {snapshot.gallery.map((album) => (
                   <article
                     key={album.id}
-                    className="bg-white border border-[#ECEAF7] rounded-2xl overflow-hidden"
+                    className="bg-white border border-[#DCE3F2] rounded-2xl overflow-hidden"
                   >
                     <img
                       src={album.fotos[0]?.url}
@@ -854,9 +854,9 @@ export const VitrinePreviewFrame: React.FC<{
                       className="w-full h-44 object-cover"
                     />
                     <div className="p-3.5">
-                      <p className="text-[0.7rem] text-[#6B6A86] uppercase">{album.tema}</p>
-                      <h3 className="text-[0.94rem] font-bold text-[#1E1B3A]">{album.nome}</h3>
-                      <p className="text-[0.78rem] text-[#4B4968] mt-1">{album.descricao}</p>
+                      <p className="text-[0.7rem] text-[#526082] uppercase">{album.tema}</p>
+                      <h3 className="text-[0.94rem] font-bold text-[#0E1A3B]">{album.nome}</h3>
+                      <p className="text-[0.78rem] text-[#2E3D66] mt-1">{album.descricao}</p>
                     </div>
                   </article>
                 ))}
@@ -868,7 +868,7 @@ export const VitrinePreviewFrame: React.FC<{
           {route.page === 'orcamento' && (
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-[1.1rem] font-bold text-[#1E1B3A]">
+                <h2 className="text-[1.1rem] font-bold text-[#0E1A3B]">
                   Pedido de orçamento
                 </h2>
                 {cart.length > 0 && (
@@ -882,16 +882,16 @@ export const VitrinePreviewFrame: React.FC<{
                 )}
               </div>
 
-              <p className="text-[0.76rem] text-[#4B4968] bg-white border border-[#ECEAF7] rounded-xl px-3 py-2">
+              <p className="text-[0.76rem] text-[#2E3D66] bg-white border border-[#DCE3F2] rounded-xl px-3 py-2">
                 Isto é um pedido de orçamento, sem pagamento. Responderemos em breve.
               </p>
 
               {cart.length === 0 ? (
-                <div className="bg-white border border-[#ECEAF7] rounded-2xl p-6 text-center space-y-2">
-                  <p className="text-[0.86rem] font-semibold text-[#1E1B3A]">
+                <div className="bg-white border border-[#DCE3F2] rounded-2xl p-6 text-center space-y-2">
+                  <p className="text-[0.86rem] font-semibold text-[#0E1A3B]">
                     Sua lista de orçamento está vazia
                   </p>
-                  <p className="text-[0.78rem] text-[#6B6A86]">
+                  <p className="text-[0.78rem] text-[#526082]">
                     Escolha peças ou kits no catálogo para montar seu pedido.
                   </p>
                   <button
@@ -927,14 +927,14 @@ export const VitrinePreviewFrame: React.FC<{
                       return (
                         <div
                           key={`${item.kind}-${item.id}`}
-                          className="bg-white border border-[#ECEAF7] rounded-xl p-3 flex flex-col gap-2"
+                          className="bg-white border border-[#DCE3F2] rounded-xl p-3 flex flex-col gap-2"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-[0.84rem] font-bold text-[#1E1B3A] truncate">
+                              <p className="text-[0.84rem] font-bold text-[#0E1A3B] truncate">
                                 {item.nome}
                               </p>
-                              <p className="text-[0.74rem] text-[#6B6A86] tabular-nums">
+                              <p className="text-[0.74rem] text-[#526082] tabular-nums">
                                 {formatPublicPrice(item.priceMode, item.unitCents)}
                               </p>
                             </div>
@@ -943,7 +943,7 @@ export const VitrinePreviewFrame: React.FC<{
                                 type="button"
                                 aria-label="Diminuir quantidade"
                                 onClick={() => updateCartQty(item.id, item.kind, -1)}
-                                className="w-9 h-9 rounded-lg border border-[#DEDBF0] flex items-center justify-center cursor-pointer"
+                                className="w-9 h-9 rounded-lg border border-[#CED8EC] flex items-center justify-center cursor-pointer"
                               >
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
@@ -954,7 +954,7 @@ export const VitrinePreviewFrame: React.FC<{
                                 type="button"
                                 aria-label="Aumentar quantidade"
                                 onClick={() => updateCartQty(item.id, item.kind, 1)}
-                                className="w-9 h-9 rounded-lg border border-[#DEDBF0] flex items-center justify-center cursor-pointer"
+                                className="w-9 h-9 rounded-lg border border-[#CED8EC] flex items-center justify-center cursor-pointer"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                               </button>
@@ -971,7 +971,7 @@ export const VitrinePreviewFrame: React.FC<{
                                 <button
                                   type="button"
                                   onClick={() => openProduct(similarProd)}
-                                  className="ml-2 underline text-[#5B2FD8] cursor-pointer"
+                                  className="ml-2 underline text-[#163BB8] cursor-pointer"
                                 >
                                   Ver similar disponível: {similarProd.nome}
                                 </button>
@@ -984,32 +984,32 @@ export const VitrinePreviewFrame: React.FC<{
                   </div>
 
                   {/* Dados do visitante para enviar o pedido no WhatsApp */}
-                  <div className="bg-white border border-[#ECEAF7] rounded-2xl p-3.5 space-y-2.5">
+                  <div className="bg-white border border-[#DCE3F2] rounded-2xl p-3.5 space-y-2.5">
                     <div className={`grid gap-2 ${isMobile ? 'grid-cols-1' : 'grid-cols-2'}`}>
                       <input
                         type="text"
                         placeholder="Seu nome *"
                         value={form.nome}
                         onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))}
-                        className="px-3 py-2 min-h-[42px] rounded-xl border border-[#DEDBF0] text-[0.8rem]"
+                        className="px-3 py-2 min-h-[42px] rounded-xl border border-[#CED8EC] text-[0.8rem]"
                       />
                       <input
                         type="text"
                         placeholder="Seu WhatsApp *"
                         value={form.whatsapp}
                         onChange={(e) => setForm((f) => ({ ...f, whatsapp: e.target.value }))}
-                        className="px-3 py-2 min-h-[42px] rounded-xl border border-[#DEDBF0] text-[0.8rem]"
+                        className="px-3 py-2 min-h-[42px] rounded-xl border border-[#CED8EC] text-[0.8rem]"
                       />
-                      <label className="text-[0.72rem] font-semibold text-[#6B6A86]">
+                      <label className="text-[0.72rem] font-semibold text-[#526082]">
                         Data do evento
                         <input
                           type="date"
                           value={form.dataEvento}
                           onChange={(e) => setForm((f) => ({ ...f, dataEvento: e.target.value }))}
-                          className="mt-1 w-full px-3 py-2 min-h-[42px] rounded-xl border border-[#DEDBF0] text-[0.8rem] text-[#1E1B3A]"
+                          className="mt-1 w-full px-3 py-2 min-h-[42px] rounded-xl border border-[#CED8EC] text-[0.8rem] text-[#0E1A3B]"
                         />
                       </label>
-                      <label className="text-[0.72rem] font-semibold text-[#6B6A86]">
+                      <label className="text-[0.72rem] font-semibold text-[#526082]">
                         Data desejada de retirada
                         <input
                           type="date"
@@ -1017,7 +1017,7 @@ export const VitrinePreviewFrame: React.FC<{
                           onChange={(e) =>
                             setForm((f) => ({ ...f, dataRetirada: e.target.value }))
                           }
-                          className="mt-1 w-full px-3 py-2 min-h-[42px] rounded-xl border border-[#DEDBF0] text-[0.8rem] text-[#1E1B3A]"
+                          className="mt-1 w-full px-3 py-2 min-h-[42px] rounded-xl border border-[#CED8EC] text-[0.8rem] text-[#0E1A3B]"
                         />
                       </label>
                       <input
@@ -1025,14 +1025,14 @@ export const VitrinePreviewFrame: React.FC<{
                         placeholder="Nº de convidados"
                         value={form.convidados}
                         onChange={(e) => setForm((f) => ({ ...f, convidados: e.target.value }))}
-                        className="px-3 py-2 min-h-[42px] rounded-xl border border-[#DEDBF0] text-[0.8rem]"
+                        className="px-3 py-2 min-h-[42px] rounded-xl border border-[#CED8EC] text-[0.8rem]"
                       />
                       <input
                         type="text"
                         placeholder="Cidade / Bairro"
                         value={form.cidadeBairro}
                         onChange={(e) => setForm((f) => ({ ...f, cidadeBairro: e.target.value }))}
-                        className="px-3 py-2 min-h-[42px] rounded-xl border border-[#DEDBF0] text-[0.8rem]"
+                        className="px-3 py-2 min-h-[42px] rounded-xl border border-[#CED8EC] text-[0.8rem]"
                       />
                     </div>
                     <textarea
@@ -1040,17 +1040,17 @@ export const VitrinePreviewFrame: React.FC<{
                       placeholder="Observações (horário, escadas, entrega ou retirada...)"
                       value={form.observacoes}
                       onChange={(e) => setForm((f) => ({ ...f, observacoes: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DEDBF0] text-[0.8rem]"
+                      className="w-full px-3 py-2 rounded-xl border border-[#CED8EC] text-[0.8rem]"
                     />
 
                     <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
                       <div className="text-[0.78rem]">
-                        <span className="text-[#6B6A86]">Estimativa inicial: </span>
-                        <strong className="text-[#1E1B3A] tabular-nums">
+                        <span className="text-[#526082]">Estimativa inicial: </span>
+                        <strong className="text-[#0E1A3B] tabular-nums">
                           {formatBRL(waOrder.estimatedTotalCents)}
                         </strong>
                         {waOrder.hasConsultOnly && (
-                          <span className="text-[#6B6A86]"> (+ sob consulta)</span>
+                          <span className="text-[#526082]"> (+ sob consulta)</span>
                         )}
                       </div>
 
@@ -1074,14 +1074,14 @@ export const VitrinePreviewFrame: React.FC<{
           {/* ---------- FAQ / SOBRE ---------- */}
           {route.page === 'faq' && (
             <section className="space-y-3">
-              <div className="bg-white border border-[#ECEAF7] rounded-2xl p-4 space-y-1.5">
-                <h2 className="text-[1.05rem] font-bold text-[#1E1B3A]">
+              <div className="bg-white border border-[#DCE3F2] rounded-2xl p-4 space-y-1.5">
+                <h2 className="text-[1.05rem] font-bold text-[#0E1A3B]">
                   Sobre a {snapshot.config.siteTitle}
                 </h2>
-                <p className="text-[0.82rem] text-[#4B4968] leading-relaxed">
+                <p className="text-[0.82rem] text-[#2E3D66] leading-relaxed">
                   {snapshot.config.aboutText}
                 </p>
-                <p className="text-[0.76rem] text-[#6B6A86]">
+                <p className="text-[0.76rem] text-[#526082]">
                   {snapshot.config.address} · {snapshot.config.openingHours}
                 </p>
               </div>
@@ -1090,12 +1090,12 @@ export const VitrinePreviewFrame: React.FC<{
                 {snapshot.config.faqs.map((faq) => (
                   <details
                     key={faq.id}
-                    className="bg-white border border-[#ECEAF7] rounded-xl p-3.5"
+                    className="bg-white border border-[#DCE3F2] rounded-xl p-3.5"
                   >
-                    <summary className="text-[0.84rem] font-bold text-[#1E1B3A] cursor-pointer">
+                    <summary className="text-[0.84rem] font-bold text-[#0E1A3B] cursor-pointer">
                       {faq.pergunta}
                     </summary>
-                    <p className="text-[0.8rem] text-[#4B4968] mt-2 leading-relaxed">
+                    <p className="text-[0.8rem] text-[#2E3D66] mt-2 leading-relaxed">
                       {faq.resposta}
                     </p>
                   </details>
@@ -1108,16 +1108,16 @@ export const VitrinePreviewFrame: React.FC<{
           {route.page === 'links' && (
             <section className="max-w-sm mx-auto py-3 space-y-3 text-center">
               <div
-                className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-[#E5B65B] font-extrabold text-[1.4rem]"
+                className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-[#DFBC72] font-extrabold text-[1.4rem]"
                 style={{ backgroundColor: snapshot.config.primaryColor }}
               >
                 {snapshot.config.logoText.slice(0, 1) || 'Z'}
               </div>
               <div>
-                <h2 className="text-[1.1rem] font-extrabold text-[#1E1B3A]">
+                <h2 className="text-[1.1rem] font-extrabold text-[#0E1A3B]">
                   {snapshot.config.siteTitle}
                 </h2>
-                <p className="text-[0.78rem] text-[#6B6A86] mt-0.5">
+                <p className="text-[0.78rem] text-[#526082] mt-0.5">
                   {snapshot.config.instagramHandle} · {snapshot.config.tagline}
                 </p>
               </div>
@@ -1139,7 +1139,7 @@ export const VitrinePreviewFrame: React.FC<{
                     className={`w-full p-3.5 min-h-[54px] rounded-2xl border transition-colors text-left cursor-pointer ${
                       btn.highlight
                         ? 'text-white border-transparent'
-                        : 'bg-white border-[#ECEAF7] hover:border-[#5B2FD8] text-[#1E1B3A]'
+                        : 'bg-white border-[#DCE3F2] hover:border-[#163BB8] text-[#0E1A3B]'
                     }`}
                     style={
                       btn.highlight
@@ -1150,7 +1150,7 @@ export const VitrinePreviewFrame: React.FC<{
                     <div className="text-[0.86rem] font-bold">{btn.label}</div>
                     <div
                       className={`text-[0.74rem] ${
-                        btn.highlight ? 'text-white/80' : 'text-[#6B6A86]'
+                        btn.highlight ? 'text-white/80' : 'text-[#526082]'
                       }`}
                     >
                       {btn.subtitle}
@@ -1163,12 +1163,12 @@ export const VitrinePreviewFrame: React.FC<{
         </div>
 
         {/* Barra fixa inferior (<= 15% altura) para pedir orçamento no WhatsApp */}
-        <div className="absolute left-0 right-0 bottom-0 bg-white/95 backdrop-blur border-t border-[#ECEAF7] px-3.5 py-2 flex items-center justify-between gap-2">
+        <div className="absolute left-0 right-0 bottom-0 bg-white/95 backdrop-blur border-t border-[#DCE3F2] px-3.5 py-2 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[0.72rem] font-bold text-[#1E1B3A] truncate">
+            <p className="text-[0.72rem] font-bold text-[#0E1A3B] truncate">
               {cartCount > 0 ? `${cartCount} item(ns) no orçamento` : 'Monte seu orçamento'}
             </p>
-            <p className="text-[0.64rem] text-[#6B6A86] truncate">
+            <p className="text-[0.64rem] text-[#526082] truncate">
               Atualizado em {snapshot.availability.generatedAtLabel}
             </p>
           </div>

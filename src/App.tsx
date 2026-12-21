@@ -298,7 +298,7 @@ export default function App() {
   };
 
   return (
-    <div className="zinc-app-shell w-screen h-screen overflow-hidden flex bg-[#F3F2FA] text-[#1E1B3A]">
+    <div className="zinc-app-shell w-screen h-screen overflow-hidden flex bg-[#F1F5FC] text-[#0E1A3B]">
       {/* Fixed-order sidebar respecting permissions and live badges */}
       <Sidebar
         activeRoute={activeRoute}
@@ -503,7 +503,7 @@ export default function App() {
         maxWidthClass="max-w-2xl"
       >
         <div className="relative mb-3">
-          <Search className="w-4 h-4 text-[#8E8AAE] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             autoFocus
@@ -525,22 +525,22 @@ export default function App() {
               }
             }}
             placeholder="Digite nome, telefone, CPF/CNPJ, contrato (LOC-...), orçamento ou código..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#DEDBF0] bg-[#FAF9FE] text-[0.82rem] focus:bg-white focus:border-[#5B2FD8] focus:outline-none"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#CED8EC] bg-[#F5F8FE] text-[0.82rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
           />
         </div>
 
-        <div className="max-h-[52vh] overflow-y-auto rounded-xl border border-[#ECEAF7] divide-y divide-[#ECEAF7]">
+        <div className="max-h-[52vh] overflow-y-auto rounded-xl border border-[#DCE3F2] divide-y divide-[#DCE3F2]">
           {groupedResults.length === 0 ? (
-            <div className="px-4 py-8 text-center text-[0.8rem] text-[#8E8AAE]">
+            <div className="px-4 py-8 text-center text-[0.8rem] text-[#7C88A8]">
               Nenhum resultado encontrado para “{globalQuery}”.
             </div>
           ) : (
             groupedResults.map(([group, rows]) => (
               <div key={group}>
-                <div className="px-3.5 py-1.5 bg-[#FAF9FE] text-[0.68rem] font-bold uppercase tracking-wider text-[#6B6A86]">
+                <div className="px-3.5 py-1.5 bg-[#F5F8FE] text-[0.68rem] font-bold uppercase tracking-wider text-[#526082]">
                   {group}
                 </div>
-                <div className="divide-y divide-[#F3F2FA]">
+                <div className="divide-y divide-[#F1F5FC]">
                   {rows.map(({ item, flatIdx }) => {
                     const active = flatIdx === selectedSearchIdx;
                     return (
@@ -549,17 +549,17 @@ export default function App() {
                         type="button"
                         onClick={() => handleOpenSearchResult(item)}
                         className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer ${
-                          active ? 'bg-[#EFEAFE]' : 'hover:bg-[#FAF8FF]'
+                          active ? 'bg-[#E8EEFC]' : 'hover:bg-[#F5F8FE]'
                         }`}
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate">
+                          <p className="text-[0.8rem] font-semibold text-[#0E1A3B] truncate">
                             {item.title}
                           </p>
-                          <p className="text-[0.7rem] text-[#6B6A86] truncate">{item.subtitle}</p>
+                          <p className="text-[0.7rem] text-[#526082] truncate">{item.subtitle}</p>
                         </div>
                         {item.badge && (
-                          <span className="px-2 py-0.5 rounded-md bg-white border border-[#ECEAF7] text-[0.66rem] font-semibold text-[#5B2FD8] shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-white border border-[#DCE3F2] text-[0.66rem] font-semibold text-[#163BB8] shrink-0">
                             {item.badge}
                           </span>
                         )}
@@ -571,7 +571,7 @@ export default function App() {
             ))
           )}
         </div>
-        <p className="mt-2 text-[0.68rem] text-[#8E8AAE]">
+        <p className="mt-2 text-[0.68rem] text-[#7C88A8]">
           Dica: use as setas ↑ ↓ e pressione Enter para abrir o item selecionado.
         </p>
       </ZincModal>

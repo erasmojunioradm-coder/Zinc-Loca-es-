@@ -62,8 +62,8 @@ export const StockInventoryTab: React.FC<{
       <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2">
-            <ClipboardCheck className="w-4 h-4 text-[#5B2FD8]" />
-            <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">
+            <ClipboardCheck className="w-4 h-4 text-[#163BB8]" />
+            <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">
               {activeSession ? activeSession.nome : 'Nenhuma contagem aberta'}
             </h3>
             {activeSession && (
@@ -79,7 +79,7 @@ export const StockInventoryTab: React.FC<{
               type="text"
               value={sessionName}
               onChange={(e) => setSessionName(e.target.value)}
-              className="w-40 rounded-lg border border-[#DEDBF0] px-2.5 py-1 text-[0.75rem]"
+              className="w-40 rounded-lg border border-[#CED8EC] px-2.5 py-1 text-[0.75rem]"
               placeholder="Nome da contagem"
             />
             <ZincButton
@@ -102,7 +102,7 @@ export const StockInventoryTab: React.FC<{
               value={scanCode}
               onChange={(e) => setScanCode(e.target.value)}
               placeholder="Bipar código / QR ou digitar (ex.: CAD-001) e Enter..."
-              className="flex-1 rounded-lg border border-[#DEDBF0] bg-[#FAF9FE] px-3 py-1.5 text-[0.76rem] focus:bg-white focus:border-[#5B2FD8] focus:outline-none"
+              className="flex-1 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] px-3 py-1.5 text-[0.76rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
             />
             <ZincButton type="submit" size="sm" variant="secondary">
               +1 bip
@@ -110,15 +110,15 @@ export const StockInventoryTab: React.FC<{
           </form>
         )}
 
-        <div className="flex-1 min-h-0 overflow-y-auto rounded-xl border border-[#ECEAF7]">
+        <div className="flex-1 min-h-0 overflow-y-auto rounded-xl border border-[#DCE3F2]">
           {!activeSession ? (
-            <p className="p-8 text-center text-[0.8rem] text-[#8E8AAE]">
+            <p className="p-8 text-center text-[0.8rem] text-[#7C88A8]">
               Clique em <strong>Nova sessão</strong> para iniciar uma contagem de inventário com leitor USB ou digitação manual.
             </p>
           ) : (
             <table className="w-full text-left border-collapse text-[0.76rem]">
               <thead>
-                <tr className="bg-[#FAF9FE] border-b border-[#ECEAF7] text-[0.68rem] uppercase text-[#6B6A86]">
+                <tr className="bg-[#F5F8FE] border-b border-[#DCE3F2] text-[0.68rem] uppercase text-[#526082]">
                   <th className="py-2 px-3">Código</th>
                   <th className="py-2 px-2">Produto</th>
                   <th className="py-2 px-2 text-center">Esperado</th>
@@ -126,15 +126,15 @@ export const StockInventoryTab: React.FC<{
                   <th className="py-2 px-3 text-center">Diferença</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F3F2FA]">
+              <tbody className="divide-y divide-[#F1F5FC]">
                 {activeSession.linhas.map((line) => {
                   const diff = (line.contado ?? 0) - line.esperado;
                   return (
                     <tr key={line.productId}>
-                      <td className="py-2 px-3 font-mono text-[0.7rem] text-[#6B6A86]">
+                      <td className="py-2 px-3 font-mono text-[0.7rem] text-[#526082]">
                         {line.codigo}
                       </td>
-                      <td className="py-2 px-2 font-semibold text-[#1E1B3A]">{line.nome}</td>
+                      <td className="py-2 px-2 font-semibold text-[#0E1A3B]">{line.nome}</td>
                       <td className="py-2 px-2 text-center zinc-tabular">{line.esperado}</td>
                       <td className="py-2 px-2 text-center">
                         <input
@@ -145,7 +145,7 @@ export const StockInventoryTab: React.FC<{
                           onChange={(e) =>
                             updateInventoryCount(activeSession.id, line.productId, Number(e.target.value))
                           }
-                          className="w-16 text-center rounded-md border border-[#DEDBF0] px-1.5 py-0.5 zinc-tabular"
+                          className="w-16 text-center rounded-md border border-[#CED8EC] px-1.5 py-0.5 zinc-tabular"
                         />
                       </td>
                       <td
@@ -174,7 +174,7 @@ export const StockInventoryTab: React.FC<{
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Motivo obrigatório para ajuste..."
-              className="flex-1 rounded-lg border border-[#DEDBF0] px-3 py-1.5 text-[0.76rem]"
+              className="flex-1 rounded-lg border border-[#CED8EC] px-3 py-1.5 text-[0.76rem]"
             />
             <ZincButton
               size="sm"
@@ -195,18 +195,18 @@ export const StockInventoryTab: React.FC<{
       </ZincCard>
 
       <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
-        <h3 className="text-[0.86rem] font-bold text-[#1E1B3A]">Contagens cíclicas agendadas</h3>
+        <h3 className="text-[0.86rem] font-bold text-[#0E1A3B]">Contagens cíclicas agendadas</h3>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
           {cyclicSchedules.map((c) => (
-            <div key={c.id} className="p-3 rounded-xl border border-[#ECEAF7] bg-[#FAF9FE]">
-              <p className="text-[0.78rem] font-bold text-[#1E1B3A]">{c.titulo}</p>
-              <p className="text-[0.7rem] text-[#6B6A86] mt-0.5">
+            <div key={c.id} className="p-3 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE]">
+              <p className="text-[0.78rem] font-bold text-[#0E1A3B]">{c.titulo}</p>
+              <p className="text-[0.7rem] text-[#526082] mt-0.5">
                 {c.categoriaNome} · {c.frequencia} · próx. {c.proximaData.split('-').reverse().join('/')}
               </p>
             </div>
           ))}
         </div>
-        <div className="pt-2 border-t border-[#ECEAF7] flex flex-col gap-2 shrink-0">
+        <div className="pt-2 border-t border-[#DCE3F2] flex flex-col gap-2 shrink-0">
           <ZincInput
             label="Agendar nova rotina"
             placeholder="Ex.: Contar taças toda sexta"
@@ -312,11 +312,11 @@ export const StockMaintenanceTab: React.FC<{
       </ZincCard>
 
       <ZincCard className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F3F2FA]">
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1F5FC]">
           {maintenanceOrders.map((os) => (
             <div key={os.id} className="px-4 py-3 flex items-center justify-between gap-3 text-[0.78rem]">
               <div className="min-w-0 flex-1">
-                <p className="font-bold text-[#1E1B3A] truncate">
+                <p className="font-bold text-[#0E1A3B] truncate">
                   {os.codigo} · {os.quantidade}× {os.produtoNome}
                   {os.lavagemNumero && (
                     <span className="ml-2 px-1.5 py-0.5 rounded bg-[#DBEAFE] text-[#1D4ED8] text-[0.65rem] font-bold">
@@ -324,7 +324,7 @@ export const StockMaintenanceTab: React.FC<{
                     </span>
                   )}
                 </p>
-                <p className="text-[0.7rem] text-[#6B6A86]">
+                <p className="text-[0.7rem] text-[#526082]">
                   {os.tipo} · {os.responsavel} · prazo {os.prazo.split('-').reverse().join('/')} · custo {formatBRL(os.custoCents)}
                 </p>
               </div>
@@ -365,17 +365,17 @@ export const StockReplenishmentTab: React.FC<{
     <div className="flex-1 min-h-0 grid grid-cols-[1.4fr_1fr] gap-3 overflow-hidden">
       <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <div className="flex items-center gap-2 shrink-0">
-          <ShoppingCart className="w-4 h-4 text-[#5B2FD8]" />
-          <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">Lista &quot;A comprar&quot;</h3>
+          <ShoppingCart className="w-4 h-4 text-[#163BB8]" />
+          <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Lista &quot;A comprar&quot;</h3>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
           {replenishments.map((rep) => (
-            <div key={rep.id} className="p-3 rounded-xl border border-[#ECEAF7] flex items-center justify-between gap-3">
+            <div key={rep.id} className="p-3 rounded-xl border border-[#DCE3F2] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[0.8rem] font-bold text-[#1E1B3A] truncate">
+                <p className="text-[0.8rem] font-bold text-[#0E1A3B] truncate">
                   {rep.quantidadeSugerida}× {rep.produtoNome}
                 </p>
-                <p className="text-[0.7rem] text-[#6B6A86]">
+                <p className="text-[0.7rem] text-[#526082]">
                   {rep.fornecedor} · {formatBRL(rep.custoUnitarioCents)}/un · total{' '}
                   <strong>{formatBRL(rep.custoUnitarioCents * rep.quantidadeSugerida)}</strong>
                 </p>
@@ -413,8 +413,8 @@ export const StockReplenishmentTab: React.FC<{
       </ZincCard>
 
       <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
-        <h3 className="text-[0.88rem] font-bold text-[#1E1B3A]">Demanda perdida (automática)</h3>
-        <p className="text-[0.72rem] text-[#6B6A86]">
+        <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Demanda perdida (automática)</h3>
+        <p className="text-[0.72rem] text-[#526082]">
           Pedidos que não puderam ser atendidos por falta de disponibilidade ajudam a decidir onde investir.
         </p>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
@@ -454,8 +454,8 @@ export const StockLabelsLocationsTab: React.FC<{
       <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-print-col-full zinc-print-expand">
         <div className="flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5">
-            <QrCode className="w-4 h-4 text-[#5B2FD8]" />
-            <h3 className="text-[0.84rem] font-bold text-[#1E1B3A]">Etiquetas A4 / Térmica</h3>
+            <QrCode className="w-4 h-4 text-[#163BB8]" />
+            <h3 className="text-[0.84rem] font-bold text-[#0E1A3B]">Etiquetas A4 / Térmica</h3>
           </div>
           <ZincButton
             size="sm"
@@ -472,12 +472,12 @@ export const StockLabelsLocationsTab: React.FC<{
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2 zinc-print-expand">
           {products.slice(0, 6).map((p) => (
-            <div key={p.id} className="p-2.5 rounded-xl border border-dashed border-[#C7C1E5] bg-[#FAF9FE] flex items-center justify-between text-[0.74rem]">
+            <div key={p.id} className="p-2.5 rounded-xl border border-dashed border-[#C7C1E5] bg-[#F5F8FE] flex items-center justify-between text-[0.74rem]">
               <div>
-                <p className="font-bold text-[#1E1B3A]">{p.codigo}</p>
-                <p className="text-[0.68rem] text-[#6B6A86] truncate max-w-[11rem]">{p.nome}</p>
+                <p className="font-bold text-[#0E1A3B]">{p.codigo}</p>
+                <p className="text-[0.68rem] text-[#526082] truncate max-w-[11rem]">{p.nome}</p>
               </div>
-              <span className="font-mono text-[0.66rem] px-2 py-1 rounded bg-white border border-[#ECEAF7]">
+              <span className="font-mono text-[0.66rem] px-2 py-1 rounded bg-white border border-[#DCE3F2]">
                 QR: {p.codigo}
               </span>
             </div>
@@ -488,13 +488,13 @@ export const StockLabelsLocationsTab: React.FC<{
       <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-no-print">
         <div className="flex items-center gap-1.5 shrink-0">
           <MapPin className="w-4 h-4 text-[#047857]" />
-          <h3 className="text-[0.84rem] font-bold text-[#1E1B3A]">Locais no depósito</h3>
+          <h3 className="text-[0.84rem] font-bold text-[#0E1A3B]">Locais no depósito</h3>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5">
           {locations.map((l) => (
-            <div key={l.id} className="p-2.5 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] text-[0.74rem]">
-              <p className="font-bold text-[#1E1B3A]">{l.nome}</p>
-              <p className="text-[0.68rem] text-[#6B6A86]">{l.setor} · {l.capacidadeNota}</p>
+            <div key={l.id} className="p-2.5 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] text-[0.74rem]">
+              <p className="font-bold text-[#0E1A3B]">{l.nome}</p>
+              <p className="text-[0.68rem] text-[#526082]">{l.setor} · {l.capacidadeNota}</p>
             </div>
           ))}
         </div>
@@ -504,7 +504,7 @@ export const StockLabelsLocationsTab: React.FC<{
             value={locName}
             onChange={(e) => setLocName(e.target.value)}
             placeholder="Novo local (ex.: Baia F)"
-            className="flex-1 rounded-lg border border-[#DEDBF0] px-2.5 py-1.5 text-[0.74rem]"
+            className="flex-1 rounded-lg border border-[#CED8EC] px-2.5 py-1.5 text-[0.74rem]"
           />
           <ZincButton
             size="sm"
@@ -522,7 +522,7 @@ export const StockLabelsLocationsTab: React.FC<{
       </ZincCard>
 
       <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-no-print">
-        <h3 className="text-[0.84rem] font-bold text-[#1E1B3A] shrink-0">
+        <h3 className="text-[0.84rem] font-bold text-[#0E1A3B] shrink-0">
           Subaluguel (itens de terceiros)
         </h3>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
@@ -536,11 +536,11 @@ export const StockLabelsLocationsTab: React.FC<{
             </div>
           ))}
         </div>
-        <div className="flex flex-col gap-1.5 pt-2 border-t border-[#ECEAF7] shrink-0">
+        <div className="flex flex-col gap-1.5 pt-2 border-t border-[#DCE3F2] shrink-0">
           <select
             value={tpProdId}
             onChange={(e) => setTpProdId(e.target.value)}
-            className="rounded-lg border border-[#DEDBF0] bg-white px-2 py-1 text-[0.72rem]"
+            className="rounded-lg border border-[#CED8EC] bg-white px-2 py-1 text-[0.72rem]"
           >
             {products.map((p) => (
               <option key={p.id} value={p.id}>{p.nome}</option>
@@ -552,14 +552,14 @@ export const StockLabelsLocationsTab: React.FC<{
               placeholder="Fornecedor"
               value={tpSupplier}
               onChange={(e) => setTpSupplier(e.target.value)}
-              className="flex-1 rounded-lg border border-[#DEDBF0] px-2 py-1 text-[0.72rem]"
+              className="flex-1 rounded-lg border border-[#CED8EC] px-2 py-1 text-[0.72rem]"
             />
             <input
               type="number"
               min={1}
               value={tpQty}
               onChange={(e) => setTpQty(Math.max(1, Number(e.target.value)))}
-              className="w-16 rounded-lg border border-[#DEDBF0] px-2 py-1 text-[0.72rem]"
+              className="w-16 rounded-lg border border-[#CED8EC] px-2 py-1 text-[0.72rem]"
             />
             <ZincButton
               size="sm"

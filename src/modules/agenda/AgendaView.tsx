@@ -95,16 +95,16 @@ export const AgendaView: React.FC<{
   }, [allItems, selectedDate]);
 
   return (
-    <div className="w-full h-full flex flex-col gap-2.5 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-2.5 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       {/* Topo */}
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#EFEAFE] border border-[#DEDBF0] flex items-center justify-center shrink-0">
-            <CalendarIcon className="w-5 h-5 text-[#5B2FD8]" />
+          <div className="w-10 h-10 rounded-2xl bg-[#E8EEFC] border border-[#CED8EC] flex items-center justify-center shrink-0">
+            <CalendarIcon className="w-5 h-5 text-[#163BB8]" />
           </div>
           <div>
-            <h1 className="text-[1.2rem] font-bold text-[#1E1B3A]">Agenda · Dezembro 2026</h1>
-            <div className="flex items-center gap-2 text-[0.7rem] text-[#6B6A86]">
+            <h1 className="text-[1.2rem] font-bold text-[#0E1A3B]">Agenda · Dezembro 2026</h1>
+            <div className="flex items-center gap-2 text-[0.7rem] text-[#526082]">
               <span>Carga em {selectedDate.split('-').reverse().join('/')}: {dayLoad.eventsCount} evento(s) · {dayLoad.deliveriesCount} entrega/retirada · {dayLoad.itemsOut} itens saindo</span>
               {dayLoad.overloaded && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#FEE2E2] text-[#B91C1C] font-bold">
@@ -120,7 +120,7 @@ export const AgendaView: React.FC<{
           <select
             value={filterKind}
             onChange={(e) => setFilterKind(e.target.value)}
-            className="px-2.5 py-1.5 rounded-xl border border-[#DEDBF0] bg-white text-[0.74rem] text-[#1E1B3A]"
+            className="px-2.5 py-1.5 rounded-xl border border-[#CED8EC] bg-white text-[0.74rem] text-[#0E1A3B]"
           >
             <option value="todos">Todos os tipos</option>
             <option value="evento">Eventos</option>
@@ -146,14 +146,14 @@ export const AgendaView: React.FC<{
 
       {/* Visões e legenda */}
       <div className="flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#ECEAF7]">
+        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#DCE3F2]">
           {VIEW_MODES.map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setMode(m)}
               className={`px-3 py-1 rounded-lg text-[0.74rem] font-bold cursor-pointer ${
-                mode === m ? 'bg-[#5B2FD8] text-white' : 'text-[#6B6A86] hover:bg-[#F3F2FA]'
+                mode === m ? 'bg-[#163BB8] text-white' : 'text-[#526082] hover:bg-[#F1F5FC]'
               }`}
             >
               {m === 'Equipe' ? 'Quem faz o quê' : m}
@@ -186,14 +186,14 @@ export const AgendaView: React.FC<{
                     onClick={() => setSelectedDate(dateIso)}
                     className={`rounded-xl border p-1.5 flex flex-col gap-0.5 overflow-hidden cursor-pointer ${
                       isSelected
-                        ? 'border-[#5B2FD8] bg-[#EFEAFE]/35'
+                        ? 'border-[#163BB8] bg-[#E8EEFC]/35'
                         : isToday
-                        ? 'border-[#E5B65B] bg-[#FFFBEB]'
-                        : 'border-[#ECEAF7] bg-white hover:bg-[#FAF9FE]'
+                        ? 'border-[#DFBC72] bg-[#FFFBEB]'
+                        : 'border-[#DCE3F2] bg-white hover:bg-[#F5F8FE]'
                     }`}
                   >
                     <div className="flex items-center justify-between text-[0.68rem] font-bold">
-                      <span className={isToday ? 'text-[#B88628]' : 'text-[#1E1B3A]'}>
+                      <span className={isToday ? 'text-[#B88628]' : 'text-[#0E1A3B]'}>
                         {Number(dateIso.slice(-2))}
                       </span>
                       {load.overloaded && <span className="text-[0.58rem] text-[#B91C1C]">● cheio</span>}
@@ -215,7 +215,7 @@ export const AgendaView: React.FC<{
                         </button>
                       ))}
                       {items.length > 3 && (
-                        <p className="text-[0.56rem] text-[#6B6A86] pl-1">+{items.length - 3} mais</p>
+                        <p className="text-[0.56rem] text-[#526082] pl-1">+{items.length - 3} mais</p>
                       )}
                     </div>
                   </div>
@@ -230,8 +230,8 @@ export const AgendaView: React.FC<{
               {weekDates.map((dateIso) => {
                 const items = filtered.filter((i) => i.date === dateIso);
                 return (
-                  <div key={dateIso} className="rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-2 flex flex-col gap-1.5 overflow-auto">
-                    <p className="text-[0.74rem] font-bold text-[#1E1B3A] border-b border-[#ECEAF7] pb-1">
+                  <div key={dateIso} className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-2 flex flex-col gap-1.5 overflow-auto">
+                    <p className="text-[0.74rem] font-bold text-[#0E1A3B] border-b border-[#DCE3F2] pb-1">
                       {dateIso.slice(-2)}/12
                     </p>
                     {items.map((ev) => (
@@ -254,19 +254,19 @@ export const AgendaView: React.FC<{
 
           {/* DIA / LISTA */}
           {(mode === 'Dia' || mode === 'Lista') && (
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA]">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
               {(mode === 'Dia' ? filtered.filter((i) => i.date === selectedDate) : filtered).map((ev) => (
                 <button
                   key={ev.id}
                   type="button"
                   onClick={() => setSelectedItem(ev)}
-                  className="w-full py-2.5 px-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAF8FF] cursor-pointer"
+                  className="w-full py-2.5 px-3 flex items-center justify-between gap-3 text-left hover:bg-[#F5F8FE] cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <p className="text-[0.8rem] font-bold text-[#1E1B3A]">
+                    <p className="text-[0.8rem] font-bold text-[#0E1A3B]">
                       {ev.date.split('-').reverse().join('/')} · {ev.time} — {ev.title}
                     </p>
-                    <p className="text-[0.7rem] text-[#6B6A86]">{ev.detailText} · Resp.: {ev.responsavel}</p>
+                    <p className="text-[0.7rem] text-[#526082]">{ev.detailText} · Resp.: {ev.responsavel}</p>
                   </div>
                   <ZincStatusTag label={ev.kind} bg={ev.colorBg} color={ev.colorText} />
                 </button>
@@ -279,8 +279,8 @@ export const AgendaView: React.FC<{
             <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-auto">
               {teamToday.length > 0 ? (
                 teamToday.map(([person, tasks]) => (
-                  <div key={person} className="rounded-xl border border-[#ECEAF7] bg-[#FAF9FE] p-3 space-y-2">
-                    <p className="font-bold text-[0.84rem] text-[#1E1B3A]">{person}</p>
+                  <div key={person} className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 space-y-2">
+                    <p className="font-bold text-[0.84rem] text-[#0E1A3B]">{person}</p>
                     {tasks.map((t) => (
                       <button
                         key={t.id}
@@ -295,7 +295,7 @@ export const AgendaView: React.FC<{
                   </div>
                 ))
               ) : (
-                <p className="col-span-3 py-12 text-center text-[0.8rem] text-[#8E8AAE]">
+                <p className="col-span-3 py-12 text-center text-[0.8rem] text-[#7C88A8]">
                   Nenhuma tarefa de equipe para {selectedDate.split('-').reverse().join('/')}.
                 </p>
               )}
@@ -309,20 +309,20 @@ export const AgendaView: React.FC<{
             <div className="flex items-start justify-between gap-2">
               <div>
                 <ZincStatusTag label={selectedItem.statusLabel} bg={selectedItem.colorBg} color={selectedItem.colorText} />
-                <h3 className="text-[0.94rem] font-bold text-[#1E1B3A] mt-1">{selectedItem.title}</h3>
+                <h3 className="text-[0.94rem] font-bold text-[#0E1A3B] mt-1">{selectedItem.title}</h3>
               </div>
-              <button type="button" onClick={() => setSelectedItem(null)} className="p-1 text-[#6B6A86] cursor-pointer">
+              <button type="button" onClick={() => setSelectedItem(null)} className="p-1 text-[#526082] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-[0.76rem] text-[#4B4968] space-y-1">
+            <div className="text-[0.76rem] text-[#2E3D66] space-y-1">
               <p><strong>Data:</strong> {selectedItem.date.split('-').reverse().join('/')} às {selectedItem.time}</p>
               <p><strong>Responsável:</strong> {selectedItem.responsavel}</p>
               {selectedItem.localEvento && <p><strong>Local:</strong> {selectedItem.localEvento}</p>}
               {selectedItem.valorCents > 0 && <p><strong>Valor:</strong> {formatBRL(selectedItem.valorCents)}</p>}
               <p>{selectedItem.detailText}</p>
             </div>
-            <div className="flex flex-col gap-2 pt-2 border-t border-[#ECEAF7]">
+            <div className="flex flex-col gap-2 pt-2 border-t border-[#DCE3F2]">
               {selectedItem.rentalId && (
                 <ZincButton size="sm" variant="gold" onClick={() => onOpenRentals?.()}>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -348,9 +348,9 @@ export const AgendaView: React.FC<{
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedItem.localEvento)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#DEDBF0] text-[0.76rem] font-semibold text-[#1E1B3A]"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#CED8EC] text-[0.76rem] font-semibold text-[#0E1A3B]"
                 >
-                  <MapPin className="w-3.5 h-3.5 text-[#5B2FD8]" />
+                  <MapPin className="w-3.5 h-3.5 text-[#163BB8]" />
                   Abrir mapa
                 </a>
               )}

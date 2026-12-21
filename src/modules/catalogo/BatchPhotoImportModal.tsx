@@ -119,8 +119,8 @@ export const BatchPhotoImportModal: React.FC<{
           onClick={() => inputRef.current?.click()}
           className={`rounded-2xl border-2 border-dashed p-5 text-center cursor-pointer transition-colors ${
             dragging
-              ? 'border-[#5B2FD8] bg-[#F5F2FF]'
-              : 'border-[#DEDBF0] bg-[#FAF9FE] hover:border-[#B5A5F2]'
+              ? 'border-[#163BB8] bg-[#EEF3FE]'
+              : 'border-[#CED8EC] bg-[#F5F8FE] hover:border-[#B5A5F2]'
           }`}
         >
           <input
@@ -134,53 +134,53 @@ export const BatchPhotoImportModal: React.FC<{
               e.target.value = '';
             }}
           />
-          <UploadCloud className="w-8 h-8 text-[#5B2FD8] mx-auto mb-1.5" />
-          <p className="text-[0.84rem] font-semibold text-[#1E1B3A]">
+          <UploadCloud className="w-8 h-8 text-[#163BB8] mx-auto mb-1.5" />
+          <p className="text-[0.84rem] font-semibold text-[#0E1A3B]">
             {loading ? 'Processando imagens...' : 'Clique ou arraste suas fotos aqui'}
           </p>
-          <p className="text-[0.72rem] text-[#6B6A86] mt-0.5">
+          <p className="text-[0.72rem] text-[#526082] mt-0.5">
             Redução automática de tamanho para manter o catálogo leve.
           </p>
         </div>
 
-        <label className="inline-flex items-center gap-2 text-[0.76rem] text-[#4B4968] cursor-pointer w-fit">
+        <label className="inline-flex items-center gap-2 text-[0.76rem] text-[#2E3D66] cursor-pointer w-fit">
           <input
             type="checkbox"
             checked={applyWatermark}
             onChange={(e) => setApplyWatermark(e.target.checked)}
-            className="accent-[#5B2FD8]"
+            className="accent-[#163BB8]"
           />
           Aplicar marca d&apos;água ZiNC nas fotos importadas
         </label>
 
         {matches.length > 0 && (
-          <div className="rounded-xl border border-[#ECEAF7] overflow-hidden">
-            <div className="px-3.5 py-2 bg-[#FAF9FE] border-b border-[#ECEAF7] flex items-center justify-between text-[0.74rem]">
-              <span className="font-semibold text-[#1E1B3A]">
+          <div className="rounded-xl border border-[#DCE3F2] overflow-hidden">
+            <div className="px-3.5 py-2 bg-[#F5F8FE] border-b border-[#DCE3F2] flex items-center justify-between text-[0.74rem]">
+              <span className="font-semibold text-[#0E1A3B]">
                 Prévia de vínculos ({matches.length - unmatchedCount} vinculadas · {unmatchedCount} sem produto)
               </span>
-              <span className="text-[#6B6A86]">
+              <span className="text-[#526082]">
                 Ainda sem foto: <strong className="text-[#B45309]">{productsWithoutPhotos.length}</strong> produtos
               </span>
             </div>
-            <div className="max-h-[14rem] overflow-y-auto divide-y divide-[#F3F2FA]">
+            <div className="max-h-[14rem] overflow-y-auto divide-y divide-[#F1F5FC]">
               {matches.map((m) => (
                 <div key={m.photoId} className="flex items-center gap-3 px-3.5 py-2">
                   <img
                     src={m.dataUrl}
                     alt={m.nomeArquivo}
-                    className="w-10 h-10 rounded-lg object-cover border border-[#ECEAF7] shrink-0"
+                    className="w-10 h-10 rounded-lg object-cover border border-[#DCE3F2] shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[0.78rem] font-semibold text-[#1E1B3A] truncate">
+                    <p className="text-[0.78rem] font-semibold text-[#0E1A3B] truncate">
                       {m.nomeArquivo}
                     </p>
-                    <p className="text-[0.68rem] text-[#6B6A86]">Ordem sugerida: foto #{m.ordemSugerida}</p>
+                    <p className="text-[0.68rem] text-[#526082]">Ordem sugerida: foto #{m.ordemSugerida}</p>
                   </div>
                   <select
                     value={m.matchedProductId ?? ''}
                     onChange={(e) => handleManualAssign(m.photoId, e.target.value)}
-                    className="w-56 rounded-lg border border-[#DEDBF0] bg-white px-2 py-1.5 text-[0.74rem] text-[#1E1B3A]"
+                    className="w-56 rounded-lg border border-[#CED8EC] bg-white px-2 py-1.5 text-[0.74rem] text-[#0E1A3B]"
                   >
                     <option value="">-- Sem vínculo --</option>
                     {activeProducts.map((p) => (
@@ -196,7 +196,7 @@ export const BatchPhotoImportModal: React.FC<{
                     <ZincStatusTag label="Por nome" bg="#DBEAFE" color="#1D4ED8" />
                   )}
                   {m.matchedBy === 'manual' && (
-                    <ZincStatusTag label="Manual" bg="#EFEAFE" color="#5B2FD8" />
+                    <ZincStatusTag label="Manual" bg="#E8EEFC" color="#163BB8" />
                   )}
                   {m.matchedBy === 'nenhum' && (
                     <ZincStatusTag label="Sem produto" bg="#FEF3C7" color="#B45309" />
@@ -219,9 +219,9 @@ export const BatchPhotoImportModal: React.FC<{
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-2 border-t border-[#F3F2FA]">
-          <span className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#6B6A86]">
-            <ImagePlus className="w-3.5 h-3.5 text-[#5B2FD8]" />
+        <div className="flex items-center justify-between pt-2 border-t border-[#F1F5FC]">
+          <span className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#526082]">
+            <ImagePlus className="w-3.5 h-3.5 text-[#163BB8]" />
             Você pode corrigir manualmente qualquer vínculo acima.
           </span>
           <div className="flex items-center gap-2">

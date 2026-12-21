@@ -62,7 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {showSection && (
                   <div
                     className={`zinc-compact-section px-5 pt-1.5 pb-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.09em] shrink-0 ${
-                      isLight ? 'text-[#9690AE]' : 'text-[#8E8AAE]'
+                      isLight ? 'text-[#7C88A8]' : 'text-[#A7B5DC]'
                     }`}
                   >
                     {item.section}
@@ -72,19 +72,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={() => onSelectRoute(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`zinc-compact-nav-item mx-2.5 h-[1.82rem] px-2.5 rounded-[0.625rem] flex items-center justify-between gap-2 text-left transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E5B65B] ${
+                  className={`zinc-compact-nav-item mx-2.5 h-[1.82rem] px-2.5 rounded-[0.625rem] flex items-center justify-between gap-2 text-left transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#DFBC72] ${
                     isActive
                       ? isLight
-                        ? 'bg-[#F1E9F6] text-[#7A2A8C] font-bold'
-                        : 'bg-[#5B2FD8] text-white font-bold shadow-[0_4px_12px_rgba(91,47,216,0.38)]'
+                        ? 'bg-[#E8EEFC] text-[#163BB8] font-bold border border-[#D4E0FA]/90'
+                        : 'bg-gradient-to-r from-[#1E47D1] to-[#163BB8] text-white font-bold border border-[#DFBC72]/40 shadow-[0_4px_12px_rgba(14,39,128,0.45)]'
                       : isLight
-                      ? 'text-[#3F3B57] font-medium hover:bg-[#F5F2FA]'
-                      : 'text-white/88 font-medium hover:bg-[#5B2FD8]/28 hover:text-white'
+                      ? 'text-[#2E3D66] font-medium hover:bg-[#F1F5FC] hover:text-[#163BB8]'
+                      : 'text-white/88 font-medium hover:bg-[#1E47D1]/30 hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
-                      className="w-[1.02rem] h-[1.02rem] shrink-0"
+                      className={`w-[1.02rem] h-[1.02rem] shrink-0 ${
+                        isActive && !item.iconAccent
+                          ? isLight
+                            ? 'text-[#163BB8]'
+                            : 'text-[#F3DC9F]'
+                          : ''
+                      }`}
                       strokeWidth={1.75}
                       style={
                         item.iconAccent && !(isActive && !isLight)
@@ -125,7 +131,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Subtle footer version (fixed at bottom) */}
       <div
         className={`px-4 py-1.5 text-center text-[0.64rem] shrink-0 ${
-          isLight ? 'text-[#8E8AAE]' : 'text-white/40'
+          isLight ? 'text-[#7C88A8]' : 'text-[#DFBC72]/65'
         }`}
       >
         ZiNC Decor &amp; Festas v{APP_VERSION}

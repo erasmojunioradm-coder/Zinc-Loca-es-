@@ -39,7 +39,7 @@ export async function processImageFileToDataUrl(
 
       if (watermark) {
         ctx.save();
-        ctx.fillStyle = 'rgba(11, 8, 32, 0.55)';
+        ctx.fillStyle = 'rgba(7, 19, 66, 0.55)';
         const padX = Math.max(12, Math.round(w * 0.025));
         const fontSize = Math.max(13, Math.round(w * 0.032));
         ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
@@ -82,7 +82,7 @@ export function extractDataUrlFromCanvas(
 
   ctx.drawImage(video, 0, 0, w, h);
   if (watermark) {
-    ctx.fillStyle = 'rgba(11, 8, 32, 0.55)';
+    ctx.fillStyle = 'rgba(7, 19, 66, 0.55)';
     ctx.fillRect(w - 190, h - 38, 178, 26);
     ctx.fillStyle = '#E8C670';
     ctx.font = '700 13px sans-serif';

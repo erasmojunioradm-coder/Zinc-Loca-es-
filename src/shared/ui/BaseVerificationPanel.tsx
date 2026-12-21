@@ -138,18 +138,18 @@ export const BaseVerificationPanel: React.FC<{
                 )}
               </div>
               <div>
-                <h2 className="text-[1.02rem] font-bold text-[#1E1B3A] leading-tight">
+                <h2 className="text-[1.02rem] font-bold text-[#0E1A3B] leading-tight">
                   {status.error ? 'Atenção na base' : 'ZiNC base OK'}
                 </h2>
-                <p className="text-[0.72rem] text-[#6B6A86]">
+                <p className="text-[0.72rem] text-[#526082]">
                   Versão v{ZINC_VERSION} · Migração #{String(status.schemaVersion || 1).padStart(3, '0')} · {status.engineLabel}
                 </p>
               </div>
             </div>
             <ZincStatusTag
               label={status.mode === 'desktop' ? 'Desktop' : 'Preview'}
-              bg={status.mode === 'desktop' ? '#EFEAFE' : '#E8F0FE'}
-              color={status.mode === 'desktop' ? '#5B2FD8' : '#1D4ED8'}
+              bg={status.mode === 'desktop' ? '#E8EEFC' : '#E8F0FE'}
+              color={status.mode === 'desktop' ? '#163BB8' : '#1D4ED8'}
             />
           </div>
 
@@ -192,15 +192,15 @@ export const BaseVerificationPanel: React.FC<{
           )}
 
           {/* Privacy toggle */}
-          <label className="flex items-center justify-between gap-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] px-3 py-2 cursor-pointer">
-            <span className="text-[0.74rem] font-semibold text-[#1E1B3A]">
+          <label className="flex items-center justify-between gap-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] px-3 py-2 cursor-pointer">
+            <span className="text-[0.74rem] font-semibold text-[#0E1A3B]">
               Mascarar CPF/CNPJ e telefones nos relatórios de erro
             </span>
             <input
               type="checkbox"
               checked={maskPersonalData}
               onChange={(e) => setMaskPersonalData(e.target.checked)}
-              className="w-4 h-4 accent-[#5B2FD8]"
+              className="w-4 h-4 accent-[#163BB8]"
             />
           </label>
         </div>
@@ -258,10 +258,10 @@ export const BaseVerificationPanel: React.FC<{
       <ZincCard className="p-4 flex flex-col justify-between gap-3">
         <div className="flex items-center justify-between shrink-0">
           <div>
-            <h2 className="text-[0.94rem] font-bold text-[#1E1B3A]">
+            <h2 className="text-[0.94rem] font-bold text-[#0E1A3B]">
               Estrutura do Banco ({status.tableCount} tabelas)
             </h2>
-            <p className="text-[0.72rem] text-[#6B6A86]">
+            <p className="text-[0.72rem] text-[#526082]">
               UUID, número amigável, auditoria, exclusão lógica e marcador de demonstração.
             </p>
           </div>
@@ -275,18 +275,18 @@ export const BaseVerificationPanel: React.FC<{
           {pagedTables.map((table) => (
             <div
               key={table}
-              className="rounded-lg bg-[#FAF9FE] border border-[#ECEAF7] px-2.5 py-2 flex items-center gap-1.5 min-w-0"
+              className="rounded-lg bg-[#F5F8FE] border border-[#DCE3F2] px-2.5 py-2 flex items-center gap-1.5 min-w-0"
               title={table}
             >
-              <Database className="w-3 h-3 text-[#5B2FD8] shrink-0" />
-              <span className="font-mono text-[0.68rem] text-[#1E1B3A] truncate">
+              <Database className="w-3 h-3 text-[#163BB8] shrink-0" />
+              <span className="font-mono text-[0.68rem] text-[#0E1A3B] truncate">
                 {table}
               </span>
             </div>
           ))}
         </div>
 
-        <div className="pt-2 border-t border-[#F3F2FA] shrink-0">
+        <div className="pt-2 border-t border-[#F1F5FC] shrink-0">
           <ZincPagination
             page={tablePage}
             totalPages={totalPages}

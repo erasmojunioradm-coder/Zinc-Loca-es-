@@ -79,7 +79,7 @@ const CustomTopBarLabel = (props: {
   const cy = Number(y) - 22;
   return (
     <g>
-      <rect x={cx - 16} y={cy} width={32} height={18} rx={5} fill="#1E1B3A" />
+      <rect x={cx - 16} y={cy} width={32} height={18} rx={5} fill="#0E1A3B" />
       <text
         x={cx}
         y={cy + 12.5}
@@ -139,7 +139,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         value: String(snapshot.activeRentalsCount),
         label: 'Locações Ativas',
         delta: snapshot.activeRentalsDeltaLabel,
-        gradient: 'linear-gradient(135deg, #4C1D95 0%, #7C3AED 100%)',
+        gradient: 'linear-gradient(135deg, #0A1E6E 0%, #163BB8 55%, #2B59EE 100%)',
         icon: CalendarCheck,
         route: 'locacao' as NavRouteId,
       },
@@ -148,7 +148,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         value: String(snapshot.openQuotesCount),
         label: 'Orçamentos em aberto',
         delta: null as string | null,
-        gradient: 'linear-gradient(135deg, #1E40AF 0%, #2563EB 100%)',
+        gradient: 'linear-gradient(135deg, #9A7228 0%, #C99F49 58%, #E5C272 100%)',
         icon: Handshake,
         route: 'orcamentos' as NavRouteId,
       },
@@ -181,18 +181,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   if (snapshot.isEmptyWorkspace) {
     return (
-      <div className="w-full h-full flex flex-col gap-4 p-[1.1rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+      <div className="w-full h-full flex flex-col gap-4 p-[1.1rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
         <div className="h-[8.5rem] shrink-0">
           <HeroBannerArt activeTab={tab} onTabChange={setTab} />
         </div>
         <ZincCard className="flex-1 flex flex-col items-center justify-center text-center p-8 gap-3">
-          <div className="w-14 h-14 rounded-2xl bg-[#EFEAFE] flex items-center justify-center text-[#5B2FD8]">
+          <div className="w-14 h-14 rounded-2xl bg-[#E8EEFC] flex items-center justify-center text-[#163BB8]">
             <Box className="w-7 h-7" />
           </div>
-          <h2 className="text-[1.15rem] font-bold text-[#1E1B3A]">
+          <h2 className="text-[1.15rem] font-bold text-[#0E1A3B]">
             Comece cadastrando seu primeiro produto
           </h2>
-          <p className="text-[0.84rem] text-[#6B6A86] max-w-md">
+          <p className="text-[0.84rem] text-[#526082] max-w-md">
             Assim que você adicionar itens ao catálogo e registrar sua primeira locação ou orçamento, o painel passa a exibir números, gráficos e alertas em tempo real.
           </p>
           <div className="flex items-center gap-2 mt-1">
@@ -210,7 +210,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }
 
   return (
-    <div className="w-full h-full flex flex-col gap-[0.85rem] p-[1.1rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-[0.85rem] p-[1.1rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       {/* 1. Banner (~24%) */}
       <div className="flex-[24] min-h-[7.5rem]">
         <HeroBannerArt activeTab={tab} onTabChange={setTab} />
@@ -227,7 +227,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   key={card.id}
                   type="button"
                   onClick={() => onNavigate(card.route)}
-                  className="relative rounded-[1rem] px-4 py-3 text-white text-left overflow-hidden flex items-center gap-3.5 shadow-[0_6px_18px_rgba(30,27,58,0.12)] transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8]"
+                  className="relative rounded-[1rem] px-4 py-3 text-white text-left overflow-hidden flex items-center gap-3.5 shadow-[0_6px_18px_rgba(14, 26, 59,0.12)] transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
                   style={{ background: card.gradient }}
                 >
                   <svg
@@ -277,10 +277,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   key={sc.id}
                   type="button"
                   onClick={() => onNavigate(sc.route)}
-                  className="zinc-card flex flex-col items-center justify-center gap-1.5 px-2 py-2 hover:border-[#C7B8F6] hover:bg-[#FAF8FF] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8]"
+                  className="zinc-card flex flex-col items-center justify-center gap-1.5 px-2 py-2 hover:border-[#9BB3F2] hover:bg-[#F5F8FE] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
                 >
-                  <Icon className="w-[1.4rem] h-[1.4rem] text-[#5B2FD8]" strokeWidth={1.85} />
-                  <span className="text-[0.78rem] font-bold text-[#1E1B3A] text-center leading-tight whitespace-nowrap truncate max-w-full">
+                  <Icon className="w-[1.4rem] h-[1.4rem] text-[#163BB8]" strokeWidth={1.85} />
+                  <span className="text-[0.78rem] font-bold text-[#0E1A3B] text-center leading-tight whitespace-nowrap truncate max-w-full">
                     {sc.label}
                   </span>
                 </button>
@@ -293,11 +293,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {/* Locações por Mês (real data) */}
             <ZincCard className="p-4 flex flex-col">
               <div className="flex items-center justify-between mb-1.5 shrink-0">
-                <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A]">
-                  <BarChart3 className="w-4 h-4 text-[#5B2FD8]" />
+                <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#0E1A3B]">
+                  <BarChart3 className="w-4 h-4 text-[#163BB8]" />
                   <span>Locações por Mês</span>
                 </h2>
-                <span className="text-[0.72rem] text-[#6B6A86] zinc-tabular">2026 (dados reais)</span>
+                <span className="text-[0.72rem] text-[#526082] zinc-tabular">2026 (dados reais)</span>
               </div>
               <div className="flex-1 min-h-0 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -305,26 +305,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     data={snapshot.monthlyRentalsChart}
                     margin={{ top: 24, right: 8, left: -24, bottom: 0 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ECEAF7" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#DCE3F2" />
                     <XAxis
                       dataKey="mes"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: '#6B6A86' }}
+                      tick={{ fontSize: 11, fill: '#526082' }}
                     />
                     <YAxis
                       domain={[0, maxMonthlyCount]}
                       allowDecimals={false}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: '#6B6A86' }}
+                      tick={{ fontSize: 11, fill: '#526082' }}
                     />
                     <Tooltip
-                      cursor={{ fill: 'rgba(91, 47, 216, 0.06)' }}
+                      cursor={{ fill: 'rgba(22, 59, 184, 0.06)' }}
                       contentStyle={{
                         borderRadius: '10px',
-                        border: '1px solid #ECEAF7',
-                        boxShadow: '0 6px 20px rgba(30,27,58,0.08)',
+                        border: '1px solid #DCE3F2',
+                        boxShadow: '0 6px 20px rgba(14,26,59,0.08)',
                         fontSize: '12px',
                       }}
                       formatter={(val) => [`${val ?? 0} locação(ões)`, 'Total']}
@@ -333,7 +333,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       {snapshot.monthlyRentalsChart.map((entry, idx) => (
                         <Cell
                           key={entry.mes}
-                          fill={idx === 11 ? '#5B2FD8' : '#8B65EA'}
+                          fill={idx === 11 ? '#163BB8' : '#4C74E8'}
                         />
                       ))}
                       <LabelList dataKey="valor" content={<CustomTopBarLabel />} />
@@ -345,37 +345,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             {/* Produtos Mais Procurados (real data) */}
             <ZincCard className="p-4 flex flex-col">
-              <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-[#1E1B3A] mb-2 shrink-0">
-                <Star className="w-4 h-4 text-[#E5B65B] fill-[#E5B65B]" />
+              <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-[#0E1A3B] mb-2 shrink-0">
+                <Star className="w-4 h-4 text-[#DFBC72] fill-[#DFBC72]" />
                 <span className="truncate">Produtos Mais Procurados</span>
               </h2>
               <div className="flex-1 min-h-0 flex flex-col justify-between">
                 {snapshot.topProducts.length === 0 ? (
-                  <p className="text-[0.76rem] text-[#8E8AAE] my-auto text-center">
+                  <p className="text-[0.76rem] text-[#7C88A8] my-auto text-center">
                     Nenhuma locação registrada ainda.
                   </p>
                 ) : (
                   snapshot.topProducts.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center gap-2 py-0.5 border-b border-[#F3F2FA] last:border-b-0"
+                      className="flex items-center gap-2 py-0.5 border-b border-[#F1F5FC] last:border-b-0"
                     >
-                      <span className="w-4 text-[0.74rem] font-bold text-[#6B6A86] zinc-tabular shrink-0">
+                      <span className="w-4 text-[0.74rem] font-bold text-[#526082] zinc-tabular shrink-0">
                         {item.rank}
                       </span>
                       {item.photoUrl ? (
                         <img
                           src={item.photoUrl}
                           alt={item.name}
-                          className="w-7 h-7 rounded-md object-cover border border-[#ECEAF7] shrink-0"
+                          className="w-7 h-7 rounded-md object-cover border border-[#DCE3F2] shrink-0"
                         />
                       ) : (
                         <ProductThumbSvg kind={item.fallbackKey} />
                       )}
-                      <span className="flex-1 min-w-0 text-[0.76rem] font-semibold text-[#1E1B3A] truncate">
+                      <span className="flex-1 min-w-0 text-[0.76rem] font-semibold text-[#0E1A3B] truncate">
                         {item.name}
                       </span>
-                      <span className="text-[0.68rem] text-[#6B6A86] zinc-tabular whitespace-nowrap shrink-0">
+                      <span className="text-[0.68rem] text-[#526082] zinc-tabular whitespace-nowrap shrink-0">
                         {item.count} loc.
                       </span>
                     </div>
@@ -386,7 +386,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             {/* Próximos Eventos (real data) */}
             <ZincCard className="overflow-hidden flex flex-col">
-              <div className="bg-[#5B2FD8] px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+              <div className="bg-gradient-to-r from-[#0B2172] via-[#163BB8] to-[#204AD8] px-4 py-2.5 flex items-center justify-between gap-2 shrink-0 border-b border-[#DFBC72]/45">
                 <h2 className="flex items-center gap-1.5 text-[0.88rem] font-bold text-white truncate">
                   <CalendarDays className="w-4 h-4 shrink-0" />
                   <span className="truncate">Próximos Eventos</span>
@@ -402,7 +402,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
               <div className="flex-1 min-h-0 px-3.5 py-2 flex flex-col justify-around">
                 {snapshot.upcomingEvents.length === 0 ? (
-                  <p className="text-[0.76rem] text-[#8E8AAE] text-center">
+                  <p className="text-[0.76rem] text-[#7C88A8] text-center">
                     Nenhum evento futuro agendado.
                   </p>
                 ) : (
@@ -411,7 +411,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       key={ev.id}
                       type="button"
                       onClick={() => onNavigate('agenda')}
-                      className="w-full text-left flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg hover:bg-[#F7F6FC] transition-colors cursor-pointer border-b border-[#F3F2FA] last:border-b-0"
+                      className="w-full text-left flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg hover:bg-[#F3F6FC] transition-colors cursor-pointer border-b border-[#F1F5FC] last:border-b-0"
                     >
                       <div className="flex items-start gap-2 min-w-0">
                         <span
@@ -420,10 +420,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           aria-hidden="true"
                         />
                         <div className="min-w-0 leading-tight">
-                          <p className="text-[0.72rem] font-bold text-[#6B6A86] zinc-tabular">
+                          <p className="text-[0.72rem] font-bold text-[#526082] zinc-tabular">
                             {ev.date} {ev.time}
                           </p>
-                          <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate mt-0.5">
+                          <p className="text-[0.8rem] font-semibold text-[#0E1A3B] truncate mt-0.5">
                             {ev.title}
                           </p>
                         </div>
@@ -441,15 +441,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {/* Financeiro do Mês (real totals) */}
             <ZincCard className="p-4 flex items-center justify-between gap-3">
               <div className="flex flex-col justify-between h-full min-w-0 flex-1">
-                <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-[#1E1B3A]">
+                <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-[#0E1A3B]">
                   <Wallet className="w-4 h-4 text-[#16A34A]" />
                   <span>Financeiro do Mês</span>
                 </h2>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-[1.32rem] font-bold text-[#1E1B3A] zinc-tabular leading-none">
+                  <span className="text-[1.32rem] font-bold text-[#0E1A3B] zinc-tabular leading-none">
                     {formatBRL(snapshot.monthlyBalanceCents)}
                   </span>
-                  <span className="text-[0.68rem] font-semibold text-[#6B6A86]">
+                  <span className="text-[0.68rem] font-semibold text-[#526082]">
                     saldo previsto
                   </span>
                 </div>
@@ -509,17 +509,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     : onNavigate('configuracoes')
                   : onNavigate('etapas')
               }
-              className={`zinc-card p-3.5 flex flex-col justify-between items-center text-center transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B2FD8] ${
+              className={`zinc-card p-3.5 flex flex-col justify-between items-center text-center transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8] ${
                 snapshot.operationHealth.status === 'critical'
                   ? 'border-[#FCA5A5] bg-[#FEF2F2]/70'
                   : snapshot.operationHealth.status === 'warning'
                   ? 'border-[#FCD34D] bg-[#FFFBEB]/80'
-                  : 'hover:border-[#C7B8F6] hover:bg-[#FAF8FF]'
+                  : 'hover:border-[#9BB3F2] hover:bg-[#F5F8FE]'
               }`}
               title="Status operacional em tempo real"
             >
-              <span className="flex items-center gap-1.5 text-[0.84rem] font-bold text-[#1E1B3A] self-start">
-                <Settings className="w-4 h-4 text-[#5B2FD8]" />
+              <span className="flex items-center gap-1.5 text-[0.84rem] font-bold text-[#0E1A3B] self-start">
+                <Settings className="w-4 h-4 text-[#163BB8]" />
                 <span className="truncate">Status da Operação</span>
               </span>
               <span className="flex flex-col items-center gap-1 my-auto">
@@ -555,7 +555,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 >
                   {snapshot.operationHealth.headline}
                 </span>
-                <span className="text-[0.65rem] text-[#6B6A86] line-clamp-2">
+                <span className="text-[0.65rem] text-[#526082] line-clamp-2">
                   {snapshot.operationHealth.issues.length > 0
                     ? snapshot.operationHealth.issues.join(' · ')
                     : 'Clique para rodar autoteste'}
@@ -566,8 +566,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {/* Atualização do Sistema */}
             {showUpdateCard ? (
               <div
-                className="relative rounded-[1rem] p-4 text-white overflow-hidden flex items-center justify-between gap-3 shadow-[0_6px_18px_rgba(59,26,143,0.22)]"
-                style={{ background: 'linear-gradient(135deg, #3B1A8F 0%, #6D3BF0 100%)' }}
+                className="relative rounded-[1rem] p-4 text-white overflow-hidden flex items-center justify-between gap-3 shadow-[0_8px_22px_rgba(10,30,110,0.28)] border border-[#DFBC72]/40"
+                style={{ background: 'linear-gradient(135deg, #081A63 0%, #163BB8 62%, #2450E0 100%)' }}
               >
                 <div className="relative z-10 flex flex-col justify-between h-full min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
@@ -594,7 +594,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </p>
                   ) : (
                     <p className="text-[0.75rem] text-white/90 leading-snug">
-                      Versão <strong className="text-[#F8E3A3]">v{installedVersion || ZINC_VERSION}</strong> ·{' '}
+                      Versão <strong className="text-[#FFF0C4]">v{installedVersion || ZINC_VERSION}</strong> ·{' '}
                       {checkState === 'up_to_date'
                         ? 'Você já está na versão mais recente.'
                         : backupOverdueDays >= 7
@@ -609,7 +609,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setWizardOpen(true)}
-                          className="px-3 py-1.5 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-[0.73rem] font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                          className="zinc-gold-btn px-3 py-1.5 rounded-lg text-[0.73rem] font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer"
                         >
                           Fazer backup e atualizar
                         </button>
@@ -619,7 +619,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             dismissTestOrVersion('tomorrow');
                             onNotify('Lembraremos você amanhã.', 'info');
                           }}
-                          className="px-2.5 py-1.5 rounded-lg border border-white/60 hover:bg-white/12 text-white text-[0.72rem] font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg border border-[#E6CE96]/55 hover:bg-white/12 text-white text-[0.72rem] font-semibold transition-colors whitespace-nowrap cursor-pointer"
                         >
                           Lembrar amanhã
                         </button>
@@ -637,7 +637,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               onNotify(res.error || 'Falha ao gerar backup.', 'warning');
                             }
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-[0.73rem] font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                          className="zinc-gold-btn px-3 py-1.5 rounded-lg text-[0.73rem] font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer"
                         >
                           Fazer Backup Agora
                         </button>
@@ -670,7 +670,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <defs>
                     <linearGradient id="cloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
                       <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-                      <stop offset="100%" stopColor="#DDD6FE" stopOpacity="0.88" />
+                      <stop offset="100%" stopColor="#D7E2FA" stopOpacity="0.9" />
                     </linearGradient>
                   </defs>
                   <path
@@ -680,12 +680,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <path
                     d="M54 53 V29 M44 38 L54 27 L64 38"
                     fill="none"
-                    stroke="#5B2FD8"
+                    stroke="#163BB8"
                     strokeWidth="5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  <circle cx="84" cy="60" r="14" fill="#16A34A" stroke="#5B2FD8" strokeWidth="2.5" />
+                  <circle cx="84" cy="60" r="14" fill="#16A34A" stroke="#163BB8" strokeWidth="2.5" />
                   <path
                     d="M77.5 60 L82 64.5 L90.5 55.5"
                     fill="none"
@@ -698,10 +698,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             ) : (
               <ZincCard className="p-4 flex flex-col items-center justify-center text-center gap-2">
-                <p className="text-[0.82rem] font-bold text-[#1E1B3A]">
+                <p className="text-[0.82rem] font-bold text-[#0E1A3B]">
                   ZiNC v{ZINC_VERSION}
                 </p>
-                <p className="text-[0.72rem] text-[#6B6A86]">
+                <p className="text-[0.72rem] text-[#526082]">
                   Cartão de atualização recolhido.
                 </p>
                 <ZincButton size="sm" variant="secondary" onClick={() => setShowUpdateCard(true)}>
@@ -716,11 +716,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="flex-1 min-h-0 grid grid-cols-3 gap-[0.9rem]">
           {/* Coluna 1: O que exige minha atenção agora */}
           <ZincCard className="p-4 flex flex-col gap-2.5 overflow-hidden">
-            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A] shrink-0">
+            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#0E1A3B] shrink-0">
               <Clock className="w-4 h-4 text-[#B0185A]" />
               <span>O que exige minha atenção agora</span>
             </h2>
-            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F3F2FA] pr-1">
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1F5FC] pr-1">
               {snapshot.attentionNow.length === 0 ? (
                 <p className="text-[0.78rem] text-[#15803D] font-semibold py-6 text-center">
                   Tudo em dia por aqui!
@@ -734,12 +734,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div className="min-w-0">
                       <p
                         className={`text-[0.78rem] font-bold truncate ${
-                          row.tone === 'red' ? 'text-[#B91C1C]' : 'text-[#1E1B3A]'
+                          row.tone === 'red' ? 'text-[#B91C1C]' : 'text-[#0E1A3B]'
                         }`}
                       >
                         {row.title}
                       </p>
-                      <p className="text-[0.7rem] text-[#6B6A86] truncate">{row.meta}</p>
+                      <p className="text-[0.7rem] text-[#526082] truncate">{row.meta}</p>
                     </div>
                     <ZincButton
                       size="sm"
@@ -756,8 +756,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* Coluna 2: Indicadores em tempo real + Mini-agenda do dia */}
           <ZincCard className="p-4 flex flex-col gap-2.5 overflow-hidden">
-            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A] shrink-0">
-              <Truck className="w-4 h-4 text-[#5B2FD8]" />
+            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#0E1A3B] shrink-0">
+              <Truck className="w-4 h-4 text-[#163BB8]" />
               <span>Movimento de hoje</span>
             </h2>
             <div className="grid grid-cols-2 gap-2 shrink-0">
@@ -769,10 +769,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl bg-[#F8F7FC] border border-[#ECEAF7] p-2.5"
+                  className="rounded-xl bg-[#F3F6FC] border border-[#DCE3F2] p-2.5"
                 >
-                  <p className="text-[0.68rem] text-[#6B6A86] font-medium">{stat.label}</p>
-                  <p className="text-[1.06rem] font-bold text-[#1E1B3A] zinc-tabular mt-0.5">
+                  <p className="text-[0.68rem] text-[#526082] font-medium">{stat.label}</p>
+                  <p className="text-[1.06rem] font-bold text-[#0E1A3B] zinc-tabular mt-0.5">
                     {stat.val}
                   </p>
                 </div>
@@ -780,11 +780,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto pt-1">
-              <p className="text-[0.72rem] font-bold text-[#6B6A86] uppercase tracking-wide">
+              <p className="text-[0.72rem] font-bold text-[#526082] uppercase tracking-wide">
                 Mini-agenda de hoje
               </p>
               {snapshot.todayMiniAgenda.length === 0 ? (
-                <p className="text-[0.74rem] text-[#8E8AAE]">Nenhum compromisso hoje na agenda.</p>
+                <p className="text-[0.74rem] text-[#7C88A8]">Nenhum compromisso hoje na agenda.</p>
               ) : (
                 snapshot.todayMiniAgenda.map((item) => (
                   <button
@@ -801,10 +801,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               )}
             </div>
 
-            <div className="shrink-0 rounded-xl bg-[#EFEAFE]/70 p-2.5 flex items-center justify-between gap-2">
+            <div className="shrink-0 rounded-xl bg-[#E8EEFC]/70 p-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-[#5B2FD8]" />
-                <span className="text-[0.76rem] font-semibold text-[#1E1B3A]">
+                <ClipboardList className="w-4 h-4 text-[#163BB8]" />
+                <span className="text-[0.76rem] font-semibold text-[#0E1A3B]">
                   {snapshot.menuBadges.etapas} etapa(s) pendente(s) hoje
                 </span>
               </div>
@@ -816,11 +816,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* Coluna 3: Fila WhatsApp de hoje (real) */}
           <ZincCard className="p-4 flex flex-col gap-2.5 overflow-hidden">
-            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#1E1B3A] shrink-0">
+            <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#0E1A3B] shrink-0">
               <MessageCircle className="w-4 h-4 text-[#22C55E]" />
               <span>Fila WhatsApp de hoje</span>
             </h2>
-            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F3F2FA] pr-1">
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1F5FC] pr-1">
               {pendingWaToday.length === 0 ? (
                 <p className="text-[0.78rem] text-[#15803D] font-semibold py-6 text-center">
                   Nenhuma mensagem pendente na fila!
@@ -832,10 +832,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     className="flex items-center justify-between gap-2 py-2"
                   >
                     <div className="min-w-0">
-                      <p className="text-[0.8rem] font-semibold text-[#1E1B3A] truncate">
+                      <p className="text-[0.8rem] font-semibold text-[#0E1A3B] truncate">
                         {msg.clienteNome}
                       </p>
-                      <p className="text-[0.72rem] text-[#6B6A86] truncate">{msg.motivo}</p>
+                      <p className="text-[0.72rem] text-[#526082] truncate">{msg.motivo}</p>
                     </div>
                     <ZincButton size="sm" variant="outline" onClick={() => onNavigate('whatsapp')}>
                       Abrir
@@ -844,8 +844,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ))
               )}
             </div>
-            <div className="shrink-0 pt-2 border-t border-[#F3F2FA] flex items-center justify-between">
-              <span className="text-[0.72rem] text-[#6B6A86]">
+            <div className="shrink-0 pt-2 border-t border-[#F1F5FC] flex items-center justify-between">
+              <span className="text-[0.72rem] text-[#526082]">
                 {snapshot.menuBadges.whatsapp} pendente(s) no total
               </span>
               <ZincButton size="sm" variant="secondary" onClick={() => onNavigate('whatsapp')}>

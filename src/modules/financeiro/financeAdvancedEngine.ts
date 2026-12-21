@@ -401,23 +401,23 @@ export function buildExecutiveFinanceHtml(input: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Metas &amp; Inadimplência — ${e(monthLabel)}</title>
   <style>
-    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F3F2FA; color:#1E1B3A; font-size:13px; }
+    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F1F5FC; color:#0E1A3B; font-size:13px; }
     .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
-    header { background:#1A1228; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
+    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
     header h1 { margin:4px 0; font-size:20px; }
-    .brand { font-size:11px; color:#E5B65B; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
     .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
-    .kpi { background:#fff; border:1px solid #ECEAF7; border-radius:12px; padding:12px; }
-    .kpi small { color:#6B6A86; display:block; font-size:11px; }
-    .kpi strong { font-size:16px; color:#1E1B3A; }
-    .card { background:#fff; border:1px solid #ECEAF7; border-radius:12px; padding:16px; margin-bottom:14px; }
-    h2 { margin:0 0 10px; font-size:14px; color:#5B2FD8; }
+    .kpi { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:12px; }
+    .kpi small { color:#526082; display:block; font-size:11px; }
+    .kpi strong { font-size:16px; color:#0E1A3B; }
+    .card { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:16px; margin-bottom:14px; }
+    h2 { margin:0 0 10px; font-size:14px; color:#163BB8; }
     table { width:100%; border-collapse:collapse; font-size:12.5px; }
-    th, td { border-bottom:1px solid #ECEAF7; padding:7px 8px; text-align:left; }
-    th { font-size:11px; text-transform:uppercase; color:#6B6A86; }
+    th, td { border-bottom:1px solid #DCE3F2; padding:7px 8px; text-align:left; }
+    th { font-size:11px; text-transform:uppercase; color:#526082; }
     .num { text-align:right; font-variant-numeric:tabular-nums; }
     .actions { text-align:right; margin-bottom:10px; }
-    button { background:#5B2FD8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
     @media print { .actions { display:none; } body { background:#fff; } }
   </style>
 </head>

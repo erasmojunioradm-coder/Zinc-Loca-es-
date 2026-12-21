@@ -375,7 +375,7 @@ export const CustomerModal: React.FC<{
                 options={CUSTOMER_ORIGINS.map((o) => ({ value: o, label: o }))}
               />
               <div className="col-span-2 flex flex-col gap-1">
-                <span className="text-[0.74rem] font-semibold text-[#4B4968]">Etiquetas</span>
+                <span className="text-[0.74rem] font-semibold text-[#2E3D66]">Etiquetas</span>
                 <div className="flex flex-wrap gap-1.5">
                   {CUSTOMER_TAGS.map((tag) => {
                     const active = draft.etiquetas.includes(tag);
@@ -386,8 +386,8 @@ export const CustomerModal: React.FC<{
                         onClick={() => toggleTag(tag)}
                         className={`px-2.5 py-1 rounded-lg text-[0.72rem] font-semibold border cursor-pointer ${
                           active
-                            ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
-                            : 'bg-white text-[#4B4968] border-[#DEDBF0]'
+                            ? 'bg-[#163BB8] text-white border-[#163BB8]'
+                            : 'bg-white text-[#2E3D66] border-[#CED8EC]'
                         }`}
                       >
                         {tag}
@@ -401,7 +401,7 @@ export const CustomerModal: React.FC<{
 
           {tab === 'Endereços' && (
             <div className="flex flex-col gap-3">
-              <div className="grid grid-cols-4 gap-2 bg-[#FAF9FE] p-3 rounded-xl border border-[#ECEAF7] items-end">
+              <div className="grid grid-cols-4 gap-2 bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2] items-end">
                 <div className="flex gap-1.5 items-end">
                   <ZincInput
                     label="CEP"
@@ -429,16 +429,16 @@ export const CustomerModal: React.FC<{
               </div>
               <div className="space-y-2">
                 {draft.enderecos.map((e) => (
-                  <div key={e.id} className="p-3 rounded-xl border border-[#ECEAF7] flex items-center justify-between text-[0.76rem]">
+                  <div key={e.id} className="p-3 rounded-xl border border-[#DCE3F2] flex items-center justify-between text-[0.76rem]">
                     <div className="min-w-0">
-                      <p className="font-bold text-[#1E1B3A] flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-[#5B2FD8]" />
+                      <p className="font-bold text-[#0E1A3B] flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#163BB8]" />
                         {e.apelido}
                       </p>
-                      <p className="text-[#4B4968]">
+                      <p className="text-[#2E3D66]">
                         {e.logradouro}, {e.numero} · {e.bairro} · {e.cidade}/{e.uf}
                       </p>
-                      {e.pontoReferencia && <p className="text-[0.68rem] text-[#8E8AAE]">Ref.: {e.pontoReferencia}</p>}
+                      {e.pontoReferencia && <p className="text-[0.68rem] text-[#7C88A8]">Ref.: {e.pontoReferencia}</p>}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="inline-flex items-center gap-1 text-[0.7rem] text-[#1D4ED8] font-semibold">
@@ -449,7 +449,7 @@ export const CustomerModal: React.FC<{
                         onClick={() =>
                           setDraft((prev) => ({ ...prev, enderecos: prev.enderecos.filter((x) => x.id !== e.id) }))
                         }
-                        className="text-[#9896B0] hover:text-[#DC2626] cursor-pointer"
+                        className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -463,10 +463,10 @@ export const CustomerModal: React.FC<{
           {tab === 'Documentos' && (
             <div className="space-y-2">
               {draft.documentos.map((doc) => (
-                <div key={doc.id} className="p-3 rounded-xl border border-[#ECEAF7] flex items-center justify-between gap-3 text-[0.78rem]">
+                <div key={doc.id} className="p-3 rounded-xl border border-[#DCE3F2] flex items-center justify-between gap-3 text-[0.78rem]">
                   <div>
-                    <p className="font-bold text-[#1E1B3A]">{doc.label}</p>
-                    <p className="text-[0.68rem] text-[#6B6A86]">
+                    <p className="font-bold text-[#0E1A3B]">{doc.label}</p>
+                    <p className="text-[0.68rem] text-[#526082]">
                       {doc.nomeArquivo ?? 'Nenhum arquivo anexado'} {doc.validade ? `· validade ${doc.validade}` : ''}
                     </p>
                   </div>
@@ -480,7 +480,7 @@ export const CustomerModal: React.FC<{
                         ),
                       }))
                     }
-                    className="rounded-lg border border-[#DEDBF0] bg-white px-2.5 py-1 text-[0.74rem]"
+                    className="rounded-lg border border-[#CED8EC] bg-white px-2.5 py-1 text-[0.74rem]"
                   >
                     <option value="pendente">Pendente</option>
                     <option value="validado">Validado</option>
@@ -493,7 +493,7 @@ export const CustomerModal: React.FC<{
 
           {tab === 'Autorizados' && (
             <div className="flex flex-col gap-3">
-              <div className="grid grid-cols-[1.4fr_1fr_1fr_auto] gap-2 items-end bg-[#FAF9FE] p-3 rounded-xl border border-[#ECEAF7]">
+              <div className="grid grid-cols-[1.4fr_1fr_1fr_auto] gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
                 <ZincInput label="Nome completo" value={autNome} onChange={(e) => setAutNome(e.target.value)} />
                 <ZincInput label="Documento (CPF/RG)" value={autDoc} onChange={(e) => setAutDoc(e.target.value)} />
                 <ZincInput label="Telefone" value={autTel} onChange={(e) => setAutTel(maskPhoneBR(e.target.value))} />
@@ -504,10 +504,10 @@ export const CustomerModal: React.FC<{
               </div>
               <div className="space-y-2">
                 {draft.autorizados.map((a) => (
-                  <div key={a.id} className="p-3 rounded-xl border border-[#ECEAF7] flex items-center justify-between text-[0.78rem]">
+                  <div key={a.id} className="p-3 rounded-xl border border-[#DCE3F2] flex items-center justify-between text-[0.78rem]">
                     <div>
-                      <p className="font-bold text-[#1E1B3A]">{a.nome}</p>
-                      <p className="text-[0.7rem] text-[#6B6A86]">
+                      <p className="font-bold text-[#0E1A3B]">{a.nome}</p>
+                      <p className="text-[0.7rem] text-[#526082]">
                         Doc: {a.documento || '—'} · Tel: {a.telefone || '—'}
                       </p>
                     </div>
@@ -516,7 +516,7 @@ export const CustomerModal: React.FC<{
                       onClick={() =>
                         setDraft((prev) => ({ ...prev, autorizados: prev.autorizados.filter((x) => x.id !== a.id) }))
                       }
-                      className="text-[#9896B0] hover:text-[#DC2626] cursor-pointer"
+                      className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -577,9 +577,9 @@ export const CustomerModal: React.FC<{
                 value={creditText}
                 onChange={(e) => setCreditText(e.target.value)}
               />
-              <div className="p-3 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7]">
-                <p className="text-[0.7rem] text-[#6B6A86]">Total já locado</p>
-                <p className="text-[1.1rem] font-extrabold text-[#1E1B3A] zinc-tabular">
+              <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2]">
+                <p className="text-[0.7rem] text-[#526082]">Total já locado</p>
+                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] zinc-tabular">
                   {formatBRL(draft.totalGastoCents)}
                 </p>
               </div>
@@ -593,22 +593,22 @@ export const CustomerModal: React.FC<{
           )}
 
           {tab === 'Histórico' && (
-            <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA]">
+            <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
               {draft.historico.length === 0 ? (
-                <p className="p-6 text-center text-[0.76rem] text-[#8E8AAE]">
+                <p className="p-6 text-center text-[0.76rem] text-[#7C88A8]">
                   Nenhuma locação ou orçamento registrado ainda para este cliente.
                 </p>
               ) : (
                 draft.historico.map((h) => (
                   <div key={h.id} className="px-3.5 py-2.5 flex items-center justify-between text-[0.78rem]">
                     <div>
-                      <p className="font-bold text-[#1E1B3A]">
+                      <p className="font-bold text-[#0E1A3B]">
                         {h.codigo} · {h.descricao}
                       </p>
-                      <p className="text-[0.68rem] text-[#6B6A86]">{h.data}</p>
+                      <p className="text-[0.68rem] text-[#526082]">{h.data}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold zinc-tabular text-[#1E1B3A]">{formatBRL(h.valorCents)}</p>
+                      <p className="font-bold zinc-tabular text-[#0E1A3B]">{formatBRL(h.valorCents)}</p>
                       <ZincStatusTag label={h.status} />
                     </div>
                   </div>
@@ -619,8 +619,8 @@ export const CustomerModal: React.FC<{
 
           {tab === 'LGPD' && (
             <div className="flex flex-col gap-3">
-              <div className="p-4 rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] space-y-2 text-[0.78rem]">
-                <label className="inline-flex items-center gap-2 font-bold text-[#1E1B3A] cursor-pointer">
+              <div className="p-4 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] space-y-2 text-[0.78rem]">
+                <label className="inline-flex items-center gap-2 font-bold text-[#0E1A3B] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.lgpdConsentimento}
@@ -629,7 +629,7 @@ export const CustomerModal: React.FC<{
                   />
                   Titular autorizou tratamento dos dados para locações e atendimento (LGPD)
                 </label>
-                <p className="text-[0.72rem] text-[#6B6A86]">
+                <p className="text-[0.72rem] text-[#526082]">
                   Data do consentimento: <strong>{draft.lgpdDataConsentimento ?? 'Não registrada'}</strong>
                 </p>
               </div>
@@ -657,7 +657,7 @@ export const CustomerModal: React.FC<{
           )}
         </div>
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-[#ECEAF7] shrink-0">
+        <div className="flex justify-end gap-2 pt-3 border-t border-[#DCE3F2] shrink-0">
           <ZincButton variant="secondary" size="sm" onClick={onClose}>
             Cancelar
           </ZincButton>

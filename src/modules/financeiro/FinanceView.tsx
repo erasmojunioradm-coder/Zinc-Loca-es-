@@ -80,13 +80,13 @@ export const FinanceView: React.FC<{
 
   if (!canAccessFinance) {
     return (
-      <div className="w-full h-full flex items-center justify-center p-6 bg-[#F3F2FA]">
+      <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
         <ZincCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-[#FEE2E2] text-[#B91C1C] flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
-          <h2 className="text-[1.05rem] font-bold text-[#1E1B3A]">Acesso financeiro restrito</h2>
-          <p className="text-[0.8rem] text-[#6B6A86]">
+          <h2 className="text-[1.05rem] font-bold text-[#0E1A3B]">Acesso financeiro restrito</h2>
+          <p className="text-[0.8rem] text-[#526082]">
             Seu perfil atual ({currentRole?.name ?? 'Equipe'}) não possui permissão para visualizar os dados financeiros. Solicite ao Administrador em Equipe Usuários.
           </p>
         </ZincCard>
@@ -95,15 +95,15 @@ export const FinanceView: React.FC<{
   }
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#E7F8EE] border border-[#BBF7D0] flex items-center justify-center shrink-0">
             <CircleDollarSign className="w-5 h-5 text-[#15803D]" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[1.2rem] font-bold text-[#1E1B3A] truncate">Financeiro</h1>
-            <p className="text-[0.76rem] text-[#6B6A86] truncate">
+            <h1 className="text-[1.2rem] font-bold text-[#0E1A3B] truncate">Financeiro</h1>
+            <p className="text-[0.76rem] text-[#526082] truncate">
               Resumo, contas a receber/pagar, cauções, fornecedores, fluxo de caixa, caixas, comissões, DRE e pacote contábil.
             </p>
           </div>

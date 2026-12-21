@@ -144,15 +144,15 @@ export const GalleryView: React.FC<{
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#DBEAFE] border border-[#BFDBFE] flex items-center justify-center shrink-0">
             <ImageIcon className="w-5 h-5 text-[#1D4ED8]" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[1.2rem] font-bold text-[#1E1B3A] truncate">Galeria de fotos</h1>
-            <p className="text-[0.76rem] text-[#6B6A86] truncate">
+            <h1 className="text-[1.2rem] font-bold text-[#0E1A3B] truncate">Galeria de fotos</h1>
+            <p className="text-[0.76rem] text-[#526082] truncate">
               Álbuns por evento, tema ou cliente (com autorização), ligados à vitrine e aos orçamentos.
             </p>
           </div>
@@ -184,7 +184,7 @@ export const GalleryView: React.FC<{
       {/* Layout em 2 colunas: Álbuns | Grade de fotos */}
       <div className="flex-1 min-h-0 grid grid-cols-[15.5rem_1fr] gap-3 overflow-hidden">
         <ZincCard className="p-3 flex flex-col gap-2 min-h-0 overflow-hidden">
-          <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#6B6A86] px-1">
+          <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082] px-1">
             Álbuns ({albums.length})
           </p>
           <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5">
@@ -196,8 +196,8 @@ export const GalleryView: React.FC<{
               }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[0.78rem] font-semibold cursor-pointer transition-colors ${
                 selectedAlbumId === 'all'
-                  ? 'bg-[#5B2FD8] text-white'
-                  : 'text-[#1E1B3A] hover:bg-[#F3F2FA]'
+                  ? 'bg-[#163BB8] text-white'
+                  : 'text-[#0E1A3B] hover:bg-[#F1F5FC]'
               }`}
             >
               <span>Todas as fotos</span>
@@ -215,14 +215,14 @@ export const GalleryView: React.FC<{
                     setPage(1);
                   }}
                   className={`group rounded-xl px-3 py-2 cursor-pointer transition-colors ${
-                    active ? 'bg-[#EFEAFE] text-[#5B2FD8]' : 'hover:bg-[#FAF9FE] text-[#1E1B3A]'
+                    active ? 'bg-[#E8EEFC] text-[#163BB8]' : 'hover:bg-[#F5F8FE] text-[#0E1A3B]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-[0.78rem] font-bold truncate">{alb.nome}</span>
                     <span className="text-[0.68rem] opacity-75 zinc-tabular shrink-0">{count}</span>
                   </div>
-                  <div className="flex items-center justify-between mt-0.5 text-[0.66rem] text-[#6B6A86]">
+                  <div className="flex items-center justify-between mt-0.5 text-[0.66rem] text-[#526082]">
                     <span>{ALBUM_TYPE_LABELS[alb.tipo]}</span>
                     {alb.autorizacaoUsoImagem && (
                       <span className="inline-flex items-center gap-0.5 text-[#15803D]" title="Imagem autorizada">
@@ -253,9 +253,9 @@ export const GalleryView: React.FC<{
 
         <ZincCard className="flex flex-col min-h-0 overflow-hidden">
           {/* Filtros */}
-          <div className="px-3.5 py-2.5 border-b border-[#ECEAF7] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="px-3.5 py-2.5 border-b border-[#DCE3F2] flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="relative w-64">
-              <Search className="w-3.5 h-3.5 text-[#8E8AAE] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={query}
@@ -264,7 +264,7 @@ export const GalleryView: React.FC<{
                   setPage(1);
                 }}
                 placeholder="Buscar legenda ou tag..."
-                className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-[#DEDBF0] bg-[#FAF9FE] text-[0.76rem] focus:bg-white focus:border-[#5B2FD8] focus:outline-none"
+                className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] text-[0.76rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
               />
             </div>
 
@@ -284,8 +284,8 @@ export const GalleryView: React.FC<{
                   }}
                   className={`px-2.5 py-1 rounded-lg text-[0.72rem] font-semibold border cursor-pointer ${
                     filterFlag === f.id
-                      ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
-                      : 'bg-white text-[#4B4968] border-[#DEDBF0]'
+                      ? 'bg-[#163BB8] text-white border-[#163BB8]'
+                      : 'bg-white text-[#2E3D66] border-[#CED8EC]'
                   }`}
                 >
                   {f.label}
@@ -309,11 +309,11 @@ export const GalleryView: React.FC<{
                   }
                   setDraggedPhotoId(null);
                 }}
-                className="rounded-xl border border-[#ECEAF7] bg-white overflow-hidden flex flex-col hover:border-[#B5A5F2] transition-all"
+                className="rounded-xl border border-[#DCE3F2] bg-white overflow-hidden flex flex-col hover:border-[#B5A5F2] transition-all"
               >
                 <div
                   onClick={() => openPhotoDetail(photo)}
-                  className="aspect-[16/10] bg-[#1E1B3A] relative cursor-pointer overflow-hidden"
+                  className="aspect-[16/10] bg-[#0E1A3B] relative cursor-pointer overflow-hidden"
                 >
                   <img
                     src={photo.dataUrl}
@@ -332,18 +332,18 @@ export const GalleryView: React.FC<{
                       </span>
                     )}
                     {photo.usarEmOrcamentos && (
-                      <span className="p-1 rounded-md bg-[#5B2FD8]/85 text-white" title="Em orçamentos">
+                      <span className="p-1 rounded-md bg-[#163BB8]/85 text-white" title="Em orçamentos">
                         <FileText className="w-3 h-3" />
                       </span>
                     )}
                   </div>
                 </div>
                 <div className="p-2 flex flex-col gap-1">
-                  <p className="text-[0.74rem] font-semibold text-[#1E1B3A] truncate">
+                  <p className="text-[0.74rem] font-semibold text-[#0E1A3B] truncate">
                     {photo.legenda}
                   </p>
                   <div className="flex items-center justify-between text-[0.68rem]">
-                    <span className="text-[#6B6A86] truncate">
+                    <span className="text-[#526082] truncate">
                       {photo.vinculadaProdutosIds.length + photo.vinculadaKitsIds.length} vínculo(s)
                     </span>
                     <div className="flex items-center gap-0.5 shrink-0">
@@ -351,7 +351,7 @@ export const GalleryView: React.FC<{
                         type="button"
                         onClick={() => updatePhoto(photo.id, { favorita: !photo.favorita })}
                         className={`p-1 rounded hover:bg-[#FEF3C7] cursor-pointer ${
-                          photo.favorita ? 'text-[#D97706]' : 'text-[#9896B0]'
+                          photo.favorita ? 'text-[#D97706]' : 'text-[#7C88A8]'
                         }`}
                         title="Favoritar"
                       >
@@ -363,7 +363,7 @@ export const GalleryView: React.FC<{
                           deletePhoto(photo.id);
                           onNotify('Foto removida da galeria.', 'info');
                         }}
-                        className="p-1 rounded text-[#9896B0] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
+                        className="p-1 rounded text-[#7C88A8] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
                         title="Excluir"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -374,13 +374,13 @@ export const GalleryView: React.FC<{
               </div>
             ))}
             {paged.length === 0 && (
-              <div className="col-span-4 py-12 text-center text-[0.82rem] text-[#8E8AAE]">
+              <div className="col-span-4 py-12 text-center text-[0.82rem] text-[#7C88A8]">
                 Nenhuma foto neste filtro. Clique em <strong>Enviar fotos</strong> para adicionar!
               </div>
             )}
           </div>
 
-          <div className="px-4 py-2.5 border-t border-[#ECEAF7] bg-[#FAF9FE] shrink-0">
+          <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
             <ZincPagination
               page={safePage}
               totalPages={totalPages}
@@ -426,7 +426,7 @@ export const GalleryView: React.FC<{
             value={albCliente}
             onChange={(e) => setAlbCliente(e.target.value)}
           />
-          <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#4B4968] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#2E3D66] cursor-pointer">
             <input
               type="checkbox"
               checked={albAuth}
@@ -461,7 +461,7 @@ export const GalleryView: React.FC<{
               <img
                 src={editingPhoto.dataUrl}
                 alt={editingPhoto.legenda}
-                className="w-full h-48 rounded-xl object-cover border border-[#ECEAF7]"
+                className="w-full h-48 rounded-xl object-cover border border-[#DCE3F2]"
               />
               <ZincInput
                 label="Legenda"
@@ -473,7 +473,7 @@ export const GalleryView: React.FC<{
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
               />
-              <div className="flex flex-wrap gap-3 text-[0.76rem] font-semibold text-[#4B4968]">
+              <div className="flex flex-wrap gap-3 text-[0.76rem] font-semibold text-[#2E3D66]">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -492,7 +492,7 @@ export const GalleryView: React.FC<{
                     onChange={(e) =>
                       setEditingPhoto({ ...editingPhoto, usarEmOrcamentos: e.target.checked })
                     }
-                    className="accent-[#5B2FD8]"
+                    className="accent-[#163BB8]"
                   />
                   Usar em orçamentos
                 </label>
@@ -501,10 +501,10 @@ export const GalleryView: React.FC<{
 
             <div className="flex flex-col gap-3 max-h-[21rem] overflow-y-auto pr-1">
               <div>
-                <p className="text-[0.74rem] font-bold text-[#1E1B3A] mb-1.5">
+                <p className="text-[0.74rem] font-bold text-[#0E1A3B] mb-1.5">
                   Vincular a produtos
                 </p>
-                <div className="rounded-xl border border-[#ECEAF7] divide-y divide-[#F3F2FA] max-h-36 overflow-y-auto">
+                <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC] max-h-36 overflow-y-auto">
                   {catalogItems
                     .filter((i) => !i.excluidoEm && i.tipo !== 'servico')
                     .map((p) => {
@@ -512,7 +512,7 @@ export const GalleryView: React.FC<{
                       return (
                         <label
                           key={p.id}
-                          className="flex items-center gap-2 px-2.5 py-1.5 text-[0.74rem] cursor-pointer hover:bg-[#FAF9FE]"
+                          className="flex items-center gap-2 px-2.5 py-1.5 text-[0.74rem] cursor-pointer hover:bg-[#F5F8FE]"
                         >
                           <input
                             type="checkbox"
@@ -525,7 +525,7 @@ export const GalleryView: React.FC<{
                                   : [...editingPhoto.vinculadaProdutosIds, p.id],
                               })
                             }
-                            className="accent-[#5B2FD8]"
+                            className="accent-[#163BB8]"
                           />
                           <span className="truncate">{p.nome}</span>
                         </label>
@@ -535,7 +535,7 @@ export const GalleryView: React.FC<{
               </div>
 
               <div>
-                <p className="text-[0.74rem] font-bold text-[#1E1B3A] mb-1.5">Vincular a kits</p>
+                <p className="text-[0.74rem] font-bold text-[#0E1A3B] mb-1.5">Vincular a kits</p>
                 <div className="flex flex-wrap gap-1.5">
                   {kits.map((k) => {
                     const checked = editingPhoto.vinculadaKitsIds.includes(k.id);
@@ -553,8 +553,8 @@ export const GalleryView: React.FC<{
                         }
                         className={`px-2.5 py-1 rounded-lg text-[0.7rem] font-semibold border cursor-pointer ${
                           checked
-                            ? 'bg-[#5B2FD8] text-white border-[#5B2FD8]'
-                            : 'bg-white text-[#4B4968] border-[#DEDBF0]'
+                            ? 'bg-[#163BB8] text-white border-[#163BB8]'
+                            : 'bg-white text-[#2E3D66] border-[#CED8EC]'
                         }`}
                       >
                         {k.nome}
@@ -564,7 +564,7 @@ export const GalleryView: React.FC<{
                 </div>
               </div>
 
-              <div className="mt-auto pt-2 flex justify-between items-center border-t border-[#F3F2FA]">
+              <div className="mt-auto pt-2 flex justify-between items-center border-t border-[#F1F5FC]">
                 <ZincStatusTag
                   label="Pasta de mídia (backup)"
                   bg="#E7F8EE"

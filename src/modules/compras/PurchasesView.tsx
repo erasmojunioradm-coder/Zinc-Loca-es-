@@ -264,15 +264,15 @@ export const PurchasesView: React.FC<{
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       <div className="flex items-center justify-between gap-3 shrink-0 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#EFEAFE] border border-[#DDD6FE] flex items-center justify-center shrink-0">
-            <ShoppingBag className="w-5 h-5 text-[#5B2FD8]" />
+          <div className="w-10 h-10 rounded-2xl bg-[#E8EEFC] border border-[#D7E2FA] flex items-center justify-center shrink-0">
+            <ShoppingBag className="w-5 h-5 text-[#163BB8]" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[1.2rem] font-bold text-[#1E1B3A] truncate">Compras & Reposição</h1>
-            <p className="text-[0.76rem] text-[#6B6A86] truncate">
+            <h1 className="text-[1.2rem] font-bold text-[#0E1A3B] truncate">Compras & Reposição</h1>
+            <p className="text-[0.76rem] text-[#526082] truncate">
               Sugestões inteligentes de reposição, pedidos a fornecedores, entrada automática no estoque e envio ao Financeiro.
             </p>
           </div>
@@ -297,19 +297,19 @@ export const PurchasesView: React.FC<{
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pr-1">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <ZincCard className="p-3.5">
-              <span className="text-[0.72rem] text-[#6B6A86]">Itens precisando reposição</span>
-              <strong className="block text-[1.25rem] text-[#1E1B3A] tabular-nums">
+              <span className="text-[0.72rem] text-[#526082]">Itens precisando reposição</span>
+              <strong className="block text-[1.25rem] text-[#0E1A3B] tabular-nums">
                 {suggestions.length}
               </strong>
             </ZincCard>
             <ZincCard className="p-3.5">
-              <span className="text-[0.72rem] text-[#6B6A86]">Investimento estimado sugerido</span>
-              <strong className="block text-[1.25rem] text-[#5B2FD8] tabular-nums">
+              <span className="text-[0.72rem] text-[#526082]">Investimento estimado sugerido</span>
+              <strong className="block text-[1.25rem] text-[#163BB8] tabular-nums">
                 {formatBRL(suggestions.reduce((s, i) => s + i.totalEstimadoCents, 0))}
               </strong>
             </ZincCard>
             <ZincCard className="p-3.5">
-              <span className="text-[0.72rem] text-[#6B6A86]">Pedidos em aberto</span>
+              <span className="text-[0.72rem] text-[#526082]">Pedidos em aberto</span>
               <strong className="block text-[1.25rem] text-[#15803D] tabular-nums">
                 {formatBRL(totalOpenInvestmentCents)}
               </strong>
@@ -319,7 +319,7 @@ export const PurchasesView: React.FC<{
           <ZincCard className="p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
-                <h2 className="text-[0.92rem] font-bold text-[#1E1B3A]">
+                <h2 className="text-[0.92rem] font-bold text-[#0E1A3B]">
                   Reposição inteligente por estoque mínimo, demanda perdida e manutenção
                 </h2>
               </div>
@@ -342,7 +342,7 @@ export const PurchasesView: React.FC<{
               <div className="overflow-x-auto">
                 <table className="w-full text-[0.76rem] border-collapse">
                   <thead>
-                    <tr className="text-left text-[#6B6A86] border-b border-[#ECEAF7]">
+                    <tr className="text-left text-[#526082] border-b border-[#DCE3F2]">
                       <th className="py-2 pr-2 font-semibold">Produto</th>
                       <th className="py-2 px-2 font-semibold">Prioridade</th>
                       <th className="py-2 px-2 font-semibold">Motivo</th>
@@ -356,10 +356,10 @@ export const PurchasesView: React.FC<{
                     {suggestions.map((s) => {
                       const pm = PRIO_META[s.prioridade];
                       return (
-                        <tr key={s.productId} className="border-b border-[#F3F2FA] last:border-b-0">
+                        <tr key={s.productId} className="border-b border-[#F1F5FC] last:border-b-0">
                           <td className="py-2 pr-2">
-                            <div className="font-semibold text-[#1E1B3A]">{s.nome}</div>
-                            <div className="text-[0.68rem] text-[#6B6A86]">{s.codigo}</div>
+                            <div className="font-semibold text-[#0E1A3B]">{s.nome}</div>
+                            <div className="text-[0.68rem] text-[#526082]">{s.codigo}</div>
                           </td>
                           <td className="py-2 px-2">
                             <span
@@ -369,11 +369,11 @@ export const PurchasesView: React.FC<{
                               {pm.label}
                             </span>
                           </td>
-                          <td className="py-2 px-2 text-[#4B4968]">{s.motivo}</td>
+                          <td className="py-2 px-2 text-[#2E3D66]">{s.motivo}</td>
                           <td className="py-2 px-2 text-right tabular-nums">
                             {s.estoqueAtual} / {s.estoqueMinimo}
                           </td>
-                          <td className="py-2 px-2 text-right font-bold tabular-nums text-[#5B2FD8]">
+                          <td className="py-2 px-2 text-right font-bold tabular-nums text-[#163BB8]">
                             +{s.quantidadeSugerida} un
                           </td>
                           <td className="py-2 px-2 text-right font-semibold tabular-nums">
@@ -399,11 +399,11 @@ export const PurchasesView: React.FC<{
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pr-1">
           <ZincCard className="p-3 flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap">
-              <label className="text-[0.74rem] font-semibold text-[#6B6A86]">Situação:</label>
+              <label className="text-[0.74rem] font-semibold text-[#526082]">Situação:</label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'todos' | PurchaseOrderStatus)}
-                className="h-8 rounded-lg border border-[#DEDBF0] bg-white px-2 text-[0.76rem] text-[#1E1B3A]"
+                className="h-8 rounded-lg border border-[#CED8EC] bg-white px-2 text-[0.76rem] text-[#0E1A3B]"
               >
                 <option value="todos">Todos os pedidos</option>
                 <option value="rascunho">Rascunho</option>
@@ -413,7 +413,7 @@ export const PurchasesView: React.FC<{
                 <option value="cancelado">Cancelado</option>
               </select>
             </div>
-            <label className="inline-flex items-center gap-2 text-[0.74rem] text-[#1E1B3A] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-[0.74rem] text-[#0E1A3B] cursor-pointer">
               <input
                 type="checkbox"
                 checked={autoCreatePayable}
@@ -426,7 +426,7 @@ export const PurchasesView: React.FC<{
           {previewOrder && (
             <ZincCard className="p-3 flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <strong className="text-[0.82rem] text-[#1E1B3A]">
+                <strong className="text-[0.82rem] text-[#0E1A3B]">
                   Prévia HTML/PDF — {previewOrder.numero}
                 </strong>
                 <div className="flex items-center gap-2">
@@ -452,13 +452,13 @@ export const PurchasesView: React.FC<{
                 title={`Prévia ${previewOrder.numero}`}
                 sandbox=""
                 srcDoc={previewHtml}
-                className="w-full h-[360px] rounded-lg border border-[#ECEAF7] bg-white"
+                className="w-full h-[360px] rounded-lg border border-[#DCE3F2] bg-white"
               />
             </ZincCard>
           )}
 
           {filteredOrders.length === 0 ? (
-            <ZincCard className="p-6 text-center text-[0.82rem] text-[#6B6A86]">
+            <ZincCard className="p-6 text-center text-[0.82rem] text-[#526082]">
               Nenhum pedido de compra encontrado. Crie um novo pedido ou use as sugestões inteligentes.
             </ZincCard>
           ) : (
@@ -473,7 +473,7 @@ export const PurchasesView: React.FC<{
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <strong className="text-[0.92rem] text-[#1E1B3A]">{order.numero}</strong>
+                          <strong className="text-[0.92rem] text-[#0E1A3B]">{order.numero}</strong>
                           <span
                             className="px-2 py-0.5 rounded-md text-[0.68rem] font-semibold"
                             style={{ background: st.bg, color: st.color }}
@@ -486,19 +486,19 @@ export const PurchasesView: React.FC<{
                             </span>
                           )}
                         </div>
-                        <div className="text-[0.75rem] text-[#6B6A86] mt-0.5">
-                          Fornecedor: <strong className="text-[#1E1B3A]">{order.supplierNome}</strong> · Emissão: {formatDateBR(order.dataEmissao)} · Previsão: {formatDateBR(order.previsaoEntrega)}
+                        <div className="text-[0.75rem] text-[#526082] mt-0.5">
+                          Fornecedor: <strong className="text-[#0E1A3B]">{order.supplierNome}</strong> · Emissão: {formatDateBR(order.dataEmissao)} · Previsão: {formatDateBR(order.previsaoEntrega)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[0.68rem] text-[#6B6A86]">Total do pedido</div>
-                        <strong className="text-[1.05rem] text-[#5B2FD8] tabular-nums">
+                        <div className="text-[0.68rem] text-[#526082]">Total do pedido</div>
+                        <strong className="text-[1.05rem] text-[#163BB8] tabular-nums">
                           {formatBRL(order.totalCents)}
                         </strong>
                       </div>
                     </div>
 
-                    <div className="text-[0.73rem] text-[#4B4968]">
+                    <div className="text-[0.73rem] text-[#2E3D66]">
                       {order.itens
                         .map((i) => `${i.quantidade}x ${i.nome} (receb.: ${i.quantidadeRecebida})`)
                         .join(' · ')}
@@ -506,13 +506,13 @@ export const PurchasesView: React.FC<{
 
                     <div className="flex items-center justify-between gap-3 flex-wrap">
                       <div className="flex items-center gap-2 min-w-[180px] flex-1 max-w-xs">
-                        <div className="flex-1 h-2 rounded-full bg-[#ECEAF7] overflow-hidden">
+                        <div className="flex-1 h-2 rounded-full bg-[#DCE3F2] overflow-hidden">
                           <div
                             className="h-full bg-[#16A34A] transition-all"
                             style={{ width: `${prog.percent}%` }}
                           />
                         </div>
-                        <span className="text-[0.69rem] font-semibold text-[#6B6A86] tabular-nums">
+                        <span className="text-[0.69rem] font-semibold text-[#526082] tabular-nums">
                           {prog.totalReceived}/{prog.totalOrdered} ({prog.percent}%)
                         </span>
                       </div>
@@ -560,17 +560,17 @@ export const PurchasesView: React.FC<{
       {activeTab === 'Novo pedido' && (
         <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-3">
           <ZincCard className="p-4 flex flex-col gap-3 max-w-4xl">
-            <h2 className="text-[0.95rem] font-bold text-[#1E1B3A]">Novo Pedido de Compra</h2>
+            <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">Novo Pedido de Compra</h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="text-[0.72rem] font-semibold text-[#6B6A86] block mb-1">
+                <label className="text-[0.72rem] font-semibold text-[#526082] block mb-1">
                   Fornecedor cadastrado
                 </label>
                 <select
                   value={supplierId}
                   onChange={(e) => setSupplierId(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-[#DEDBF0] bg-white px-2 text-[0.78rem]"
+                  className="w-full h-9 rounded-lg border border-[#CED8EC] bg-white px-2 text-[0.78rem]"
                 >
                   <option value="">Outro fornecedor (digitar)</option>
                   {activeSuppliers.map((s) => (
@@ -583,51 +583,51 @@ export const PurchasesView: React.FC<{
               {!supplierId && (
                 <>
                   <div>
-                    <label className="text-[0.72rem] font-semibold text-[#6B6A86] block mb-1">
+                    <label className="text-[0.72rem] font-semibold text-[#526082] block mb-1">
                       Nome do fornecedor
                     </label>
                     <input
                       value={supplierCustomName}
                       onChange={(e) => setSupplierCustomName(e.target.value)}
                       placeholder="Ex: Cadeiras Brasil LTDA"
-                      className="w-full h-9 rounded-lg border border-[#DEDBF0] bg-white px-2.5 text-[0.78rem]"
+                      className="w-full h-9 rounded-lg border border-[#CED8EC] bg-white px-2.5 text-[0.78rem]"
                     />
                   </div>
                   <div>
-                    <label className="text-[0.72rem] font-semibold text-[#6B6A86] block mb-1">
+                    <label className="text-[0.72rem] font-semibold text-[#526082] block mb-1">
                       WhatsApp do fornecedor
                     </label>
                     <input
                       value={supplierCustomPhone}
                       onChange={(e) => setSupplierCustomPhone(e.target.value)}
                       placeholder="(11) 99999-0000"
-                      className="w-full h-9 rounded-lg border border-[#DEDBF0] bg-white px-2.5 text-[0.78rem]"
+                      className="w-full h-9 rounded-lg border border-[#CED8EC] bg-white px-2.5 text-[0.78rem]"
                     />
                   </div>
                 </>
               )}
               <div>
-                <label className="text-[0.72rem] font-semibold text-[#6B6A86] block mb-1">
+                <label className="text-[0.72rem] font-semibold text-[#526082] block mb-1">
                   Previsão de entrega
                 </label>
                 <input
                   type="date"
                   value={previsaoEntrega}
                   onChange={(e) => setPrevisaoEntrega(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-[#DEDBF0] bg-white px-2.5 text-[0.78rem]"
+                  className="w-full h-9 rounded-lg border border-[#CED8EC] bg-white px-2.5 text-[0.78rem]"
                 />
               </div>
             </div>
 
             <div className="flex items-end gap-2 pt-1 flex-wrap">
               <div className="flex-1 min-w-[220px]">
-                <label className="text-[0.72rem] font-semibold text-[#6B6A86] block mb-1">
+                <label className="text-[0.72rem] font-semibold text-[#526082] block mb-1">
                   Adicionar produto do catálogo
                 </label>
                 <select
                   value={selectedProductId}
                   onChange={(e) => setSelectedProductId(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-[#DEDBF0] bg-white px-2 text-[0.78rem]"
+                  className="w-full h-9 rounded-lg border border-[#CED8EC] bg-white px-2 text-[0.78rem]"
                 >
                   <option value="">Selecione um produto...</option>
                   {catalog
@@ -646,10 +646,10 @@ export const PurchasesView: React.FC<{
             </div>
 
             {draftItems.length > 0 && (
-              <div className="overflow-x-auto border border-[#ECEAF7] rounded-xl">
+              <div className="overflow-x-auto border border-[#DCE3F2] rounded-xl">
                 <table className="w-full text-[0.76rem] border-collapse">
                   <thead>
-                    <tr className="bg-[#F8F7FC] text-left text-[#6B6A86] border-b border-[#ECEAF7]">
+                    <tr className="bg-[#F3F6FC] text-left text-[#526082] border-b border-[#DCE3F2]">
                       <th className="p-2 font-semibold">Item</th>
                       <th className="p-2 font-semibold w-24 text-right">Qtd</th>
                       <th className="p-2 font-semibold w-32 text-right">Custo unit. (R$)</th>
@@ -661,10 +661,10 @@ export const PurchasesView: React.FC<{
                     {draftItems.map((item) => {
                       const unit = Math.max(0, parseBRLToCents(item.custoText) ?? 0);
                       return (
-                        <tr key={item.productId} className="border-b border-[#F3F2FA] last:border-b-0">
+                        <tr key={item.productId} className="border-b border-[#F1F5FC] last:border-b-0">
                           <td className="p-2">
-                            <div className="font-semibold text-[#1E1B3A]">{item.nome}</div>
-                            <div className="text-[0.67rem] text-[#6B6A86]">{item.codigo}</div>
+                            <div className="font-semibold text-[#0E1A3B]">{item.nome}</div>
+                            <div className="text-[0.67rem] text-[#526082]">{item.codigo}</div>
                           </td>
                           <td className="p-2 text-right">
                             <input
@@ -680,7 +680,7 @@ export const PurchasesView: React.FC<{
                                   )
                                 )
                               }
-                              className="h-8 w-20 rounded-lg border border-[#DEDBF0] px-2 text-right tabular-nums"
+                              className="h-8 w-20 rounded-lg border border-[#CED8EC] px-2 text-right tabular-nums"
                             />
                           </td>
                           <td className="p-2 text-right">
@@ -694,7 +694,7 @@ export const PurchasesView: React.FC<{
                                   )
                                 )
                               }
-                              className="h-8 w-28 rounded-lg border border-[#DEDBF0] px-2 text-right tabular-nums"
+                              className="h-8 w-28 rounded-lg border border-[#CED8EC] px-2 text-right tabular-nums"
                             />
                           </td>
                           <td className="p-2 text-right font-semibold tabular-nums">
@@ -722,35 +722,35 @@ export const PurchasesView: React.FC<{
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="text-[0.72rem] font-semibold text-[#6B6A86] block mb-1">
+                <label className="text-[0.72rem] font-semibold text-[#526082] block mb-1">
                   Frete previsto (R$)
                 </label>
                 <input
                   value={freteText}
                   onChange={(e) => setFreteText(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-[#DEDBF0] bg-white px-2.5 text-[0.78rem] text-right tabular-nums"
+                  className="w-full h-9 rounded-lg border border-[#CED8EC] bg-white px-2.5 text-[0.78rem] text-right tabular-nums"
                 />
               </div>
               <div>
-                <label className="text-[0.72rem] font-semibold text-[#6B6A86] block mb-1">
+                <label className="text-[0.72rem] font-semibold text-[#526082] block mb-1">
                   Desconto negociado (R$)
                 </label>
                 <input
                   value={descontoText}
                   onChange={(e) => setDescontoText(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-[#DEDBF0] bg-white px-2.5 text-[0.78rem] text-right tabular-nums"
+                  className="w-full h-9 rounded-lg border border-[#CED8EC] bg-white px-2.5 text-[0.78rem] text-right tabular-nums"
                 />
               </div>
-              <div className="rounded-xl bg-[#EFEAFE] border border-[#DDD6FE] px-3 py-2 flex flex-col justify-center text-right">
-                <span className="text-[0.68rem] text-[#5B2FD8] font-semibold">Total estimado</span>
-                <strong className="text-[1.15rem] text-[#1E1B3A] tabular-nums">
+              <div className="rounded-xl bg-[#E8EEFC] border border-[#D7E2FA] px-3 py-2 flex flex-col justify-center text-right">
+                <span className="text-[0.68rem] text-[#163BB8] font-semibold">Total estimado</span>
+                <strong className="text-[1.15rem] text-[#0E1A3B] tabular-nums">
                   {formatBRL(draftTotalCents)}
                 </strong>
               </div>
             </div>
 
             <div>
-              <label className="text-[0.72rem] font-semibold text-[#6B6A86] block mb-1">
+              <label className="text-[0.72rem] font-semibold text-[#526082] block mb-1">
                 Observações para o fornecedor
               </label>
               <textarea
@@ -758,7 +758,7 @@ export const PurchasesView: React.FC<{
                 value={observacoes}
                 onChange={(e) => setObservacoes(e.target.value)}
                 placeholder="Ex: Entregar no portão de carga das 08h às 17h."
-                className="w-full rounded-lg border border-[#DEDBF0] bg-white p-2 text-[0.78rem]"
+                className="w-full rounded-lg border border-[#CED8EC] bg-white p-2 text-[0.78rem]"
               />
             </div>
 

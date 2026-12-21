@@ -196,7 +196,7 @@ export function generateQrMatrix(text: string): boolean[][] {
 export function buildQrSvgMarkup(
   text: string,
   sizePx = 180,
-  fgColor = '#1E1B3A',
+  fgColor = '#0E1A3B',
   bgColor = '#FFFFFF'
 ): string {
   const matrix = generateQrMatrix(text);

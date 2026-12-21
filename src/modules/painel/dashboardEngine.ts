@@ -249,9 +249,9 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
         time: r.horaEvento,
         title: `${r.eventoTipo} · ${r.clienteNome}`,
         tag: isConfirmed ? 'Confirmado' : 'Locação',
-        tagBg: isConfirmed ? '#E7F8EE' : '#EFEAFE',
-        tagColor: isConfirmed ? '#15803D' : '#5B2FD8',
-        dotColor: isConfirmed ? '#16A34A' : '#5B2FD8',
+        tagBg: isConfirmed ? '#E7F8EE' : '#E8EEFC',
+        tagColor: isConfirmed ? '#15803D' : '#163BB8',
+        dotColor: isConfirmed ? '#16A34A' : '#163BB8',
       };
     });
 

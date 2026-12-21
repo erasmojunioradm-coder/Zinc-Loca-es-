@@ -427,9 +427,9 @@ export const UPCOMING_EVENTS_DATA = [
     time: '18:00',
     title: 'Aniversário 15 Anos',
     tag: 'Locação',
-    dotColor: '#7C3AED',
-    tagBg: '#EFEAFE',
-    tagColor: '#5B2FD8',
+    dotColor: '#163BB8',
+    tagBg: '#E8EEFC',
+    tagColor: '#163BB8',
   },
   {
     id: 'evt-2',
@@ -447,9 +447,9 @@ export const UPCOMING_EVENTS_DATA = [
     time: '19:00',
     title: 'Confraternização',
     tag: 'Orçamento',
-    dotColor: '#2563EB',
-    tagBg: '#E8F0FE',
-    tagColor: '#1D4ED8',
+    dotColor: '#B9913F',
+    tagBg: '#FBF4E4',
+    tagColor: '#8B6822',
   },
 ];
 
@@ -463,14 +463,14 @@ export const FINANCIAL_TREND_DATA = [
 ];
 
 export const DESIGN_COLOR_TOKENS = [
-  { name: 'Roxo Principal', token: '--primary', hex: '#5B2FD8', usage: 'Item ativo, gráficos e CTAs' },
-  { name: 'Roxo Claro', token: '--primary-light', hex: '#7C3AED', usage: 'Gradientes e estados hover' },
-  { name: 'Menu Escuro', token: '--sidebar-start', hex: '#0B0820', usage: 'Topo do menu lateral escuro' },
-  { name: 'Dourado Marca', token: '--gold', hex: '#E5B65B', usage: 'Coroa, tipografia ZiNC e frisos' },
-  { name: 'Fundo Lavanda', token: '--bg-app', hex: '#F3F2FA', usage: 'Tela principal e respiro' },
-  { name: 'Texto Principal', token: '--text-main', hex: '#1E1B3A', usage: 'Títulos e leitura de alta nitidez' },
-  { name: 'Texto Suave', token: '--text-muted', hex: '#6B6A86', usage: 'Subtítulos e metadados' },
-  { name: 'Borda Cartão', token: '--card-border', hex: '#ECEAF7', usage: 'Contornos sutis de 1px' },
+  { name: 'Azul Royal Principal', token: '--primary', hex: '#163BB8', usage: 'Item ativo, gráficos e CTAs' },
+  { name: 'Azul Royal Claro', token: '--primary-light', hex: '#2553E8', usage: 'Gradientes e estados hover' },
+  { name: 'Menu Azul Escuro', token: '--sidebar-start', hex: '#071342', usage: 'Topo do menu lateral escuro' },
+  { name: 'Dourado Champanhe', token: '--gold', hex: '#DFBC72', usage: 'Coroa, tipografia ZiNC e frisos' },
+  { name: 'Fundo Gelo Royal', token: '--bg-app', hex: '#F1F5FC', usage: 'Tela principal e respiro' },
+  { name: 'Texto Principal', token: '--text-main', hex: '#0E1A3B', usage: 'Títulos e leitura de alta nitidez' },
+  { name: 'Texto Suave', token: '--text-muted', hex: '#526082', usage: 'Subtítulos e metadados' },
+  { name: 'Borda Cartão', token: '--card-border', hex: '#DCE3F2', usage: 'Contornos sutis de 1px' },
   { name: 'Selo Vinho', token: '--wine', hex: '#B0185A', usage: 'Pendências de Locação e Etapas' },
   { name: 'Sucesso', token: '--success', hex: '#16A34A', usage: 'Confirmações, WhatsApp e altas' },
   { name: 'Alerta', token: '--warning', hex: '#F59E0B', usage: 'Atenção e prazos próximos' },

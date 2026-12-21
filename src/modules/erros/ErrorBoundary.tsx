@@ -60,15 +60,15 @@ export class ModuleErrorBoundary extends React.Component<BoundaryProps, Boundary
     if (!this.state.hasError) return this.props.children;
 
     return (
-      <div className="w-full h-full flex items-center justify-center p-6 bg-[#F3F2FA]">
+      <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
         <div className="zinc-card max-w-[34rem] w-full p-6 text-center flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center">
             <AlertTriangle className="w-6 h-6" />
           </div>
-          <h2 className="text-[1.1rem] font-bold text-[#1E1B3A]">
+          <h2 className="text-[1.1rem] font-bold text-[#0E1A3B]">
             Ocorreu um problema em “{this.props.moduleName}”
           </h2>
-          <p className="text-[0.8rem] text-[#6B6A86] leading-relaxed">
+          <p className="text-[0.8rem] text-[#526082] leading-relaxed">
             O menu e o restante do ZiNC continuam funcionando normalmente. Você pode tentar recarregar esta tela ou copiar o relatório completo para a IA corrigir.
           </p>
           {this.state.record && (
@@ -80,7 +80,7 @@ export class ModuleErrorBoundary extends React.Component<BoundaryProps, Boundary
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, record: null, copied: false })}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#DEDBF0] hover:bg-[#F7F6FC] text-[0.8rem] font-semibold text-[#1E1B3A] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#CED8EC] hover:bg-[#F3F6FC] text-[0.8rem] font-semibold text-[#0E1A3B] cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Tentar novamente</span>
@@ -88,7 +88,7 @@ export class ModuleErrorBoundary extends React.Component<BoundaryProps, Boundary
             <button
               type="button"
               onClick={() => void this.handleCopy()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5B2FD8] hover:bg-[#4C24BE] text-white text-[0.8rem] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#163BB8] hover:bg-[#102D94] text-white text-[0.8rem] font-semibold cursor-pointer"
             >
               <Copy className="w-3.5 h-3.5" />
               <span>{this.state.copied ? 'Relatório copiado!' : 'Copiar relatório'}</span>
@@ -134,12 +134,12 @@ export class RootErrorBoundary extends React.Component<
   render(): React.ReactNode {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div className="w-screen h-screen bg-[#0B0820] text-white flex items-center justify-center p-6">
-        <div className="max-w-[36rem] w-full bg-[#150C36] border border-white/15 rounded-2xl p-7 text-center flex flex-col items-center gap-4">
+      <div className="w-screen h-screen bg-[#071342] text-white flex items-center justify-center p-6">
+        <div className="max-w-[36rem] w-full bg-[#0E2780] border border-white/15 rounded-2xl p-7 text-center flex flex-col items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-[#DC2626]/20 text-[#FCA5A5] flex items-center justify-center">
             <AlertTriangle className="w-7 h-7" />
           </div>
-          <h1 className="font-serif text-[1.4rem] font-bold text-[#F3D27A]">
+          <h1 className="font-serif text-[1.4rem] font-bold text-[#F3DC9F]">
             ZiNC — Tela de Emergência
           </h1>
           <p className="text-[0.86rem] text-white/80 leading-relaxed">
@@ -149,7 +149,7 @@ export class RootErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => void this.handleCopy()}
-              className="px-4 py-2.5 rounded-xl bg-[#5B2FD8] hover:bg-[#4C24BE] text-white text-[0.84rem] font-bold cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#163BB8] hover:bg-[#102D94] text-white text-[0.84rem] font-bold cursor-pointer"
             >
               {this.state.copied ? 'Relatório copiado!' : 'Copiar relatório do erro'}
             </button>

@@ -20,7 +20,7 @@ export const QUOTE_STATUS_META: Record<
   rascunho: { label: 'Rascunho', bg: '#F3F4F6', color: '#4B5563' },
   enviado: { label: 'Enviado', bg: '#DBEAFE', color: '#1D4ED8' },
   aprovado: { label: 'Aprovado', bg: '#E7F8EE', color: '#15803D' },
-  convertido: { label: 'Convertido', bg: '#EFEAFE', color: '#5B2FD8' },
+  convertido: { label: 'Convertido', bg: '#E8EEFC', color: '#163BB8' },
   recusado: { label: 'Recusado', bg: '#FEE2E2', color: '#B91C1C' },
   expirado: { label: 'Expirado', bg: '#FEF3C7', color: '#B45309' },
 };

@@ -155,7 +155,7 @@ export const PdvView: React.FC<{
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-2.5 p-[1.15rem] min-h-0 overflow-hidden bg-[#F3F2FA]">
+    <div className="w-full h-full flex flex-col gap-2.5 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       {/* Topo do PDV */}
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
@@ -164,14 +164,14 @@ export const PdvView: React.FC<{
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-[1.2rem] font-bold text-[#1E1B3A]">PDV · Vendas</h1>
+              <h1 className="text-[1.2rem] font-bold text-[#0E1A3B]">PDV · Vendas</h1>
               <ZincStatusTag
                 label={register?.status === 'aberto' ? 'Caixa aberto' : 'Caixa fechado'}
                 bg={register?.status === 'aberto' ? '#E7F8EE' : '#FEE2E2'}
                 color={register?.status === 'aberto' ? '#15803D' : '#B91C1C'}
               />
             </div>
-            <p className="text-[0.72rem] text-[#6B6A86]">
+            <p className="text-[0.72rem] text-[#526082]">
               Frente de caixa rápida · NFC-e não integra esta versão (use campo opcional de nota externa).
             </p>
           </div>
@@ -213,7 +213,7 @@ export const PdvView: React.FC<{
         <ZincCard className="p-3.5 flex flex-col gap-2.5 min-h-0 overflow-hidden">
           <div className="flex items-center gap-2 shrink-0">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#8E8AAE] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 ref={searchRef}
                 type="text"
@@ -226,7 +226,7 @@ export const PdvView: React.FC<{
                   }
                 }}
                 placeholder="Bipe o código ou busque produto (F2 + Enter adiciona)..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#DEDBF0] bg-[#FAF9FE] text-[0.82rem] focus:bg-white focus:border-[#5B2FD8] focus:outline-none"
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#CED8EC] bg-[#F5F8FE] text-[0.82rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
               />
             </div>
             {suspended.length > 0 && (
@@ -257,13 +257,13 @@ export const PdvView: React.FC<{
                   key={p.id}
                   type="button"
                   onClick={() => addToCart(p.id)}
-                  className="text-left p-2.5 rounded-xl border border-[#ECEAF7] bg-white hover:border-[#5B2FD8] hover:bg-[#FAF8FF] transition-all cursor-pointer flex flex-col justify-between gap-1"
+                  className="text-left p-2.5 rounded-xl border border-[#DCE3F2] bg-white hover:border-[#163BB8] hover:bg-[#F5F8FE] transition-all cursor-pointer flex flex-col justify-between gap-1"
                 >
                   <div>
-                    <p className="text-[0.65rem] text-[#8E8AAE] font-mono">{p.codigo} · Est.: {p.estoqueTotal}</p>
-                    <p className="text-[0.79rem] font-bold text-[#1E1B3A] leading-tight line-clamp-2">{p.nome}</p>
+                    <p className="text-[0.65rem] text-[#7C88A8] font-mono">{p.codigo} · Est.: {p.estoqueTotal}</p>
+                    <p className="text-[0.79rem] font-bold text-[#0E1A3B] leading-tight line-clamp-2">{p.nome}</p>
                   </div>
-                  <p className="text-[0.9rem] font-extrabold text-[#5B2FD8] zinc-tabular">{formatBRL(price)}</p>
+                  <p className="text-[0.9rem] font-extrabold text-[#163BB8] zinc-tabular">{formatBRL(price)}</p>
                 </button>
               );
             })}
@@ -273,7 +273,7 @@ export const PdvView: React.FC<{
         {/* Direita: Carrinho */}
         <ZincCard className="p-3.5 flex flex-col gap-2.5 min-h-0 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
-            <h3 className="text-[0.9rem] font-bold text-[#1E1B3A]">Carrinho ({cart.reduce((s, i) => s + i.quantidade, 0)})</h3>
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Carrinho ({cart.reduce((s, i) => s + i.quantidade, 0)})</h3>
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -283,7 +283,7 @@ export const PdvView: React.FC<{
                   setCart([]);
                   onNotify('Venda suspensa!', 'info');
                 }}
-                className="p-1.5 rounded-lg text-[#6B6A86] hover:bg-[#F3F2FA] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer"
                 title="Suspender (F9)"
               >
                 <PauseCircle className="w-4 h-4" />
@@ -299,12 +299,12 @@ export const PdvView: React.FC<{
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F3F2FA] border border-[#ECEAF7] rounded-xl">
+          <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl">
             {cart.map((item) => (
               <div key={item.productId} className="p-2 flex items-center justify-between gap-2 text-[0.76rem]">
                 <div className="min-w-0 flex-1">
-                  <p className="font-bold text-[#1E1B3A] truncate">{item.nome}</p>
-                  <p className="text-[0.68rem] text-[#6B6A86] zinc-tabular">{formatBRL(item.valorUnitarioCents)}/un</p>
+                  <p className="font-bold text-[#0E1A3B] truncate">{item.nome}</p>
+                  <p className="text-[0.68rem] text-[#526082] zinc-tabular">{formatBRL(item.valorUnitarioCents)}/un</p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -316,7 +316,7 @@ export const PdvView: React.FC<{
                           .filter((i) => i.quantidade > 0)
                       )
                     }
-                    className="w-6 h-6 rounded border border-[#DEDBF0] flex items-center justify-center cursor-pointer"
+                    className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer"
                   >
                     <Minus className="w-3 h-3" />
                   </button>
@@ -324,7 +324,7 @@ export const PdvView: React.FC<{
                   <button
                     type="button"
                     onClick={() => addToCart(item.productId)}
-                    className="w-6 h-6 rounded border border-[#DEDBF0] flex items-center justify-center cursor-pointer"
+                    className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
                   </button>
@@ -332,7 +332,7 @@ export const PdvView: React.FC<{
               </div>
             ))}
             {cart.length === 0 && (
-              <div className="py-10 text-center text-[0.76rem] text-[#8E8AAE]">Clique em um produto à esquerda para iniciar.</div>
+              <div className="py-10 text-center text-[0.76rem] text-[#7C88A8]">Clique em um produto à esquerda para iniciar.</div>
             )}
           </div>
 
@@ -341,9 +341,9 @@ export const PdvView: React.FC<{
               <ZincInput label="Cliente" value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} />
               <ZincInput label="Desconto (R$)" value={descontoReais} onChange={(e) => setDescontoReais(e.target.value)} />
             </div>
-            <div className="rounded-xl p-3 bg-[#1E1B3A] text-white flex items-center justify-between">
+            <div className="rounded-xl p-3 bg-[#0E1A3B] text-white flex items-center justify-between">
               <span className="text-[0.76rem] opacity-80">TOTAL A PAGAR</span>
-              <span className="text-[1.45rem] font-extrabold text-[#F3D27A] zinc-tabular">{formatBRL(totalCents)}</span>
+              <span className="text-[1.45rem] font-extrabold text-[#F3DC9F] zinc-tabular">{formatBRL(totalCents)}</span>
             </div>
             <ZincButton
               variant="gold"
@@ -361,7 +361,7 @@ export const PdvView: React.FC<{
       </div>
 
       {/* Barra de atalhos */}
-      <div className="shrink-0 flex items-center justify-center gap-4 text-[0.69rem] text-[#6B6A86] bg-white rounded-xl border border-[#ECEAF7] py-1.5">
+      <div className="shrink-0 flex items-center justify-center gap-4 text-[0.69rem] text-[#526082] bg-white rounded-xl border border-[#DCE3F2] py-1.5">
         <span><strong>F2</strong> Buscar</span>
         <span><strong>F4</strong> Finalizar</span>
         <span><strong>F8</strong> Limpar</span>
@@ -391,7 +391,7 @@ export const PdvView: React.FC<{
             </>
           )}
           {cashModal === 'fechar' && (
-            <p className="text-[0.8rem] text-[#4B4968] bg-[#FAF9FE] p-2.5 rounded-lg border border-[#ECEAF7]">
+            <p className="text-[0.8rem] text-[#2E3D66] bg-[#F5F8FE] p-2.5 rounded-lg border border-[#DCE3F2]">
               Dinheiro esperado em caixa: <strong>{formatBRL(computeExpectedRegisterCash())}</strong>
             </p>
           )}
@@ -447,7 +447,7 @@ export const PdvView: React.FC<{
           </div>
 
           <label className="inline-flex items-center gap-2 text-[0.76rem] font-semibold cursor-pointer">
-            <input type="checkbox" checked={splitEnabled} onChange={(e) => setSplitEnabled(e.target.checked)} className="accent-[#5B2FD8]" />
+            <input type="checkbox" checked={splitEnabled} onChange={(e) => setSplitEnabled(e.target.checked)} className="accent-[#163BB8]" />
             Pagamento dividido (2 formas)
           </label>
 
@@ -469,9 +469,9 @@ export const PdvView: React.FC<{
           )}
 
           {payMethod1 === 'pix' && (
-            <div className="rounded-xl bg-[#FAF9FE] border border-[#ECEAF7] p-2.5 text-[0.65rem]">
-              <p className="font-bold text-[#1E1B3A] mb-1">Pix BR Code com CRC-16 válido:</p>
-              <p className="font-mono break-all text-[#4B4968]">{pixBrCode}</p>
+            <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-2.5 text-[0.65rem]">
+              <p className="font-bold text-[#0E1A3B] mb-1">Pix BR Code com CRC-16 válido:</p>
+              <p className="font-mono break-all text-[#2E3D66]">{pixBrCode}</p>
             </div>
           )}
 
@@ -486,7 +486,7 @@ export const PdvView: React.FC<{
       <ZincModal open={Boolean(receiptSale)} title="Cupom NÃO FISCAL (80mm)" onClose={() => setReceiptSale(null)}>
         {receiptSale && (
           <div className="space-y-3">
-            <div className="font-mono text-[0.72rem] bg-[#FAF9FE] border border-dashed border-[#C7C2E4] rounded-xl p-4 space-y-1">
+            <div className="font-mono text-[0.72rem] bg-[#F5F8FE] border border-dashed border-[#C7C2E4] rounded-xl p-4 space-y-1">
               <p className="text-center font-bold">{company.nomeFantasia}</p>
               <p className="text-center text-[0.66rem]">{receiptSale.numero} · {receiptSale.dataHora}</p>
               <p className="border-t border-dashed border-[#C7C2E4] pt-1">Cliente: {receiptSale.clienteNome}</p>
@@ -515,12 +515,12 @@ export const PdvView: React.FC<{
 
       {/* Modal Histórico e Estorno */}
       <ZincModal open={historyOpen} title="Histórico de vendas e estornos" onClose={() => setHistoryOpen(false)}>
-        <div className="divide-y divide-[#F3F2FA] max-h-[22rem] overflow-auto">
+        <div className="divide-y divide-[#F1F5FC] max-h-[22rem] overflow-auto">
           {sales.map((s) => (
             <div key={s.id} className="py-2.5 flex items-center justify-between text-[0.76rem]">
               <div>
-                <p className="font-bold text-[#1E1B3A]">{s.numero} · {s.clienteNome}</p>
-                <p className="text-[0.68rem] text-[#6B6A86]">{s.dataHora} · {formatBRL(s.totalCents)} · {s.status}</p>
+                <p className="font-bold text-[#0E1A3B]">{s.numero} · {s.clienteNome}</p>
+                <p className="text-[0.68rem] text-[#526082]">{s.dataHora} · {formatBRL(s.totalCents)} · {s.status}</p>
               </div>
               {s.status === 'concluida' && (
                 <ZincButton
@@ -536,7 +536,7 @@ export const PdvView: React.FC<{
               )}
             </div>
           ))}
-          {sales.length === 0 && <p className="py-6 text-center text-[#8E8AAE] text-[0.78rem]">Nenhuma venda registrada neste turno.</p>}
+          {sales.length === 0 && <p className="py-6 text-center text-[#7C88A8] text-[0.78rem]">Nenhuma venda registrada neste turno.</p>}
         </div>
       </ZincModal>
 
@@ -567,7 +567,7 @@ export const PdvView: React.FC<{
               </ZincButton>
             </>
           ) : (
-            <p className="text-[0.8rem] text-[#6B6A86]">Nenhuma locação com saldo pendente no momento.</p>
+            <p className="text-[0.8rem] text-[#526082]">Nenhuma locação com saldo pendente no momento.</p>
           )}
         </div>
       </ZincModal>
