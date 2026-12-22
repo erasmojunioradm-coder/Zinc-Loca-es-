@@ -69,13 +69,22 @@ export const ContractPrintPreviewModal: React.FC<{
 
   const doc = useMemo(() => {
     if (!rental) return null;
-    return contracts.find((c) => c.rentalId === rental.id && c.status !== 'cancelado') ?? null;
+    const active = contracts.find((c) => c.rentalId === rental.id && c.status !== 'cancelado');
+    if (active) return active;
+    if (rental.status === 'cancelada') {
+      return contracts.find((c) => c.rentalId === rental.id) ?? null;
+    }
+    return null;
   }, [contracts, rental]);
 
   if (!open || !rental) return null;
 
-  const ensureGenerated = () =>
-    generateFromRental(rental, selectedKind, company, customer, rentalRules, actorName);
+  const isCanceled = rental.status === 'cancelada' || doc?.status === 'cancelado';
+
+  const ensureGenerated = () => {
+    if (isCanceled) return doc;
+    return generateFromRental(rental, selectedKind, company, customer, rentalRules, actorName);
+  };
 
   const locked = doc ? isContractLocked(doc) : false;
   const integrity = doc && doc.hashSha256 ? checkIntegrity(doc.id) : null;
@@ -84,7 +93,12 @@ export const ContractPrintPreviewModal: React.FC<{
   const totalPages = 3;
 
   const handleSignOnScreen = () => {
+    if (isCanceled) {
+      onNotify('Locação cancelada: assinatura bloqueada.', 'warning');
+      return;
+    }
     const active = doc ?? ensureGenerated();
+    if (!active) return;
     if (!clientSigUrl || !companySigUrl) {
       onNotify('Desenhe as duas assinaturas (cliente e empresa) para concluir.', 'warning');
       return;
@@ -111,9 +125,14 @@ export const ContractPrintPreviewModal: React.FC<{
   };
 
   const handleFileAttach = (e: React.ChangeEvent<HTMLInputElement>, method: Exclude<SignatureMethod, 'tela'>) => {
+    if (isCanceled) {
+      onNotify('Locação cancelada: anexo bloqueado.', 'warning');
+      return;
+    }
     const file = e.target.files?.[0];
     if (!file) return;
     const active = doc ?? ensureGenerated();
+    if (!active) return;
     const res = attachSignedExternalFile(active.id, method, file.name, file.size, actorName);
     if (res.ok) {
       onNotify(
@@ -125,7 +144,13 @@ export const ContractPrintPreviewModal: React.FC<{
   };
 
   const handleAttemptEdit = () => {
+    if (isCanceled) {
+      setLockMessage('Contrato cancelado: edição bloqueada apenas para consulta.');
+      onNotify('Contrato cancelado não pode ser editado.', 'warning');
+      return;
+    }
     const active = doc ?? ensureGenerated();
+    if (!active) return;
     const nextCents = Math.max(100, Math.round(Number(editAttemptTotal.replace(',', '.')) * 100) || active.totalCents + 1000);
     const result = updateContractDirect(active.id, { totalCents: nextCents }, actorName);
     if (!result.ok) {
@@ -139,6 +164,10 @@ export const ContractPrintPreviewModal: React.FC<{
 
   const handleCopyWhatsApp = async () => {
     const active = doc ?? ensureGenerated();
+    if (!active) {
+      onNotify('Locação cancelada sem contrato gerado.', 'warning');
+      return;
+    }
     const text = buildContractWhatsAppText(active);
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -152,6 +181,10 @@ export const ContractPrintPreviewModal: React.FC<{
 
   const handleMailto = () => {
     const active = doc ?? ensureGenerated();
+    if (!active) {
+      onNotify('Locação cancelada sem contrato gerado.', 'warning');
+      return;
+    }
     const subject = encodeURIComponent(`Contrato ${active.numero} — ${company.nomeFantasia}`);
     const body = encodeURIComponent(buildContractWhatsAppText(active));
     const to = encodeURIComponent(active.clienteEmail || '');
@@ -160,7 +193,13 @@ export const ContractPrintPreviewModal: React.FC<{
   };
 
   const handlePrint = () => {
-    if (!doc) ensureGenerated();
+    if (!doc) {
+      if (isCanceled) {
+        onNotify('Locação cancelada sem contrato gerado para impressão.', 'warning');
+        return;
+      }
+      ensureGenerated();
+    }
     window.print();
   };
 
@@ -240,7 +279,17 @@ export const ContractPrintPreviewModal: React.FC<{
         <div className="flex-1 min-h-0 grid grid-cols-[1fr_24rem] gap-3 p-3 overflow-hidden zinc-print-grid">
           {/* Documento A4 com páginas e rubricas */}
           <div className="min-h-0 overflow-auto space-y-4 pr-1 zinc-print-document">
-            {!doc ? (
+            {!doc && isCanceled ? (
+              <div className="bg-white rounded-2xl border border-[#FCA5A5] p-8 flex flex-col items-center justify-center text-center gap-3 h-full">
+                <Lock className="w-10 h-10 text-[#B91C1C]" />
+                <h3 className="text-[1.05rem] font-bold text-[#0E1A3B]">
+                  Locação cancelada sem contrato gerado
+                </h3>
+                <p className="text-[0.8rem] text-[#526082] max-w-md">
+                  Não é possível gerar novos contratos para locações canceladas. O registro permanece bloqueado apenas para histórico.
+                </p>
+              </div>
+            ) : !doc ? (
               <div className="bg-white rounded-2xl border border-[#DCE3F2] p-8 flex flex-col items-center justify-center text-center gap-4 h-full">
                 <PenTool className="w-10 h-10 text-[#163BB8]" />
                 <div>
@@ -267,7 +316,7 @@ export const ContractPrintPreviewModal: React.FC<{
                     </button>
                   ))}
                 </div>
-                <ZincButton variant="gold" onClick={ensureGenerated}>
+                <ZincButton variant="gold" onClick={() => void ensureGenerated()}>
                   Gerar contrato completo agora
                 </ZincButton>
               </div>
@@ -446,7 +495,17 @@ export const ContractPrintPreviewModal: React.FC<{
                   <strong>Assinatura eletrônica simples:</strong> registra data/hora, usuário, código de verificação e hash SHA-256 imutável.
                 </div>
 
-                {locked ? (
+                {isCanceled ? (
+                  <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] p-3 text-[0.76rem] text-[#991B1B] space-y-1">
+                    <p className="font-bold flex items-center gap-1.5">
+                      <Lock className="w-4 h-4" />
+                      Contrato cancelado (somente consulta)
+                    </p>
+                    <p className="text-[0.7rem]">
+                      Assinaturas e alterações estão bloqueadas porque a locação foi cancelada.
+                    </p>
+                  </div>
+                ) : locked ? (
                   <div className="rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] p-3 text-[0.76rem] text-[#15803D] space-y-1">
                     <p className="font-bold flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" />

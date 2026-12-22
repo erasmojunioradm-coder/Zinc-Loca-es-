@@ -281,9 +281,10 @@ export function buildAllReceivables(input: {
     const adtId = `rec-adt-${adt.id}`;
     const meta = input.linkedOverrides[adtId];
     const rental = rentalsById.get(adt.rentalId);
-    const includedInRental = isAddendumIncludedInRental(adt, rental);
     const hasPaidOverride = hasAddendumPaymentOverride(meta);
     const hasRefundOverride = meta?.statusOverride === 'estornado';
+    if (rental?.status === 'cancelada' && !hasPaidOverride && !hasRefundOverride) continue;
+    const includedInRental = isAddendumIncludedInRental(adt, rental);
 
     // Se o aditivo já entrou no total da locação e não tem baixa/estorno separado no Financeiro,
     // evita duplicar o valor (ele já está representado em rec-sin / rec-sal).
@@ -541,6 +542,22 @@ export interface FinanceStoreState extends PersistedFinanceState {
     observacao?: string;
     actorName: string;
   }) => PayableItem;
+
+  createCancellationRefundPayable: (input: {
+    rentalId: string;
+    rentalNumero: string;
+    clienteNome: string;
+    valorCents: Cents;
+    motivo: string;
+    vencimento?: string;
+    actorName: string;
+  }) => PayableItem | null;
+
+  releaseDepositsForCancelledRental: (
+    rentalId: string,
+    rentalNumero: string,
+    actorName: string
+  ) => number;
 
   payPayable: (input: {
     payableId: string;
@@ -812,6 +829,70 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
       .getState()
       .logAudit('Financeiro', 'Conta a pagar criada', `${item.descricao} (${item.centroCusto}) por ${input.actorName}`);
     return item;
+  },
+
+  createCancellationRefundPayable: (input) => {
+    if (input.valorCents <= 0) return null;
+    const marker = `[REEMBOLSO:${input.rentalId}]`;
+    const existing = get().payables.find((p) => p.observacao?.includes(marker));
+    if (existing) return existing;
+
+    const accounts = get().accounts;
+    const contaId =
+      accounts.find((a) => a.id === 'acc-banco' && a.ativo)?.id ??
+      accounts.find((a) => a.ativo)?.id ??
+      accounts[0]?.id ??
+      'acc-banco';
+
+    return get().createPayable({
+      descricao: `Reembolso cancelamento ${input.rentalNumero} · ${input.clienteNome}`,
+      categoria: 'Outros',
+      centroCusto: 'Administrativo',
+      vencimento: input.vencimento ?? todayLocal(),
+      valorCents: input.valorCents,
+      recorrencia: 'unica',
+      contaId,
+      observacao: `${marker} Motivo: ${input.motivo.trim()}`,
+      actorName: input.actorName,
+    });
+  },
+
+  releaseDepositsForCancelledRental: (rentalId, rentalNumero, actorName) => {
+    const today = todayLocal();
+    let updatedCount = 0;
+    set((state) => {
+      const deposits = state.deposits.map((d) => {
+        if (
+          d.status !== 'retido' ||
+          (d.rentalId !== rentalId && d.rentalNumero !== rentalNumero)
+        ) {
+          return d;
+        }
+        updatedCount += 1;
+        return {
+          ...d,
+          status: 'devolvido' as const,
+          valorDevolvidoCents: d.valorCents,
+          valorRetidoCents: 0,
+          motivoRetencao: `Devolvida por cancelamento da locação ${rentalNumero}`,
+          dataEncerramento: today,
+        };
+      });
+      if (updatedCount === 0) return state;
+      const next = { ...state, deposits };
+      saveFinance(next);
+      return next;
+    });
+    if (updatedCount > 0) {
+      useAccessStore
+        .getState()
+        .logAudit(
+          'Financeiro',
+          'Caução liberada por cancelamento',
+          `${rentalNumero} · ${updatedCount} registro(s) por ${actorName}`
+        );
+    }
+    return updatedCount;
   },
 
   payPayable: (input) => {

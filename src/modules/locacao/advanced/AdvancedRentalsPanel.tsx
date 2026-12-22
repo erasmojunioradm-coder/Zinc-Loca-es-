@@ -65,8 +65,13 @@ export const AdvancedRentalsPanel: React.FC<{
 
   const [section, setSection] = useState<'aditivos' | 'espera' | 'locais' | 'danos'>('aditivos');
 
+  const activeRentals = useMemo(
+    () => rentals.filter((r) => r.status !== 'cancelada'),
+    [rentals]
+  );
+
   // Form de novo aditivo
-  const [rentalId, setRentalId] = useState(rentals[0]?.id ?? '');
+  const [rentalId, setRentalId] = useState(activeRentals[0]?.id ?? '');
   const [tipo, setTipo] = useState<AddendumKind>('acrescentar_item');
   const [descricao, setDescricao] = useState('');
   const [itemProductId, setItemProductId] = useState(catalogItems[0]?.id ?? '');
@@ -78,8 +83,8 @@ export const AdvancedRentalsPanel: React.FC<{
   // Simulador de cancelamento escalonado
   const [cancelDaysBefore, setCancelDaysBefore] = useState(20);
   const selectedRental = useMemo(
-    () => rentals.find((r) => r.id === rentalId) ?? rentals[0],
-    [rentals, rentalId]
+    () => activeRentals.find((r) => r.id === rentalId) ?? activeRentals[0],
+    [activeRentals, rentalId]
   );
 
   // Novo local de evento rápido
@@ -218,9 +223,9 @@ export const AdvancedRentalsPanel: React.FC<{
             </p>
             <ZincSelect
               label="Contrato / Locação"
-              value={rentalId}
+              value={selectedRental?.id ?? ''}
               onChange={(e) => setRentalId(e.target.value)}
-              options={rentals.map((r) => ({ value: r.id, label: `${r.numero} · ${r.clienteNome}` }))}
+              options={activeRentals.map((r) => ({ value: r.id, label: `${r.numero} · ${r.clienteNome}` }))}
             />
             <ZincSelect
               label="Tipo de aditivo"

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Ban,
   CheckCircle2,
   ClipboardCheck,
   Copy,
@@ -18,12 +19,14 @@ import {
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { PAYMENT_STATUS_META, RENTAL_STATUS_META } from './defaults';
-import { useRentalsStore } from './rentalsStore';
+import { CANCELABLE_RENTAL_STATUSES, useRentalsStore } from './rentalsStore';
 import { NewRentalWizard } from './NewRentalWizard';
 import { PaymentPanelModal } from './PaymentPanelModal';
 import { RentalOperationsModal } from './RentalOperationsModal';
+import { CancelRentalModal } from './CancelRentalModal';
 import { ContractPrintPreviewModal } from '../contratos/ContractPrintPreviewModal';
 import { isContractLocked, useContractsStore } from '../contratos/contractsStore';
+import { useFinanceStore } from '../financeiro/financeStore';
 import { AdvancedRentalsPanel } from './advanced/AdvancedRentalsPanel';
 import type { RentalContract } from './types';
 
@@ -38,6 +41,7 @@ export const RentalsView: React.FC<{
   const recordPayment = useRentalsStore((s) => s.recordPayment);
   const performCheckout = useRentalsStore((s) => s.performCheckout);
   const performReturn = useRentalsStore((s) => s.performReturn);
+  const cancelRental = useRentalsStore((s) => s.cancelRental);
 
   const [activeTab, setActiveTab] = useState('Em andamento');
   const [quickCounter, setQuickCounter] = useState(false);
@@ -47,6 +51,7 @@ export const RentalsView: React.FC<{
   const [opMode, setOpMode] = useState<'saida' | 'devolucao' | null>(null);
   const [opTarget, setOpTarget] = useState<RentalContract | null>(null);
   const [contractTarget, setContractTarget] = useState<RentalContract | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<RentalContract | null>(null);
   const contracts = useContractsStore((s) => s.contracts);
 
   const list = useMemo(() => {
@@ -189,7 +194,7 @@ export const RentalsView: React.FC<{
                             })()}
                             Contrato
                           </ZincButton>
-                          {r.saldoCents > 0 && (
+                          {r.saldoCents > 0 && r.status !== 'cancelada' && (
                             <ZincButton size="sm" variant="secondary" onClick={() => setPayTarget(r)}>
                               <CreditCard className="w-3.5 h-3.5" />
                               Receber
@@ -219,6 +224,16 @@ export const RentalsView: React.FC<{
                               <ClipboardCheck className="w-3.5 h-3.5" />
                               Devolver
                             </ZincButton>
+                          )}
+                          {CANCELABLE_RENTAL_STATUSES.includes(r.status) && (
+                            <button
+                              type="button"
+                              onClick={() => setCancelTarget(r)}
+                              className="p-1.5 rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer"
+                              title="Cancelar locação"
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                            </button>
                           )}
                           <button
                             type="button"
@@ -308,6 +323,45 @@ export const RentalsView: React.FC<{
         actorName={actorName}
         onClose={() => setContractTarget(null)}
         onNotify={onNotify}
+      />
+
+      <CancelRentalModal
+        rental={cancelTarget}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={(motivo) => {
+          if (!cancelTarget) return;
+          const target = cancelTarget;
+          const res = cancelRental(target.id, motivo, actorName);
+          if (!res.ok) {
+            onNotify(res.error || 'Não foi possível cancelar a locação.', 'warning');
+            return;
+          }
+          useContractsStore
+            .getState()
+            .cancelContractsByRentalId(target.id, motivo, actorName);
+          useFinanceStore
+            .getState()
+            .releaseDepositsForCancelledRental(target.id, target.numero, actorName);
+          if (res.summary && res.summary.reembolsoTotalCents > 0) {
+            useFinanceStore.getState().createCancellationRefundPayable({
+              rentalId: target.id,
+              rentalNumero: target.numero,
+              clienteNome: target.clienteNome,
+              valorCents: res.summary.reembolsoTotalCents,
+              motivo,
+              actorName,
+            });
+          }
+          setCancelTarget(null);
+          const refundText =
+            res.summary && res.summary.reembolsoTotalCents > 0
+              ? ` Reembolso de ${formatBRL(res.summary.reembolsoTotalCents)} lançado em Contas a Pagar.`
+              : '';
+          onNotify(
+            `Locação ${target.numero} cancelada e estoque liberado.${refundText}`,
+            'success'
+          );
+        }}
       />
     </div>
   );

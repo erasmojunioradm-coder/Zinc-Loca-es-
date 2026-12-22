@@ -2,11 +2,15 @@ import { create } from 'zustand';
 import { generateId } from '../../shared/utils/codes';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import { diffDaysLocal, todayLocal } from '../../shared/utils/dates';
+import { useAccessStore } from '../acesso/accessStore';
+import type { RentalRules } from '../acesso/types';
 import { useStockStore } from '../estoque/stockStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import type { CatalogItem } from '../catalogo/types';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import type { ThemeKit } from '../kits_galeria/types';
+import { computeTieredCancellation } from './advanced/advancedCalculations';
 import { DEFAULT_RENTALS } from './defaults';
 import type { PaymentEntry, RentalContract, RentalItemLine, RentalStatus } from './types';
 
@@ -272,7 +276,91 @@ export interface RentalsStoreState {
     actorName: string;
   }) => void;
 
+  cancelRental: (
+    rentalId: string,
+    motivo: string,
+    actorName: string,
+    options?: {
+      rules?: RentalRules;
+      todayIso?: string;
+      canCancelSigned?: boolean;
+    }
+  ) => { ok: boolean; error?: string; summary?: RentalCancellationSummary };
+
   resetDemoRentals: () => void;
+}
+
+export const CANCELABLE_RENTAL_STATUSES: RentalStatus[] = [
+  'rascunho',
+  'aguardando_sinal',
+  'confirmada',
+  'em_separacao',
+  'pronta',
+];
+
+export interface RentalCancellationSummary {
+  daysBeforeEvent: number;
+  faixaLabel: string;
+  retencaoPercent: number;
+  pagoLocacaoCents: number;
+  caucaoPagaCents: number;
+  sinalBaseCents: number;
+  excedenteLocacaoCents: number;
+  retencaoCents: number;
+  reembolsoLocacaoCents: number;
+  reembolsoTotalCents: number;
+}
+
+/**
+ * Calcula retenção e reembolso de cancelamento de locação:
+ * - Aplica a faixa de retenção apenas sobre o sinal (até sinalSugeridoCents).
+ * - Qualquer valor pago acima do sinal é reembolsado integralmente.
+ * - Caução (objetivo === 'caucao') é sempre devolvida integralmente.
+ */
+export function computeRentalCancellationSummary(
+  rental: RentalContract,
+  rules: RentalRules,
+  todayIso: string = todayLocal()
+): RentalCancellationSummary {
+  const daysBeforeEvent = diffDaysLocal(todayIso, rental.dataEvento);
+  const hasPayments = rental.pagamentos.length > 0;
+  const pagoLocacaoCents = hasPayments
+    ? rental.pagamentos
+        .filter((p) => p.objetivo !== 'caucao')
+        .reduce((sum, p) => sum + Math.max(0, p.valorCents), 0)
+    : Math.max(0, rental.valorPagoCents);
+  const caucaoPagaCents = rental.pagamentos
+    .filter((p) => p.objetivo === 'caucao')
+    .reduce((sum, p) => sum + Math.max(0, p.valorCents), 0);
+
+  const sinalBaseCents = Math.min(pagoLocacaoCents, Math.max(0, rental.sinalSugeridoCents));
+  const excedenteLocacaoCents = Math.max(0, pagoLocacaoCents - sinalBaseCents);
+
+  const tiered = computeTieredCancellation(sinalBaseCents, daysBeforeEvent, rules);
+  const retencaoCents = tiered.retencaoCents;
+  const reembolsoLocacaoCents = tiered.reembolsoCents + excedenteLocacaoCents;
+  const reembolsoTotalCents = reembolsoLocacaoCents + caucaoPagaCents;
+
+  return {
+    daysBeforeEvent,
+    faixaLabel: tiered.faixaLabel,
+    retencaoPercent: tiered.retencaoPercent,
+    pagoLocacaoCents,
+    caucaoPagaCents,
+    sinalBaseCents,
+    excedenteLocacaoCents,
+    retencaoCents,
+    reembolsoLocacaoCents,
+    reembolsoTotalCents,
+  };
+}
+
+export function canCurrentUserCancelSignedContract(): boolean {
+  const access = useAccessStore.getState();
+  const user = access.users.find((u) => u.id === access.currentUserId);
+  if (!user) return false;
+  const role = access.roles.find((r) => r.id === user.papelId);
+  return Boolean(role?.sensitive.cancelarContratoAssinado);
 }
 
 export function validateRentalDates(
@@ -412,7 +500,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     if (!entries.length) return;
     set((state) => {
       const rentals = state.rentals.map((r) => {
-        if (r.id !== rentalId) return r;
+        if (r.id !== rentalId || r.status === 'cancelada') return r;
         const added: PaymentEntry[] = entries.map((e) => ({
           ...e,
           id: `pg-${generateId().slice(0, 8)}`,
@@ -705,7 +793,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     const hash = Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10);
     set((state) => {
       const rentals = state.rentals.map((r) =>
-        r.id !== rentalId
+        r.id !== rentalId || r.status === 'cancelada'
           ? r
           : {
               ...r,
@@ -735,7 +823,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   applyAddendumUpdate: (input) => {
     set((state) => {
       const rentals = state.rentals.map((r) => {
-        if (r.id !== input.rentalId) return r;
+        if (r.id !== input.rentalId || r.status === 'cancelada') return r;
         const nextTotal = Math.max(0, r.totalCents + input.diferencaCents);
         const nextSaldo = Math.max(0, nextTotal - r.valorPagoCents);
         const nextAditivosCents = (r.aditivosCents ?? 0) + input.diferencaCents;
@@ -795,6 +883,105 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       saveRentals(rentals);
       return { rentals };
     });
+  },
+
+  cancelRental: (rentalId, motivo, actorName, options) => {
+    const rental = get().rentals.find((r) => r.id === rentalId);
+    if (!rental) {
+      return { ok: false, error: 'Locação não encontrada.' };
+    }
+
+    const reason = motivo.trim();
+    if (!reason) {
+      return { ok: false, error: 'Informe o motivo do cancelamento.' };
+    }
+
+    if (rental.status === 'cancelada') {
+      return { ok: false, error: 'Esta locação já está cancelada.' };
+    }
+    if (
+      rental.status === 'na_rua' ||
+      rental.status === 'em_evento' ||
+      rental.status === 'aguardando_devolucao'
+    ) {
+      return {
+        ok: false,
+        error:
+          'Não é possível cancelar uma locação com peças na rua. Registre a devolução primeiro.',
+      };
+    }
+    if (rental.status === 'devolvida' || rental.status === 'finalizada') {
+      return {
+        ok: false,
+        error: 'Não é possível cancelar uma locação já devolvida ou finalizada.',
+      };
+    }
+
+    if (rental.contratoAssinado) {
+      const allowed = options?.canCancelSigned ?? canCurrentUserCancelSignedContract();
+      if (!allowed) {
+        return {
+          ok: false,
+          error:
+            'Este contrato já está assinado. É necessária a permissão "Cancelar contrato assinado" para cancelar.',
+        };
+      }
+    }
+
+    const rules = options?.rules ?? useAccessStore.getState().rentalRules;
+    const summary = computeRentalCancellationSummary(rental, rules, options?.todayIso);
+    const fmt = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`;
+    const detailParts = [
+      `Motivo: ${reason}`,
+      `Antecedência: ${summary.daysBeforeEvent} dia(s) (${summary.faixaLabel})`,
+      `Retenção (${summary.retencaoPercent}% sobre sinal): ${fmt(summary.retencaoCents)}`,
+      `Reembolso locação: ${fmt(summary.reembolsoLocacaoCents)}`,
+    ];
+    if (summary.caucaoPagaCents > 0) {
+      detailParts.push(`Caução devolvida (100%): ${fmt(summary.caucaoPagaCents)}`);
+    }
+    detailParts.push(`Reembolso total: ${fmt(summary.reembolsoTotalCents)}`);
+
+    const nextStatusPagamento: RentalContract['statusPagamento'] =
+      summary.reembolsoTotalCents > 0 && summary.retencaoCents === 0
+        ? 'reembolsado'
+        : rental.statusPagamento;
+
+    set((state) => {
+      const rentals = state.rentals.map((r) =>
+        r.id !== rentalId
+          ? r
+          : {
+              ...r,
+              status: 'cancelada' as const,
+              saldoCents: 0,
+              statusPagamento: nextStatusPagamento,
+              historico: [
+                {
+                  id: `rh-${generateId().slice(0, 6)}`,
+                  dataHora: nowStamp(),
+                  usuario: actorName,
+                  acao: 'Locação cancelada',
+                  detalhe: detailParts.join(' · '),
+                },
+                ...r.historico,
+              ],
+              atualizadoEm: new Date().toISOString(),
+            }
+      );
+      saveRentals(rentals);
+      return { rentals };
+    });
+
+    useAccessStore
+      .getState()
+      .logAudit(
+        'Locação',
+        'Locação cancelada',
+        `${rental.numero} · ${rental.clienteNome} · por ${actorName} · ${detailParts.join(' · ')}`
+      );
+
+    return { ok: true, summary };
   },
 
   resetDemoRentals: () => {

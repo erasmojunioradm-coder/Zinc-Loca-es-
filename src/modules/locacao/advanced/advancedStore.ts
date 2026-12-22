@@ -205,6 +205,10 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       set({ lastAddendumError: 'Locação não encontrada para emitir o aditivo.' });
       return null;
     }
+    if (rental.status === 'cancelada') {
+      set({ lastAddendumError: 'Não é possível emitir aditivo em uma locação cancelada.' });
+      return null;
+    }
 
     // Ao estender datas, exige data posterior e confere disponibilidade antes de alterar locação/contrato
     if (input.tipo === 'prorrogar_devolucao' && input.novaDataDevolucao) {
@@ -369,6 +373,8 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
   signAddendum: (addendumId, actorName) => {
     const target = get().addendums.find((a) => a.id === addendumId);
     if (!target || target.assinado) return false;
+    const rental = useRentalsStore.getState().rentals.find((r) => r.id === target.rentalId);
+    if (rental?.status === 'cancelada') return false;
     const signedAt = nowLabel();
     set((state) => {
       const next: PersistedAdvancedState = {

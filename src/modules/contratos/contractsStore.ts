@@ -80,7 +80,12 @@ function nowStamp(): string {
 }
 
 export function isContractLocked(doc: RentalContractDocument): boolean {
-  return doc.status === 'assinado' || doc.status === 'aditado' || doc.status === 'encerrado';
+  return (
+    doc.status === 'assinado' ||
+    doc.status === 'aditado' ||
+    doc.status === 'encerrado' ||
+    doc.status === 'cancelado'
+  );
 }
 
 export interface ContractsStoreState extends PersistedContractsState {
@@ -138,6 +143,8 @@ export interface ContractsStoreState extends PersistedContractsState {
     descricao: string;
     actorName: string;
   }) => void;
+
+  cancelContractsByRentalId: (rentalId: string, motivo: string, actorName: string) => number;
 
   resetDemoContracts: () => void;
 }
@@ -202,6 +209,12 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
   },
 
   generateFromRental: (rental, kind, company, customer, rules, actorName) => {
+    if (rental.status === 'cancelada') {
+      const existingAny = get().contracts.find((c) => c.rentalId === rental.id);
+      if (existingAny) return existingAny;
+      throw new Error('Não é possível gerar contrato para uma locação cancelada.');
+    }
+
     const existing = get().contracts.find((c) => c.rentalId === rental.id && c.status !== 'cancelado');
     if (existing && isContractLocked(existing)) {
       return existing;
@@ -303,7 +316,9 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
 
   signOnScreen: (contractId, payload, actorName) => {
     const doc = get().contracts.find((c) => c.id === contractId);
-    if (!doc) return { ok: false };
+    if (!doc || doc.status === 'cancelado') return { ok: false };
+    const rental = useRentalsStore.getState().rentals.find((r) => r.id === doc.rentalId);
+    if (rental?.status === 'cancelada') return { ok: false };
 
     const canonical = buildContractCanonicalSnapshot(doc);
     const hashSha256 = sha256HexSync(canonical);
@@ -358,7 +373,9 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
 
   attachSignedExternalFile: (contractId, method, fileName, fileSizeBytes, actorName) => {
     const doc = get().contracts.find((c) => c.id === contractId);
-    if (!doc) return { ok: false };
+    if (!doc || doc.status === 'cancelado') return { ok: false };
+    const rental = useRentalsStore.getState().rentals.find((r) => r.id === doc.rentalId);
+    if (rental?.status === 'cancelada') return { ok: false };
 
     const canonical = buildContractCanonicalSnapshot(doc);
     const hashSha256 = sha256HexSync(canonical);
@@ -520,6 +537,38 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
       saveState(next);
       return next;
     });
+  },
+
+  cancelContractsByRentalId: (rentalId, motivo, actorName) => {
+    let canceledCount = 0;
+    const reason = motivo.trim() || 'Locação cancelada';
+    const now = new Date().toISOString();
+    set((state) => {
+      const contracts = state.contracts.map((c) => {
+        if (c.rentalId !== rentalId || c.status === 'cancelado') return c;
+        canceledCount += 1;
+        return {
+          ...c,
+          status: 'cancelado' as const,
+          historico: [
+            {
+              id: `ch-${generateId().slice(0, 6)}`,
+              dataHora: nowStamp(),
+              usuario: actorName,
+              acao: 'Contrato cancelado',
+              detalhe: `Motivo: ${reason}`,
+            },
+            ...c.historico,
+          ],
+          atualizadoEm: now,
+        };
+      });
+      if (canceledCount === 0) return state;
+      const next: PersistedContractsState = { templates: state.templates, contracts };
+      saveState(next);
+      return next;
+    });
+    return canceledCount;
   },
 
   resetDemoContracts: () => {
