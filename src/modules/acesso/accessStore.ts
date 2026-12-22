@@ -5,7 +5,14 @@ import {
   safeReadJson,
   safeWriteJson,
 } from '../../shared/storage/safeLocalStorage';
-import { hashPasswordWithSalt, verifyPassword } from './crypto';
+import {
+  hashPasswordWithSalt,
+  hashPin,
+  isPlaintextPin,
+  isProtectedPinHash,
+  verifyPasswordWithUpgrade,
+  verifyPinWithUpgrade,
+} from './crypto';
 import {
   DEFAULT_COMPANY_INFO,
   DEFAULT_RENTAL_RULES,
@@ -204,6 +211,8 @@ interface AccessStoreState {
   toggleUserActive: (id: string) => { ok: boolean; error?: string };
   deleteUserToTrash: (id: string) => { ok: boolean; error?: string };
   resetUserPassword: (id: string, newPassword: string) => { ok: boolean; error?: string };
+  verifyUserPin: (userId: string, pin: string) => boolean;
+  updateUserPin: (userId: string, newPin: string) => { ok: boolean; error?: string };
   updateRoleSensitive: (
     roleId: RoleId,
     patch: Partial<RoleDefinition['sensitive']>
@@ -250,12 +259,26 @@ const hasCustomActiveAdmin = sanitizedNonDemoStaff.some(
   (u) => u.papelId === 'admin' && u.ativo && !isLegacyUnclaimedAdmin(u, persistedAdminConfigured)
 );
 
-// If a custom active admin already exists, strip any leftover usr-admin-demo factory account.
-// If usr-admin-demo is the ONLY admin and adminConfigured wasn't set yet, retain it strictly in
-// claim-only state (attemptLogin blocks it) so upgrade users aren't locked out and can set a real password.
-const hydratedUsers: TeamUser[] = hasCustomActiveAdmin
+function normalizePinForStorage(rawPin: unknown): string {
+  if (typeof rawPin !== 'string') return '';
+  const trimmed = rawPin.trim();
+  if (isProtectedPinHash(trimmed)) return trimmed;
+  if (isPlaintextPin(trimmed)) return hashPin(trimmed);
+  return '';
+}
+
+const preHydratedUsers: TeamUser[] = hasCustomActiveAdmin
   ? sanitizedNonDemoStaff.filter((u) => !isLegacyUnclaimedAdmin(u, persistedAdminConfigured))
   : sanitizedNonDemoStaff;
+
+let migratedPinOnHydration = false;
+const hydratedUsers: TeamUser[] = preHydratedUsers.map((u) => {
+  if (isPlaintextPin(u.pinPdv)) {
+    migratedPinOnHydration = true;
+    return { ...u, pinPdv: hashPin(u.pinPdv) };
+  }
+  return u;
+});
 
 const hydratedAdminConfigured =
   persistedAdminConfigured || hasCustomActiveAdmin;
@@ -659,7 +682,12 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     const isBlockedFactoryDemo =
       Boolean(user) && FACTORY_DEMO_USER_IDS.has(user!.id) && user!.demonstracao === true;
 
-    if (!user || !user.ativo || isBlockedFactoryDemo || !verifyPassword(password, user.senhaHash)) {
+    const passCheck =
+      user && user.ativo && !isBlockedFactoryDemo
+        ? verifyPasswordWithUpgrade(password, user.senhaHash)
+        : { valid: false };
+
+    if (!user || !user.ativo || isBlockedFactoryDemo || !passCheck.valid) {
       const nextAttempts = failedAttempts + 1;
       const shouldLock = nextAttempts >= MAX_LOGIN_ATTEMPTS;
       set({
@@ -679,16 +707,43 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       };
     }
 
-    set({
-      currentUserId: user.id,
-      isAuthenticated: true,
-      lockedReason: null,
-      lastActivityAtMs: now,
-      loginOpen: false,
-      failedAttempts: 0,
-      lockedUntilMs: 0,
-    });
-    get().logAudit('Acesso', 'Login realizado', `Entrou como ${user.nome} (${user.papelId}).`);
+    const needsPinUpgrade = isPlaintextPin(user.pinPdv);
+    if (passCheck.upgradedHash || needsPinUpgrade) {
+      set((s) => ({
+        users: s.users.map((u) =>
+          u.id === user.id
+            ? {
+                ...u,
+                senhaHash: passCheck.upgradedHash ?? u.senhaHash,
+                pinPdv: needsPinUpgrade ? hashPin(u.pinPdv) : u.pinPdv,
+              }
+            : u
+        ),
+        currentUserId: user.id,
+        isAuthenticated: true,
+        lockedReason: null,
+        lastActivityAtMs: now,
+        loginOpen: false,
+        failedAttempts: 0,
+        lockedUntilMs: 0,
+      }));
+      get().logAudit(
+        'Acesso',
+        'Login realizado',
+        `Entrou como ${user.nome} (${user.papelId}). Credenciais atualizadas para PBKDF2.`
+      );
+    } else {
+      set({
+        currentUserId: user.id,
+        isAuthenticated: true,
+        lockedReason: null,
+        lastActivityAtMs: now,
+        loginOpen: false,
+        failedAttempts: 0,
+        lockedUntilMs: 0,
+      });
+      get().logAudit('Acesso', 'Login realizado', `Entrou como ${user.nome} (${user.papelId}).`);
+    }
     return { ok: true };
   },
 
@@ -724,7 +779,7 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       cargo: 'Proprietário / Administrador',
       papelId: 'admin',
       ativo: true,
-      pinPdv: payload.pinPdv,
+      pinPdv: hashPin(payload.pinPdv),
       comissaoPercent: 0,
       senhaHash: hashPasswordWithSalt(payload.password),
       demonstracao: false,
@@ -791,7 +846,7 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       cargo: legacyAdmin?.cargo || 'Proprietário / Administrador',
       papelId: 'admin',
       ativo: true,
-      pinPdv: payload.pinPdv,
+      pinPdv: hashPin(payload.pinPdv),
       comissaoPercent: legacyAdmin?.comissaoPercent ?? 0,
       senhaHash: hashPasswordWithSalt(payload.password),
       demonstracao: false,
@@ -854,7 +909,10 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     const adminUser = state.users.find(
       (u) => u.email.trim().toLowerCase() === normalizedEmail && u.papelId === 'admin' && u.ativo
     );
-    const keyValid = verifyPassword(normalizeRecoveryKey(recoveryKey), state.recoveryKeyHash);
+    const keyValid = verifyPasswordWithUpgrade(
+      normalizeRecoveryKey(recoveryKey),
+      state.recoveryKeyHash
+    ).valid;
 
     if (!adminUser || !keyValid) {
       const nextAttempts = state.failedAttempts + 1;
@@ -1000,6 +1058,12 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     if (exists) {
       return { ok: false, error: 'Já existe um usuário cadastrado com este e-mail.' };
     }
+    if (!/^\d{4}$/.test(data.pinPdv)) {
+      return { ok: false, error: 'O PIN do PDV deve ter exatamente 4 dígitos numéricos.' };
+    }
+    if (!data.senha || data.senha.length < 6) {
+      return { ok: false, error: 'A senha deve ter pelo menos 6 caracteres.' };
+    }
     const newUser: TeamUser = {
       id: generateId(),
       nome: data.nome.trim(),
@@ -1008,7 +1072,7 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       cargo: data.cargo.trim() || 'Colaborador',
       papelId: data.papelId,
       ativo: true,
-      pinPdv: data.pinPdv,
+      pinPdv: hashPin(data.pinPdv),
       comissaoPercent: data.comissaoPercent,
       senhaHash: hashPasswordWithSalt(data.senha),
       demonstracao: false,
@@ -1090,6 +1154,38 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     return { ok: true };
   },
 
+  verifyUserPin: (userId, pin) => {
+    const user = get().users.find((u) => u.id === userId && u.ativo);
+    if (!user) return false;
+    const res = verifyPinWithUpgrade(pin, user.pinPdv);
+    if (!res.valid) return false;
+    if (res.upgradedHash) {
+      set((s) => ({
+        users: s.users.map((u) =>
+          u.id === userId ? { ...u, pinPdv: res.upgradedHash! } : u
+        ),
+      }));
+    }
+    return true;
+  },
+
+  updateUserPin: (userId, newPin) => {
+    if (!/^\d{4}$/.test(newPin)) {
+      return { ok: false, error: 'O PIN do PDV deve ter exatamente 4 dígitos numéricos.' };
+    }
+    const target = get().users.find((u) => u.id === userId);
+    if (!target) {
+      return { ok: false, error: 'Usuário não encontrado.' };
+    }
+    set((s) => ({
+      users: s.users.map((u) =>
+        u.id === userId ? { ...u, pinPdv: hashPin(newPin) } : u
+      ),
+    }));
+    get().logAudit('Equipe Usuários', 'Alterou PIN do PDV', `${target.nome} (${target.email})`);
+    return { ok: true };
+  },
+
   updateRoleSensitive: (roleId, patch) => {
     set((s) => ({
       roles: s.roles.map((r) =>
@@ -1150,7 +1246,7 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       cargo: typeof raw.cargo === 'string' ? raw.cargo : 'Colaborador',
       papelId: raw.papelId as RoleId,
       ativo: typeof raw.ativo === 'boolean' ? raw.ativo : true,
-      pinPdv: typeof raw.pinPdv === 'string' ? raw.pinPdv : '',
+      pinPdv: normalizePinForStorage(raw.pinPdv),
       comissaoPercent:
         typeof raw.comissaoPercent === 'number' && Number.isFinite(raw.comissaoPercent)
           ? raw.comissaoPercent
@@ -1196,8 +1292,10 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       papelId: 'admin',
       ativo: true,
       pinPdv: /^\d{4}$/.test(payload.adminPin)
-        ? payload.adminPin
-        : existingAdmin?.pinPdv || '0000',
+        ? hashPin(payload.adminPin)
+        : existingAdmin?.pinPdv
+        ? normalizePinForStorage(existingAdmin.pinPdv)
+        : hashPin('0000'),
       comissaoPercent: 0,
       senhaHash: hasNewPassword
         ? hashPasswordWithSalt(payload.adminPassword)
@@ -1249,6 +1347,10 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     get().logAudit('Primeiro uso', 'Concluiu assistente inicial', `Modo: ${payload.mode}`);
   },
 }));
+
+if (migratedPinOnHydration) {
+  saveAccessState(useAccessStore.getState());
+}
 
 // Persiste automaticamente qualquer alteração de acesso, empresa, regras, modelos e auditoria
 useAccessStore.subscribe((state) => {
