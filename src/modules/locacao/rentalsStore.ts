@@ -179,10 +179,35 @@ export interface RentalsStoreState {
   resetDemoRentals: () => void;
 }
 
+export function validateRentalDates(
+  dataRetirada: string,
+  dataEvento: string,
+  dataDevolucao: string
+): string | null {
+  if (dataRetirada && dataDevolucao && dataDevolucao < dataRetirada) {
+    return 'A data de devolução não pode ser anterior à data de retirada.';
+  }
+  if (dataRetirada && dataEvento && dataEvento < dataRetirada) {
+    return 'A data do evento não pode ser anterior à data de retirada.';
+  }
+  if (dataEvento && dataDevolucao && dataDevolucao < dataEvento) {
+    return 'A data de devolução não pode ser anterior à data do evento.';
+  }
+  return null;
+}
+
 export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   rentals: loadRentals(),
 
   createRental: (input, actorName) => {
+    const dateError = validateRentalDates(
+      input.dataRetirada,
+      input.dataEvento,
+      input.dataDevolucaoPrevista
+    );
+    if (dateError) {
+      throw new Error(dateError);
+    }
     const now = new Date().toISOString();
     const numero = nextRentalNumber(get().rentals);
     const created: RentalContract = {

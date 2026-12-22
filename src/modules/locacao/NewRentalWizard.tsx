@@ -28,9 +28,37 @@ import { useCustomersStore } from '../clientes/customersStore';
 import { QuickCustomerModal } from '../clientes/QuickCustomerModal';
 import { checkItemAvailabilityForRental, computeRentalBlockWindow } from './rentalAvailabilityEngine';
 import { computeRentalFinancials } from './rentalPricing';
-import { useRentalsStore } from './rentalsStore';
+import { useRentalsStore, validateRentalDates } from './rentalsStore';
 import { PaymentPanelModal } from './PaymentPanelModal';
 import type { PaymentEntry, RentalContract, RentalItemLine } from './types';
+
+export interface ParsedAmountField {
+  cents: number;
+  invalid: boolean;
+  error?: string;
+}
+
+export function parseNonNegativeAmount(text: string): ParsedAmountField {
+  if (!text.trim()) return { cents: 0, invalid: false };
+  const parsed = parseBRLToCents(text);
+  if (parsed === null) {
+    return { cents: 0, invalid: true, error: 'Informe um valor válido.' };
+  }
+  if (parsed < 0) {
+    return { cents: 0, invalid: true, error: 'Não são permitidos valores negativos.' };
+  }
+  return { cents: parsed, invalid: false };
+}
+
+export function resolveInitialRentalStatus(
+  statusPagamento: RentalContract['statusPagamento'],
+  explicitConfirmWithoutSignal: boolean
+): 'aguardando_sinal' | 'confirmada' {
+  if (statusPagamento === 'pago' || statusPagamento === 'sinal_pago') {
+    return 'confirmada';
+  }
+  return explicitConfirmWithoutSignal ? 'confirmada' : 'aguardando_sinal';
+}
 
 const STEPS = [
   '1. Cliente',
@@ -63,8 +91,8 @@ export const NewRentalWizard: React.FC<{
   const [quickCliOpen, setQuickCliOpen] = useState(false);
   const [payModalOpen, setPayModalOpen] = useState(false);
 
-  // Step 1: Cliente
-  const [clienteId, setClienteId] = useState(activeCustomers[0]?.id ?? '');
+  // Step 1: Cliente (exige escolha explícita)
+  const [clienteId, setClienteId] = useState('');
   const selectedCustomer = activeCustomers.find((c) => c.id === clienteId) ?? null;
 
   // Step 2: Datas e evento (default hoje + dias configurados na regra)
@@ -88,15 +116,36 @@ export const NewRentalWizard: React.FC<{
   const [addQty, setAddQty] = useState(10);
   const [lines, setLines] = useState<RentalItemLine[]>([]);
 
-  // Step 4: Valores
+  // Step 4: Valores (inicia frete vazio / R$ 0,00 em todos os modos)
   const [descontoText, setDescontoText] = useState('');
-  const [freteText, setFreteText] = useState(quickCounterMode ? '' : '120,00');
+  const [freteText, setFreteText] = useState('');
   const [montagemText, setMontagemText] = useState('');
   const [urgenciaText, setUrgenciaText] = useState('');
   const [caucaoText, setCaucaoText] = useState('');
 
   // Step 5: Pagamentos iniciais
   const [pendingPayments, setPendingPayments] = useState<Array<Omit<PaymentEntry, 'id'>>>([]);
+  const [confirmWithoutSignal, setConfirmWithoutSignal] = useState(false);
+
+  const dateError = useMemo(() => {
+    if (!dataRetirada || !dataEvento || !dataDevolucao) {
+      return 'Informe as datas de retirada, evento e devolução.';
+    }
+    return validateRentalDates(dataRetirada, dataEvento, dataDevolucao);
+  }, [dataRetirada, dataEvento, dataDevolucao]);
+
+  const descontoParsed = useMemo(() => parseNonNegativeAmount(descontoText), [descontoText]);
+  const freteParsed = useMemo(() => parseNonNegativeAmount(freteText), [freteText]);
+  const montagemParsed = useMemo(() => parseNonNegativeAmount(montagemText), [montagemText]);
+  const urgenciaParsed = useMemo(() => parseNonNegativeAmount(urgenciaText), [urgenciaText]);
+  const caucaoParsed = useMemo(() => parseNonNegativeAmount(caucaoText), [caucaoText]);
+
+  const hasFinancialError =
+    descontoParsed.invalid ||
+    freteParsed.invalid ||
+    montagemParsed.invalid ||
+    urgenciaParsed.invalid ||
+    caucaoParsed.invalid;
 
   const blockWindow = useMemo(
     () =>
@@ -118,16 +167,37 @@ export const NewRentalWizard: React.FC<{
     () =>
       computeRentalFinancials({
         itens: lines,
-        descontoCents: parseBRLToCents(descontoText) ?? 0,
-        freteCents: parseBRLToCents(freteText) ?? 0,
-        montagemCents: parseBRLToCents(montagemText) ?? 0,
-        taxaUrgenciaCents: parseBRLToCents(urgenciaText) ?? 0,
-        caucaoCents: parseBRLToCents(caucaoText) ?? 0,
+        descontoCents: descontoParsed.cents,
+        freteCents: freteParsed.cents,
+        montagemCents: montagemParsed.cents,
+        taxaUrgenciaCents: urgenciaParsed.cents,
+        caucaoCents: caucaoParsed.cents,
         sinalPercent: rentalRules.sinalPercentPadrao,
         valorPagoCents,
       }),
-    [lines, descontoText, freteText, montagemText, urgenciaText, caucaoText, rentalRules.sinalPercentPadrao, valorPagoCents]
+    [
+      lines,
+      descontoParsed.cents,
+      freteParsed.cents,
+      montagemParsed.cents,
+      urgenciaParsed.cents,
+      caucaoParsed.cents,
+      rentalRules.sinalPercentPadrao,
+      valorPagoCents,
+    ]
   );
+
+  const statusPagamento: RentalContract['statusPagamento'] =
+    financials.saldoCents === 0
+      ? 'pago'
+      : valorPagoCents >= financials.sinalSugeridoCents
+      ? 'sinal_pago'
+      : valorPagoCents > 0
+      ? 'parcial'
+      : 'pendente';
+
+  const belowSignal = statusPagamento === 'pendente' || statusPagamento === 'parcial';
+  const initialStatus = resolveInitialRentalStatus(statusPagamento, confirmWithoutSignal);
 
   // Conflict check for every product line
   const lineChecks = useMemo(() => {
@@ -234,10 +304,34 @@ export const NewRentalWizard: React.FC<{
     onNotify(`Substituído por "${sim.nome}"!`, 'success');
   };
 
+  const goToStep = (target: number) => {
+    if (target > 0 && !selectedCustomer) {
+      setStep(0);
+      onNotify('Selecione ou cadastre um cliente antes de continuar.', 'warning');
+      return;
+    }
+    if (target > 1 && dateError) {
+      setStep(1);
+      onNotify(dateError, 'warning');
+      return;
+    }
+    if (target > 3 && hasFinancialError) {
+      setStep(3);
+      onNotify('Corrija os valores inválidos ou negativos antes de continuar.', 'warning');
+      return;
+    }
+    setStep(Math.max(0, Math.min(STEPS.length - 1, target)));
+  };
+
   const handleFinalize = () => {
     if (!selectedCustomer) {
       setStep(0);
       onNotify('Selecione ou cadastre um cliente.', 'warning');
+      return;
+    }
+    if (dateError) {
+      setStep(1);
+      onNotify(dateError, 'warning');
       return;
     }
     if (lines.length === 0) {
@@ -245,15 +339,16 @@ export const NewRentalWizard: React.FC<{
       onNotify('Adicione pelo menos 1 produto, kit ou serviço.', 'warning');
       return;
     }
-
-    const statusPagamento =
-      financials.saldoCents === 0
-        ? 'pago'
-        : valorPagoCents >= financials.sinalSugeridoCents
-        ? 'sinal_pago'
-        : valorPagoCents > 0
-        ? 'parcial'
-        : 'pendente';
+    if (hasFinancialError) {
+      setStep(3);
+      onNotify('Corrija os valores inválidos ou negativos antes de criar a locação.', 'warning');
+      return;
+    }
+    if (valorPagoCents > financials.totalCents) {
+      setStep(4);
+      onNotify('O total pago não pode ultrapassar o valor total da locação.', 'warning');
+      return;
+    }
 
     const created = createRental(
       {
@@ -280,11 +375,11 @@ export const NewRentalWizard: React.FC<{
         equipeResponsavel: equipeResp,
         itens: lines,
         subtotalCents: financials.subtotalCents,
-        descontoCents: parseBRLToCents(descontoText) ?? 0,
-        freteCents: parseBRLToCents(freteText) ?? 0,
-        montagemCents: parseBRLToCents(montagemText) ?? 0,
-        taxaUrgenciaCents: parseBRLToCents(urgenciaText) ?? 0,
-        caucaoCents: parseBRLToCents(caucaoText) ?? 0,
+        descontoCents: descontoParsed.cents,
+        freteCents: freteParsed.cents,
+        montagemCents: montagemParsed.cents,
+        taxaUrgenciaCents: urgenciaParsed.cents,
+        caucaoCents: caucaoParsed.cents,
         cobrancaDanosCents: 0,
         totalCents: financials.totalCents,
         sinalPercent: rentalRules.sinalPercentPadrao,
@@ -292,7 +387,7 @@ export const NewRentalWizard: React.FC<{
         valorPagoCents,
         saldoCents: financials.saldoCents,
         vencimentoSaldo: dataRetirada,
-        status: statusPagamento === 'pendente' ? 'aguardando_sinal' : 'confirmada',
+        status: initialStatus,
         statusPagamento,
         contratoAssinado: false,
         pagamentos: pendingPayments.map((p) => ({ ...p, id: `pg-${generateId().slice(0, 8)}` })),
@@ -312,7 +407,7 @@ export const NewRentalWizard: React.FC<{
             <button
               key={label}
               type="button"
-              onClick={() => setStep(idx)}
+              onClick={() => goToStep(idx)}
               className={`px-2.5 py-1.5 rounded-lg text-[0.72rem] font-bold whitespace-nowrap cursor-pointer transition-colors ${
                 step === idx
                   ? 'bg-[#163BB8] text-white'
@@ -335,10 +430,13 @@ export const NewRentalWizard: React.FC<{
                     label="Selecionar cliente"
                     value={clienteId}
                     onChange={(e) => setClienteId(e.target.value)}
-                    options={activeCustomers.map((c) => ({
-                      value: c.id,
-                      label: `${c.codigo} · ${c.nome} (${c.telefone})`,
-                    }))}
+                    options={[
+                      { value: '', label: 'Selecione um cliente...' },
+                      ...activeCustomers.map((c) => ({
+                        value: c.id,
+                        label: `${c.codigo} · ${c.nome} (${c.telefone})`,
+                      })),
+                    ]}
                   />
                 </div>
                 <ZincButton size="sm" variant="gold" onClick={() => setQuickCliOpen(true)}>
@@ -385,24 +483,38 @@ export const NewRentalWizard: React.FC<{
               <ZincInput
                 label="Data do evento"
                 type="date"
+                min={dataRetirada || undefined}
                 value={dataEvento}
                 onChange={(e) => {
                   setDataEvento(e.target.value);
-                  setDataDevolucao(addDaysLocal(e.target.value, rentalRules.devolucaoDiasPadrao));
+                  if (e.target.value) {
+                    setDataDevolucao(addDaysLocal(e.target.value, rentalRules.devolucaoDiasPadrao));
+                  }
                 }}
               />
               <ZincInput
                 label="Devolução prevista (sugerida)"
                 type="date"
+                min={(dataEvento && dataEvento >= dataRetirada ? dataEvento : dataRetirada) || undefined}
                 value={dataDevolucao}
                 onChange={(e) => setDataDevolucao(e.target.value)}
               />
 
-              <div className="col-span-3 p-2.5 rounded-xl bg-[#E8EEFC]/60 border border-[#CFDCF8] text-[0.75rem] text-[#3F1F9E]">
-                O estoque ficará bloqueado por <strong>{blockWindow.blockedDays} dia(s)</strong> (de{' '}
-                {blockWindow.blockStart.split('-').reverse().join('/')} até{' '}
-                {blockWindow.blockEnd.split('-').reverse().join('/')}, incluindo folgas de preparo e higienização).
-              </div>
+              {dateError ? (
+                <div
+                  role="alert"
+                  className="col-span-3 p-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[0.75rem] text-[#991B1B] flex items-center gap-2"
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-[#B91C1C]" />
+                  <span>{dateError}</span>
+                </div>
+              ) : (
+                <div className="col-span-3 p-2.5 rounded-xl bg-[#E8EEFC]/60 border border-[#CFDCF8] text-[0.75rem] text-[#3F1F9E]">
+                  O estoque ficará bloqueado por <strong>{blockWindow.blockedDays} dia(s)</strong> (de{' '}
+                  {blockWindow.blockStart.split('-').reverse().join('/')} até{' '}
+                  {blockWindow.blockEnd.split('-').reverse().join('/')}, incluindo folgas de preparo e higienização).
+                </div>
+              )}
 
               <ZincInput label="Janela entrega" value={janelaEntrega} onChange={(e) => setJanelaEntrega(e.target.value)} />
               <div className="col-span-2">
@@ -571,11 +683,26 @@ export const NewRentalWizard: React.FC<{
 
           {step === 3 && (
             <div className="grid grid-cols-3 gap-3">
-              <ZincInput label="Desconto (R$)" placeholder="0,00" value={descontoText} onChange={(e) => setDescontoText(e.target.value)} />
-              <ZincInput label="Frete / entrega (R$)" placeholder="0,00" value={freteText} onChange={(e) => setFreteText(e.target.value)} />
-              <ZincInput label="Montagem / desmontagem (R$)" placeholder="0,00" value={montagemText} onChange={(e) => setMontagemText(e.target.value)} />
-              <ZincInput label="Taxa urgência / horário (R$)" placeholder="0,00" value={urgenciaText} onChange={(e) => setUrgenciaText(e.target.value)} />
-              <ZincInput label="Caução / garantia (R$)" placeholder="0,00" value={caucaoText} onChange={(e) => setCaucaoText(e.target.value)} />
+              <div>
+                <ZincInput label="Desconto (R$)" placeholder="0,00" value={descontoText} onChange={(e) => setDescontoText(e.target.value)} />
+                {descontoParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{descontoParsed.error}</p>}
+              </div>
+              <div>
+                <ZincInput label="Frete / entrega (R$)" placeholder="0,00" value={freteText} onChange={(e) => setFreteText(e.target.value)} />
+                {freteParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{freteParsed.error}</p>}
+              </div>
+              <div>
+                <ZincInput label="Montagem / desmontagem (R$)" placeholder="0,00" value={montagemText} onChange={(e) => setMontagemText(e.target.value)} />
+                {montagemParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{montagemParsed.error}</p>}
+              </div>
+              <div>
+                <ZincInput label="Taxa urgência / horário (R$)" placeholder="0,00" value={urgenciaText} onChange={(e) => setUrgenciaText(e.target.value)} />
+                {urgenciaParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{urgenciaParsed.error}</p>}
+              </div>
+              <div>
+                <ZincInput label="Caução / garantia (R$)" placeholder="0,00" value={caucaoText} onChange={(e) => setCaucaoText(e.target.value)} />
+                {caucaoParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{caucaoParsed.error}</p>}
+              </div>
               <div className="p-3 rounded-xl bg-[#E7F8EE] border border-[#BBF7D0]">
                 <p className="text-[0.68rem] font-semibold text-[#15803D]">Lucro estimado (Admin)</p>
                 <p className="text-[1rem] font-extrabold text-[#15803D] zinc-tabular">
@@ -604,7 +731,7 @@ export const NewRentalWizard: React.FC<{
               <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
                 {pendingPayments.length === 0 ? (
                   <p className="p-5 text-center text-[0.76rem] text-[#7C88A8]">
-                    Nenhum pagamento lançado agora — contrato ficará como <strong>Aguardando sinal</strong>.
+                    Nenhum pagamento lançado agora — contrato ficará como <strong>{initialStatus === 'confirmada' ? 'Confirmada (autorizada sem sinal)' : 'Aguardando sinal'}</strong>.
                   </p>
                 ) : (
                   pendingPayments.map((p, idx) => (
@@ -619,6 +746,22 @@ export const NewRentalWizard: React.FC<{
                   ))
                 )}
               </div>
+
+              {belowSignal && (
+                <label className="flex items-start gap-2 p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[0.74rem] text-[#92400E] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={confirmWithoutSignal}
+                    onChange={(e) => setConfirmWithoutSignal(e.target.checked)}
+                    className="mt-0.5 accent-[#163BB8]"
+                  />
+                  <span>
+                    {statusPagamento === 'parcial'
+                      ? `O valor lançado (${formatBRL(valorPagoCents)}) está abaixo do sinal sugerido (${formatBRL(financials.sinalSugeridoCents)}). Autorizo confirmar esta locação mesmo assim.`
+                      : 'Autorizo confirmar esta locação mesmo sem receber o sinal agora.'}
+                  </span>
+                </label>
+              )}
             </div>
           )}
 
@@ -626,8 +769,23 @@ export const NewRentalWizard: React.FC<{
             <div className="space-y-3 text-[0.8rem]">
               <div className="p-3.5 rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] text-[#14532D] flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 shrink-0" />
-                Tudo pronto! Ao criar, o contrato fica disponível para assinatura eletrônica na aba <strong>Em andamento</strong>.
+                Tudo pronto! Ao criar, o contrato ficará com status{' '}
+                <strong>{initialStatus === 'confirmada' ? 'Confirmada' : 'Aguardando sinal'}</strong>{' '}
+                e disponível para assinatura eletrônica na aba <strong>Em andamento</strong>.
               </div>
+              {belowSignal && (
+                <label className="flex items-start gap-2 p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[0.74rem] text-[#92400E] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={confirmWithoutSignal}
+                    onChange={(e) => setConfirmWithoutSignal(e.target.checked)}
+                    className="mt-0.5 accent-[#163BB8]"
+                  />
+                  <span>
+                    Autorizo confirmar esta locação mesmo sem atingir o sinal sugerido ({formatBRL(financials.sinalSugeridoCents)}).
+                  </span>
+                </label>
+              )}
               {hasConflict && (
                 <div className="p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-[0.75rem]">
                   <strong>Aviso:</strong> há item(ns) com conflito de disponibilidade neste período. Você pode voltar na etapa 3 para trocar por similar.
@@ -653,7 +811,7 @@ export const NewRentalWizard: React.FC<{
             Anterior
           </ZincButton>
           {step < STEPS.length - 1 ? (
-            <ZincButton size="sm" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>
+            <ZincButton size="sm" onClick={() => goToStep(step + 1)}>
               Próxima etapa
               <ArrowRight className="w-3.5 h-3.5" />
             </ZincButton>
@@ -697,18 +855,18 @@ export const NewRentalWizard: React.FC<{
             <span>Subtotal</span>
             <span className="zinc-tabular">{formatBRL(financials.subtotalCents)}</span>
           </div>
-          {parseBRLToCents(freteText) ? (
+          {freteParsed.cents > 0 && (
             <div className="flex justify-between text-white/75">
               <span>Frete</span>
-              <span className="zinc-tabular">{formatBRL(parseBRLToCents(freteText) ?? 0)}</span>
+              <span className="zinc-tabular">{formatBRL(freteParsed.cents)}</span>
             </div>
-          ) : null}
-          {parseBRLToCents(descontoText) ? (
+          )}
+          {descontoParsed.cents > 0 && (
             <div className="flex justify-between text-[#86EFAC]">
               <span>Desconto</span>
-              <span className="zinc-tabular">- {formatBRL(parseBRLToCents(descontoText) ?? 0)}</span>
+              <span className="zinc-tabular">- {formatBRL(descontoParsed.cents)}</span>
             </div>
-          ) : null}
+          )}
           <div className="flex justify-between text-[1.1rem] font-extrabold text-[#E8C670] pt-1.5 border-t border-white/10">
             <span>TOTAL</span>
             <span className="zinc-tabular">{formatBRL(financials.totalCents)}</span>
@@ -732,10 +890,12 @@ export const NewRentalWizard: React.FC<{
       />
 
       <PaymentPanelModal
+        key={`pay-${payModalOpen}-${financials.saldoCents}`}
         open={payModalOpen}
         referenceCode="NOVA-LOC"
-        suggestedAmountCents={financials.sinalSugeridoCents}
-        caucaoSuggestedCents={parseBRLToCents(caucaoText) ?? 0}
+        suggestedAmountCents={Math.min(financials.sinalSugeridoCents, financials.saldoCents)}
+        maxAmountCents={financials.saldoCents}
+        caucaoSuggestedCents={caucaoParsed.cents}
         onClose={() => setPayModalOpen(false)}
         onConfirm={(entries) => {
           setPendingPayments((prev) => [...prev, ...entries]);

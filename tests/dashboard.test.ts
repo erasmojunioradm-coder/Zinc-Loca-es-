@@ -59,7 +59,9 @@ describe('Painel real, Alertas e Busca Global (Prompt 17)', () => {
       {
         ...sample,
         clienteNome: 'Cliente Teste Painel',
+        dataRetirada: '2026-12-23',
         dataEvento: '2026-12-24',
+        dataDevolucaoPrevista: '2026-12-26',
         totalCents: 150000,
         valorPagoCents: 0,
         saldoCents: 150000,

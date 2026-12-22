@@ -263,6 +263,7 @@ export const RentalsView: React.FC<{
           open={Boolean(payTarget)}
           referenceCode={payTarget.numero}
           suggestedAmountCents={payTarget.saldoCents}
+          maxAmountCents={payTarget.saldoCents}
           caucaoSuggestedCents={payTarget.caucaoCents}
           onClose={() => setPayTarget(null)}
           onConfirm={(entries) => {
