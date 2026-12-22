@@ -23,14 +23,17 @@ export const FirstRunWizardModal: React.FC<{
   const setWizardOpen = useAccessStore((s) => s.setWizardOpen);
   const currentCompany = useAccessStore((s) => s.company);
   const currentRules = useAccessStore((s) => s.rentalRules);
+  const users = useAccessStore((s) => s.users);
+  const currentUserId = useAccessStore((s) => s.currentUserId);
+  const currentAdmin = users.find((u) => u.id === currentUserId);
   const completeWizard = useAccessStore((s) => s.completeFirstRunWizard);
 
   const [step, setStep] = useState(0);
   const [company, setCompany] = useState<CompanyInfo>({ ...currentCompany });
-  const [adminName, setAdminName] = useState('Erasmo Lemos Sousa Júnior');
-  const [adminEmail, setAdminEmail] = useState('admin@zinc.com.br');
-  const [adminPassword, setAdminPassword] = useState('Zinc@2026');
-  const [adminPin, setAdminPin] = useState('1234');
+  const [adminName, setAdminName] = useState(() => currentAdmin?.nome ?? '');
+  const [adminEmail, setAdminEmail] = useState(() => currentAdmin?.email ?? '');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminPin, setAdminPin] = useState('');
   const [devolucaoDias, setDevolucaoDias] = useState(String(currentRules.devolucaoDiasPadrao));
   const [folgaHig, setFolgaHig] = useState(String(currentRules.folgaHigienizacaoLoucaHoras));
   const [sinalPct, setSinalPct] = useState(String(currentRules.sinalPercentPadrao));

@@ -12,6 +12,13 @@ import {
   DEFAULT_ROLES,
   DEFAULT_TEMPLATES,
 } from './defaults';
+import {
+  DEFAULT_INACTIVITY_MINUTES,
+  generateRecoveryKey,
+  isSessionInactive,
+  normalizeInactivityMinutes,
+  normalizeRecoveryKey,
+} from './inactivity';
 import type {
   AuditEntry,
   CompanyInfo,
@@ -31,19 +38,67 @@ export interface LoginResult {
   lockedSeconds?: number;
 }
 
+export type AuthGateMode =
+  | 'corrupted'
+  | 'first_admin_setup'
+  | 'claim_legacy_admin'
+  | 'login';
+
+export type SessionLockReason = 'startup' | 'manual' | 'inactivity' | null;
+
+export interface AdminSetupPayload {
+  nome: string;
+  email: string;
+  telefone?: string;
+  password: string;
+  pinPdv: string;
+}
+
+export interface AdminSetupResult {
+  ok: boolean;
+  error?: string;
+  user?: TeamUser;
+  recoveryKey?: string;
+}
+
+export interface RecoverPasswordResult {
+  ok: boolean;
+  error?: string;
+  lockedSeconds?: number;
+  nextRecoveryKey?: string;
+}
+
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_MS = 60_000; // 60s de bloqueio temporário após 5 erros
 export const ACCESS_STORAGE_KEY = 'zinc_acesso_v1';
 
+const FACTORY_DEMO_USER_IDS = new Set([
+  'usr-admin-demo',
+  'usr-atend-demo',
+  'usr-oper-demo',
+]);
+
+function isFactoryNonAdminDemo(user: TeamUser): boolean {
+  return (
+    (user.id === 'usr-atend-demo' || user.id === 'usr-oper-demo') &&
+    user.demonstracao === true
+  );
+}
+
+function isLegacyUnclaimedAdmin(user: TeamUser, adminConfigured: boolean): boolean {
+  return !adminConfigured && user.id === 'usr-admin-demo';
+}
+
 interface PersistedAccessState {
   users: TeamUser[];
   roles: RoleDefinition[];
-  currentUserId: string;
   company: CompanyInfo;
   rentalRules: RentalRules;
   templates: DocumentTemplate[];
   auditLogs: AuditEntry[];
   trashItems: TrashItem[];
+  adminConfigured: boolean;
+  recoveryKeyHash: string | null;
   inactivityMinutes: number;
   maskCpfDefault: boolean;
   printFormat: '80mm' | 'a4';
@@ -56,12 +111,13 @@ function saveAccessState(state: AccessStoreState): void {
   const payload: PersistedAccessState = {
     users: state.users,
     roles: state.roles,
-    currentUserId: state.currentUserId,
     company: state.company,
     rentalRules: state.rentalRules,
     templates: state.templates,
     auditLogs: state.auditLogs.slice(0, 120),
     trashItems: state.trashItems,
+    adminConfigured: state.adminConfigured,
+    recoveryKeyHash: state.recoveryKeyHash,
     inactivityMinutes: state.inactivityMinutes,
     maskCpfDefault: state.maskCpfDefault,
     printFormat: state.printFormat,
@@ -85,6 +141,13 @@ interface AccessStoreState {
   users: TeamUser[];
   roles: RoleDefinition[];
   currentUserId: string;
+  isAuthenticated: boolean;
+  recoveryAckPending: boolean;
+  lockedReason: SessionLockReason;
+  lastActivityAtMs: number;
+  accessCorrupted: boolean;
+  adminConfigured: boolean;
+  recoveryKeyHash: string | null;
   company: CompanyInfo;
   rentalRules: RentalRules;
   templates: DocumentTemplate[];
@@ -101,6 +164,7 @@ interface AccessStoreState {
   printFooter: string;
   alertLeadHours: number;
 
+  getAuthGateMode: () => AuthGateMode;
   setLoginOpen: (open: boolean) => void;
   setWizardOpen: (open: boolean) => void;
   setCompany: (patch: Partial<CompanyInfo>) => void;
@@ -113,6 +177,20 @@ interface AccessStoreState {
 
   logAudit: (modulo: string, acao: string, detalhe: string) => void;
   attemptLogin: (email: string, password: string) => LoginResult;
+  setupFirstAdmin: (payload: AdminSetupPayload) => AdminSetupResult;
+  claimLegacyAdmin: (payload: AdminSetupPayload) => AdminSetupResult;
+  recoverAdminPassword: (payload: {
+    email: string;
+    recoveryKey: string;
+    newPassword: string;
+  }) => RecoverPasswordResult;
+  regenerateRecoveryKey: () => { ok: boolean; recoveryKey?: string; error?: string };
+  resetAfterCorruption: () => void;
+  lockSession: (reason?: 'manual' | 'inactivity') => void;
+  confirmRecoveryKeySaved: () => void;
+  touchActivity: (nowMs?: number) => void;
+  checkInactivityLock: (nowMs?: number) => boolean;
+
   createUser: (data: {
     nome: string;
     email: string;
@@ -125,7 +203,7 @@ interface AccessStoreState {
   }) => { ok: boolean; error?: string };
   toggleUserActive: (id: string) => { ok: boolean; error?: string };
   deleteUserToTrash: (id: string) => { ok: boolean; error?: string };
-  resetUserPassword: (id: string, newPassword: string) => void;
+  resetUserPassword: (id: string, newPassword: string) => { ok: boolean; error?: string };
   updateRoleSensitive: (
     roleId: RoleId,
     patch: Partial<RoleDefinition['sensitive']>
@@ -155,60 +233,49 @@ interface AccessStoreState {
   }) => void;
 }
 
-const initialUsers: TeamUser[] = [
-  {
-    id: 'usr-admin-demo',
-    nome: 'Erasmo Lemos Sousa Júnior',
-    email: 'admin@zinc.com.br',
-    telefone: '(11) 98888-1000',
-    cargo: 'Proprietário / Administrador',
-    papelId: 'admin',
-    ativo: true,
-    pinPdv: '1234',
-    comissaoPercent: 0,
-    senhaHash: hashPasswordWithSalt('Zinc@2026'),
-    demonstracao: true,
-  },
-  {
-    id: 'usr-atend-demo',
-    nome: 'Ana Paula Mendes',
-    email: 'atendimento@zinc.com.br',
-    telefone: '(11) 97777-2020',
-    cargo: 'Consultora de Eventos',
-    papelId: 'atendimento',
-    ativo: true,
-    pinPdv: '2244',
-    comissaoPercent: 5,
-    senhaHash: hashPasswordWithSalt('Atend@2026'),
-    demonstracao: true,
-  },
-  {
-    id: 'usr-oper-demo',
-    nome: 'Carlos Lima',
-    email: 'estoque@zinc.com.br',
-    telefone: '(11) 96666-3030',
-    cargo: 'Estoquista e Conferência',
-    papelId: 'operacao',
-    ativo: true,
-    pinPdv: '3355',
-    comissaoPercent: 0,
-    senhaHash: hashPasswordWithSalt('Estoq@2026'),
-    demonstracao: true,
-  },
-];
-
 const accessLoad = loadAccessState();
 const persistedAccess = accessLoad.data;
-const hydratedUsers = accessLoad.corrupted
-  ? []
-  : Array.isArray(persistedAccess?.users) && persistedAccess.users.length > 0
-  ? persistedAccess.users
-  : initialUsers;
-const hydratedCurrentUserId =
-  persistedAccess?.currentUserId &&
-  hydratedUsers.some((u) => u.id === persistedAccess.currentUserId)
-    ? persistedAccess.currentUserId
-    : hydratedUsers[0]?.id ?? '';
+
+const rawPersistedUsers: TeamUser[] =
+  !accessLoad.corrupted && Array.isArray(persistedAccess?.users)
+    ? persistedAccess.users
+    : [];
+
+const persistedAdminConfigured = Boolean(persistedAccess?.adminConfigured);
+
+// Strip factory non-admin demo accounts (atendimento@zinc.com.br / estoque@zinc.com.br)
+const sanitizedNonDemoStaff = rawPersistedUsers.filter((u) => !isFactoryNonAdminDemo(u));
+
+const hasCustomActiveAdmin = sanitizedNonDemoStaff.some(
+  (u) => u.papelId === 'admin' && u.ativo && !isLegacyUnclaimedAdmin(u, persistedAdminConfigured)
+);
+
+// If a custom active admin already exists, strip any leftover usr-admin-demo factory account.
+// If usr-admin-demo is the ONLY admin and adminConfigured wasn't set yet, retain it strictly in
+// claim-only state (attemptLogin blocks it) so upgrade users aren't locked out and can set a real password.
+const hydratedUsers: TeamUser[] = hasCustomActiveAdmin
+  ? sanitizedNonDemoStaff.filter((u) => !isLegacyUnclaimedAdmin(u, persistedAdminConfigured))
+  : sanitizedNonDemoStaff;
+
+const hydratedAdminConfigured =
+  persistedAdminConfigured || hasCustomActiveAdmin;
+
+function validateAdminCredentials(payload: AdminSetupPayload): string | null {
+  if (!payload.nome.trim() || payload.nome.trim().length < 3) {
+    return 'Informe o nome completo do Administrador (mín. 3 caracteres).';
+  }
+  const email = payload.email.trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return 'Informe um e-mail válido para o Administrador.';
+  }
+  if (!payload.password || payload.password.length < 6) {
+    return 'A senha do Administrador deve ter pelo menos 6 caracteres.';
+  }
+  if (!/^\d{4}$/.test(payload.pinPdv)) {
+    return 'O PIN do PDV deve ter exatamente 4 dígitos numéricos.';
+  }
+  return null;
+}
 
 export const useAccessStore = create<AccessStoreState>((set, get) => ({
   users: hydratedUsers,
@@ -223,7 +290,18 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
           };
         })
       : DEFAULT_ROLES,
-  currentUserId: hydratedCurrentUserId,
+  // Nunca inicia autenticado a partir do storage — exige login ao abrir
+  currentUserId: '',
+  isAuthenticated: false,
+  recoveryAckPending: false,
+  lockedReason: 'startup',
+  lastActivityAtMs: 0,
+  accessCorrupted: accessLoad.corrupted,
+  adminConfigured: hydratedAdminConfigured,
+  recoveryKeyHash:
+    typeof persistedAccess?.recoveryKeyHash === 'string' && persistedAccess.recoveryKeyHash.trim()
+      ? persistedAccess.recoveryKeyHash
+      : null,
   company: (() => {
     const rawCompany: CompanyInfo =
       persistedAccess?.company &&
@@ -235,20 +313,21 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     const rawChave = (rawCompany.chavePix || '').trim();
     const rawVal = rawChave ? validateAndNormalizePixKey(rawChave) : null;
 
-    const list: PixKeyEntry[] = Array.isArray(rawCompany.chavesPix) && rawCompany.chavesPix.length > 0
-      ? rawCompany.chavesPix
-      : rawVal && rawVal.valid
-      ? [
-          {
-            id: 'pix-migrated-default',
-            tipo: rawVal.type,
-            chave: rawVal.normalized,
-            descricao: 'Chave Principal',
-            principal: true,
-            criadaEm: new Date().toISOString(),
-          },
-        ]
-      : [];
+    const list: PixKeyEntry[] =
+      Array.isArray(rawCompany.chavesPix) && rawCompany.chavesPix.length > 0
+        ? rawCompany.chavesPix
+        : rawVal && rawVal.valid
+        ? [
+            {
+              id: 'pix-migrated-default',
+              tipo: rawVal.type,
+              chave: rawVal.normalized,
+              descricao: 'Chave Principal',
+              principal: true,
+              criadaEm: new Date().toISOString(),
+            },
+          ]
+        : [];
 
     const principalKey = list.find((k) => k.principal) ?? list[0];
     return {
@@ -272,45 +351,21 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     ? []
     : Array.isArray(persistedAccess?.auditLogs)
     ? persistedAccess.auditLogs
-    : [
-        {
-          id: 'aud-1',
-          dataIso: new Date().toISOString(),
-          usuario: 'Erasmo Lemos Sousa Júnior',
-          acao: 'Configuração inicial',
-          modulo: 'Administração',
-          detalhe: 'Regras padrão da locação carregadas (valor único, devolução evento + 2 dias).',
-        },
-        {
-          id: 'aud-2',
-          dataIso: new Date(Date.now() - 3600_000).toISOString(),
-          usuario: 'Ana Paula Mendes',
-          acao: 'Login realizado',
-          modulo: 'Acesso',
-          detalhe: 'Sessão iniciada como Atendimento/Vendas.',
-        },
-      ],
+    : [],
   trashItems: accessLoad.corrupted
     ? []
     : Array.isArray(persistedAccess?.trashItems)
     ? persistedAccess.trashItems
-    : [
-        {
-          id: 'tr-1',
-          tabela: 'orcamentos',
-          nome: 'ORC-2026-0092 · Evento cancelado (demo)',
-          excluidoEmIso: new Date(Date.now() - 86_400_000).toISOString(),
-          excluidoPor: 'Erasmo Lemos Sousa Júnior',
-        },
-      ],
-  loginOpen: false,
+    : [],
+  loginOpen: true,
   wizardOpen: false,
   failedAttempts: 0,
   lockedUntilMs: 0,
-  inactivityMinutes:
+  inactivityMinutes: normalizeInactivityMinutes(
     typeof persistedAccess?.inactivityMinutes === 'number'
       ? persistedAccess.inactivityMinutes
-      : 30,
+      : DEFAULT_INACTIVITY_MINUTES
+  ),
   maskCpfDefault:
     typeof persistedAccess?.maskCpfDefault === 'boolean'
       ? persistedAccess.maskCpfDefault
@@ -332,7 +387,28 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       ? persistedAccess.alertLeadHours
       : 24,
 
-  setLoginOpen: (loginOpen) => set({ loginOpen }),
+  getAuthGateMode: () => {
+    const state = get();
+    if (state.accessCorrupted) return 'corrupted';
+    const activeAdmins = state.users.filter((u) => u.papelId === 'admin' && u.ativo);
+    const hasConfiguredAdmin = activeAdmins.some(
+      (u) => !isLegacyUnclaimedAdmin(u, state.adminConfigured)
+    );
+    if (hasConfiguredAdmin) return 'login';
+    const hasLegacyCandidate = activeAdmins.some((u) =>
+      isLegacyUnclaimedAdmin(u, state.adminConfigured)
+    );
+    if (hasLegacyCandidate) return 'claim_legacy_admin';
+    return 'first_admin_setup';
+  },
+
+  setLoginOpen: (loginOpen) => {
+    // Enquanto não houver sessão autenticada, a tela de login não pode ser dispensada
+    if (!loginOpen && !get().isAuthenticated) {
+      return;
+    }
+    set({ loginOpen });
+  },
   setWizardOpen: (wizardOpen) => set({ wizardOpen }),
   persistNow: () => saveAccessState(get()),
 
@@ -383,7 +459,7 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
         }
       } else if (Array.isArray(nextCompany.chavesPix)) {
         const principalKey = nextCompany.chavesPix.find((k) => k.principal) ?? nextCompany.chavesPix[0];
-        nextCompany.chavePix = principalKey ? principalKey.chave : (nextCompany.chavePix || '');
+        nextCompany.chavePix = principalKey ? principalKey.chave : nextCompany.chavePix || '';
       }
 
       return { company: nextCompany };
@@ -409,7 +485,9 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       id: `pix-${generateId().slice(0, 8)}`,
       tipo: val.type,
       chave: val.normalized,
-      descricao: (input.descricao ?? '').trim() || `${val.label} ${input.banco ? `(${input.banco})` : ''}`.trim(),
+      descricao:
+        (input.descricao ?? '').trim() ||
+        `${val.label} ${input.banco ? `(${input.banco})` : ''}`.trim(),
       titular: (input.titular ?? '').trim() || undefined,
       banco: (input.banco ?? '').trim() || undefined,
       principal: makePrincipal,
@@ -420,7 +498,10 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       ? [...currentKeys.map((k) => ({ ...k, principal: false })), newKey]
       : [...currentKeys, newKey];
 
-    const actor = actorName || get().users.find((u) => u.id === get().currentUserId)?.nome || 'Administrador';
+    const actor =
+      actorName ||
+      get().users.find((u) => u.id === get().currentUserId)?.nome ||
+      'Administrador';
 
     set((state) => ({
       company: {
@@ -450,7 +531,10 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       principal: k.id === keyId,
     }));
 
-    const actor = actorName || get().users.find((u) => u.id === get().currentUserId)?.nome || 'Administrador';
+    const actor =
+      actorName ||
+      get().users.find((u) => u.id === get().currentUserId)?.nome ||
+      'Administrador';
 
     set((state) => ({
       company: {
@@ -500,7 +584,10 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       newPrincipalKey = filtered.find((k) => k.principal);
     }
 
-    const actor = actorName || get().users.find((u) => u.id === get().currentUserId)?.nome || 'Administrador';
+    const actor =
+      actorName ||
+      get().users.find((u) => u.id === get().currentUserId)?.nome ||
+      'Administrador';
 
     set((state) => ({
       company: {
@@ -535,12 +622,21 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   setPrintSettings: (printFormat, printHeader, printFooter) =>
     set({ printFormat, printHeader, printFooter }),
 
-  setInactivityMinutes: (inactivityMinutes) => set({ inactivityMinutes }),
+  setInactivityMinutes: (minutes) => {
+    const normalized = normalizeInactivityMinutes(minutes);
+    set({ inactivityMinutes: normalized });
+    get().logAudit(
+      'Segurança',
+      'Alterou bloqueio por inatividade',
+      `Tempo definido para ${normalized} minuto(s).`
+    );
+  },
+
   setAlertLeadHours: (alertLeadHours) => set({ alertLeadHours }),
 
   attemptLogin: (email, password) => {
     const now = Date.now();
-    const { lockedUntilMs, failedAttempts, users } = get();
+    const { lockedUntilMs, failedAttempts, users, adminConfigured } = get();
     if (lockedUntilMs > now) {
       const secs = Math.ceil((lockedUntilMs - now) / 1000);
       return {
@@ -550,15 +646,31 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       };
     }
 
-    const user = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (!user || !user.ativo || !verifyPassword(password, user.senhaHash)) {
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = users.find((u) => u.email.trim().toLowerCase() === normalizedEmail);
+
+    if (user && isLegacyUnclaimedAdmin(user, adminConfigured)) {
+      return {
+        ok: false,
+        error: 'Esta conta padrão precisa definir uma senha própria antes do primeiro acesso.',
+      };
+    }
+
+    const isBlockedFactoryDemo =
+      Boolean(user) && FACTORY_DEMO_USER_IDS.has(user!.id) && user!.demonstracao === true;
+
+    if (!user || !user.ativo || isBlockedFactoryDemo || !verifyPassword(password, user.senhaHash)) {
       const nextAttempts = failedAttempts + 1;
       const shouldLock = nextAttempts >= MAX_LOGIN_ATTEMPTS;
       set({
         failedAttempts: shouldLock ? 0 : nextAttempts,
         lockedUntilMs: shouldLock ? now + LOCKOUT_MS : 0,
       });
-      get().logAudit('Acesso', 'Falha de login', `Tentativa para "${email}" (${nextAttempts}/${MAX_LOGIN_ATTEMPTS})`);
+      get().logAudit(
+        'Acesso',
+        'Falha de login',
+        `Tentativa para "${email}" (${nextAttempts}/${MAX_LOGIN_ATTEMPTS})`
+      );
       return {
         ok: false,
         error: shouldLock
@@ -567,13 +679,324 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       };
     }
 
-    set({ currentUserId: user.id, loginOpen: false, failedAttempts: 0, lockedUntilMs: 0 });
+    set({
+      currentUserId: user.id,
+      isAuthenticated: true,
+      lockedReason: null,
+      lastActivityAtMs: now,
+      loginOpen: false,
+      failedAttempts: 0,
+      lockedUntilMs: 0,
+    });
     get().logAudit('Acesso', 'Login realizado', `Entrou como ${user.nome} (${user.papelId}).`);
     return { ok: true };
   },
 
+  setupFirstAdmin: (payload) => {
+    const state = get();
+    if (state.accessCorrupted) {
+      return {
+        ok: false,
+        error: 'Os dados locais de acesso estão corrompidos. Restaure um backup ou reinicie o acesso.',
+      };
+    }
+    const mode = state.getAuthGateMode();
+    if (mode !== 'first_admin_setup') {
+      return {
+        ok: false,
+        error: 'Já existe um Administrador configurado. Faça login ou recupere a senha.',
+      };
+    }
+
+    const validationError = validateAdminCredentials(payload);
+    if (validationError) {
+      return { ok: false, error: validationError };
+    }
+
+    const recoveryKey = generateRecoveryKey();
+    const recoveryKeyHash = hashPasswordWithSalt(normalizeRecoveryKey(recoveryKey));
+    const now = Date.now();
+    const adminUser: TeamUser = {
+      id: `usr-${generateId()}`,
+      nome: payload.nome.trim(),
+      email: payload.email.trim().toLowerCase(),
+      telefone: (payload.telefone ?? '').trim(),
+      cargo: 'Proprietário / Administrador',
+      papelId: 'admin',
+      ativo: true,
+      pinPdv: payload.pinPdv,
+      comissaoPercent: 0,
+      senhaHash: hashPasswordWithSalt(payload.password),
+      demonstracao: false,
+    };
+
+    const filteredUsers = state.users.filter(
+      (u) => !FACTORY_DEMO_USER_IDS.has(u.id) && u.email.trim().toLowerCase() !== adminUser.email
+    );
+
+    set({
+      users: [adminUser, ...filteredUsers],
+      currentUserId: adminUser.id,
+      isAuthenticated: true,
+      recoveryAckPending: true,
+      lockedReason: null,
+      lastActivityAtMs: now,
+      adminConfigured: true,
+      recoveryKeyHash,
+      loginOpen: false,
+      failedAttempts: 0,
+      lockedUntilMs: 0,
+    });
+    get().logAudit(
+      'Acesso',
+      'Primeiro administrador criado',
+      `Administrador configurado: ${adminUser.nome} (${adminUser.email}).`
+    );
+    return { ok: true, user: adminUser, recoveryKey };
+  },
+
+  claimLegacyAdmin: (payload) => {
+    const state = get();
+    if (state.accessCorrupted) {
+      return {
+        ok: false,
+        error: 'Os dados locais de acesso estão corrompidos.',
+      };
+    }
+    if (state.getAuthGateMode() !== 'claim_legacy_admin') {
+      return {
+        ok: false,
+        error: 'A conta de Administrador já possui senha própria configurada.',
+      };
+    }
+
+    const validationError = validateAdminCredentials(payload);
+    if (validationError) {
+      return { ok: false, error: validationError };
+    }
+
+    const legacyAdmin = state.users.find(
+      (u) => u.id === 'usr-admin-demo' && u.papelId === 'admin'
+    );
+    const recoveryKey = generateRecoveryKey();
+    const recoveryKeyHash = hashPasswordWithSalt(normalizeRecoveryKey(recoveryKey));
+    const now = Date.now();
+    const emailNormalized = payload.email.trim().toLowerCase();
+
+    const claimedAdmin: TeamUser = {
+      id: `usr-${generateId()}`,
+      nome: payload.nome.trim(),
+      email: emailNormalized,
+      telefone: (payload.telefone ?? legacyAdmin?.telefone ?? '').trim(),
+      cargo: legacyAdmin?.cargo || 'Proprietário / Administrador',
+      papelId: 'admin',
+      ativo: true,
+      pinPdv: payload.pinPdv,
+      comissaoPercent: legacyAdmin?.comissaoPercent ?? 0,
+      senhaHash: hashPasswordWithSalt(payload.password),
+      demonstracao: false,
+    };
+
+    const preservedUsers = state.users.filter(
+      (u) =>
+        !FACTORY_DEMO_USER_IDS.has(u.id) &&
+        u.email.trim().toLowerCase() !== emailNormalized
+    );
+
+    set({
+      users: [claimedAdmin, ...preservedUsers],
+      currentUserId: claimedAdmin.id,
+      isAuthenticated: true,
+      recoveryAckPending: true,
+      lockedReason: null,
+      lastActivityAtMs: now,
+      adminConfigured: true,
+      recoveryKeyHash,
+      loginOpen: false,
+      failedAttempts: 0,
+      lockedUntilMs: 0,
+    });
+    get().logAudit(
+      'Acesso',
+      'Senha própria do administrador ativada',
+      `Conta padrão substituída com segurança por ${claimedAdmin.nome} (${claimedAdmin.email}).`
+    );
+    return { ok: true, user: claimedAdmin, recoveryKey };
+  },
+
+  recoverAdminPassword: ({ email, recoveryKey, newPassword }) => {
+    const now = Date.now();
+    const state = get();
+    if (state.lockedUntilMs > now) {
+      const secs = Math.ceil((state.lockedUntilMs - now) / 1000);
+      return {
+        ok: false,
+        lockedSeconds: secs,
+        error: `Muitas tentativas incorretas. Aguarde ${secs} segundo(s) para tentar novamente.`,
+      };
+    }
+
+    if (!state.recoveryKeyHash) {
+      return {
+        ok: false,
+        error: 'Nenhuma chave mestra de recuperação foi configurada nesta instalação.',
+      };
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      return {
+        ok: false,
+        error: 'A nova senha deve ter pelo menos 6 caracteres.',
+      };
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const adminUser = state.users.find(
+      (u) => u.email.trim().toLowerCase() === normalizedEmail && u.papelId === 'admin' && u.ativo
+    );
+    const keyValid = verifyPassword(normalizeRecoveryKey(recoveryKey), state.recoveryKeyHash);
+
+    if (!adminUser || !keyValid) {
+      const nextAttempts = state.failedAttempts + 1;
+      const shouldLock = nextAttempts >= MAX_LOGIN_ATTEMPTS;
+      set({
+        failedAttempts: shouldLock ? 0 : nextAttempts,
+        lockedUntilMs: shouldLock ? now + LOCKOUT_MS : 0,
+      });
+      get().logAudit(
+        'Acesso',
+        'Falha na recuperação de senha',
+        `Tentativa inválida para "${email}" (${nextAttempts}/${MAX_LOGIN_ATTEMPTS}).`
+      );
+      return {
+        ok: false,
+        error: shouldLock
+          ? 'Recuperação bloqueada por 60 segundos após 5 tentativas incorretas.'
+          : `E-mail de administrador ou chave de recuperação inválidos (${nextAttempts} de ${MAX_LOGIN_ATTEMPTS}).`,
+      };
+    }
+
+    const nextRecoveryKey = generateRecoveryKey();
+    const nextRecoveryKeyHash = hashPasswordWithSalt(normalizeRecoveryKey(nextRecoveryKey));
+
+    set((s) => ({
+      users: s.users.map((u) =>
+        u.id === adminUser.id
+          ? { ...u, senhaHash: hashPasswordWithSalt(newPassword), demonstracao: false }
+          : u
+      ),
+      recoveryKeyHash: nextRecoveryKeyHash,
+      failedAttempts: 0,
+      lockedUntilMs: 0,
+    }));
+    get().logAudit(
+      'Acesso',
+      'Recuperação de senha via chave mestra',
+      `Senha de ${adminUser.nome} (${adminUser.email}) redefinida e chave de recuperação rotacionada.`
+    );
+    return { ok: true, nextRecoveryKey };
+  },
+
+  regenerateRecoveryKey: () => {
+    const state = get();
+    const currentUser = state.users.find((u) => u.id === state.currentUserId);
+    if (!state.isAuthenticated || !currentUser || currentUser.papelId !== 'admin') {
+      return {
+        ok: false,
+        error: 'Apenas um Administrador autenticado pode gerar uma nova chave de recuperação.',
+      };
+    }
+
+    const recoveryKey = generateRecoveryKey();
+    const recoveryKeyHash = hashPasswordWithSalt(normalizeRecoveryKey(recoveryKey));
+    set({ recoveryKeyHash });
+    get().logAudit(
+      'Segurança',
+      'Chave de recuperação gerada',
+      `Nova chave mestra gerada por ${currentUser.nome}.`
+    );
+    return { ok: true, recoveryKey };
+  },
+
+  resetAfterCorruption: () => {
+    set({
+      accessCorrupted: false,
+      users: [],
+      currentUserId: '',
+      isAuthenticated: false,
+      lockedReason: 'startup',
+      lastActivityAtMs: 0,
+      adminConfigured: false,
+      recoveryKeyHash: null,
+      templates: DEFAULT_TEMPLATES,
+      auditLogs: [],
+      trashItems: [],
+      loginOpen: true,
+      failedAttempts: 0,
+      lockedUntilMs: 0,
+    });
+  },
+
+  lockSession: (reason = 'manual') => {
+    const state = get();
+    const activeUser = state.users.find((u) => u.id === state.currentUserId);
+    if (state.isAuthenticated && activeUser) {
+      get().logAudit(
+        'Acesso',
+        reason === 'inactivity' ? 'Bloqueio por inatividade' : 'Sessão encerrada',
+        reason === 'inactivity'
+          ? `Sessão de ${activeUser.nome} bloqueada após ${state.inactivityMinutes} min sem atividade.`
+          : `${activeUser.nome} saiu ou bloqueou a sessão manualmente.`
+      );
+    }
+    set({
+      isAuthenticated: false,
+      recoveryAckPending: false,
+      currentUserId: '',
+      lockedReason: reason,
+      lastActivityAtMs: 0,
+      loginOpen: true,
+    });
+  },
+
+  confirmRecoveryKeySaved: () => set({ recoveryAckPending: false }),
+
+  touchActivity: (nowMs = Date.now()) => {
+    const state = get();
+    if (!state.isAuthenticated) return;
+    if (
+      isSessionInactive({
+        lastActivityAtMs: state.lastActivityAtMs,
+        nowMs,
+        inactivityMinutes: state.inactivityMinutes,
+      })
+    ) {
+      get().lockSession('inactivity');
+      return;
+    }
+    set({ lastActivityAtMs: nowMs });
+  },
+
+  checkInactivityLock: (nowMs = Date.now()) => {
+    const state = get();
+    if (!state.isAuthenticated) return false;
+    if (
+      isSessionInactive({
+        lastActivityAtMs: state.lastActivityAtMs,
+        nowMs,
+        inactivityMinutes: state.inactivityMinutes,
+      })
+    ) {
+      get().lockSession('inactivity');
+      return true;
+    }
+    return false;
+  },
+
   createUser: (data) => {
-    const exists = get().users.some((u) => u.email.toLowerCase() === data.email.trim().toLowerCase());
+    const exists = get().users.some(
+      (u) => u.email.trim().toLowerCase() === data.email.trim().toLowerCase()
+    );
     if (exists) {
       return { ok: false, error: 'Já existe um usuário cadastrado com este e-mail.' };
     }
@@ -608,7 +1031,11 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     set((s) => ({
       users: s.users.map((u) => (u.id === id ? { ...u, ativo: !u.ativo } : u)),
     }));
-    get().logAudit('Equipe Usuários', 'Alterou status', `${target.nome} → ${target.ativo ? 'Inativo' : 'Ativo'}`);
+    get().logAudit(
+      'Equipe Usuários',
+      'Alterou status',
+      `${target.nome} → ${target.ativo ? 'Inativo' : 'Ativo'}`
+    );
     return { ok: true };
   },
 
@@ -645,12 +1072,22 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   resetUserPassword: (id, newPassword) => {
+    if (!newPassword || newPassword.length < 6) {
+      return { ok: false, error: 'A nova senha deve ter pelo menos 6 caracteres.' };
+    }
+    const target = get().users.find((u) => u.id === id);
+    if (!target) {
+      return { ok: false, error: 'Usuário não encontrado.' };
+    }
     set((s) => ({
       users: s.users.map((u) =>
-        u.id === id ? { ...u, senhaHash: hashPasswordWithSalt(newPassword) } : u
+        u.id === id
+          ? { ...u, senhaHash: hashPasswordWithSalt(newPassword), demonstracao: false }
+          : u
       ),
     }));
-    get().logAudit('Equipe Usuários', 'Redefiniu senha', id);
+    get().logAudit('Equipe Usuários', 'Redefiniu senha', `${target.nome} (${target.email})`);
+    return { ok: true };
   },
 
   updateRoleSensitive: (roleId, patch) => {
@@ -659,7 +1096,11 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
         r.id === roleId ? { ...r, sensitive: { ...r.sensitive, ...patch } } : r
       ),
     }));
-    get().logAudit('Permissões', 'Alterou permissão sensível', `${roleId}: ${Object.keys(patch).join(', ')}`);
+    get().logAudit(
+      'Permissões',
+      'Alterou permissão sensível',
+      `${roleId}: ${Object.keys(patch).join(', ')}`
+    );
   },
 
   restoreTrashItem: (id) => {
@@ -738,18 +1179,30 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   completeFirstRunWizard: (payload) => {
+    const emailNormalized = payload.adminEmail.trim().toLowerCase();
+    const existingAdmin = get().users.find(
+      (u) => u.email.trim().toLowerCase() === emailNormalized || u.id === get().currentUserId
+    );
+    const hasNewPassword = Boolean(payload.adminPassword && payload.adminPassword.length >= 6);
+
     const adminUser: TeamUser = {
-      id: generateId(),
-      nome: payload.adminName.trim(),
-      email: payload.adminEmail.trim().toLowerCase(),
+      id: existingAdmin?.id && !FACTORY_DEMO_USER_IDS.has(existingAdmin.id)
+        ? existingAdmin.id
+        : `usr-${generateId()}`,
+      nome: payload.adminName.trim() || existingAdmin?.nome || 'Administrador',
+      email: emailNormalized || existingAdmin?.email || '',
       telefone: payload.company.telefone,
       cargo: 'Proprietário / Administrador',
       papelId: 'admin',
       ativo: true,
-      pinPdv: payload.adminPin,
+      pinPdv: /^\d{4}$/.test(payload.adminPin)
+        ? payload.adminPin
+        : existingAdmin?.pinPdv || '0000',
       comissaoPercent: 0,
-      senhaHash: hashPasswordWithSalt(payload.adminPassword),
-      demonstracao: payload.mode === 'demo',
+      senhaHash: hasNewPassword
+        ? hashPasswordWithSalt(payload.adminPassword)
+        : existingAdmin?.senhaHash ?? hashPasswordWithSalt(generateId()),
+      demonstracao: false,
     };
 
     const rawChave = (payload.company.chavePix || '').trim();
@@ -777,8 +1230,20 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
         chavesPix: finalChavesPix,
       },
       rentalRules: { ...s.rentalRules, ...payload.rules },
-      users: [adminUser, ...s.users.filter((u) => u.email !== adminUser.email)],
+      users: [
+        adminUser,
+        ...s.users.filter(
+          (u) =>
+            u.id !== adminUser.id &&
+            u.email.trim().toLowerCase() !== adminUser.email &&
+            !FACTORY_DEMO_USER_IDS.has(u.id)
+        ),
+      ],
       currentUserId: adminUser.id,
+      isAuthenticated: true,
+      lockedReason: null,
+      lastActivityAtMs: Date.now(),
+      adminConfigured: true,
       wizardOpen: false,
     }));
     get().logAudit('Primeiro uso', 'Concluiu assistente inicial', `Modo: ${payload.mode}`);

@@ -63,6 +63,53 @@ import {
 } from './components/ui/ZincPrimitives';
 
 export default function App() {
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const isAuthenticated = useAccessStore((s) => s.isAuthenticated);
+  const recoveryAckPending = useAccessStore((s) => s.recoveryAckPending);
+  const users = useAccessStore((s) => s.users);
+  const currentUserId = useAccessStore((s) => s.currentUserId);
+  const authenticatedUser = useMemo(
+    () => (isAuthenticated ? users.find((u) => u.id === currentUserId && u.ativo) : undefined),
+    [isAuthenticated, users, currentUserId]
+  );
+
+  const notify = useCallback((message: string, tone: 'info' | 'success' | 'warning' = 'info') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3600);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  if (!isAuthenticated || !authenticatedUser || recoveryAckPending) {
+    return (
+      <div className="w-screen h-screen overflow-hidden bg-[#071342]">
+        <LoginOverlay onNotify={notify} />
+        <ZincToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <AuthenticatedAppShell
+        currentUser={authenticatedUser}
+        notify={notify}
+      />
+      <ZincToastContainer toasts={toasts} onDismiss={dismissToast} />
+    </>
+  );
+}
+
+const AuthenticatedAppShell: React.FC<{
+  currentUser: ReturnType<typeof useAccessStore.getState>['users'][number];
+  notify: (message: string, tone?: 'info' | 'success' | 'warning') => void;
+}> = ({ currentUser, notify }) => {
   const [activeRoute, setActiveRoute] = useState<NavRouteId>('painel');
   const [settingsTab, setSettingsTab] = useState<string | undefined>(undefined);
   const [sidebarTheme, setSidebarThemeState] = useState<SidebarTheme>(() => {
@@ -145,12 +192,12 @@ export default function App() {
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
   const [selectedSearchIdx, setSelectedSearchIdx] = useState(0);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  const users = useAccessStore((s) => s.users);
   const roles = useAccessStore((s) => s.roles);
-  const currentUserId = useAccessStore((s) => s.currentUserId);
-  const setLoginOpen = useAccessStore((s) => s.setLoginOpen);
+  const inactivityMinutes = useAccessStore((s) => s.inactivityMinutes);
+  const lockSession = useAccessStore((s) => s.lockSession);
+  const touchActivity = useAccessStore((s) => s.touchActivity);
+  const checkInactivityLock = useAccessStore((s) => s.checkInactivityLock);
 
   const customers = useCustomersStore((s) => s.customers);
   const rentals = useRentalsStore((s) => s.rentals);
@@ -174,12 +221,8 @@ export default function App() {
     [snapshot.menuBadges]
   );
 
-  const currentUser = useMemo(
-    () => users.find((u) => u.id === currentUserId) ?? users[0],
-    [users, currentUserId]
-  );
   const currentRole = useMemo(
-    () => roles.find((r) => r.id === currentUser?.papelId) ?? roles[0],
+    () => roles.find((r) => r.id === currentUser.papelId) ?? roles[0],
     [roles, currentUser]
   );
 
@@ -201,6 +244,44 @@ export default function App() {
     }
   }, [allowedRoutes, activeRoute]);
 
+  // Monitoramento real de bloqueio por inatividade
+  useEffect(() => {
+    let lastTouchSent = Date.now();
+
+    const handleActivity = () => {
+      const now = Date.now();
+      if (checkInactivityLock(now)) return;
+      if (now - lastTouchSent >= 4000) {
+        lastTouchSent = now;
+        touchActivity(now);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkInactivityLock(Date.now());
+      }
+    };
+
+    const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'] as const;
+    for (const evt of events) {
+      window.addEventListener(evt, handleActivity, { passive: true });
+    }
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const intervalId = window.setInterval(() => {
+      checkInactivityLock(Date.now());
+    }, 5000);
+
+    return () => {
+      for (const evt of events) {
+        window.removeEventListener(evt, handleActivity);
+      }
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(intervalId);
+    };
+  }, [inactivityMinutes, touchActivity, checkInactivityLock]);
+
   const handleSelectRoute = useCallback((route: NavRouteId) => {
     setSettingsTab(undefined);
     setActiveRoute(route);
@@ -209,18 +290,6 @@ export default function App() {
   const handleOpenDiagnostics = useCallback(() => {
     setSettingsTab('Diagnóstico');
     setActiveRoute('configuracoes');
-  }, []);
-
-  const notify = useCallback((message: string, tone: 'info' | 'success' | 'warning' = 'info') => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3600);
-  }, []);
-
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   // Verificação silenciosa de atualização na inicialização e a cada 6h (sem travar offline)
@@ -362,9 +431,9 @@ export default function App() {
           onMarkAlertRead={markAlertRead}
           onMarkAllAlertsRead={() => markAllAlertsRead(alerts.map((a) => a.id))}
           onNavigateRoute={handleSelectRoute}
-          userName={currentUser?.nome}
+          userName={currentUser.nome}
           roleLabel={currentRole?.name}
-          onSwitchUser={() => setLoginOpen(true)}
+          onSwitchUser={() => lockSession('manual')}
           onOpenQuickCheck={() => setQuickCheckOpen(true)}
           onOpenGlobalSearch={() => {
             setSelectedSearchIdx(0);
@@ -623,12 +692,10 @@ export default function App() {
         </p>
       </ZincModal>
 
-      <LoginOverlay onNotify={notify} />
       <FirstRunWizardModal onNotify={notify} />
-      <UpdateWizardModal actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+      <UpdateWizardModal actorName={currentUser.nome} onNotify={notify} />
       <ErrorCenterModal onNotify={notify} />
       <ErrorFloatingButton />
-      <ZincToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
-}
+};

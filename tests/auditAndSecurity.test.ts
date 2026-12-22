@@ -117,6 +117,14 @@ describe('Auditoria de Segurança, Resiliência e Limpeza de Produção (Prompt 
     });
 
     it('remove dados fictícios mantendo cadastros reais e usuário administrador', async () => {
+      if (useAccessStore.getState().users.length === 0) {
+        useAccessStore.getState().setupFirstAdmin({
+          nome: 'Admin Real Teste',
+          email: 'admin.real@teste.com.br',
+          password: 'SenhaForte@99',
+          pinPdv: '7777',
+        });
+      }
       // Cadastra 1 cliente e 1 produto real
       useCustomersStore.getState().saveCustomer({
         tipo: 'PF',

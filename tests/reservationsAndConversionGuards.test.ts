@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAccessStore } from '../src/modules/acesso/accessStore';
+import { hashPasswordWithSalt } from '../src/modules/acesso/crypto';
 import { resolveEventCalculation } from '../src/modules/calculadora/calculatorEngine';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { useCustomersStore } from '../src/modules/clientes/customersStore';
@@ -16,7 +17,38 @@ import { WhatsAppView } from '../src/modules/whatsapp/WhatsAppView';
 import { useWhatsAppStore } from '../src/modules/whatsapp/whatsappStore';
 
 function resetAllStores(): void {
-  useAccessStore.setState({ currentUserId: 'usr-admin-demo' });
+  useAccessStore.setState({
+    users: [
+      {
+        id: 'usr-admin-demo',
+        nome: 'Erasmo Júnior',
+        email: 'erasmo.teste@zinc.com.br',
+        telefone: '(11) 98888-1000',
+        cargo: 'Administrador',
+        papelId: 'admin',
+        ativo: true,
+        pinPdv: '9999',
+        comissaoPercent: 0,
+        senhaHash: hashPasswordWithSalt('TesteAdmin@99'),
+        demonstracao: false,
+      },
+      {
+        id: 'usr-atend-demo',
+        nome: 'Ana Paula Mendes',
+        email: 'ana.teste@zinc.com.br',
+        telefone: '(11) 97777-2020',
+        cargo: 'Consultora de Eventos',
+        papelId: 'atendimento',
+        ativo: true,
+        pinPdv: '8888',
+        comissaoPercent: 5,
+        senhaHash: hashPasswordWithSalt('TesteAtend@88'),
+        demonstracao: false,
+      },
+    ],
+    currentUserId: 'usr-admin-demo',
+    isAuthenticated: true,
+  });
   useRentalsStore.getState().resetDemoRentals();
   useAdvancedRentalsStore.setState({ optionHolds: [], waitlist: [], addendums: [] });
   useQuotesStore.getState().resetDemoQuotes();
