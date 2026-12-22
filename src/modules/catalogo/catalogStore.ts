@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import type {
   CatalogCategory,
   CatalogItem,
@@ -28,22 +29,21 @@ function canUseLocalStorage(): boolean {
 }
 
 function loadPersisted(): PersistedCatalogState {
-  if (canUseLocalStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedCatalogState>;
-        if (Array.isArray(parsed.categories) && Array.isArray(parsed.items)) {
-          return {
-            categories: parsed.categories,
-            items: parsed.items,
-            unitSeq: typeof parsed.unitSeq === 'number' ? parsed.unitSeq : 500,
-          };
-        }
-      }
-    } catch {
-      // Fallback para dados iniciais de demonstração
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedCatalogState> =>
+      isPlainObject(val) && Array.isArray(val.categories) && Array.isArray(val.items)
+  );
+  if (res.status === 'corrupted') {
+    return { categories: [], items: [], unitSeq: 500 };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    return {
+      categories: parsed.categories ?? [],
+      items: parsed.items ?? [],
+      unitSeq: typeof parsed.unitSeq === 'number' ? parsed.unitSeq : 500,
+    };
   }
   return {
     categories: DEFAULT_CATEGORIES,
@@ -53,12 +53,7 @@ function loadPersisted(): PersistedCatalogState {
 }
 
 function persist(state: PersistedCatalogState): void {
-  if (!canUseLocalStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Em caso de cota cheia no navegador (muitas fotos), ignora silenciosamente sem travar
-  }
+  safeWriteJson(STORAGE_KEY, state);
 }
 
 function getTodayIsoDate(): string {

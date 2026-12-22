@@ -19,7 +19,7 @@ export const APP_UPDATE_CONFIG: AppRepositoryConfig = {
   defaultPublic: true,
   defaultCheckFrequency: '6h',
   maxBackupsToKeep: 15,
-  backupFolderLabel: 'Documentos/ZiNC Backups',
+  backupFolderLabel: '',
 };
 
 export const CURRENT_APP_VERSION = ZINC_VERSION;

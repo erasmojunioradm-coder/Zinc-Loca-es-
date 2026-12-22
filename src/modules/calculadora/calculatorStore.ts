@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { DEFAULT_CALC_RATIOS } from './calculatorEngine';
@@ -36,29 +37,21 @@ function sanitizeRatios(raw?: Partial<CalculatorRatios>): CalculatorRatios {
 }
 
 function loadState(): PersistedCalculatorState {
-  if (!canUseStorage()) {
-    return { ratios: { ...DEFAULT_CALC_RATIOS }, saved: [] };
-  }
-  try {
-    const raw = globalThis.localStorage.getItem(CALCULATOR_STORAGE_KEY);
-    if (!raw) return { ratios: { ...DEFAULT_CALC_RATIOS }, saved: [] };
-    const parsed = JSON.parse(raw) as Partial<PersistedCalculatorState>;
+  const res = safeReadJson(CALCULATOR_STORAGE_KEY, (val): val is Partial<PersistedCalculatorState> =>
+    isPlainObject(val)
+  );
+  if (res.status === 'ok') {
+    const parsed = res.value;
     return {
       ratios: sanitizeRatios(parsed.ratios),
       saved: Array.isArray(parsed.saved) ? parsed.saved : [],
     };
-  } catch {
-    return { ratios: { ...DEFAULT_CALC_RATIOS }, saved: [] };
   }
+  return { ratios: { ...DEFAULT_CALC_RATIOS }, saved: [] };
 }
 
 function saveState(state: PersistedCalculatorState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(CALCULATOR_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Armazenamento cheio ou indisponível
-  }
+  safeWriteJson(CALCULATOR_STORAGE_KEY, state);
 }
 
 interface CalculatorStoreState extends PersistedCalculatorState {

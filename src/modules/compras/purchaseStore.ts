@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal, type LocalDate } from '../../shared/utils/dates';
 import type { Cents } from '../../shared/utils/money';
@@ -19,11 +20,11 @@ function canUseStorage(): boolean {
 }
 
 function loadState(): PersistedPurchaseState {
-  if (!canUseStorage()) return { orders: [], nextSeq: 1 };
-  try {
-    const raw = globalThis.localStorage.getItem(PURCHASES_STORAGE_KEY);
-    if (!raw) return { orders: [], nextSeq: 1 };
-    const parsed = JSON.parse(raw) as Partial<PersistedPurchaseState>;
+  const res = safeReadJson(PURCHASES_STORAGE_KEY, (val): val is Partial<PersistedPurchaseState> =>
+    isPlainObject(val)
+  );
+  if (res.status === 'ok') {
+    const parsed = res.value;
     return {
       orders: Array.isArray(parsed.orders) ? parsed.orders : [],
       nextSeq:
@@ -31,18 +32,12 @@ function loadState(): PersistedPurchaseState {
           ? Math.floor(parsed.nextSeq)
           : 1,
     };
-  } catch {
-    return { orders: [], nextSeq: 1 };
   }
+  return { orders: [], nextSeq: 1 };
 }
 
 function saveState(state: PersistedPurchaseState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(PURCHASES_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Armazenamento cheio ou indisponível
-  }
+  safeWriteJson(PURCHASES_STORAGE_KEY, state);
 }
 
 interface PurchaseStoreState extends PersistedPurchaseState {

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { diffDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { percentageOfCents, type Cents } from '../../shared/utils/money';
@@ -68,27 +69,35 @@ function canUseStorage(): boolean {
 }
 
 function loadFinance(): PersistedFinanceState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedFinanceState>;
-        if (Array.isArray(parsed.accounts) && Array.isArray(parsed.payables)) {
-          return {
-            accounts: parsed.accounts,
-            suppliers: parsed.suppliers ?? DEFAULT_SUPPLIERS,
-            manualReceivables: parsed.manualReceivables ?? DEFAULT_MANUAL_RECEIVABLES,
-            linkedOverrides: parsed.linkedOverrides ?? {},
-            deposits: parsed.deposits ?? DEFAULT_DEPOSITS,
-            payables: parsed.payables,
-            paidCommissions: parsed.paidCommissions ?? [],
-            statementLines: parsed.statementLines ?? [],
-          };
-        }
-      }
-    } catch {
-      // Fallback
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedFinanceState> =>
+      isPlainObject(val) && Array.isArray(val.accounts) && Array.isArray(val.payables)
+  );
+  if (res.status === 'corrupted') {
+    return {
+      accounts: [],
+      suppliers: [],
+      manualReceivables: [],
+      linkedOverrides: {},
+      deposits: [],
+      payables: [],
+      paidCommissions: [],
+      statementLines: [],
+    };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    return {
+      accounts: parsed.accounts ?? [],
+      suppliers: parsed.suppliers ?? DEFAULT_SUPPLIERS,
+      manualReceivables: parsed.manualReceivables ?? DEFAULT_MANUAL_RECEIVABLES,
+      linkedOverrides: parsed.linkedOverrides ?? {},
+      deposits: parsed.deposits ?? DEFAULT_DEPOSITS,
+      payables: parsed.payables ?? [],
+      paidCommissions: parsed.paidCommissions ?? [],
+      statementLines: parsed.statementLines ?? [],
+    };
   }
   return {
     accounts: DEFAULT_FINANCIAL_ACCOUNTS,
@@ -103,12 +112,7 @@ function loadFinance(): PersistedFinanceState {
 }
 
 function saveFinance(state: PersistedFinanceState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Memória
-  }
+  safeWriteJson(STORAGE_KEY, state);
 }
 
 function addDaysIso(iso: string, days: number): string {

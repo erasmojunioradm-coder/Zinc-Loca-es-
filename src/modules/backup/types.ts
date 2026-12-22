@@ -33,7 +33,9 @@ export interface BackupRecord {
   sha256Prefix: string;
   reason: BackupReason;
   extraFolderSynced: boolean;
-  payloadRaw: string; // Snapshot completo em JSON ou envelope AES-256 JSON
+  storageMode?: 'file' | 'browser_legacy';
+  filePath?: string;
+  payloadRaw?: string; // Snapshot em JSON apenas para backups legados ou fallback sem pasta no navegador
 }
 
 export interface ReleaseAssetInfo {

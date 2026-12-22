@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import type { GalleryAlbum, GalleryPhoto, ThemeKit } from './types';
 import { DEFAULT_ALBUMS, DEFAULT_GALLERY_PHOTOS, DEFAULT_KITS } from './defaults';
 import { generateId, generateInternalCode } from '../../shared/utils/codes';
@@ -16,18 +17,23 @@ function canUseStorage(): boolean {
 }
 
 function loadState(): PersistedState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedState>;
-        if (Array.isArray(parsed.kits) && Array.isArray(parsed.albums) && Array.isArray(parsed.photos)) {
-          return { kits: parsed.kits, albums: parsed.albums, photos: parsed.photos };
-        }
-      }
-    } catch {
-      // Fallback para dados de demonstração
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedState> =>
+      isPlainObject(val) &&
+      Array.isArray(val.kits) &&
+      Array.isArray(val.albums) &&
+      Array.isArray(val.photos)
+  );
+  if (res.status === 'corrupted') {
+    return { kits: [], albums: [], photos: [] };
+  }
+  if (res.status === 'ok') {
+    return {
+      kits: res.value.kits ?? [],
+      albums: res.value.albums ?? [],
+      photos: res.value.photos ?? [],
+    };
   }
   return {
     kits: DEFAULT_KITS,
@@ -37,12 +43,7 @@ function loadState(): PersistedState {
 }
 
 function saveState(state: PersistedState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Se exceder cota de armazenamento local com muitas fotos, mantém em memória
-  }
+  safeWriteJson(STORAGE_KEY, state);
 }
 
 export function suggestNextKitCode(kits: ThemeKit[]): string {

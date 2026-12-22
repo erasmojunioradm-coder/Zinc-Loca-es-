@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal, type LocalDate } from '../../shared/utils/dates';
 import type { Cents } from '../../shared/utils/money';
@@ -39,36 +40,28 @@ function canUseStorage(): boolean {
 }
 
 function loadState(): PersistedLoyaltyState {
-  if (!canUseStorage()) {
-    return { rules: { ...DEFAULT_LOYALTY_RULES }, surveys: [], adjustments: [], coupons: [...DEFAULT_COUPONS] };
+  const res = safeReadJson(LOYALTY_STORAGE_KEY, (val): val is Partial<PersistedLoyaltyState> =>
+    isPlainObject(val)
+  );
+  if (res.status === 'corrupted') {
+    return { rules: { ...DEFAULT_LOYALTY_RULES }, surveys: [], adjustments: [], coupons: [] };
   }
-  try {
-    const raw = globalThis.localStorage.getItem(LOYALTY_STORAGE_KEY);
-    if (!raw) {
-      return { rules: { ...DEFAULT_LOYALTY_RULES }, surveys: [], adjustments: [], coupons: [...DEFAULT_COUPONS] };
-    }
-    const parsed = JSON.parse(raw) as Partial<PersistedLoyaltyState>;
+  if (res.status === 'ok') {
+    const parsed = res.value;
     return {
-      rules:
-        parsed.rules && typeof parsed.rules === 'object'
-          ? { ...DEFAULT_LOYALTY_RULES, ...parsed.rules }
-          : { ...DEFAULT_LOYALTY_RULES },
+      rules: isPlainObject(parsed.rules)
+        ? { ...DEFAULT_LOYALTY_RULES, ...parsed.rules }
+        : { ...DEFAULT_LOYALTY_RULES },
       surveys: Array.isArray(parsed.surveys) ? parsed.surveys : [],
       adjustments: Array.isArray(parsed.adjustments) ? parsed.adjustments : [],
       coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [...DEFAULT_COUPONS],
     };
-  } catch {
-    return { rules: { ...DEFAULT_LOYALTY_RULES }, surveys: [], adjustments: [], coupons: [...DEFAULT_COUPONS] };
   }
+  return { rules: { ...DEFAULT_LOYALTY_RULES }, surveys: [], adjustments: [], coupons: [...DEFAULT_COUPONS] };
 }
 
 function saveState(state: PersistedLoyaltyState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(LOYALTY_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Armazenamento cheio ou indisponível
-  }
+  safeWriteJson(LOYALTY_STORAGE_KEY, state);
 }
 
 interface LoyaltyStoreState extends PersistedLoyaltyState {

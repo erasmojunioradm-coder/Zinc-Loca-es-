@@ -108,4 +108,5 @@ export interface TrashItem {
   nome: string;
   excluidoEmIso: string;
   excluidoPor: string;
+  registroCompleto?: unknown;
 }

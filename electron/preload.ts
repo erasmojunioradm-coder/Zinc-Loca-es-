@@ -37,6 +37,9 @@ contextBridge.exposeInMainWorld('zincDesktop', {
   },
   saveBackupToExtraFolder: (payload: { targetDirectory: string; fileName: string; zipBase64: string }) =>
     ipcRenderer.invoke('zinc:backup:saveExtraFolder', payload),
+  selectBackupFolder: () => ipcRenderer.invoke('zinc:backup:selectFolder'),
+  readBackupFile: (payload: { filePath: string }) =>
+    ipcRenderer.invoke('zinc:backup:readFile', payload),
   getWhatsAppStatus: () => ipcRenderer.invoke('zinc:whatsapp:status'),
   sendWhatsAppMessage: (payload: {
     phone: string;

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import type { LocalDate } from '../../shared/utils/dates';
 import type { DailyRoutePlan, FleetVehicle } from './types';
@@ -21,33 +22,29 @@ function canUseStorage(): boolean {
 }
 
 function loadState(): PersistedLogisticsState {
-  if (!canUseStorage()) return { vehicles: [...DEFAULT_VEHICLES], routesByDate: {} };
-  try {
-    const raw = globalThis.localStorage.getItem(LOGISTICS_STORAGE_KEY);
-    if (!raw) return { vehicles: [...DEFAULT_VEHICLES], routesByDate: {} };
-    const parsed = JSON.parse(raw) as Partial<PersistedLogisticsState>;
+  const res = safeReadJson(LOGISTICS_STORAGE_KEY, (val): val is Partial<PersistedLogisticsState> =>
+    isPlainObject(val)
+  );
+  if (res.status === 'corrupted') {
+    return { vehicles: [], routesByDate: {} };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
     return {
       vehicles:
         Array.isArray(parsed.vehicles) && parsed.vehicles.length > 0
           ? parsed.vehicles
           : [...DEFAULT_VEHICLES],
-      routesByDate:
-        parsed.routesByDate && typeof parsed.routesByDate === 'object' && !Array.isArray(parsed.routesByDate)
-          ? parsed.routesByDate
-          : {},
+      routesByDate: isPlainObject(parsed.routesByDate)
+        ? (parsed.routesByDate as Record<string, DailyRoutePlan>)
+        : {},
     };
-  } catch {
-    return { vehicles: [...DEFAULT_VEHICLES], routesByDate: {} };
   }
+  return { vehicles: [...DEFAULT_VEHICLES], routesByDate: {} };
 }
 
 function saveState(state: PersistedLogisticsState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(LOGISTICS_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Armazenamento cheio ou indisponível
-  }
+  safeWriteJson(LOGISTICS_STORAGE_KEY, state);
 }
 
 function ensurePlan(

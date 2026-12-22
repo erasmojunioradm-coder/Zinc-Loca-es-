@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import type { Cents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
@@ -69,24 +70,23 @@ function canUseStorage(): boolean {
 }
 
 function loadState(): PersistedAccountantState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(ACCOUNTANT_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedAccountantState>;
-        return {
-          chartOfAccounts:
-            Array.isArray(parsed.chartOfAccounts) && parsed.chartOfAccounts.length > 0
-              ? parsed.chartOfAccounts
-              : DEFAULT_CHART_OF_ACCOUNTS,
-          closedMonths: parsed.closedMonths ?? {},
-          reopenHistory: Array.isArray(parsed.reopenHistory) ? parsed.reopenHistory : [],
-          packageHistory: Array.isArray(parsed.packageHistory) ? parsed.packageHistory : [],
-        };
-      }
-    } catch {
-      // Fallback
-    }
+  const res = safeReadJson(ACCOUNTANT_STORAGE_KEY, (val): val is Partial<PersistedAccountantState> =>
+    isPlainObject(val)
+  );
+  if (res.status === 'corrupted') {
+    return { chartOfAccounts: [], closedMonths: {}, reopenHistory: [], packageHistory: [] };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    return {
+      chartOfAccounts:
+        Array.isArray(parsed.chartOfAccounts) && parsed.chartOfAccounts.length > 0
+          ? parsed.chartOfAccounts
+          : DEFAULT_CHART_OF_ACCOUNTS,
+      closedMonths: parsed.closedMonths ?? {},
+      reopenHistory: Array.isArray(parsed.reopenHistory) ? parsed.reopenHistory : [],
+      packageHistory: Array.isArray(parsed.packageHistory) ? parsed.packageHistory : [],
+    };
   }
   return {
     chartOfAccounts: DEFAULT_CHART_OF_ACCOUNTS,
@@ -97,20 +97,12 @@ function loadState(): PersistedAccountantState {
 }
 
 function saveState(state: PersistedAccountantState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(
-      ACCOUNTANT_STORAGE_KEY,
-      JSON.stringify({
-        chartOfAccounts: state.chartOfAccounts,
-        closedMonths: state.closedMonths,
-        reopenHistory: state.reopenHistory,
-        packageHistory: state.packageHistory,
-      })
-    );
-  } catch {
-    // Memória
-  }
+  safeWriteJson(ACCOUNTANT_STORAGE_KEY, {
+    chartOfAccounts: state.chartOfAccounts,
+    closedMonths: state.closedMonths,
+    reopenHistory: state.reopenHistory,
+    packageHistory: state.packageHistory,
+  });
 }
 
 export interface AccountantStoreState extends PersistedAccountantState {

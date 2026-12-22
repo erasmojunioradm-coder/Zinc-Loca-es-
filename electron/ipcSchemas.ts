@@ -52,6 +52,14 @@ export const ExtraFolderBackupSchema = z.object({
   zipBase64: z.string().min(1),
 });
 
+export const ReadBackupFileSchema = z.object({
+  filePath: z
+    .string()
+    .min(1)
+    .max(600)
+    .refine((p) => p.toLowerCase().endsWith('.zip'), 'Somente arquivos .zip podem ser lidos.'),
+});
+
 export const WhatsAppSendPayloadSchema = z.object({
   phone: z.string().min(8).max(24),
   message: z.string().min(1).max(4096),

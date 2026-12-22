@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -24,23 +25,18 @@ function canUseStorage(): boolean {
 }
 
 function loadPdv(): PersistedPdvState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedPdvState>;
-        if (Array.isArray(parsed.sales)) {
-          return {
-            register: parsed.register ?? null,
-            sales: parsed.sales,
-            suspended: parsed.suspended ?? [],
-            pastRegisters: parsed.pastRegisters ?? [],
-          };
-        }
-      }
-    } catch {
-      // Fallback
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedPdvState> => isPlainObject(val) && Array.isArray(val.sales)
+  );
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    return {
+      register: parsed.register ?? null,
+      sales: parsed.sales ?? [],
+      suspended: parsed.suspended ?? [],
+      pastRegisters: parsed.pastRegisters ?? [],
+    };
   }
   return {
     register: null,
@@ -51,12 +47,7 @@ function loadPdv(): PersistedPdvState {
 }
 
 function savePdv(state: PersistedPdvState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Memória
-  }
+  safeWriteJson(STORAGE_KEY, state);
 }
 
 function nowLabel(): string {

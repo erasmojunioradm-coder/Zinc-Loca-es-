@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import type { RentalContract } from '../locacao/types';
 import {
@@ -82,21 +83,19 @@ function createCardFromRental(
 }
 
 function loadState(): PersistedOperationState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedOperationState>;
-        if (Array.isArray(parsed.dailySteps) && parsed.cardsByRentalId) {
-          return {
-            dailySteps: parsed.dailySteps,
-            cardsByRentalId: parsed.cardsByRentalId,
-          };
-        }
-      }
-    } catch {
-      // Fallback
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedOperationState> =>
+      isPlainObject(val) && Array.isArray(val.dailySteps) && isPlainObject(val.cardsByRentalId)
+  );
+  if (res.status === 'corrupted') {
+    return { dailySteps: [], cardsByRentalId: {} };
+  }
+  if (res.status === 'ok') {
+    return {
+      dailySteps: res.value.dailySteps ?? [],
+      cardsByRentalId: res.value.cardsByRentalId ?? {},
+    };
   }
   return {
     dailySteps: DEFAULT_DAILY_STEPS,
@@ -105,12 +104,7 @@ function loadState(): PersistedOperationState {
 }
 
 function saveState(state: PersistedOperationState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Memória
-  }
+  safeWriteJson(STORAGE_KEY, state);
 }
 
 export interface OperationStoreState extends PersistedOperationState {

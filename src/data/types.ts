@@ -121,6 +121,15 @@ export interface ZincDesktopBridge {
     fileName: string;
     zipBase64: string;
   }) => Promise<{ ok: boolean; savedPath?: string; error?: string }>;
+  selectBackupFolder?: () => Promise<{
+    ok: boolean;
+    path?: string;
+    canceled?: boolean;
+    error?: string;
+  }>;
+  readBackupFile?: (payload: {
+    filePath: string;
+  }) => Promise<{ ok: boolean; zipBase64?: string; error?: string }>;
   getWhatsAppStatus?: () => Promise<{
     configured: boolean;
     apiVersion: string;

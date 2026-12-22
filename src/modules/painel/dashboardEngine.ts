@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import type { NavRouteId } from '../../design/tokens';
 import type { RentalRules } from '../acesso/types';
 import { buildAgendaItems } from '../agenda/agendaHelpers';
@@ -845,33 +846,24 @@ const ALL_CATEGORIES: AlertCategory[] = [
 ];
 
 function loadAlertPrefs(): PersistedAlertPrefs {
-  if (typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined') {
-    try {
-      const raw = globalThis.localStorage.getItem(ALERT_PREFS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedAlertPrefs>;
-        return {
-          readAlertIds: Array.isArray(parsed.readAlertIds) ? parsed.readAlertIds : [],
-          enabledCategories: Array.isArray(parsed.enabledCategories)
-            ? parsed.enabledCategories
-            : ALL_CATEGORIES,
-          lastBackupIso: parsed.lastBackupIso ?? null,
-        };
-      }
-    } catch {
-      // Fallback
-    }
+  const res = safeReadJson(ALERT_PREFS_KEY, (val): val is Partial<PersistedAlertPrefs> =>
+    isPlainObject(val)
+  );
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    return {
+      readAlertIds: Array.isArray(parsed.readAlertIds) ? parsed.readAlertIds : [],
+      enabledCategories: Array.isArray(parsed.enabledCategories)
+        ? parsed.enabledCategories
+        : ALL_CATEGORIES,
+      lastBackupIso: parsed.lastBackupIso ?? null,
+    };
   }
   return { readAlertIds: [], enabledCategories: ALL_CATEGORIES, lastBackupIso: null };
 }
 
 function saveAlertPrefs(state: PersistedAlertPrefs): void {
-  if (typeof globalThis === 'undefined' || typeof globalThis.localStorage === 'undefined') return;
-  try {
-    globalThis.localStorage.setItem(ALERT_PREFS_KEY, JSON.stringify(state));
-  } catch {
-    // ignore
-  }
+  safeWriteJson(ALERT_PREFS_KEY, state);
 }
 
 export interface AlertsStoreState extends PersistedAlertPrefs {

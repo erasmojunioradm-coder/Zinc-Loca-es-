@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../../shared/storage/safeLocalStorage';
 import { generateId } from '../../../shared/utils/codes';
 import type { RentalRules } from '../../acesso/types';
 import { useCatalogStore } from '../../catalogo/catalogStore';
@@ -54,24 +55,29 @@ function canUseStorage(): boolean {
 }
 
 function loadState(): PersistedAdvancedState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedAdvancedState>;
-        if (Array.isArray(parsed.addendums) && Array.isArray(parsed.venues)) {
-          return {
-            addendums: parsed.addendums,
-            optionHolds: parsed.optionHolds ?? DEFAULT_OPTION_HOLDS,
-            waitlist: parsed.waitlist ?? DEFAULT_WAITLIST,
-            venues: parsed.venues,
-            damageRules: parsed.damageRules ?? DEFAULT_DAMAGE_RULES,
-          };
-        }
-      }
-    } catch {
-      // Fallback
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedAdvancedState> =>
+      isPlainObject(val) && Array.isArray(val.addendums) && Array.isArray(val.venues)
+  );
+  if (res.status === 'corrupted') {
+    return {
+      addendums: [],
+      optionHolds: [],
+      waitlist: [],
+      venues: [],
+      damageRules: [],
+    };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    return {
+      addendums: parsed.addendums ?? [],
+      optionHolds: parsed.optionHolds ?? DEFAULT_OPTION_HOLDS,
+      waitlist: parsed.waitlist ?? DEFAULT_WAITLIST,
+      venues: parsed.venues ?? [],
+      damageRules: parsed.damageRules ?? DEFAULT_DAMAGE_RULES,
+    };
   }
   return {
     addendums: DEFAULT_ADDENDUMS,
@@ -83,18 +89,13 @@ function loadState(): PersistedAdvancedState {
 }
 
 function saveState(state: PersistedAdvancedState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      addendums: state.addendums,
-      optionHolds: state.optionHolds,
-      waitlist: state.waitlist,
-      venues: state.venues,
-      damageRules: state.damageRules,
-    }));
-  } catch {
-    // Memória
-  }
+  safeWriteJson(STORAGE_KEY, {
+    addendums: state.addendums,
+    optionHolds: state.optionHolds,
+    waitlist: state.waitlist,
+    venues: state.venues,
+    damageRules: state.damageRules,
+  });
 }
 
 function nowLabel(): string {

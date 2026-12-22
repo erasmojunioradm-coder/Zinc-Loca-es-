@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId, generateInternalCode } from '../../shared/utils/codes';
 import { DEFAULT_CUSTOMERS } from './defaults';
 import { mergeCustomerRecords } from './customerUtils';
@@ -11,27 +12,14 @@ function canUseStorage(): boolean {
 }
 
 function loadCustomers(): Customer[] {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Customer[];
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // Fallback para dados demo
-    }
-  }
+  const res = safeReadJson(STORAGE_KEY, (val): val is Customer[] => isArrayValue(val));
+  if (res.status === 'corrupted') return [];
+  if (res.status === 'ok') return res.value;
   return DEFAULT_CUSTOMERS;
 }
 
 function persistCustomers(customers: Customer[]): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
-  } catch {
-    // Mantém em memória se armazenamento estiver cheio
-  }
+  safeWriteJson(STORAGE_KEY, customers);
 }
 
 function nextCustomerCode(customers: Customer[]): string {

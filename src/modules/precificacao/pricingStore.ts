@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { DEFAULT_PRICING_CONFIG } from './pricingEngine';
@@ -52,29 +53,21 @@ function sanitizeDefaults(raw?: Partial<PricingDefaults>): PricingDefaults {
 }
 
 function loadState(): PersistedPricingState {
-  if (!canUseStorage()) {
-    return { defaults: { ...DEFAULT_PRICING_CONFIG }, scenarios: [] };
-  }
-  try {
-    const raw = globalThis.localStorage.getItem(PRICING_STORAGE_KEY);
-    if (!raw) return { defaults: { ...DEFAULT_PRICING_CONFIG }, scenarios: [] };
-    const parsed = JSON.parse(raw) as Partial<PersistedPricingState>;
+  const res = safeReadJson(PRICING_STORAGE_KEY, (val): val is Partial<PersistedPricingState> =>
+    isPlainObject(val)
+  );
+  if (res.status === 'ok') {
+    const parsed = res.value;
     return {
       defaults: sanitizeDefaults(parsed.defaults),
       scenarios: Array.isArray(parsed.scenarios) ? parsed.scenarios : [],
     };
-  } catch {
-    return { defaults: { ...DEFAULT_PRICING_CONFIG }, scenarios: [] };
   }
+  return { defaults: { ...DEFAULT_PRICING_CONFIG }, scenarios: [] };
 }
 
 function saveState(state: PersistedPricingState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(PRICING_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Armazenamento cheio ou indisponível
-  }
+  safeWriteJson(PRICING_STORAGE_KEY, state);
 }
 
 interface PricingStoreState extends PersistedPricingState {

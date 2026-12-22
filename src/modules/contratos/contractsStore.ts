@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import type { CompanyInfo, RentalRules } from '../acesso/types';
 import type { Customer } from '../clientes/types';
@@ -33,21 +34,19 @@ function canUseStorage(): boolean {
 }
 
 function loadState(): PersistedContractsState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedContractsState>;
-        if (Array.isArray(parsed.templates) && Array.isArray(parsed.contracts)) {
-          return {
-            templates: parsed.templates,
-            contracts: parsed.contracts,
-          };
-        }
-      }
-    } catch {
-      // Fallback para dados padrão
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedContractsState> =>
+      isPlainObject(val) && Array.isArray(val.templates) && Array.isArray(val.contracts)
+  );
+  if (res.status === 'corrupted') {
+    return { templates: [], contracts: [] };
+  }
+  if (res.status === 'ok') {
+    return {
+      templates: res.value.templates ?? [],
+      contracts: res.value.contracts ?? [],
+    };
   }
   return {
     templates: DEFAULT_CONTRACT_TEMPLATES,
@@ -56,12 +55,7 @@ function loadState(): PersistedContractsState {
 }
 
 function saveState(state: PersistedContractsState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Mantém em memória
-  }
+  safeWriteJson(STORAGE_KEY, state);
 }
 
 function bumpVersion(versao: string): string {

@@ -29,6 +29,7 @@ import { useBackupStore } from '../backup/backupStore';
 import { useAccessStore } from './accessStore';
 import { useErrorStore } from '../erros/errorStore';
 import { getRepository } from '../../data/repository';
+import { safeWriteJson } from '../../shared/storage/safeLocalStorage';
 
 // IDs exatos dos registros de exemplo de fábrica em módulos sem campo `demonstracao`
 const DEMO_ADDENDUM_IDS = new Set(['adt-1']);
@@ -110,12 +111,7 @@ function isDemoByIdOrFlag(
 }
 
 function writeStorageJson(key: string, value: unknown): void {
-  if (typeof globalThis === 'undefined' || typeof globalThis.localStorage === 'undefined') return;
-  try {
-    globalThis.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Ignora cota cheia ou ambiente sem storage
-  }
+  safeWriteJson(key, value);
 }
 
 function computeDemoPartitions() {

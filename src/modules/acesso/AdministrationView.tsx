@@ -853,36 +853,50 @@ export const AdministrationView: React.FC<{
           <p className="text-[0.78rem] text-[#526082]">
             Registros excluídos ficam guardados por 90 dias e podem ser restaurados a qualquer momento.
           </p>
-          <div className="flex-1 min-h-0 divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl">
             {trashItems.length === 0 ? (
               <div className="h-full flex items-center justify-center text-[0.82rem] text-[#526082]">
                 A lixeira está vazia.
               </div>
             ) : (
-              trashItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between px-4 py-3 text-[0.8rem]"
-                >
-                  <div>
-                    <p className="font-semibold text-[#0E1A3B]">{item.nome}</p>
-                    <p className="text-[0.7rem] text-[#526082]">
-                      Tabela: {item.tabela} · Excluído por {item.excluidoPor}
-                    </p>
-                  </div>
-                  <ZincButton
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      restoreTrashItem(item.id);
-                      onNotify(`"${item.nome}" restaurado com sucesso!`, 'success');
-                    }}
+              trashItems.map((item) => {
+                const hasSnapshot =
+                  item.registroCompleto !== undefined && item.registroCompleto !== null;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 px-4 py-3 text-[0.8rem]"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Restaurar
-                  </ZincButton>
-                </div>
-              ))
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#0E1A3B] truncate">{item.nome}</p>
+                      <p className="text-[0.7rem] text-[#526082]">
+                        Tabela: {item.tabela} · Excluído por {item.excluidoPor}
+                        {!hasSnapshot && ' · Sem registro completo (item antigo)'}
+                      </p>
+                    </div>
+                    <ZincButton
+                      size="sm"
+                      variant="secondary"
+                      className="shrink-0"
+                      onClick={() => {
+                        const res = restoreTrashItem(item.id);
+                        if (!res.ok) {
+                          onNotify(
+                            res.error ??
+                              `Não foi possível restaurar "${item.nome}". Item mantido na lixeira.`,
+                            'warning'
+                          );
+                          return;
+                        }
+                        onNotify(`"${item.nome}" restaurado com sucesso!`, 'success');
+                      }}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Restaurar
+                    </ZincButton>
+                  </div>
+                );
+              })
             )}
           </div>
         </ZincCard>

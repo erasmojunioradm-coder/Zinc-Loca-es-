@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { DEFAULT_COMPANY_INFO } from '../acesso/defaults';
 import type {
   PublishMethod,
@@ -114,28 +115,39 @@ interface PersistedVitrineState {
   hiddenCategoryIds: string[];
 }
 
-function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
-}
-
 function loadVitrine(): PersistedVitrineState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedVitrineState>;
-        if (parsed.config) {
-          return {
-            config: { ...DEFAULT_VITRINE_CONFIG, ...parsed.config },
-            productOverrides: parsed.productOverrides ?? {},
-            kitOverrides: parsed.kitOverrides ?? {},
-            hiddenCategoryIds: parsed.hiddenCategoryIds ?? [],
-          };
-        }
-      }
-    } catch {
-      // Fallback
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedVitrineState> => isPlainObject(val) && isPlainObject(val.config)
+  );
+  if (res.status === 'corrupted') {
+    return {
+      config: {
+        ...DEFAULT_VITRINE_CONFIG,
+        tagline: '',
+        bannerTitle: '',
+        bannerSubtitle: '',
+        whatsappNumber: '',
+        instagramHandle: '',
+        address: '',
+        openingHours: '',
+        aboutText: '',
+        faqs: [],
+        linkTreeButtons: [],
+      },
+      productOverrides: {},
+      kitOverrides: {},
+      hiddenCategoryIds: [],
+    };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    return {
+      config: { ...DEFAULT_VITRINE_CONFIG, ...parsed.config },
+      productOverrides: parsed.productOverrides ?? {},
+      kitOverrides: parsed.kitOverrides ?? {},
+      hiddenCategoryIds: parsed.hiddenCategoryIds ?? [],
+    };
   }
   return {
     config: DEFAULT_VITRINE_CONFIG,
@@ -146,12 +158,7 @@ function loadVitrine(): PersistedVitrineState {
 }
 
 function saveVitrine(state: PersistedVitrineState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Memória
-  }
+  safeWriteJson(STORAGE_KEY, state);
 }
 
 export interface VitrineStoreState extends PersistedVitrineState {

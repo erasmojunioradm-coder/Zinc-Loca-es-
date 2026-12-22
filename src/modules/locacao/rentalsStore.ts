@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { generateId } from '../../shared/utils/codes';
+import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { useStockStore } from '../estoque/stockStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { DEFAULT_RENTALS } from './defaults';
@@ -13,27 +14,14 @@ function canUseStorage(): boolean {
 }
 
 function loadRentals(): RentalContract[] {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as RentalContract[];
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // Fallback para dados demo
-    }
-  }
+  const res = safeReadJson(STORAGE_KEY, (val): val is RentalContract[] => isArrayValue(val));
+  if (res.status === 'corrupted') return [];
+  if (res.status === 'ok') return res.value;
   return DEFAULT_RENTALS;
 }
 
 function saveRentals(rentals: RentalContract[]): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(rentals));
-  } catch {
-    // Mantém em memória caso armazenamento esteja cheio
-  }
+  safeWriteJson(STORAGE_KEY, rentals);
 }
 
 function nextRentalNumber(rentals: RentalContract[]): string {

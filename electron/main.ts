@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
-import { app, BrowserWindow, ipcMain, Menu, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { z } from 'zod';
 import {
@@ -17,6 +17,7 @@ import {
   UpdateCheckPayloadSchema,
   UpdateInstallPayloadSchema,
   ExtraFolderBackupSchema,
+  ReadBackupFileSchema,
   WhatsAppSendPayloadSchema,
   RepoCreatePayloadSchema,
   RepoGetByIdPayloadSchema,
@@ -350,6 +351,53 @@ function registerIpcHandlers(): void {
       }
       const message = err instanceof Error ? err.message : String(err);
       return { ok: false, error: `Falha ao gravar backup no diretório externo: ${message}` };
+    }
+  });
+
+  ipcMain.handle('zinc:backup:selectFolder', async (event) => {
+    if (event.sender !== mainWindow?.webContents) {
+      throw new Error('Acesso negado: origem IPC não autorizada.');
+    }
+    try {
+      if (!mainWindow || mainWindow.isDestroyed()) {
+        return { ok: false, error: 'Janela principal indisponível para abrir o seletor de pastas.' };
+      }
+      const result = await dialog.showOpenDialog(mainWindow, {
+        title: 'Escolher pasta para salvar os backups do ZiNC',
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (result.canceled || result.filePaths.length === 0) {
+        return { ok: false, canceled: true };
+      }
+      return { ok: true, path: result.filePaths[0] };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { ok: false, error: `Não foi possível abrir o seletor de pastas: ${message}` };
+    }
+  });
+
+  ipcMain.handle('zinc:backup:readFile', async (event, rawPayload: unknown) => {
+    if (event.sender !== mainWindow?.webContents) {
+      throw new Error('Acesso negado: origem IPC não autorizada.');
+    }
+    const payload = ReadBackupFileSchema.parse(rawPayload);
+    const resolved = path.resolve(payload.filePath.trim());
+    try {
+      if (!fs.existsSync(resolved)) {
+        return { ok: false, error: 'Arquivo de backup não encontrado na pasta configurada.' };
+      }
+      const stat = fs.statSync(resolved);
+      if (!stat.isFile()) {
+        return { ok: false, error: 'O caminho informado não é um arquivo válido.' };
+      }
+      if (stat.size > 50 * 1024 * 1024) {
+        return { ok: false, error: 'Arquivo de backup excede o limite de segurança de 50 MB.' };
+      }
+      const buf = fs.readFileSync(resolved);
+      return { ok: true, zipBase64: buf.toString('base64') };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { ok: false, error: `Falha ao ler arquivo de backup: ${message}` };
     }
   });
 

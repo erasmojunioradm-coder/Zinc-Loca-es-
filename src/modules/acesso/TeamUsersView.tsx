@@ -143,7 +143,7 @@ export const TeamUsersView: React.FC<{
             <span>Status</span>
             <span className="text-right">Ações</span>
           </div>
-          <div className="flex-1 min-h-0 divide-y divide-[#F1F5FC]">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1F5FC]">
             {users.map((u) => {
               const role = roles.find((r) => r.id === u.papelId);
               return (

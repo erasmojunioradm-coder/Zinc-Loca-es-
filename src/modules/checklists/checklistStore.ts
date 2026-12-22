@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { DEFAULT_CHECKLIST_TEMPLATES } from './checklistEngine';
@@ -20,37 +21,29 @@ function canUseStorage(): boolean {
 }
 
 function loadState(): PersistedChecklistsState {
-  if (!canUseStorage()) {
-    return { templates: [...DEFAULT_CHECKLIST_TEMPLATES], progressByRentalId: {} };
+  const res = safeReadJson(CHECKLISTS_STORAGE_KEY, (val): val is Partial<PersistedChecklistsState> =>
+    isPlainObject(val)
+  );
+  if (res.status === 'corrupted') {
+    return { templates: [], progressByRentalId: {} };
   }
-  try {
-    const raw = globalThis.localStorage.getItem(CHECKLISTS_STORAGE_KEY);
-    if (!raw) return { templates: [...DEFAULT_CHECKLIST_TEMPLATES], progressByRentalId: {} };
-    const parsed = JSON.parse(raw) as Partial<PersistedChecklistsState>;
+  if (res.status === 'ok') {
+    const parsed = res.value;
     return {
       templates:
         Array.isArray(parsed.templates) && parsed.templates.length > 0
           ? parsed.templates
           : [...DEFAULT_CHECKLIST_TEMPLATES],
-      progressByRentalId:
-        parsed.progressByRentalId &&
-        typeof parsed.progressByRentalId === 'object' &&
-        !Array.isArray(parsed.progressByRentalId)
-          ? parsed.progressByRentalId
-          : {},
+      progressByRentalId: isPlainObject(parsed.progressByRentalId)
+        ? (parsed.progressByRentalId as Record<string, RentalChecklistProgress>)
+        : {},
     };
-  } catch {
-    return { templates: [...DEFAULT_CHECKLIST_TEMPLATES], progressByRentalId: {} };
   }
+  return { templates: [...DEFAULT_CHECKLIST_TEMPLATES], progressByRentalId: {} };
 }
 
 function saveState(state: PersistedChecklistsState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(CHECKLISTS_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Armazenamento cheio ou indisponível
-  }
+  safeWriteJson(CHECKLISTS_STORAGE_KEY, state);
 }
 
 function ensureProgress(

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import type { LocalDate } from '../../shared/utils/dates';
 import type { Cents } from '../../shared/utils/money';
 
@@ -27,43 +28,34 @@ function canUseStorage(): boolean {
 }
 
 function loadState(): PersistedFinanceGoalsState {
-  if (!canUseStorage()) return { ...DEFAULT_STATE };
-  try {
-    const raw = globalThis.localStorage.getItem(FINANCE_GOALS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_STATE };
-    const parsed = JSON.parse(raw) as Partial<PersistedFinanceGoalsState>;
+  const res = safeReadJson(FINANCE_GOALS_STORAGE_KEY, (val): val is Partial<PersistedFinanceGoalsState> =>
+    isPlainObject(val)
+  );
+  if (res.status === 'corrupted') {
+    return { monthlyGoalCentsByMonth: {}, defaultMonthlyGoalCents: 0, collectionLogs: {} };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
     return {
-      monthlyGoalCentsByMonth:
-        parsed.monthlyGoalCentsByMonth &&
-        typeof parsed.monthlyGoalCentsByMonth === 'object' &&
-        !Array.isArray(parsed.monthlyGoalCentsByMonth)
-          ? parsed.monthlyGoalCentsByMonth
-          : {},
+      monthlyGoalCentsByMonth: isPlainObject(parsed.monthlyGoalCentsByMonth)
+        ? (parsed.monthlyGoalCentsByMonth as Record<string, Cents>)
+        : {},
       defaultMonthlyGoalCents:
         typeof parsed.defaultMonthlyGoalCents === 'number' &&
         Number.isFinite(parsed.defaultMonthlyGoalCents) &&
         parsed.defaultMonthlyGoalCents >= 0
           ? Math.round(parsed.defaultMonthlyGoalCents)
           : DEFAULT_STATE.defaultMonthlyGoalCents,
-      collectionLogs:
-        parsed.collectionLogs &&
-        typeof parsed.collectionLogs === 'object' &&
-        !Array.isArray(parsed.collectionLogs)
-          ? parsed.collectionLogs
-          : {},
+      collectionLogs: isPlainObject(parsed.collectionLogs)
+        ? (parsed.collectionLogs as Record<string, CollectionLogEntry>)
+        : {},
     };
-  } catch {
-    return { ...DEFAULT_STATE };
   }
+  return { ...DEFAULT_STATE };
 }
 
 function saveState(state: PersistedFinanceGoalsState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(FINANCE_GOALS_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Armazenamento cheio ou indisponível
-  }
+  safeWriteJson(FINANCE_GOALS_STORAGE_KEY, state);
 }
 
 interface FinanceGoalsStore extends PersistedFinanceGoalsState {

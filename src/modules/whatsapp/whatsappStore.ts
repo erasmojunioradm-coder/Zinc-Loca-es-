@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { formatBRL } from '../../shared/utils/money';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -200,30 +201,41 @@ export const DEFAULT_NOTES: ConversationNote[] = [
 ];
 
 function loadState(): PersistedWaState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedWaState>;
-        if (Array.isArray(parsed.queue) && Array.isArray(parsed.funnel)) {
-          return {
-            providerMode: parsed.providerMode === 'official_api' ? 'official_api' : 'wa_me_link',
-            queue: parsed.queue,
-            funnel: parsed.funnel,
-            templates: parsed.templates ?? DEFAULT_WA_TEMPLATES,
-            automations: parsed.automations ?? DEFAULT_AUTOMATIONS,
-            notes: parsed.notes ?? DEFAULT_NOTES,
-            dispatchLogs: Array.isArray(parsed.dispatchLogs) ? parsed.dispatchLogs : [],
-            quietHoursStart: parsed.quietHoursStart ?? '21:00',
-            quietHoursEnd: parsed.quietHoursEnd ?? '08:00',
-            dailyLimit: typeof parsed.dailyLimit === 'number' && parsed.dailyLimit > 0 ? parsed.dailyLimit : 80,
-            businessPhone: parsed.businessPhone ?? '(11) 99999-0000',
-          };
-        }
-      }
-    } catch {
-      // Fallback
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedWaState> =>
+      isPlainObject(val) && Array.isArray(val.queue) && Array.isArray(val.funnel)
+  );
+  if (res.status === 'corrupted') {
+    return {
+      providerMode: 'wa_me_link',
+      queue: [],
+      funnel: [],
+      templates: [],
+      automations: [],
+      notes: [],
+      dispatchLogs: [],
+      quietHoursStart: '21:00',
+      quietHoursEnd: '08:00',
+      dailyLimit: 80,
+      businessPhone: '',
+    };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    return {
+      providerMode: parsed.providerMode === 'official_api' ? 'official_api' : 'wa_me_link',
+      queue: parsed.queue ?? [],
+      funnel: parsed.funnel ?? [],
+      templates: parsed.templates ?? DEFAULT_WA_TEMPLATES,
+      automations: parsed.automations ?? DEFAULT_AUTOMATIONS,
+      notes: parsed.notes ?? DEFAULT_NOTES,
+      dispatchLogs: Array.isArray(parsed.dispatchLogs) ? parsed.dispatchLogs : [],
+      quietHoursStart: parsed.quietHoursStart ?? '21:00',
+      quietHoursEnd: parsed.quietHoursEnd ?? '08:00',
+      dailyLimit: typeof parsed.dailyLimit === 'number' && parsed.dailyLimit > 0 ? parsed.dailyLimit : 80,
+      businessPhone: parsed.businessPhone ?? '(11) 99999-0000',
+    };
   }
   return {
     providerMode: 'wa_me_link',
@@ -241,24 +253,19 @@ function loadState(): PersistedWaState {
 }
 
 function saveState(state: PersistedWaState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      providerMode: state.providerMode,
-      queue: state.queue,
-      funnel: state.funnel,
-      templates: state.templates,
-      automations: state.automations,
-      notes: state.notes,
-      dispatchLogs: state.dispatchLogs,
-      quietHoursStart: state.quietHoursStart,
-      quietHoursEnd: state.quietHoursEnd,
-      dailyLimit: state.dailyLimit,
-      businessPhone: state.businessPhone,
-    }));
-  } catch {
-    // Memória
-  }
+  safeWriteJson(STORAGE_KEY, {
+    providerMode: state.providerMode,
+    queue: state.queue,
+    funnel: state.funnel,
+    templates: state.templates,
+    automations: state.automations,
+    notes: state.notes,
+    dispatchLogs: state.dispatchLogs,
+    quietHoursStart: state.quietHoursStart,
+    quietHoursEnd: state.quietHoursEnd,
+    dailyLimit: state.dailyLimit,
+    businessPhone: state.businessPhone,
+  });
 }
 
 export interface DispatchItemResult {

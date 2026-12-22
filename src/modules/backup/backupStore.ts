@@ -6,9 +6,17 @@ import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
 import { useAlertsStore } from '../painel/dashboardEngine';
 import {
+  clearCorruptedKeyFlag,
+  isKeyCorrupted,
+  isPlainObject,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
+import {
   buildBackupZipBytes,
   decodeAndVerifyBackupEnvelope,
   encodeBackupEnvelope,
+  extractSnapshotJsonFromStoredZip,
 } from './backupCryptoAndZip';
 import {
   createSimulatedTestRelease,
@@ -54,32 +62,41 @@ const DEFAULT_SETTINGS: BackupSettings = {
   lastBackupAtIso: null,
 };
 
+function isValidPersistedBackupState(val: unknown): val is Partial<PersistedBackupState> {
+  if (!isPlainObject(val)) return false;
+  return isPlainObject(val.settings) && Array.isArray(val.backups);
+}
+
 function loadState(): PersistedBackupState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedBackupState>;
-        if (parsed.settings && Array.isArray(parsed.backups)) {
-          const mergedSettings: BackupSettings = { ...DEFAULT_SETTINGS, ...parsed.settings };
-          if (
-            mergedSettings.githubOwner === 'erasmojunior' &&
-            mergedSettings.githubRepo === 'zinc-decor-festas'
-          ) {
-            mergedSettings.githubOwner = APP_UPDATE_CONFIG.githubOwner;
-            mergedSettings.githubRepo = APP_UPDATE_CONFIG.githubRepo;
-          }
-          return {
-            settings: mergedSettings,
-            backups: parsed.backups,
-            skippedVersion: parsed.skippedVersion ?? null,
-            snoozedDateIso: parsed.snoozedDateIso ?? null,
-          };
-        }
-      }
-    } catch {
-      // Fallback
+  const res = safeReadJson(STORAGE_KEY, isValidPersistedBackupState);
+  if (res.status === 'corrupted') {
+    return {
+      settings: { ...DEFAULT_SETTINGS, autoDailyBackup: false },
+      backups: [],
+      skippedVersion: null,
+      snoozedDateIso: null,
+    };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    const mergedSettings: BackupSettings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+    if (
+      mergedSettings.githubOwner === 'erasmojunior' &&
+      mergedSettings.githubRepo === 'zinc-decor-festas'
+    ) {
+      mergedSettings.githubOwner = APP_UPDATE_CONFIG.githubOwner;
+      mergedSettings.githubRepo = APP_UPDATE_CONFIG.githubRepo;
     }
+    // Remove o antigo caminho padrão incompleto, mantendo pastas reais escolhidas pelo usuário
+    if (mergedSettings.extraFolderPath === 'Documentos/ZiNC Backups') {
+      mergedSettings.extraFolderPath = '';
+    }
+    return {
+      settings: mergedSettings,
+      backups: parsed.backups ?? [],
+      skippedVersion: parsed.skippedVersion ?? null,
+      snoozedDateIso: parsed.snoozedDateIso ?? null,
+    };
   }
   return {
     settings: DEFAULT_SETTINGS,
@@ -89,21 +106,89 @@ function loadState(): PersistedBackupState {
   };
 }
 
-function saveState(state: PersistedBackupState): void {
-  if (!canUseStorage() || isRestoreWriteLocked()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Mantém os últimos 3 se o localStorage estiver próximo da cota do navegador
-    try {
-      globalThis.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ ...state, backups: state.backups.slice(0, 3) })
-      );
-    } catch {
-      // Memória
+function saveState(state: PersistedBackupState): boolean {
+  if (!canUseStorage() || isRestoreWriteLocked()) return false;
+  return safeWriteJson(STORAGE_KEY, state);
+}
+
+function toLocalDateKey(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function shouldRunDailyAutoBackup(
+  settings: Pick<BackupSettings, 'autoDailyBackup' | 'autoBackupTime' | 'lastBackupAtIso'>,
+  now: Date = new Date()
+): boolean {
+  if (!settings.autoDailyBackup) return false;
+  const match = /^(\d{2}):(\d{2})$/.exec((settings.autoBackupTime || '').trim());
+  if (!match) return false;
+  const targetHour = Number(match[1]);
+  const targetMin = Number(match[2]);
+  if (targetHour < 0 || targetHour > 23 || targetMin < 0 || targetMin > 59) return false;
+
+  const todayKey = toLocalDateKey(now);
+  if (settings.lastBackupAtIso) {
+    const lastDate = new Date(settings.lastBackupAtIso);
+    if (!Number.isNaN(lastDate.getTime()) && toLocalDateKey(lastDate) >= todayKey) {
+      return false;
     }
   }
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const targetMinutes = targetHour * 60 + targetMin;
+  return nowMinutes >= targetMinutes;
+}
+
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function resolveBackupEnvelopeJson(
+  record: BackupRecord
+): Promise<{ ok: boolean; envelopeJson?: string; error?: string }> {
+  if (record.payloadRaw) {
+    return { ok: true, envelopeJson: record.payloadRaw };
+  }
+  if (record.storageMode === 'file' && record.filePath) {
+    if (typeof window === 'undefined' || !window.zincDesktop?.readBackupFile) {
+      return {
+        ok: false,
+        error:
+          'Este backup está salvo em arquivo local. Abra o ZiNC Desktop ou use "Importar arquivo (.zip / .json)".',
+      };
+    }
+    try {
+      const readRes = await window.zincDesktop.readBackupFile({ filePath: record.filePath });
+      if (!readRes.ok || !readRes.zipBase64) {
+        return {
+          ok: false,
+          error: readRes.error || 'Arquivo de backup não encontrado na pasta configurada.',
+        };
+      }
+      const extracted = extractSnapshotJsonFromStoredZip(base64ToBytes(readRes.zipBase64));
+      if (!extracted) {
+        return {
+          ok: false,
+          error: 'O arquivo .zip na pasta de backup está corrompido ou não pertence ao ZiNC.',
+        };
+      }
+      return { ok: true, envelopeJson: extracted };
+    } catch {
+      return { ok: false, error: 'Não foi possível ler o arquivo de backup da pasta configurada.' };
+    }
+  }
+  return {
+    ok: false,
+    error: 'Conteúdo do backup indisponível localmente. Importe o arquivo .zip salvo.',
+  };
 }
 
 function isBackupPersistedInStorage(backupId: string): boolean {
@@ -190,6 +275,10 @@ export function applySnapshotToStorage(data: Record<string, unknown>): number {
     throw err;
   }
 
+  for (const key of writtenKeys) {
+    clearCorruptedKeyFlag(key);
+  }
+
   return writtenKeys.length;
 }
 
@@ -241,6 +330,7 @@ export interface BackupStoreState extends PersistedBackupState {
   }) => Promise<{ ok: boolean; record?: BackupRecord; zipBytes?: Uint8Array; error?: string }>;
 
   getBackupZipBytes: (backupId: string) => Uint8Array | null;
+  readBackupZipBytesAsync: (backupId: string) => Promise<Uint8Array | null>;
 
   restoreBackup: (input: {
     backupId: string;
@@ -338,6 +428,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       });
 
       let extraFolderSynced = false;
+      let savedFilePath: string | undefined;
       const extraPath = get().settings.extraFolderPath?.trim();
       if (extraPath && typeof window !== 'undefined' && window.zincDesktop?.saveBackupToExtraFolder) {
         try {
@@ -353,12 +444,16 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
             fileName,
             zipBase64,
           });
-          extraFolderSynced = Boolean(saveRes?.ok);
+          if (saveRes?.ok) {
+            extraFolderSynced = true;
+            savedFilePath = saveRes.savedPath;
+          }
         } catch {
           extraFolderSynced = false;
         }
       }
 
+      const storedInFile = Boolean(extraFolderSynced && savedFilePath);
       const record: BackupRecord = {
         id: `bkp-${generateId().slice(0, 8)}`,
         fileName,
@@ -372,22 +467,33 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         sha256Prefix: checksum,
         reason,
         extraFolderSynced,
-        payloadRaw: envelopeJson,
+        storageMode: storedInFile ? 'file' : 'browser_legacy',
+        ...(storedInFile ? { filePath: savedFilePath } : { payloadRaw: envelopeJson }),
       };
 
+      const prevState = get();
+      const keepLimit = Math.max(1, prevState.settings.maxKeepCount);
+      const nextBackups = [record, ...prevState.backups].slice(0, keepLimit);
+      const nextPersisted: PersistedBackupState = {
+        settings: { ...prevState.settings, lastBackupAtIso: createdAtIso },
+        backups: nextBackups,
+        skippedVersion: prevState.skippedVersion,
+        snoozedDateIso: prevState.snoozedDateIso,
+      };
 
-      set((state) => {
-        const keepLimit = Math.max(1, state.settings.maxKeepCount);
-        const backups = [record, ...state.backups].slice(0, keepLimit);
-        const next: PersistedBackupState = {
-          settings: { ...state.settings, lastBackupAtIso: createdAtIso },
-          backups,
-          skippedVersion: state.skippedVersion,
-          snoozedDateIso: state.snoozedDateIso,
+      const persistedOk = !canUseStorage() || saveState(nextPersisted);
+      if (!persistedOk) {
+        const corruptedBackupStore = isKeyCorrupted(STORAGE_KEY);
+        return {
+          ok: false,
+          zipBytes,
+          error: corruptedBackupStore
+            ? 'O histórico local de backups está corrompido e foi preservado sem sobrescrever. Baixe e guarde o arquivo .zip gerado agora.'
+            : 'Espaço de armazenamento local cheio para guardar o backup no histórico. Escolha uma pasta de backup ou baixe o arquivo .zip agora — nenhum backup antigo foi apagado.',
         };
-        saveState(next);
-        return next;
-      });
+      }
+
+      set(nextPersisted);
 
       useAlertsStore.getState().recordBackupNow();
       useAccessStore
@@ -395,7 +501,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         .logAudit(
           'Backup',
           'Backup completo criado e verificado',
-          `${fileName} (${encrypted ? 'AES-256' : 'Padrão'}) por ${input?.actorName ?? 'Sistema'}`
+          `${fileName} (${encrypted ? 'AES-256' : 'Padrão'}${storedInFile ? ' · Pasta' : ''}) por ${input?.actorName ?? 'Sistema'}`
         );
 
       return { ok: true, record, zipBytes };
@@ -413,7 +519,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
 
   getBackupZipBytes: (backupId) => {
     const rec = get().backups.find((b) => b.id === backupId);
-    if (!rec) return null;
+    if (!rec || !rec.payloadRaw) return null;
     return buildBackupZipBytes({
       fileNameBase: rec.fileName,
       envelopeJson: rec.payloadRaw,
@@ -421,6 +527,31 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       schemaVersion: rec.schemaVersion,
       createdAtIso: rec.createdAtIso,
     });
+  },
+
+  readBackupZipBytesAsync: async (backupId) => {
+    const rec = get().backups.find((b) => b.id === backupId);
+    if (!rec) return null;
+    if (rec.payloadRaw) {
+      return buildBackupZipBytes({
+        fileNameBase: rec.fileName,
+        envelopeJson: rec.payloadRaw,
+        zincVersion: rec.zincVersion,
+        schemaVersion: rec.schemaVersion,
+        createdAtIso: rec.createdAtIso,
+      });
+    }
+    if (rec.storageMode === 'file' && rec.filePath && typeof window !== 'undefined' && window.zincDesktop?.readBackupFile) {
+      try {
+        const readRes = await window.zincDesktop.readBackupFile({ filePath: rec.filePath });
+        if (readRes.ok && readRes.zipBase64) {
+          return base64ToBytes(readRes.zipBase64);
+        }
+      } catch {
+        return null;
+      }
+    }
+    return null;
   },
 
   restoreBackup: async (input) => {
@@ -436,8 +567,13 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       return { ok: false, error: 'Backup selecionado não encontrado.' };
     }
 
+    const envelopeRes = await resolveBackupEnvelopeJson(target);
+    if (!envelopeRes.ok || !envelopeRes.envelopeJson) {
+      return { ok: false, error: envelopeRes.error || 'Falha ao carregar o arquivo de backup.' };
+    }
+
     const verified = await decodeAndVerifyBackupEnvelope({
-      envelopeJson: target.payloadRaw,
+      envelopeJson: envelopeRes.envelopeJson,
       currentSchemaVersion: ZINC_SCHEMA_VERSION,
       password: input.password,
     });

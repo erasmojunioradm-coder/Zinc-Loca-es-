@@ -6,6 +6,7 @@ import {
   type SidebarTheme,
 } from './design/tokens';
 import { Sidebar } from './components/layout/Sidebar';
+import { StorageHealthBanner } from './components/layout/StorageHealthBanner';
 import { TopBar } from './components/layout/TopBar';
 import { DashboardView } from './components/views/DashboardView';
 import { ModulePlaceholderView } from './components/views/ModulePlaceholderView';
@@ -46,7 +47,8 @@ import { PricingSimulatorView } from './modules/precificacao/PricingSimulatorVie
 import { ReportsView } from './modules/relatorios/ReportsView';
 import { VitrineView } from './modules/vitrine/VitrineView';
 import { UpdateWizardModal } from './modules/backup/UpdateWizardModal';
-import { useBackupStore } from './modules/backup/backupStore';
+import { shouldRunDailyAutoBackup, useBackupStore } from './modules/backup/backupStore';
+import { isRestoreWriteLocked } from './modules/backup/restoreLock';
 import {
   runGlobalSearch,
   useAlertsStore,
@@ -183,13 +185,14 @@ export default function App() {
 
   const allowedRoutes = useMemo(() => {
     const set = new Set<NavRouteId>();
+    if (!currentRole) return set;
     for (const item of NAV_ITEMS) {
       if (canAccessRoute(roles, currentRole.id, item.id)) {
         set.add(item.id);
       }
     }
     return set;
-  }, [roles, currentRole.id]);
+  }, [roles, currentRole]);
 
   // Se o usuário trocou de conta e não tem mais acesso à rota atual, volta para o Painel
   useEffect(() => {
@@ -243,6 +246,48 @@ export default function App() {
       if (intervalId !== undefined) window.clearInterval(intervalId);
     };
   }, [checkFrequency, snoozedDateIso, checkForUpdates]);
+
+  // Agendador real de backup automático diário respeitando horário local configurado
+  const autoDailyBackup = useBackupStore((s) => s.settings.autoDailyBackup);
+  const autoBackupTime = useBackupStore((s) => s.settings.autoBackupTime);
+  const lastBackupAtIso = useBackupStore((s) => s.settings.lastBackupAtIso);
+  const createFullBackup = useBackupStore((s) => s.createFullBackup);
+
+  useEffect(() => {
+    if (!autoDailyBackup) return;
+    let inFlight = false;
+    const maybeRunAutoBackup = async () => {
+      if (inFlight || isRestoreWriteLocked()) return;
+      const latestSettings = useBackupStore.getState().settings;
+      if (!shouldRunDailyAutoBackup(latestSettings, new Date())) return;
+      inFlight = true;
+      try {
+        const res = await createFullBackup({
+          reason: 'automatico',
+          actorName: 'Backup automático diário',
+        });
+        if (res.ok && res.record) {
+          notify(`Backup automático diário concluído (${res.record.fileName}).`, 'success');
+        } else if (!res.ok) {
+          notify(res.error || 'Falha no backup automático diário.', 'warning');
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const startupTimer = window.setTimeout(() => {
+      void maybeRunAutoBackup();
+    }, 5000);
+    const intervalId = window.setInterval(() => {
+      void maybeRunAutoBackup();
+    }, 60_000);
+
+    return () => {
+      window.clearTimeout(startupTimer);
+      window.clearInterval(intervalId);
+    };
+  }, [autoDailyBackup, autoBackupTime, lastBackupAtIso, createFullBackup, notify]);
 
   // Global keyboard shortcuts: F2 (Consulta rápida) and Ctrl+K (Busca global)
   useEffect(() => {
@@ -350,6 +395,8 @@ export default function App() {
           }}
         />
 
+        <StorageHealthBanner onOpenBackup={() => handleSelectRoute('administracao')} />
+
         <main className="zinc-app-main flex-1 min-h-0 overflow-hidden">
           <ModuleErrorBoundary moduleName={currentNavItem.label} resetKey={activeRoute}>
             {activeRoute === 'painel' && (
@@ -409,7 +456,7 @@ export default function App() {
 
             {activeRoute === 'logistica' && <LogisticsView onNotify={notify} />}
             {activeRoute === 'compras' && (
-              <PurchasesView actorName={currentUser.nome} onNotify={notify} />
+              <PurchasesView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
             )}
             {activeRoute === 'fidelizacao' && <LoyaltyView onNotify={notify} />}
 

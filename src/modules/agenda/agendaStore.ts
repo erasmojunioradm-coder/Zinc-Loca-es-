@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import type { CustomAgendaEntry } from './types';
 
@@ -26,32 +27,25 @@ const DEFAULT_CUSTOM: CustomAgendaEntry[] = [
 ];
 
 function loadAgenda(): PersistedAgendaState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedAgendaState>;
-        if (Array.isArray(parsed.customEntries)) {
-          return {
-            customEntries: parsed.customEntries,
-            dailyCapacityLimit: parsed.dailyCapacityLimit ?? 4,
-          };
-        }
-      }
-    } catch {
-      // Fallback
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedAgendaState> =>
+      isPlainObject(val) && Array.isArray(val.customEntries)
+  );
+  if (res.status === 'corrupted') {
+    return { customEntries: [], dailyCapacityLimit: 4 };
+  }
+  if (res.status === 'ok') {
+    return {
+      customEntries: res.value.customEntries ?? [],
+      dailyCapacityLimit: res.value.dailyCapacityLimit ?? 4,
+    };
   }
   return { customEntries: DEFAULT_CUSTOM, dailyCapacityLimit: 4 };
 }
 
 function saveAgenda(state: PersistedAgendaState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Memória
-  }
+  safeWriteJson(STORAGE_KEY, state);
 }
 
 export interface AgendaStoreState extends PersistedAgendaState {

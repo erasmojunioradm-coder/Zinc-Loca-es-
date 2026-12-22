@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
@@ -140,27 +141,14 @@ export const DEFAULT_QUOTES: QuoteRecord[] = [
 ];
 
 function loadQuotes(): QuoteRecord[] {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as QuoteRecord[];
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // Fallback
-    }
-  }
+  const res = safeReadJson(STORAGE_KEY, (val): val is QuoteRecord[] => isArrayValue(val));
+  if (res.status === 'corrupted') return [];
+  if (res.status === 'ok') return res.value;
   return DEFAULT_QUOTES;
 }
 
 function saveQuotes(quotes: QuoteRecord[]): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(quotes));
-  } catch {
-    // Memória
-  }
+  safeWriteJson(STORAGE_KEY, quotes);
 }
 
 export interface QuotesStoreState {

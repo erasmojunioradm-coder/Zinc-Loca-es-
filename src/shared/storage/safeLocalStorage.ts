@@ -1,0 +1,254 @@
+import { isRestoreWriteLocked } from '../../modules/backup/restoreLock';
+
+export interface StorageAlert {
+  id: string;
+  key: string;
+  moduleLabel: string;
+  kind: 'save_failed' | 'corrupted';
+  message: string;
+  timestampIso: string;
+}
+
+export type SafeReadResult<T> =
+  | { status: 'missing' }
+  | { status: 'ok'; value: T; raw: string }
+  | { status: 'corrupted'; raw: string };
+
+const STORAGE_MODULE_LABELS: Record<string, string> = {
+  zinc_acesso_v1: 'Acesso e Empresa',
+  zinc_agenda_v1: 'Agenda',
+  zinc_alert_prefs_v1: 'Preferências de Alertas',
+  zinc_backup_v1: 'Backups e Atualizações',
+  zinc_calculadora_v1: 'Calculadora',
+  zinc_catalogo_v1: 'Catálogo',
+  zinc_checklists_v1: 'Checklists',
+  zinc_clientes_v1: 'Clientes',
+  zinc_compras_v1: 'Compras',
+  zinc_contador_v1: 'Contador',
+  zinc_contratos_v1: 'Contratos',
+  zinc_estoque_v1: 'Estoque',
+  zinc_fidelizacao_v1: 'Fidelização e NPS',
+  zinc_financeiro_v1: 'Financeiro',
+  zinc_financeiro_metas_v1: 'Metas Financeiras',
+  zinc_kits_galeria_v1: 'Kits e Galeria',
+  zinc_locacao_avancada_v1: 'Locações Avançadas',
+  zinc_locacoes_v1: 'Locações',
+  zinc_logistica_v1: 'Logística e Rotas',
+  zinc_operacao_v1: 'Operação',
+  zinc_orcamentos_v1: 'Orçamentos',
+  zinc_pdv_v1: 'PDV e Caixa',
+  zinc_precificacao_v1: 'Precificação',
+  zinc_vitrine_v1: 'Vitrine',
+  zinc_whatsapp_v1: 'WhatsApp',
+};
+
+const MAX_ALERTS = 20;
+const corruptedKeys = new Set<string>();
+let alerts: StorageAlert[] = [];
+const listeners = new Set<() => void>();
+
+function notifyListeners(): void {
+  for (const listener of listeners) {
+    try {
+      listener();
+    } catch {
+      // Evita que erro de um ouvinte impeça os demais
+    }
+  }
+}
+
+export function canUseLocalStorage(): boolean {
+  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
+}
+
+export function getStorageModuleLabel(key: string): string {
+  return STORAGE_MODULE_LABELS[key] ?? key;
+}
+
+export function isKeyCorrupted(key: string): boolean {
+  return corruptedKeys.has(key);
+}
+
+export function getCorruptedKeys(): string[] {
+  return Array.from(corruptedKeys);
+}
+
+export function getStorageAlerts(): StorageAlert[] {
+  return alerts;
+}
+
+export function subscribeStorageAlerts(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function recordAlert(input: Omit<StorageAlert, 'id' | 'timestampIso'>): void {
+  const existingIdx = alerts.findIndex((a) => a.key === input.key && a.kind === input.kind);
+  const entry: StorageAlert = {
+    ...input,
+    id: `${input.kind}:${input.key}`,
+    timestampIso: new Date().toISOString(),
+  };
+  if (existingIdx >= 0) {
+    const next = [...alerts];
+    next[existingIdx] = entry;
+    alerts = next;
+  } else {
+    alerts = [entry, ...alerts].slice(0, MAX_ALERTS);
+  }
+  notifyListeners();
+}
+
+export function reportStorageError(key: string, message: string): void {
+  recordAlert({
+    key,
+    moduleLabel: getStorageModuleLabel(key),
+    kind: 'save_failed',
+    message,
+  });
+}
+
+export function dismissStorageAlert(id: string): void {
+  const target = alerts.find((a) => a.id === id);
+  if (!target || target.kind === 'corrupted') return;
+  alerts = alerts.filter((a) => a.id !== id);
+  notifyListeners();
+}
+
+export function clearCorruptedKeyFlag(key: string): void {
+  if (!corruptedKeys.delete(key)) return;
+  alerts = alerts.filter((a) => !(a.key === key && a.kind === 'corrupted'));
+  notifyListeners();
+}
+
+export function clearSaveErrorForKey(key: string): void {
+  const prevLen = alerts.length;
+  alerts = alerts.filter((a) => !(a.key === key && a.kind === 'save_failed'));
+  if (alerts.length !== prevLen) {
+    notifyListeners();
+  }
+}
+
+export function resetStorageAlertsForTest(): void {
+  corruptedKeys.clear();
+  alerts = [];
+  notifyListeners();
+}
+
+export function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: string; message?: string; code?: number };
+  return (
+    e.name === 'QuotaExceededError' ||
+    e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    e.code === 22 ||
+    e.code === 1014 ||
+    (typeof e.message === 'string' && /quota|exceeded|full|espaço/i.test(e.message))
+  );
+}
+
+export function markKeyCorrupted(key: string, detail?: string): void {
+  const label = getStorageModuleLabel(key);
+  corruptedKeys.add(key);
+  recordAlert({
+    key,
+    moduleLabel: label,
+    kind: 'corrupted',
+    message:
+      detail ??
+      `Os dados salvos de "${label}" (${key}) estão corrompidos. O conteúdo original foi preservado sem sobrescrever e não carregamos dados de demonstração. Restaure um backup válido.`,
+  });
+}
+
+export function safeReadJson<T>(
+  key: string,
+  validator?: (val: unknown) => val is T
+): SafeReadResult<T> {
+  if (!canUseLocalStorage()) {
+    return { status: 'missing' };
+  }
+  let raw: string | null = null;
+  try {
+    raw = globalThis.localStorage.getItem(key);
+  } catch {
+    reportStorageError(
+      key,
+      `Não foi possível ler "${getStorageModuleLabel(key)}". O armazenamento local pode estar bloqueado.`
+    );
+    return { status: 'missing' };
+  }
+  if (raw === null) {
+    return { status: 'missing' };
+  }
+  try {
+    if (!raw.trim()) {
+      markKeyCorrupted(key);
+      return { status: 'corrupted', raw };
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (validator && !validator(parsed)) {
+      markKeyCorrupted(key);
+      return { status: 'corrupted', raw };
+    }
+    return { status: 'ok', value: parsed as T, raw };
+  } catch {
+    markKeyCorrupted(key);
+    return { status: 'corrupted', raw };
+  }
+}
+
+export function safeWriteJson(key: string, value: unknown): boolean {
+  if (!canUseLocalStorage()) {
+    return true;
+  }
+  if (isRestoreWriteLocked()) {
+    return false;
+  }
+  const label = getStorageModuleLabel(key);
+  if (corruptedKeys.has(key)) {
+    markKeyCorrupted(
+      key,
+      `Gravação bloqueada em "${label}" (${key}) para preservar o dado corrompido original. Restaure um backup válido.`
+    );
+    return false;
+  }
+  try {
+    const serialized = JSON.stringify(value);
+    if (typeof serialized !== 'string') {
+      throw new Error('Valor não serializável');
+    }
+    globalThis.localStorage.setItem(key, serialized);
+    clearSaveErrorForKey(key);
+    return true;
+  } catch (err) {
+    const quota = isQuotaExceededError(err);
+    recordAlert({
+      key,
+      moduleLabel: label,
+      kind: 'save_failed',
+      message: quota
+        ? `Falha ao salvar "${label}": espaço de armazenamento local cheio. Exporte ou mova backups para uma pasta e libere espaço imediatamente.`
+        : `Falha ao salvar "${label}": armazenamento local bloqueado ou indisponível. Suas últimas alterações podem ser perdidas ao fechar.`,
+    });
+    return false;
+  }
+}
+
+export function safeReadTextOrNull(key: string): string | null {
+  if (!canUseLocalStorage()) return null;
+  try {
+    return globalThis.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+export function isArrayValue(val: unknown): val is unknown[] {
+  return Array.isArray(val);
+}

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import {
@@ -50,29 +51,39 @@ function todayIso(): string {
 }
 
 function loadState(): PersistedStockState {
-  if (canUseStorage()) {
-    try {
-      const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedStockState>;
-        if (Array.isArray(parsed.allocations) && Array.isArray(parsed.maintenanceOrders)) {
-          return {
-            allocations: parsed.allocations,
-            onStreet: parsed.onStreet ?? DEFAULT_ON_STREET,
-            movements: parsed.movements ?? DEFAULT_STOCK_MOVEMENTS,
-            maintenanceOrders: parsed.maintenanceOrders,
-            inventorySessions: parsed.inventorySessions ?? [],
-            cyclicSchedules: parsed.cyclicSchedules ?? DEFAULT_CYCLIC_SCHEDULES,
-            lostDemands: parsed.lostDemands ?? DEFAULT_LOST_DEMAND,
-            replenishments: parsed.replenishments ?? DEFAULT_REPLENISHMENT,
-            locations: parsed.locations ?? DEFAULT_LOCATIONS,
-            thirdPartyItems: parsed.thirdPartyItems ?? DEFAULT_THIRD_PARTY_STOCK,
-          };
-        }
-      }
-    } catch {
-      // Fallback para dados iniciais
-    }
+  const res = safeReadJson(
+    STORAGE_KEY,
+    (val): val is Partial<PersistedStockState> =>
+      isPlainObject(val) && Array.isArray(val.allocations) && Array.isArray(val.maintenanceOrders)
+  );
+  if (res.status === 'corrupted') {
+    return {
+      allocations: [],
+      onStreet: [],
+      movements: [],
+      maintenanceOrders: [],
+      inventorySessions: [],
+      cyclicSchedules: [],
+      lostDemands: [],
+      replenishments: [],
+      locations: [],
+      thirdPartyItems: [],
+    };
+  }
+  if (res.status === 'ok') {
+    const parsed = res.value;
+    return {
+      allocations: parsed.allocations ?? [],
+      onStreet: parsed.onStreet ?? DEFAULT_ON_STREET,
+      movements: parsed.movements ?? DEFAULT_STOCK_MOVEMENTS,
+      maintenanceOrders: parsed.maintenanceOrders ?? [],
+      inventorySessions: parsed.inventorySessions ?? [],
+      cyclicSchedules: parsed.cyclicSchedules ?? DEFAULT_CYCLIC_SCHEDULES,
+      lostDemands: parsed.lostDemands ?? DEFAULT_LOST_DEMAND,
+      replenishments: parsed.replenishments ?? DEFAULT_REPLENISHMENT,
+      locations: parsed.locations ?? DEFAULT_LOCATIONS,
+      thirdPartyItems: parsed.thirdPartyItems ?? DEFAULT_THIRD_PARTY_STOCK,
+    };
   }
   return {
     allocations: DEFAULT_ALLOCATIONS,
@@ -89,12 +100,7 @@ function loadState(): PersistedStockState {
 }
 
 function saveState(state: PersistedStockState): void {
-  if (!canUseStorage()) return;
-  try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Mantém em memória caso localStorage esteja cheio
-  }
+  safeWriteJson(STORAGE_KEY, state);
 }
 
 export interface StockStoreState extends PersistedStockState {

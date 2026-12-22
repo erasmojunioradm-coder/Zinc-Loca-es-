@@ -58,6 +58,7 @@ export const BackupAndUpdatePanel: React.FC<{
     setWizardOpen,
     createFullBackup,
     getBackupZipBytes,
+    readBackupZipBytesAsync,
     restoreBackup,
     importExternalBackupJson,
     deleteBackup,
@@ -120,20 +121,76 @@ export const BackupAndUpdatePanel: React.FC<{
       actorName,
     });
     if (!res.ok || !res.record || !res.zipBytes) {
+      if (res.zipBytes) {
+        triggerFileDownload(
+          res.zipBytes,
+          `ZiNC_backup_emergencia_v${ZINC_VERSION}.zip`,
+          'application/zip'
+        );
+      }
       onNotify(res.error || 'Erro ao criar backup.', 'warning');
       return;
     }
     triggerFileDownload(res.zipBytes, res.record.fileName, 'application/zip');
     setBackupPassword('');
+    const folderConfiguredOnDesktop = Boolean(
+      settings.extraFolderPath.trim() &&
+        typeof window !== 'undefined' &&
+        window.zincDesktop?.saveBackupToExtraFolder
+    );
+    if (res.record.storageMode === 'file') {
+      onNotify(
+        `Backup "${res.record.fileName}" salvo na pasta configurada e baixado com sucesso!`,
+        'success'
+      );
+    } else if (folderConfiguredOnDesktop) {
+      onNotify(
+        `Backup "${res.record.fileName}" criado e baixado, mas não foi possível gravar na pasta configurada. Verifique se ela existe e tem espaço.`,
+        'warning'
+      );
+    } else {
+      onNotify(
+        `Backup completo "${res.record.fileName}" criado, verificado e baixado com sucesso!`,
+        'success'
+      );
+    }
+  };
+
+  const handleChooseBackupFolder = async () => {
+    if (typeof window !== 'undefined' && window.zincDesktop?.selectBackupFolder) {
+      const res = await window.zincDesktop.selectBackupFolder();
+      if (res.canceled) return;
+      if (!res.ok || !res.path) {
+        onNotify(res.error || 'Não foi possível selecionar a pasta.', 'warning');
+        return;
+      }
+      updateSettings({ extraFolderPath: res.path });
+      onNotify(`Pasta de backups definida: ${res.path}`, 'success');
+      return;
+    }
     onNotify(
-      `Backup completo "${res.record.fileName}" criado, verificado e baixado com sucesso!`,
-      'success'
+      'No navegador, os backups são baixados como arquivo .zip. A gravação direta em pasta escolhida está disponível no app desktop (ZiNC Desktop).',
+      'info'
     );
   };
 
-  const handleExportTransferSnapshot = () => {
+  const handleDownloadBackupZip = async (backupId: string, fileName: string) => {
+    const bytes = getBackupZipBytes(backupId) ?? (await readBackupZipBytesAsync(backupId));
+    if (!bytes) {
+      onNotify(
+        'Não foi possível localizar o arquivo deste backup. Verifique a pasta configurada ou importe o .zip salvo.',
+        'warning'
+      );
+      return;
+    }
+    triggerFileDownload(bytes, fileName, 'application/zip');
+    onNotify(`Download de "${fileName}" iniciado.`, 'success');
+  };
+
+  const handleExportTransferSnapshot = async () => {
     if (backups[0]) {
-      const bytes = getBackupZipBytes(backups[0].id);
+      const bytes =
+        getBackupZipBytes(backups[0].id) ?? (await readBackupZipBytesAsync(backups[0].id));
       if (bytes) {
         triggerFileDownload(bytes, backups[0].fileName, 'application/zip');
         onNotify('Pacote pronto para levar para outro computador!', 'success');
@@ -363,11 +420,45 @@ export const BackupAndUpdatePanel: React.FC<{
             )}
 
             <div className="pt-2 border-t border-[#DCE3F2] space-y-2">
-              <ZincInput
-                label="Pasta extra (Pen drive / Google Drive sincronizado)"
-                value={settings.extraFolderPath}
-                onChange={(e) => updateSettings({ extraFolderPath: e.target.value })}
-              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex items-center gap-2 text-[0.76rem] text-[#0E1A3B] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.autoDailyBackup}
+                    onChange={(e) => updateSettings({ autoDailyBackup: e.target.checked })}
+                    className="accent-[#163BB8]"
+                  />
+                  <span>Backup automático diário</span>
+                </label>
+                {settings.autoDailyBackup && (
+                  <label className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#526082]">
+                    <span>Horário:</span>
+                    <input
+                      type="time"
+                      value={settings.autoBackupTime}
+                      onChange={(e) => updateSettings({ autoBackupTime: e.target.value })}
+                      className="px-2 py-1 rounded-lg border border-[#CED8EC] bg-white text-[#0E1A3B] text-[0.74rem]"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <div className="flex items-end gap-2">
+                <ZincInput
+                  label="Pasta de backup (PC / Pen drive / Google Drive sincronizado)"
+                  value={settings.extraFolderPath}
+                  placeholder="Nenhuma pasta escolhida"
+                  onChange={(e) => updateSettings({ extraFolderPath: e.target.value })}
+                />
+                <ZincButton variant="outline" size="sm" onClick={handleChooseBackupFolder}>
+                  Escolher pasta
+                </ZincButton>
+              </div>
+              {!settings.extraFolderPath.trim() && (
+                <p className="text-[0.69rem] text-[#B45309]">
+                  Sem pasta definida, os backups ficam limitados ao espaço do navegador e ao arquivo .zip baixado.
+                </p>
+              )}
               <ZincInput
                 type="password"
                 label="Senha opcional para proteger o próximo backup (AES-256)"
@@ -447,6 +538,7 @@ export const BackupAndUpdatePanel: React.FC<{
                       </p>
                       <p className="text-[0.7rem] text-[#526082] zinc-tabular">
                         {b.createdAtLabel} · {BACKUP_REASON_LABELS[b.reason] ?? b.reason} · v{b.zincVersion} · {formatBytesReadable(b.sizeBytes)}
+                        {b.storageMode === 'file' ? ' · Arquivo na pasta' : ' · Cópia local'}
                         {b.encrypted ? ' · AES-256' : ''}
                         {b.integrityOk ? ' · Íntegro' : ''}
                       </p>
@@ -456,13 +548,7 @@ export const BackupAndUpdatePanel: React.FC<{
                       <ZincButton
                         variant="outline"
                         size="sm"
-                        onClick={() => {
-                          const bytes = getBackupZipBytes(b.id);
-                          if (bytes) {
-                            triggerFileDownload(bytes, b.fileName, 'application/zip');
-                            onNotify(`Download de "${b.fileName}" iniciado.`, 'success');
-                          }
-                        }}
+                        onClick={() => void handleDownloadBackupZip(b.id, b.fileName)}
                       >
                         <Download className="w-3.5 h-3.5" /> ZIP
                       </ZincButton>
