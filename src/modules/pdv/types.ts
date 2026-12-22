@@ -23,6 +23,7 @@ export interface PdvCartItem {
   quantidade: number;
   valorUnitarioCents: Cents;
   descontoCents: Cents;
+  estoqueBaixado?: number;
 }
 
 export interface PdvSale {

@@ -293,11 +293,12 @@ export const useCatalogStore = create<CatalogStoreState>((set, get) => ({
       const items = state.items.map((item) => {
         if (item.id !== id) return item;
         const nextStock = Math.max(0, item.estoqueTotal + Math.round(delta));
+        const appliedDelta = nextStock - item.estoqueTotal;
         const movement: ProductMovement = {
           id: `mv-${generateId().slice(0, 8)}`,
           data: getTodayIsoDate(),
           tipo,
-          quantidade: Math.round(delta),
+          quantidade: appliedDelta,
           motivo: motivo.trim() || 'Ajuste manual de estoque',
           usuario: actorName,
         };

@@ -5,6 +5,13 @@ import { todayLocal } from '../../shared/utils/dates';
 import { buildPixBrCodeResult, crc16Ccitt } from '../../shared/utils/pix';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { useCatalogStore } from '../catalogo/catalogStore';
+import type { CatalogItem } from '../catalogo/types';
+import { useStockStore } from '../estoque/stockStore';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
+import {
+  checkItemAvailabilityForRental,
+  getRegisteredOptionHolds,
+} from '../locacao/rentalAvailabilityEngine';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import type {
   CashRegisterSession,
@@ -168,6 +175,54 @@ export function computeRegisterCashBreakdown(
   };
 }
 
+/**
+ * Calcula o estoque próprio realmente disponível hoje para venda imediata no PDV.
+ * Subaluguéis de terceiros não entram (não podem ser vendidos) e serviços são ilimitados.
+ */
+export function getPdvAvailableStock(
+  product: CatalogItem,
+  todayIsoStr: string = todayLocal()
+): number {
+  if (
+    product.excluidoEm ||
+    product.status === 'inativo' ||
+    product.status === 'descontinuado' ||
+    product.status === 'manutencao'
+  ) {
+    return 0;
+  }
+  if (product.tipo === 'servico') {
+    return Number.POSITIVE_INFINITY;
+  }
+  const totalOwn = Math.max(0, product.estoqueTotal);
+  if (totalOwn === 0) return 0;
+
+  const catalog = useCatalogStore.getState().items;
+  const rentals = useRentalsStore.getState().rentals;
+  const maintenanceOrders = useStockStore.getState().maintenanceOrders;
+  const kits = useKitsGalleryStore.getState().kits;
+  const optionHolds = getRegisteredOptionHolds();
+
+  const report = checkItemAvailabilityForRental(
+    product,
+    1,
+    todayIsoStr,
+    todayIsoStr,
+    catalog,
+    rentals,
+    maintenanceOrders,
+    [],
+    {
+      folgaPreparoHoras: 0,
+      folgaHigienizacaoHoras: 0,
+      todayIso: todayIsoStr,
+      kits,
+      optionHolds,
+    }
+  );
+  return Math.min(totalOwn, Math.max(0, report.availableQty));
+}
+
 export interface PdvStoreState extends PersistedPdvState {
   openRegister: (valorInicialCents: number, operador: string) => void;
   addCashMovement: (tipo: 'sangria' | 'suprimento', valorCents: number, motivo: string, operador: string) => void;
@@ -284,6 +339,44 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       return { ok: false, error: 'Adicione pelo menos 1 item ao carrinho.' };
     }
 
+    const catalogItems = useCatalogStore.getState().items;
+    const requestedByProduct = new Map<string, number>();
+
+    for (const item of input.itens) {
+      if (!Number.isFinite(item.quantidade) || item.quantidade <= 0 || Math.floor(item.quantidade) !== item.quantidade) {
+        return {
+          ok: false,
+          error: `Quantidade inválida para "${item.nome || item.codigo}".`,
+        };
+      }
+      requestedByProduct.set(
+        item.productId,
+        (requestedByProduct.get(item.productId) ?? 0) + item.quantidade
+      );
+    }
+
+    for (const [productId, requestedQty] of requestedByProduct.entries()) {
+      const product = catalogItems.find((p) => p.id === productId);
+      if (!product) {
+        // Item avulso não cadastrado no catálogo não baixa estoque (estoqueBaixado = 0)
+        continue;
+      }
+      if (product.excluidoEm) {
+        return {
+          ok: false,
+          error: `Produto "${product.nome}" foi excluído do catálogo e não pode ser vendido.`,
+        };
+      }
+      if (product.tipo === 'servico') continue;
+      const availableQty = getPdvAvailableStock(product);
+      if (requestedQty > availableQty) {
+        return {
+          ok: false,
+          error: `Estoque insuficiente para ${product.nome}: disponível ${availableQty} un, solicitado ${requestedQty} un.`,
+        };
+      }
+    }
+
     const subtotalCents = input.itens.reduce(
       (s, i) => s + Math.max(0, i.valorUnitarioCents * i.quantidade - i.descontoCents),
       0
@@ -298,6 +391,27 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       'PDV',
       get().sales.map((s) => s.numero)
     );
+
+    // Baixa automática no estoque registrando exatamente quanto foi efetivamente baixado
+    const itensComBaixa: PdvCartItem[] = input.itens.map((item) => {
+      const current = useCatalogStore.getState().items.find((p) => p.id === item.productId);
+      if (!current || current.tipo === 'servico') {
+        return { ...item, estoqueBaixado: 0 };
+      }
+      const before = Math.max(0, current.estoqueTotal);
+      useCatalogStore
+        .getState()
+        .adjustStock(item.productId, -item.quantidade, `Venda ${numero}`, 'saida', input.operador);
+      const after = Math.max(
+        0,
+        useCatalogStore.getState().items.find((p) => p.id === item.productId)?.estoqueTotal ?? before
+      );
+      return {
+        ...item,
+        estoqueBaixado: Math.max(0, before - after),
+      };
+    });
+
     const sale: PdvSale = {
       id: `pdv-${generateId().slice(0, 8)}`,
       numero,
@@ -308,7 +422,7 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       vendedor: input.vendedor,
       vendedorId: input.vendedorId,
       clienteNome: input.clienteNome.trim() || 'Consumidor balcão',
-      itens: input.itens,
+      itens: itensComBaixa,
       subtotalCents,
       descontoGeralCents: input.descontoGeralCents,
       totalCents,
@@ -317,13 +431,6 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       observacao: input.observacao?.trim() || undefined,
       status: 'concluida',
     };
-
-    // Baixa automática no estoque
-    for (const item of input.itens) {
-      useCatalogStore
-        .getState()
-        .adjustStock(item.productId, -item.quantidade, `Venda ${numero}`, 'saida', input.operador);
-    }
 
     set((state) => {
       const next = { ...state, sales: [sale, ...state.sales] };
@@ -339,11 +446,37 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
     if (!sale) return { ok: false, error: 'Venda não encontrada.' };
     if (sale.status === 'estornada') return { ok: false, error: 'Venda já estornada.' };
 
-    // Devolve itens ao estoque
+    // Devolve ao estoque somente o que realmente foi baixado nesta venda
     for (const item of sale.itens) {
-      useCatalogStore
-        .getState()
-        .adjustStock(item.productId, item.quantidade, `Estorno ${sale.numero}: ${motivo}`, 'entrada', operador);
+      let qtyToRestore = 0;
+      if (typeof item.estoqueBaixado === 'number') {
+        qtyToRestore = Math.max(0, Math.min(item.quantidade, Math.round(item.estoqueBaixado)));
+      } else {
+        const current = useCatalogStore.getState().items.find((p) => p.id === item.productId);
+        if (current && current.tipo !== 'servico') {
+          const deductedFromHistory = current.movimentacoes
+            .filter(
+              (mv) =>
+                mv.tipo === 'saida' &&
+                mv.quantidade < 0 &&
+                mv.motivo.trim() === `Venda ${sale.numero}`
+            )
+            .reduce((sum, mv) => sum + Math.abs(mv.quantidade), 0);
+          qtyToRestore = Math.max(0, Math.min(item.quantidade, deductedFromHistory));
+        }
+      }
+
+      if (qtyToRestore > 0) {
+        useCatalogStore
+          .getState()
+          .adjustStock(
+            item.productId,
+            qtyToRestore,
+            `Estorno ${sale.numero}: ${motivo}`,
+            'entrada',
+            operador
+          );
+      }
     }
 
     const cashToRefund = netCashFromPayments(sale.pagamentos);

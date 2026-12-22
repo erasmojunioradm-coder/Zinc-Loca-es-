@@ -23,9 +23,11 @@ import {
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
+import { useStockStore } from '../estoque/stockStore';
+import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
-import { usePdvStore } from './pdvStore';
+import { getPdvAvailableStock, usePdvStore } from './pdvStore';
 import type { PdvCartItem, PdvPaymentMethod, PdvSale } from './types';
 
 export const PdvView: React.FC<{
@@ -35,7 +37,10 @@ export const PdvView: React.FC<{
   const company = useAccessStore((s) => s.company);
   const currentUserId = useAccessStore((s) => s.currentUserId);
   const catalog = useCatalogStore((s) => s.items).filter((i) => !i.excluidoEm);
-  const rentalsOpen = useRentalsStore((s) => s.rentals).filter((r) => r.saldoCents > 0);
+  const rentals = useRentalsStore((s) => s.rentals);
+  const rentalsOpen = rentals.filter((r) => r.saldoCents > 0);
+  const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
+  const optionHolds = useAdvancedRentalsStore((s) => s.optionHolds);
 
   const {
     register,
@@ -79,6 +84,14 @@ export const PdvView: React.FC<{
 
   const cashBreakdown = getExpectedRegisterCashBreakdown();
 
+  const availableByProductId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of catalog) {
+      map.set(item.id, getPdvAvailableStock(item));
+    }
+    return map;
+  }, [catalog, rentals, maintenanceOrders, optionHolds]);
+
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
     return catalog
@@ -90,17 +103,96 @@ export const PdvView: React.FC<{
   const descontoCents = Math.round((Number(descontoReais.replace(',', '.')) || 0) * 100);
   const totalCents = Math.max(0, subtotalCents - Math.max(0, descontoCents));
 
+  const validateCartStock = (itemsToCheck: PdvCartItem[]): string | null => {
+    for (const item of itemsToCheck) {
+      const prod = catalog.find((x) => x.id === item.productId);
+      if (!prod) return `Produto "${item.nome}" não está mais disponível.`;
+      if (prod.tipo === 'servico') continue;
+      const avail = getPdvAvailableStock(prod);
+      if (item.quantidade > avail) {
+        return `Estoque insuficiente para ${prod.nome}: disponível ${avail} un, no carrinho ${item.quantidade} un.`;
+      }
+    }
+    return null;
+  };
+
   const addToCart = (productId: string) => {
     const p = catalog.find((x) => x.id === productId);
     if (!p) return;
+    const avail = availableByProductId.get(p.id) ?? getPdvAvailableStock(p);
+    const currentQty = cart.find((i) => i.productId === p.id)?.quantidade ?? 0;
+
+    if (p.tipo !== 'servico') {
+      if (avail <= 0) {
+        onNotify(`${p.nome} está sem estoque disponível para venda.`, 'warning');
+        return;
+      }
+      if (currentQty + 1 > avail) {
+        onNotify(
+          `Quantidade máxima disponível atingida (${avail} un) para ${p.nome}.`,
+          'warning'
+        );
+        return;
+      }
+    }
+
     const price = p.precoVendaCents > 0 ? p.precoVendaCents : p.valorLocacaoCents;
     setCart((prev) => {
       const idx = prev.findIndex((i) => i.productId === p.id);
       if (idx >= 0) {
-        return prev.map((item, i) => (i === idx ? { ...item, quantidade: item.quantidade + 1 } : item));
+        return prev.map((item, i) =>
+          i === idx ? { ...item, quantidade: item.quantidade + 1 } : item
+        );
       }
-      return [...prev, { productId: p.id, codigo: p.codigo, nome: p.nome, quantidade: 1, valorUnitarioCents: price, descontoCents: 0 }];
+      return [
+        ...prev,
+        {
+          productId: p.id,
+          codigo: p.codigo,
+          nome: p.nome,
+          quantidade: 1,
+          valorUnitarioCents: price,
+          descontoCents: 0,
+        },
+      ];
     });
+  };
+
+  const setCartItemQuantity = (productId: string, rawQty: number) => {
+    if (!Number.isFinite(rawQty)) return;
+    const rounded = Math.round(rawQty);
+    if (rounded <= 0) {
+      setCart((prev) => prev.filter((i) => i.productId !== productId));
+      return;
+    }
+    const p = catalog.find((x) => x.id === productId);
+    if (!p) return;
+    const avail = availableByProductId.get(p.id) ?? getPdvAvailableStock(p);
+    if (p.tipo !== 'servico' && rounded > avail) {
+      onNotify(
+        `Estoque insuficiente para ${p.nome}: máximo disponível é ${avail} un.`,
+        'warning'
+      );
+      setCart((prev) =>
+        prev
+          .map((i) => (i.productId === productId ? { ...i, quantidade: Math.max(0, avail) } : i))
+          .filter((i) => i.quantidade > 0)
+      );
+      return;
+    }
+    setCart((prev) =>
+      prev.map((i) => (i.productId === productId ? { ...i, quantidade: rounded } : i))
+    );
+  };
+
+  const openPaymentModal = () => {
+    const stockErr = validateCartStock(cart);
+    if (stockErr) {
+      onNotify(stockErr, 'warning');
+      return;
+    }
+    setPayPart1Reais((totalCents / 100).toFixed(2));
+    setPayOpen(true);
   };
 
   // Atalhos de teclado do balcão
@@ -111,8 +203,7 @@ export const PdvView: React.FC<{
         searchRef.current?.focus();
       } else if (e.key === 'F4' && cart.length > 0) {
         e.preventDefault();
-        setPayPart1Reais((totalCents / 100).toFixed(2));
-        setPayOpen(true);
+        openPaymentModal();
       } else if (e.key === 'F8') {
         e.preventDefault();
         setCart([]);
@@ -125,7 +216,7 @@ export const PdvView: React.FC<{
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cart, clienteNome, descontoCents, onNotify, suspendSale, totalCents]);
+  }, [cart, clienteNome, descontoCents, onNotify, suspendSale, totalCents, catalog]);
 
   const pixResult = buildPixBrCodeResult({
     chavePix: company.chavePix,
@@ -137,6 +228,13 @@ export const PdvView: React.FC<{
   });
 
   const handleFinalizeSale = () => {
+    const stockErr = validateCartStock(cart);
+    if (stockErr) {
+      onNotify(stockErr, 'warning');
+      setPayOpen(false);
+      return;
+    }
+
     const part1 = splitEnabled
       ? Math.min(totalCents, Math.round((Number(payPart1Reais.replace(',', '.')) || 0) * 100))
       : totalCents;
@@ -278,10 +376,31 @@ export const PdvView: React.FC<{
                 onClick={() => {
                   const s = removeSuspended(suspended[0].id);
                   if (s) {
-                    setCart(s.itens);
+                    const adjustedItems: PdvCartItem[] = [];
+                    let hadAdjustment = false;
+                    for (const item of s.itens) {
+                      const prod = catalog.find((p) => p.id === item.productId);
+                      if (!prod) {
+                        hadAdjustment = true;
+                        continue;
+                      }
+                      const avail = availableByProductId.get(prod.id) ?? getPdvAvailableStock(prod);
+                      if (prod.tipo !== 'servico' && item.quantidade > avail) {
+                        hadAdjustment = true;
+                        if (avail > 0) adjustedItems.push({ ...item, quantidade: avail });
+                      } else {
+                        adjustedItems.push(item);
+                      }
+                    }
+                    setCart(adjustedItems);
                     setClienteNome(s.clienteNome);
                     setDescontoReais((s.descontoGeralCents / 100).toFixed(2));
-                    onNotify('Venda retomada!', 'info');
+                    onNotify(
+                      hadAdjustment
+                        ? 'Venda retomada com quantidades ajustadas ao estoque atual.'
+                        : 'Venda retomada!',
+                      hadAdjustment ? 'warning' : 'info'
+                    );
                   }
                 }}
               >
@@ -294,15 +413,24 @@ export const PdvView: React.FC<{
           <div className="flex-1 min-h-0 grid grid-cols-3 gap-2 overflow-auto content-start">
             {filteredProducts.map((p) => {
               const price = p.precoVendaCents > 0 ? p.precoVendaCents : p.valorLocacaoCents;
+              const avail = availableByProductId.get(p.id) ?? getPdvAvailableStock(p);
+              const outOfStock = p.tipo !== 'servico' && avail <= 0;
               return (
                 <button
                   key={p.id}
                   type="button"
+                  disabled={outOfStock}
                   onClick={() => addToCart(p.id)}
-                  className="text-left p-2.5 rounded-xl border border-[#DCE3F2] bg-white hover:border-[#163BB8] hover:bg-[#F5F8FE] transition-all cursor-pointer flex flex-col justify-between gap-1"
+                  className={`text-left p-2.5 rounded-xl border transition-all flex flex-col justify-between gap-1 ${
+                    outOfStock
+                      ? 'border-[#E5E9F2] bg-[#F8FAFC] opacity-60 cursor-not-allowed'
+                      : 'border-[#DCE3F2] bg-white hover:border-[#163BB8] hover:bg-[#F5F8FE] cursor-pointer'
+                  }`}
                 >
                   <div>
-                    <p className="text-[0.65rem] text-[#7C88A8] font-mono">{p.codigo} · Est.: {p.estoqueTotal}</p>
+                    <p className="text-[0.65rem] text-[#7C88A8] font-mono">
+                      {p.codigo} · {p.tipo === 'servico' ? 'Serviço' : outOfStock ? 'Sem estoque' : `Disp.: ${avail}`}
+                    </p>
                     <p className="text-[0.79rem] font-bold text-[#0E1A3B] leading-tight line-clamp-2">{p.nome}</p>
                   </div>
                   <p className="text-[0.9rem] font-extrabold text-[#163BB8] zinc-tabular">{formatBRL(price)}</p>
@@ -342,37 +470,49 @@ export const PdvView: React.FC<{
           </div>
 
           <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl">
-            {cart.map((item) => (
-              <div key={item.productId} className="p-2 flex items-center justify-between gap-2 text-[0.76rem]">
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold text-[#0E1A3B] truncate">{item.nome}</p>
-                  <p className="text-[0.68rem] text-[#526082] zinc-tabular">{formatBRL(item.valorUnitarioCents)}/un</p>
+            {cart.map((item) => {
+              const prod = catalog.find((p) => p.id === item.productId);
+              const isService = prod?.tipo === 'servico';
+              const avail = prod
+                ? (availableByProductId.get(prod.id) ?? getPdvAvailableStock(prod))
+                : 0;
+              const atLimit = !isService && item.quantidade >= avail;
+              return (
+                <div key={item.productId} className="p-2 flex items-center justify-between gap-2 text-[0.76rem]">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-[#0E1A3B] truncate">{item.nome}</p>
+                    <p className="text-[0.68rem] text-[#526082] zinc-tabular">
+                      {formatBRL(item.valorUnitarioCents)}/un{isService ? '' : ` · Disp.: ${avail}`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setCartItemQuantity(item.productId, item.quantidade - 1)}
+                      className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <input
+                      type="number"
+                      min={1}
+                      max={isService ? undefined : Math.max(1, avail)}
+                      value={item.quantidade}
+                      onChange={(e) => setCartItemQuantity(item.productId, Number(e.target.value))}
+                      className="w-10 text-center font-bold zinc-tabular rounded border border-[#CED8EC] py-0.5 text-[0.74rem]"
+                    />
+                    <button
+                      type="button"
+                      disabled={atLimit}
+                      onClick={() => addToCart(item.productId)}
+                      className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCart((prev) =>
-                        prev
-                          .map((i) => (i.productId === item.productId ? { ...i, quantidade: i.quantidade - 1 } : i))
-                          .filter((i) => i.quantidade > 0)
-                      )
-                    }
-                    className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer"
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <span className="w-6 text-center font-bold zinc-tabular">{item.quantidade}</span>
-                  <button
-                    type="button"
-                    onClick={() => addToCart(item.productId)}
-                    className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
             {cart.length === 0 && (
               <div className="py-10 text-center text-[0.76rem] text-[#7C88A8]">Clique em um produto à esquerda para iniciar.</div>
             )}
@@ -391,10 +531,7 @@ export const PdvView: React.FC<{
               variant="gold"
               className="w-full"
               disabled={!cart.length}
-              onClick={() => {
-                setPayPart1Reais((totalCents / 100).toFixed(2));
-                setPayOpen(true);
-              }}
+              onClick={openPaymentModal}
             >
               Finalizar venda (F4)
             </ZincButton>
