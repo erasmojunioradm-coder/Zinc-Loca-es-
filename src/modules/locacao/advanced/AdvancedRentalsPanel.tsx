@@ -19,6 +19,7 @@ import {
 } from '../../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../../shared/utils/money';
 import { useAccessStore } from '../../acesso/accessStore';
+import { hasSensitivePermission } from '../../acesso/permissions';
 import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
 import { isOptionHoldActiveAndValid } from '../rentalAvailabilityEngine';
@@ -63,6 +64,8 @@ export const AdvancedRentalsPanel: React.FC<{
     markWaitlistNotified,
     addVenue,
   } = useAdvancedRentalsStore();
+
+  const canApproveAddendum = hasSensitivePermission('aprovarAditivo');
 
   const [section, setSection] = useState<'aditivos' | 'espera' | 'locais' | 'danos'>('aditivos');
 
@@ -306,7 +309,12 @@ export const AdvancedRentalsPanel: React.FC<{
               onChange={(e) => setDescricao(e.target.value)}
               placeholder="Ex.: Pedido extra do cliente"
             />
-            <ZincButton variant="gold" onClick={handleCreateAddendum}>
+            {!canApproveAddendum && (
+              <div className="p-2.5 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[0.72rem] text-[#991B1B] font-semibold">
+                Seu perfil não possui autorização para emitir ou aprovar termos aditivos (aprovarAditivo).
+              </div>
+            )}
+            <ZincButton variant="gold" disabled={!canApproveAddendum} onClick={handleCreateAddendum}>
               <FilePlus2 className="w-3.5 h-3.5" />
               Emitir Termo Aditivo
             </ZincButton>
@@ -373,7 +381,10 @@ export const AdvancedRentalsPanel: React.FC<{
                           size="sm"
                           variant="outline"
                           className="zinc-no-print"
+                          disabled={!canApproveAddendum}
+                          title={!canApproveAddendum ? 'Perfil sem permissão para aprovar aditivo' : undefined}
                           onClick={() => {
+                            if (!canApproveAddendum) return;
                             if (signAddendum(adt.id, actorName)) {
                               onNotify(`Aditivo ${adt.numero} marcado como assinado!`, 'success');
                             }

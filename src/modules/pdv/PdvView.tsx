@@ -22,6 +22,12 @@ import {
 } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
+import {
+  getMaxDiscountPercent,
+  hasSensitivePermission,
+  logPermissionDenial,
+  validateDiscount,
+} from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
@@ -64,11 +70,18 @@ export const PdvView: React.FC<{
   const [descontoReais, setDescontoReais] = useState('0');
   const [notaExterna, setNotaExterna] = useState('');
 
+  const canCloseRegister = hasSensitivePermission('fecharCaixa');
+  const maxDiscountPercent = getMaxDiscountPercent();
+
   // Modais
   const [cashModal, setCashModal] = useState<'abrir' | 'fechar' | 'mov' | null>(null);
   const [cashAmountReais, setCashAmountReais] = useState('');
+  const [cashPin, setCashPin] = useState('');
   const [movKind, setMovKind] = useState<'sangria' | 'suprimento'>('sangria');
   const [movReason, setMovReason] = useState('');
+
+  const [refundSaleTarget, setRefundSaleTarget] = useState<PdvSale | null>(null);
+  const [refundPin, setRefundPin] = useState('');
 
   const [payOpen, setPayOpen] = useState(false);
   const [payMethod1, setPayMethod1] = useState<PdvPaymentMethod>('pix');
@@ -100,8 +113,10 @@ export const PdvView: React.FC<{
   }, [catalog, query]);
 
   const subtotalCents = cart.reduce((s, i) => s + i.valorUnitarioCents * i.quantidade - i.descontoCents, 0);
+  const grossSubtotalCents = cart.reduce((s, i) => s + i.valorUnitarioCents * i.quantidade, 0);
   const descontoCents = Math.round((Number(descontoReais.replace(',', '.')) || 0) * 100);
   const totalCents = Math.max(0, subtotalCents - Math.max(0, descontoCents));
+  const cartDiscountCheck = validateDiscount(descontoCents, grossSubtotalCents);
 
   const validateCartStock = (itemsToCheck: PdvCartItem[]): string | null => {
     for (const item of itemsToCheck) {
@@ -186,6 +201,13 @@ export const PdvView: React.FC<{
   };
 
   const openPaymentModal = () => {
+    if (!cartDiscountCheck.ok) {
+      onNotify(
+        cartDiscountCheck.error || 'Desconto informado excede o limite permitido.',
+        'warning'
+      );
+      return;
+    }
     const stockErr = validateCartStock(cart);
     if (stockErr) {
       onNotify(stockErr, 'warning');

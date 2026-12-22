@@ -3,6 +3,7 @@ import { isPlainObject, safeReadJson, safeWriteJson } from '../../../shared/stor
 import { generateId } from '../../../shared/utils/codes';
 import { todayLocal } from '../../../shared/utils/dates';
 import { nextYearlySequentialCode } from '../../../shared/utils/sequence';
+import { hasSensitivePermission, logPermissionDenial } from '../../acesso/permissions';
 import type { RentalRules } from '../../acesso/types';
 import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
@@ -207,6 +208,18 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
   },
 
   createAddendum: (input, rules, actorName) => {
+    if (!hasSensitivePermission('aprovarAditivo')) {
+      logPermissionDenial(
+        'Aprovação de termo aditivo',
+        `Tentativa de emitir aditivo na locação ${input.rentalId} por ${actorName}`
+      );
+      set({
+        lastAddendumError:
+          'Permissão negada: seu perfil não possui autorização para emitir ou aprovar termos aditivos (aprovarAditivo).',
+      });
+      return null;
+    }
+
     const rental = useRentalsStore.getState().rentals.find((r) => r.id === input.rentalId);
     if (!rental) {
       set({ lastAddendumError: 'Locação não encontrada para emitir o aditivo.' });
@@ -379,6 +392,13 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
   },
 
   signAddendum: (addendumId, actorName) => {
+    if (!hasSensitivePermission('aprovarAditivo')) {
+      logPermissionDenial(
+        'Assinatura de termo aditivo',
+        `Tentativa de assinar aditivo ${addendumId} por ${actorName}`
+      );
+      return false;
+    }
     const target = get().addendums.find((a) => a.id === addendumId);
     if (!target || target.assinado) return false;
     const rental = useRentalsStore.getState().rentals.find((r) => r.id === target.rentalId);

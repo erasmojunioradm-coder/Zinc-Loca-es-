@@ -21,6 +21,7 @@ import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { generateId } from '../../shared/utils/codes';
 import { useAccessStore } from '../acesso/accessStore';
+import { hasSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { validateRentalDates } from '../locacao/rentalsStore';
@@ -51,7 +52,8 @@ export const QuotesView: React.FC<{
   const [conflictModal, setConflictModal] = useState<{ quote: QuoteRecord; error: string } | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
 
-  // Novo orçamento rápido
+  const canAlterReturnDate = hasSensitivePermission('alterarDevolucaoSugerida');
+
   const [clienteId, setClienteId] = useState(customers[0]?.id ?? '');
   const [eventoTipo, setEventoTipo] = useState('Casamento');
   const [localEvento, setLocalEvento] = useState('Salão Jardim');
@@ -62,6 +64,14 @@ export const QuotesView: React.FC<{
   const [qty, setQty] = useState(30);
   const [freteReais, setFreteReais] = useState('150');
   const [hold24h, setHold24h] = useState(true);
+
+  React.useEffect(() => {
+    if (!canAlterReturnDate && dataEvento) {
+      const baseDate = rentalRules.devolucaoModo === 'retirada_mais_dias' ? dataRetirada : dataEvento;
+      const expected = addDaysLocal(baseDate, rentalRules.devolucaoDiasPadrao);
+      setDataDevolucao(expected);
+    }
+  }, [canAlterReturnDate, dataEvento, dataRetirada, rentalRules]);
 
   const kpis = useMemo(() => {
     const converted = quotes.filter((q) => q.status === 'convertido' || q.status === 'aprovado').length;
@@ -176,8 +186,20 @@ export const QuotesView: React.FC<{
             <ZincInput label="Tipo de evento" value={eventoTipo} onChange={(e) => setEventoTipo(e.target.value)} />
             <ZincInput label="Local" value={localEvento} onChange={(e) => setLocalEvento(e.target.value)} />
             <ZincInput label="Retirada / Entrega" type="date" value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} />
-            <ZincInput label="Data do evento" type="date" value={dataEvento} onChange={(e) => setDataEvento(e.target.value)} />
-            <ZincInput label="Devolução prevista" type="date" value={dataDevolucao} onChange={(e) => setDataDevolucao(e.target.value)} />
+            <div className="space-y-1">
+              <ZincInput
+                label="Devolução prevista"
+                type="date"
+                value={dataDevolucao}
+                disabled={!canAlterReturnDate}
+                onChange={(e) => setDataDevolucao(e.target.value)}
+              />
+              {!canAlterReturnDate && (
+                <p className="text-[0.67rem] text-[#7C88A8]">
+                  Calculada automaticamente pelas regras.
+                </p>
+              )}
+            </div>
             <ZincSelect
               label="Produto principal"
               value={productId}

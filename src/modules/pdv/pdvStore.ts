@@ -4,6 +4,11 @@ import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { buildPixBrCodeResult, crc16Ccitt } from '../../shared/utils/pix';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
+import {
+  hasSensitivePermission,
+  logPermissionDenial,
+  validateDiscount,
+} from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import type { CatalogItem } from '../catalogo/types';
 import { useStockStore } from '../estoque/stockStore';
@@ -305,6 +310,13 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
   },
 
   closeRegister: (valorContadoCents) => {
+    if (!hasSensitivePermission('fecharCaixa')) {
+      logPermissionDenial(
+        'Fechamento de caixa',
+        'Tentativa de fechar sessão de caixa sem permissão fecharCaixa'
+      );
+      return null;
+    }
     const reg = get().register;
     if (!reg || reg.status !== 'aberto') return null;
     const expectedCents = get().computeExpectedRegisterCash();
@@ -377,6 +389,22 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       }
     }
 
+    const grossSubtotalCents = input.itens.reduce(
+      (s, i) => s + Math.max(0, i.valorUnitarioCents * i.quantidade),
+      0
+    );
+    const itemDiscountsCents = input.itens.reduce((s, i) => s + Math.max(0, i.descontoCents), 0);
+    const totalDiscountCents = itemDiscountsCents + Math.max(0, input.descontoGeralCents);
+
+    const discountCheck = validateDiscount(totalDiscountCents, grossSubtotalCents);
+    if (!discountCheck.ok) {
+      logPermissionDenial(
+        'Desconto em venda PDV',
+        discountCheck.error ?? 'Desconto acima do limite permitido'
+      );
+      return { ok: false, error: discountCheck.error };
+    }
+
     const subtotalCents = input.itens.reduce(
       (s, i) => s + Math.max(0, i.valorUnitarioCents * i.quantidade - i.descontoCents),
       0
@@ -401,7 +429,14 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       const before = Math.max(0, current.estoqueTotal);
       useCatalogStore
         .getState()
-        .adjustStock(item.productId, -item.quantidade, `Venda ${numero}`, 'saida', input.operador);
+        .adjustStock(
+          item.productId,
+          -item.quantidade,
+          `Venda ${numero}`,
+          'saida',
+          input.operador,
+          { systemSource: 'pdv' }
+        );
       const after = Math.max(
         0,
         useCatalogStore.getState().items.find((p) => p.id === item.productId)?.estoqueTotal ?? before
@@ -474,7 +509,8 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
             qtyToRestore,
             `Estorno ${sale.numero}: ${motivo}`,
             'entrada',
-            operador
+            operador,
+            { systemSource: 'pdv' }
           );
       }
     }

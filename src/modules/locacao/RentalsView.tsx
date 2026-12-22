@@ -301,9 +301,9 @@ export const RentalsView: React.FC<{
           performCheckout(opTarget.id, recebedor, excecao, actorName);
           onNotify(`Saída liberada! ${opTarget.numero} agora está NA RUA.`, 'success');
         }}
-        onReturn={(conference, justificativa) => {
+        onReturn={(conference, justificativa, options) => {
           if (!opTarget) return;
-          const res = performReturn(opTarget.id, conference, justificativa, actorName);
+          const res = performReturn(opTarget.id, conference, justificativa, actorName, options);
           if (!res.ok) {
             onNotify(res.error || 'Não foi possível concluir a devolução.', 'warning');
             return;

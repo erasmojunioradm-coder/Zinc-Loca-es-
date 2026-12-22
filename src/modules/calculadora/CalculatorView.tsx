@@ -24,6 +24,7 @@ import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
+import { getMaxDiscountPercent } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useStockStore } from '../estoque/stockStore';
@@ -522,22 +523,28 @@ export const CalculatorView: React.FC<{
                     className="w-full rounded-[0.65rem] border border-[#CED8EC] bg-white disabled:bg-[#F1F5FC] px-3 py-2 text-[0.82rem] text-[#0E1A3B] zinc-tabular focus:border-[#163BB8] focus:outline-none"
                   />
                 </label>
-                <ZincInput
-                  label="Desconto (%)"
-                  type="number"
-                  min={0}
-                  max={50}
-                  value={String(input.descontoPercent)}
-                  onChange={(e) =>
-                    setInput((prev) => ({
-                      ...prev,
-                      descontoPercent: Math.max(
-                        0,
-                        Math.min(50, parseFloat(e.target.value || '0') || 0)
-                      ),
-                    }))
-                  }
-                />
+                <div>
+                  <ZincInput
+                    label="Desconto (%)"
+                    type="number"
+                    min={0}
+                    max={getMaxDiscountPercent()}
+                    value={String(input.descontoPercent)}
+                    onChange={(e) => {
+                      const maxAllowed = getMaxDiscountPercent();
+                      setInput((prev) => ({
+                        ...prev,
+                        descontoPercent: Math.max(
+                          0,
+                          Math.min(maxAllowed, parseFloat(e.target.value || '0') || 0)
+                        ),
+                      }));
+                    }}
+                  />
+                  <p className="mt-1 text-[0.67rem] text-[#7C88A8]">
+                    Máx. permitido: {getMaxDiscountPercent()}%
+                  </p>
+                </div>
               </div>
 
               {customers.length > 0 && (

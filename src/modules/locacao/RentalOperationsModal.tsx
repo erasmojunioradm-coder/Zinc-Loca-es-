@@ -4,6 +4,7 @@ import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
+import { hasSensitivePermission } from '../acesso/permissions';
 import {
   getReturnConferenceLines,
   getReturnLineLimit,
@@ -18,17 +19,22 @@ export const RentalOperationsModal: React.FC<{
   onCheckout: (recebedorNome: string, excecao: boolean) => void;
   onReturn: (
     conference: Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>,
-    justificativa: string
+    justificativa: string,
+    options?: { waiveDamages?: boolean }
   ) => void;
 }> = ({ mode, rental, onClose, onCheckout, onReturn }) => {
   const kits = useKitsGalleryStore((s) => s.kits);
   const catalog = useCatalogStore((s) => s.items);
   const [recebedor, setRecebedor] = useState('');
   const [excecao, setExcecao] = useState(false);
+  const [waiveDamages, setWaiveDamages] = useState(false);
   const [justificativa, setJustificativa] = useState('Item danificado/quebrado conferido na devolução');
   const [rows, setRows] = useState<
     Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>
   >([]);
+
+  const canReleaseWithoutSignal = hasSensitivePermission('liberarRetiradaSemSinal');
+  const canWaiveDamages = hasSensitivePermission('perdoarAtrasoOuDano');
 
   const returnLines = useMemo(
     () => (mode === 'devolucao' && rental ? getReturnConferenceLines(rental, kits, catalog) : []),
@@ -86,17 +92,30 @@ export const RentalOperationsModal: React.FC<{
       {mode === 'saida' ? (
         <div className="flex flex-col gap-3">
           {needsException && (
-            <div className="p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[0.76rem] text-[#92400E]">
-              <strong>Atenção:</strong> este contrato ainda não está assinado ou está com sinal pendente. Para liberar mesmo assim, marque a autorização excepcional (fica auditada).
-              <label className="mt-1.5 flex items-center gap-2 font-bold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={excecao}
-                  onChange={(e) => setExcecao(e.target.checked)}
-                  className="accent-[#D97706]"
-                />
-                Autorizo liberação excepcional registrada
-              </label>
+            <div className={`p-3 rounded-xl border text-[0.76rem] ${
+              canReleaseWithoutSignal
+                ? 'bg-[#FEF3C7] border-[#FCD34D] text-[#92400E]'
+                : 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]'
+            }`}>
+              <strong>Atenção:</strong> este contrato ainda não está assinado ou está com sinal pendente.
+              {canReleaseWithoutSignal ? (
+                <>
+                  {' '}Para liberar mesmo assim, marque a autorização excepcional (fica auditada).
+                  <label className="mt-1.5 flex items-center gap-2 font-bold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={excecao}
+                      onChange={(e) => setExcecao(e.target.checked)}
+                      className="accent-[#D97706]"
+                    />
+                    Autorizo liberação excepcional registrada
+                  </label>
+                </>
+              ) : (
+                <p className="mt-1 font-semibold text-[#B91C1C]">
+                  Seu perfil de acesso não possui permissão para liberar saídas sem sinal ou contrato assinado (liberarRetiradaSemSinal).
+                </p>
+              )}
             </div>
           )}
 
@@ -130,7 +149,7 @@ export const RentalOperationsModal: React.FC<{
               </ZincButton>
               <ZincButton
                 size="sm"
-                disabled={needsException && !excecao}
+                disabled={needsException && (!canReleaseWithoutSignal || !excecao)}
                 onClick={() => {
                   onCheckout(recebedor || rental.clienteNome, excecao);
                   onClose();
@@ -262,6 +281,23 @@ export const RentalOperationsModal: React.FC<{
               <strong>
                 Cobrança de reposição apurada: {formatBRL(estimatedDamageCents)} (quebrados vão automaticamente para Manutenção).
               </strong>
+              <label className={`flex items-center gap-2 text-[0.74rem] font-semibold ${
+                !canWaiveDamages ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+              }`}>
+                <input
+                  type="checkbox"
+                  checked={waiveDamages}
+                  disabled={!canWaiveDamages}
+                  onChange={(e) => setWaiveDamages(e.target.checked)}
+                  className="accent-[#B0185A]"
+                />
+                Perdoar cobrança de reposição / avarias do cliente
+                {!canWaiveDamages && (
+                  <span className="text-[0.68rem] text-[#B91C1C] font-normal">
+                    (Sem permissão de perdoar atrasos ou danos)
+                  </span>
+                )}
+              </label>
               <ZincInput
                 label="Justificativa"
                 value={justificativa}
@@ -279,7 +315,7 @@ export const RentalOperationsModal: React.FC<{
               disabled={!returnValidation.ok}
               onClick={() => {
                 if (!returnValidation.ok) return;
-                onReturn(rows, justificativa);
+                onReturn(rows, justificativa, { waiveDamages });
                 onClose();
               }}
             >

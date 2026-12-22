@@ -33,6 +33,11 @@ import {
   expandRentalDemandByProduct,
 } from './rentalAvailabilityEngine';
 import { computeRentalFinancials } from './rentalPricing';
+import {
+  getMaxDiscountPercent,
+  hasSensitivePermission,
+  validateDiscount,
+} from '../acesso/permissions';
 import { isCurrentUserAdmin, useRentalsStore, validateRentalDates } from './rentalsStore';
 import { PaymentPanelModal } from './PaymentPanelModal';
 import type { PaymentEntry, RentalContract, RentalItemLine } from './types';
@@ -155,12 +160,12 @@ export const NewRentalWizard: React.FC<{
   const urgenciaParsed = useMemo(() => parseNonNegativeAmount(urgenciaText), [urgenciaText]);
   const caucaoParsed = useMemo(() => parseNonNegativeAmount(caucaoText), [caucaoText]);
 
-  const hasFinancialError =
-    descontoParsed.invalid ||
-    freteParsed.invalid ||
-    montagemParsed.invalid ||
-    urgenciaParsed.invalid ||
-    caucaoParsed.invalid;
+  const canAlterReturnDate = hasSensitivePermission('alterarDevolucaoSugerida');
+  const canReleaseWithoutSignal = hasSensitivePermission('liberarRetiradaSemSinal');
+  const canViewCostsAndProfit = hasSensitivePermission('verCustosELucro');
+  const maxDiscountPercent = getMaxDiscountPercent();
+
+
 
   const blockWindow = useMemo(
     () =>
@@ -201,6 +206,19 @@ export const NewRentalWizard: React.FC<{
       valorPagoCents,
     ]
   );
+
+  const discountCheck = useMemo(
+    () => validateDiscount(descontoParsed.cents, financials.subtotalCents),
+    [descontoParsed.cents, financials.subtotalCents]
+  );
+
+  const hasFinancialError =
+    descontoParsed.invalid ||
+    freteParsed.invalid ||
+    montagemParsed.invalid ||
+    urgenciaParsed.invalid ||
+    caucaoParsed.invalid ||
+    !discountCheck.ok;
 
   const statusPagamento: RentalContract['statusPagamento'] =
     financials.saldoCents === 0
@@ -580,10 +598,16 @@ export const NewRentalWizard: React.FC<{
               <ZincInput
                 label="Devolução prevista (sugerida)"
                 type="date"
+                disabled={!canAlterReturnDate}
                 min={(dataEvento && dataEvento >= dataRetirada ? dataEvento : dataRetirada) || undefined}
                 value={dataDevolucao}
                 onChange={(e) => setDataDevolucao(e.target.value)}
               />
+              {!canAlterReturnDate && (
+                <p className="col-span-3 text-[0.68rem] text-[#526082] italic">
+                  Data de devolução calculada automaticamente pelas regras da empresa (+{rentalRules.devolucaoDiasPadrao}d). Apenas Gerente ou Admin podem alterar.
+                </p>
+              )}
 
               {dateError ? (
                 <div
@@ -777,7 +801,11 @@ export const NewRentalWizard: React.FC<{
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <ZincInput label="Desconto (R$)" placeholder="0,00" value={descontoText} onChange={(e) => setDescontoText(e.target.value)} />
+                <p className="text-[0.66rem] text-[#526082] mt-0.5">
+                  Máx. permitido: {maxDiscountPercent}% ({formatBRL(Math.round((financials.subtotalCents * maxDiscountPercent) / 100))})
+                </p>
                 {descontoParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{descontoParsed.error}</p>}
+                {!discountCheck.ok && <p className="text-[0.68rem] text-[#B91C1C] font-semibold mt-1">{discountCheck.error}</p>}
               </div>
               <div>
                 <ZincInput label="Frete / entrega (R$)" placeholder="0,00" value={freteText} onChange={(e) => setFreteText(e.target.value)} />
@@ -795,12 +823,19 @@ export const NewRentalWizard: React.FC<{
                 <ZincInput label="Caução / garantia (R$)" placeholder="0,00" value={caucaoText} onChange={(e) => setCaucaoText(e.target.value)} />
                 {caucaoParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{caucaoParsed.error}</p>}
               </div>
-              <div className="p-3 rounded-xl bg-[#E7F8EE] border border-[#BBF7D0]">
-                <p className="text-[0.68rem] font-semibold text-[#15803D]">Lucro estimado (Admin)</p>
-                <p className="text-[1rem] font-extrabold text-[#15803D] zinc-tabular">
-                  {formatBRL(financials.estimatedProfitCents)}
-                </p>
-              </div>
+              {canViewCostsAndProfit ? (
+                <div className="p-3 rounded-xl bg-[#E7F8EE] border border-[#BBF7D0]">
+                  <p className="text-[0.68rem] font-semibold text-[#15803D]">Lucro estimado (Admin)</p>
+                  <p className="text-[1rem] font-extrabold text-[#15803D] zinc-tabular">
+                    {formatBRL(financials.estimatedProfitCents)}
+                  </p>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2]">
+                  <p className="text-[0.68rem] font-semibold text-[#526082]">Lucro estimado</p>
+                  <p className="text-[0.85rem] font-bold text-[#7C88A8]">Acesso restrito</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -840,19 +875,27 @@ export const NewRentalWizard: React.FC<{
               </div>
 
               {belowSignal && (
-                <label className="flex items-start gap-2 p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[0.74rem] text-[#92400E] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={confirmWithoutSignal}
-                    onChange={(e) => setConfirmWithoutSignal(e.target.checked)}
-                    className="mt-0.5 accent-[#163BB8]"
-                  />
-                  <span>
-                    {statusPagamento === 'parcial'
-                      ? `O valor lançado (${formatBRL(valorPagoCents)}) está abaixo do sinal sugerido (${formatBRL(financials.sinalSugeridoCents)}). Autorizo confirmar esta locação mesmo assim.`
-                      : 'Autorizo confirmar esta locação mesmo sem receber o sinal agora.'}
-                  </span>
-                </label>
+                <div className="p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[0.74rem] text-[#92400E]">
+                  <label className={`flex items-start gap-2 ${canReleaseWithoutSignal ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'}`}>
+                    <input
+                      type="checkbox"
+                      disabled={!canReleaseWithoutSignal}
+                      checked={confirmWithoutSignal}
+                      onChange={(e) => setConfirmWithoutSignal(e.target.checked)}
+                      className="mt-0.5 accent-[#163BB8]"
+                    />
+                    <span>
+                      {statusPagamento === 'parcial'
+                        ? `O valor lançado (${formatBRL(valorPagoCents)}) está abaixo do sinal sugerido (${formatBRL(financials.sinalSugeridoCents)}). Autorizo confirmar esta locação mesmo assim.`
+                        : 'Autorizo confirmar esta locação mesmo sem receber o sinal agora.'}
+                    </span>
+                  </label>
+                  {!canReleaseWithoutSignal && (
+                    <p className="text-[0.68rem] text-[#B91C1C] font-semibold mt-1">
+                      Ação bloqueada: seu perfil não possui autorização para confirmar locações sem sinal (exige Gerente ou Admin).
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -866,17 +909,25 @@ export const NewRentalWizard: React.FC<{
                 e disponível para assinatura eletrônica na aba <strong>Em andamento</strong>.
               </div>
               {belowSignal && (
-                <label className="flex items-start gap-2 p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[0.74rem] text-[#92400E] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={confirmWithoutSignal}
-                    onChange={(e) => setConfirmWithoutSignal(e.target.checked)}
-                    className="mt-0.5 accent-[#163BB8]"
-                  />
-                  <span>
-                    Autorizo confirmar esta locação mesmo sem atingir o sinal sugerido ({formatBRL(financials.sinalSugeridoCents)}).
-                  </span>
-                </label>
+                <div className="p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[0.74rem] text-[#92400E]">
+                  <label className={`flex items-start gap-2 ${canReleaseWithoutSignal ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'}`}>
+                    <input
+                      type="checkbox"
+                      disabled={!canReleaseWithoutSignal}
+                      checked={confirmWithoutSignal}
+                      onChange={(e) => setConfirmWithoutSignal(e.target.checked)}
+                      className="mt-0.5 accent-[#163BB8]"
+                    />
+                    <span>
+                      Autorizo confirmar esta locação mesmo sem atingir o sinal sugerido ({formatBRL(financials.sinalSugeridoCents)}).
+                    </span>
+                  </label>
+                  {!canReleaseWithoutSignal && (
+                    <p className="text-[0.68rem] text-[#B91C1C] font-semibold mt-1">
+                      Ação bloqueada: apenas Gerente e Admin podem autorizar confirmação sem sinal.
+                    </p>
+                  )}
+                </div>
               )}
               {hasConflict && (
                 <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[0.75rem] space-y-2">

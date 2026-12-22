@@ -254,7 +254,7 @@ export interface RentalsStoreState {
     conference: ReturnConferenceEntry[],
     justificativaDanos: string,
     actorName: string,
-    options?: { kits?: ThemeKit[]; catalog?: CatalogItem[] }
+    options?: { kits?: ThemeKit[]; catalog?: CatalogItem[]; waiveDamages?: boolean }
   ) => { ok: boolean; error?: string; totalDamagesCents: number };
 
   signRentalContract: (
@@ -371,12 +371,15 @@ export interface CreateRentalOptions {
   nowIso?: string;
 }
 
+import {
+  hasSensitivePermission,
+  logPermissionDenial,
+  validateDiscount,
+} from '../acesso/permissions';
+import { addDaysLocal } from '../../shared/utils/dates';
+
 export function canCurrentUserCancelSignedContract(): boolean {
-  const access = useAccessStore.getState();
-  const user = access.users.find((u) => u.id === access.currentUserId);
-  if (!user) return false;
-  const role = access.roles.find((r) => r.id === user.papelId);
-  return Boolean(role?.sensitive.cancelarContratoAssinado);
+  return hasSensitivePermission('cancelarContratoAssinado');
 }
 
 export function isCurrentUserAdmin(): boolean {
@@ -413,6 +416,41 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     );
     if (dateError) {
       throw new Error(dateError);
+    }
+
+    // 1. Validação da permissão sensível maxDescontoPercent
+    const baseSubtotalCents =
+      input.itens.reduce((sum, item) => sum + item.valorUnitarioCents * item.quantidade, 0) ||
+      input.subtotalCents;
+    const discountCheck = validateDiscount(input.descontoCents, baseSubtotalCents);
+    if (!discountCheck.ok) {
+      logPermissionDenial(
+        'Desconto em locação',
+        discountCheck.error ?? 'Desconto acima do limite permitido'
+      );
+      throw new Error(discountCheck.error);
+    }
+
+    // 2. Validação da permissão sensível alterarDevolucaoSugerida
+    if (
+      input.dataEvento &&
+      input.dataDevolucaoPrevista &&
+      !hasSensitivePermission('alterarDevolucaoSugerida')
+    ) {
+      const rentalRules = useAccessStore.getState().rentalRules;
+      const expectedReturn = addDaysLocal(
+        rentalRules.devolucaoModo === 'retirada_mais_dias' ? input.dataRetirada : input.dataEvento,
+        rentalRules.devolucaoDiasPadrao
+      );
+      if (input.dataDevolucaoPrevista !== expectedReturn) {
+        logPermissionDenial(
+          'Alteração de devolução sugerida',
+          `Informado: ${input.dataDevolucaoPrevista} · Regra sugeria: ${expectedReturn}`
+        );
+        throw new Error(
+          'Seu perfil não possui permissão para alterar a data de devolução sugerida pelas regras da locação.'
+        );
+      }
     }
 
     let adminOverrideAuditDetail: string | null = null;
@@ -633,6 +671,16 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   },
 
   performCheckout: (rentalId, recebedorNome, excecaoSemSinal, actorName) => {
+    if (excecaoSemSinal && !hasSensitivePermission('liberarRetiradaSemSinal')) {
+      logPermissionDenial(
+        'Liberar saída sem sinal',
+        `Locação ${rentalId} para ${recebedorNome} por ${actorName}`
+      );
+      throw new Error(
+        'Permissão negada: seu perfil não possui autorização para liberação de saída sem sinal ou contrato assinado.'
+      );
+    }
+
     const blockedStatuses: RentalStatus[] = [
       'na_rua',
       'em_evento',
@@ -722,7 +770,14 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       if (lost > 0) {
         useCatalogStore
           .getState()
-          .adjustStock(productId, -lost, `Perda na locação ${rental.numero}`, 'perda', actorName);
+          .adjustStock(
+            productId,
+            -lost,
+            `Perda na locação ${rental.numero}`,
+            'perda',
+            actorName,
+            { systemSource: 'devolucao' }
+          );
       }
       if (broken > 0 || lost > 0) {
         damageNotes.push(
@@ -830,10 +885,28 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       };
     });
 
+    // Validação da permissão sensível perdoarAtrasoOuDano
+    const shouldWaiveDamages = Boolean(options?.waiveDamages && totalDamagesCents > 0);
+    if (shouldWaiveDamages) {
+      if (!hasSensitivePermission('perdoarAtrasoOuDano')) {
+        logPermissionDenial(
+          'Perdoar reposição de danos',
+          `Locação ${rental.numero} (${totalDamagesCents} centavos) por ${actorName}`
+        );
+        return {
+          ok: false,
+          error:
+            'Permissão negada: seu perfil não possui autorização para perdoar cobrança de danos ou avarias.',
+          totalDamagesCents: 0,
+        };
+      }
+    }
+
     // Preserva o total já consolidado (incluindo termos aditivos positivos/negativos e registros antigos)
-    // e acrescenta apenas eventuais cobranças de danos/perdas apuradas nesta devolução.
-    const nextDamagesCents = rental.cobrancaDanosCents + totalDamagesCents;
-    const nextTotalCents = Math.max(0, rental.totalCents + totalDamagesCents);
+    // e acrescenta apenas eventuais cobranças de danos/perdas apuradas nesta devolução (se não perdoadas).
+    const appliedDamagesCents = shouldWaiveDamages ? 0 : totalDamagesCents;
+    const nextDamagesCents = rental.cobrancaDanosCents + appliedDamagesCents;
+    const nextTotalCents = Math.max(0, rental.totalCents + appliedDamagesCents);
     const nextSaldoCents = Math.max(0, nextTotalCents - rental.valorPagoCents);
 
     const nextStatus: RentalStatus = nextSaldoCents === 0 ? 'finalizada' : 'devolvida';
@@ -859,7 +932,9 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
                   usuario: actorName,
                   acao: 'Devolução conferida',
                   detalhe:
-                    totalDamagesCents > 0 || damageNotes.length > 0
+                    shouldWaiveDamages
+                      ? `Cobrança de reposição de R$ ${(totalDamagesCents / 100).toFixed(2).replace('.', ',')} ISENTADA/PERDOADA por ${actorName}. Motivo: ${justificativaDanos || 'Isenção autorizada'}.`
+                      : totalDamagesCents > 0 || damageNotes.length > 0
                       ? `Cobrança de reposição: R$ ${(totalDamagesCents / 100).toFixed(2).replace('.', ',')} (${damageNotes.join('; ') || justificativaDanos || 'item danificado/perdido'})`
                       : 'Todos os itens devolvidos em perfeito estado.',
                 },
@@ -872,7 +947,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       return { rentals };
     });
 
-    return { ok: true, totalDamagesCents };
+    return { ok: true, totalDamagesCents: appliedDamagesCents };
   },
 
   signRentalContract: (rentalId, assinaturaCliente, assinaturaEmpresa, actorName) => {

@@ -4,6 +4,11 @@ import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { useAccessStore } from '../acesso/accessStore';
+import {
+  hasSensitivePermission,
+  logPermissionDenial,
+  validateDiscount,
+} from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
@@ -213,6 +218,39 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
 
   createQuote: (input) => {
     const subtotalCents = input.itens.reduce((s, i) => s + i.valorUnitarioCents * i.quantidade, 0);
+
+    // 1. Validação de desconto máximo
+    const discountCheck = validateDiscount(input.descontoCents, subtotalCents);
+    if (!discountCheck.ok) {
+      logPermissionDenial(
+        'Desconto em orçamento',
+        discountCheck.error ?? 'Desconto acima do limite permitido'
+      );
+      throw new Error(discountCheck.error);
+    }
+
+    // 2. Validação da devolução sugerida
+    if (
+      input.dataEvento &&
+      input.dataDevolucaoPrevista &&
+      !hasSensitivePermission('alterarDevolucaoSugerida')
+    ) {
+      const rentalRules = useAccessStore.getState().rentalRules;
+      const expectedReturn = addDaysLocal(
+        rentalRules.devolucaoModo === 'retirada_mais_dias' ? input.dataRetirada : input.dataEvento,
+        rentalRules.devolucaoDiasPadrao
+      );
+      if (input.dataDevolucaoPrevista !== expectedReturn) {
+        logPermissionDenial(
+          'Alteração de devolução sugerida em orçamento',
+          `Informado: ${input.dataDevolucaoPrevista} · Regra sugeria: ${expectedReturn}`
+        );
+        throw new Error(
+          'Seu perfil não possui permissão para alterar a data de devolução sugerida pelas regras da locação.'
+        );
+      }
+    }
+
     const totalCents = Math.max(0, subtotalCents + input.freteCents - input.descontoCents);
     const numero = nextYearlySequentialCode(
       'ORC',

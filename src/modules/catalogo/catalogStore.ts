@@ -15,6 +15,7 @@ import {
   generateInternalEan13,
 } from '../../shared/utils/codes';
 import { multiplyCents, percentageOfCents, roundHalfUp, type Cents } from '../../shared/utils/money';
+import { hasSensitivePermission, logPermissionDenial } from '../acesso/permissions';
 
 const STORAGE_KEY = 'zinc_catalogo_v1';
 
@@ -145,7 +146,8 @@ export interface CatalogStoreState {
     delta: number,
     motivo: string,
     tipo: ProductMovement['tipo'],
-    actorName?: string
+    actorName?: string,
+    options?: { systemSource?: 'pdv' | 'devolucao' | 'compra' | 'manutencao' }
   ) => void;
 
   generateUnitsForProduct: (id: string, count: number) => ProductUnit[];
@@ -287,7 +289,17 @@ export const useCatalogStore = create<CatalogStoreState>((set, get) => ({
     });
   },
 
-  adjustStock: (id, delta, motivo, tipo, actorName = 'Equipe ZiNC') => {
+  adjustStock: (id, delta, motivo, tipo, actorName = 'Equipe ZiNC', options) => {
+    if (!options?.systemSource && !hasSensitivePermission('ajustarEstoque')) {
+      logPermissionDenial(
+        'Ajuste manual de estoque',
+        `Item: ${id} · Quantidade: ${delta} · Usuário: ${actorName}`
+      );
+      throw new Error(
+        'Permissão negada: seu perfil não possui autorização para ajuste manual de estoque (ajustarEstoque).'
+      );
+    }
+
     const now = new Date().toISOString();
     set((state) => {
       const items = state.items.map((item) => {
