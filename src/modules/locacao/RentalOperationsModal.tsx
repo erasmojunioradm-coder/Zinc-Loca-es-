@@ -1,8 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ClipboardCheck, PackageCheck, Printer } from 'lucide-react';
 import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
-import { getReturnLineLimit, validateReturnConference } from './rentalsStore';
+import { useCatalogStore } from '../catalogo/catalogStore';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
+import {
+  getReturnConferenceLines,
+  getReturnLineLimit,
+  validateReturnConference,
+} from './rentalsStore';
 import type { RentalContract } from './types';
 
 export const RentalOperationsModal: React.FC<{
@@ -15,6 +21,8 @@ export const RentalOperationsModal: React.FC<{
     justificativa: string
   ) => void;
 }> = ({ mode, rental, onClose, onCheckout, onReturn }) => {
+  const kits = useKitsGalleryStore((s) => s.kits);
+  const catalog = useCatalogStore((s) => s.items);
   const [recebedor, setRecebedor] = useState('');
   const [excecao, setExcecao] = useState(false);
   const [justificativa, setJustificativa] = useState('Item danificado/quebrado conferido na devolução');
@@ -22,28 +30,33 @@ export const RentalOperationsModal: React.FC<{
     Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>
   >([]);
 
+  const returnLines = useMemo(
+    () => (mode === 'devolucao' && rental ? getReturnConferenceLines(rental, kits, catalog) : []),
+    [mode, rental, kits, catalog]
+  );
+
   useEffect(() => {
     if (!rental) return;
     setRecebedor(rental.autorizadosResumo || rental.clienteNome);
     setExcecao(false);
     setRows(
-      rental.itens.map((i) => ({
+      (mode === 'devolucao' ? returnLines : rental.itens).map((i) => ({
         lineId: i.id,
         okQty: getReturnLineLimit(i),
         brokenQty: 0,
         lostQty: 0,
       }))
     );
-  }, [rental, mode]);
+  }, [rental, mode, returnLines]);
 
   if (!mode || !rental) return null;
 
   const returnValidation =
     mode === 'devolucao'
-      ? validateReturnConference(rental, rows)
+      ? validateReturnConference(rental, rows, { kits, catalog })
       : { ok: true, itemErrors: {} as Record<string, string> };
 
-  const estimatedDamageCents = rental.itens.reduce((sum, line) => {
+  const estimatedDamageCents = returnLines.reduce((sum, line) => {
     const r = rows.find((x) => x.lineId === line.id);
     if (!r || line.tipo !== 'produto') return sum;
     const broken = Number.isFinite(r.brokenQty) && r.brokenQty > 0 ? Math.floor(r.brokenQty) : 0;
@@ -143,7 +156,7 @@ export const RentalOperationsModal: React.FC<{
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5FC]">
-                {rental.itens.map((line) => {
+                {returnLines.map((line) => {
                   const maxQty = getReturnLineLimit(line);
                   const rowError = returnValidation.itemErrors[line.id];
                   const r = rows.find((x) => x.lineId === line.id) ?? {

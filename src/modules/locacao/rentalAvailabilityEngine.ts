@@ -1,7 +1,8 @@
 import type { CatalogItem } from '../catalogo/types';
 import type { MaintenanceOrder, ThirdPartyRentalStock } from '../estoque/types';
+import type { ThemeKit } from '../kits_galeria/types';
 import { addDaysLocal, diffDaysLocal, todayLocal, type LocalDate } from '../../shared/utils/dates';
-import type { RentalContract, RentalStatus } from './types';
+import type { RentalContract, RentalItemLine, RentalStatus } from './types';
 
 const BLOCKING_STATUSES: ReadonlySet<RentalStatus> = new Set([
   'aguardando_sinal',
@@ -31,6 +32,38 @@ export interface ItemAvailabilityReport {
   blockedDays: number;
   conflicts: RentalConflictInfo[];
   suggestedSimilars: CatalogItem[];
+}
+
+/**
+ * Expande linhas de locação (incluindo kits) e soma a demanda total por productId.
+ * Linhas repetidas do mesmo produto e peças vindas de kits são consolidadas em um único total.
+ */
+export function expandRentalDemandByProduct(
+  itens: Pick<RentalItemLine, 'productId' | 'tipo' | 'quantidade'>[],
+  kits: ThemeKit[] = []
+): Map<string, number> {
+  const demand = new Map<string, number>();
+
+  for (const line of itens) {
+    if (!Number.isFinite(line.quantidade) || line.quantidade <= 0) continue;
+
+    if (line.tipo === 'produto') {
+      demand.set(line.productId, (demand.get(line.productId) ?? 0) + line.quantidade);
+      continue;
+    }
+
+    if (line.tipo === 'kit') {
+      const kit = kits.find((k) => k.id === line.productId);
+      if (!kit) continue;
+      for (const entry of kit.itens) {
+        if (!Number.isFinite(entry.quantidade) || entry.quantidade <= 0) continue;
+        const totalQty = entry.quantidade * line.quantidade;
+        demand.set(entry.productId, (demand.get(entry.productId) ?? 0) + totalQty);
+      }
+    }
+  }
+
+  return demand;
 }
 
 /**
@@ -74,6 +107,7 @@ export function checkItemAvailabilityForRental(
     folgaHigienizacaoHoras?: number;
     ignoreRentalId?: string;
     todayIso?: LocalDate;
+    kits?: ThemeKit[];
   }
 ): ItemAvailabilityReport {
   const { blockStart, blockEnd, blockedDays } = computeRentalBlockWindow(
@@ -112,6 +146,7 @@ export function checkItemAvailabilityForRental(
   const conflicts: RentalConflictInfo[] = [];
   let blockedByContracts = 0;
   const todayIso = options?.todayIso ?? todayLocal();
+  const kits = options?.kits ?? [];
 
   for (const rental of rentals) {
     if (options?.ignoreRentalId && rental.id === options.ignoreRentalId) continue;
@@ -128,16 +163,17 @@ export function checkItemAvailabilityForRental(
 
     if (!rangesOverlap(blockStart, blockEnd, rental.dataRetirada, effectiveEnd)) continue;
 
-    const line = rental.itens.find((i) => i.productId === product.id);
-    if (!line || line.quantidade <= 0) continue;
+    const demandByProduct = expandRentalDemandByProduct(rental.itens, kits);
+    const qtyInRental = demandByProduct.get(product.id) ?? 0;
+    if (qtyInRental <= 0) continue;
 
-    blockedByContracts += line.quantidade;
+    blockedByContracts += qtyInRental;
     conflicts.push({
       contratoNumero: rental.numero,
       clienteNome: rental.clienteNome,
       dataRetirada: rental.dataRetirada,
       dataDevolucao: effectiveEnd,
-      quantidade: line.quantidade,
+      quantidade: qtyInRental,
       status: rental.status,
     });
   }

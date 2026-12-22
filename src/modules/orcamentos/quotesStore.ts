@@ -5,8 +5,12 @@ import { todayLocal } from '../../shared/utils/dates';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
-import { checkItemAvailabilityForRental } from '../locacao/rentalAvailabilityEngine';
+import {
+  checkItemAvailabilityForRental,
+  expandRentalDemandByProduct,
+} from '../locacao/rentalAvailabilityEngine';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import type { QuoteItemLine, QuoteOptionTier, QuoteRecord, QuoteStatus } from './types';
 
@@ -304,28 +308,31 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
       return { ok: false, error: `Já convertido na locação ${quote.rentalConvertidaNumero}.` };
     }
 
-    // Re-checa disponibilidade usando o motor real de Locação
+    // Re-checa disponibilidade usando o motor real de Locação (expandindo kits e somando linhas repetidas)
     const catalog = useCatalogStore.getState().items;
+    const kits = useKitsGalleryStore.getState().kits;
     const rentals = useRentalsStore.getState().rentals;
     const maintenance = useStockStore.getState().maintenanceOrders;
     const thirdParty = useStockStore.getState().thirdPartyItems;
+    const demandByProduct = expandRentalDemandByProduct(quote.itens, kits);
 
     let warning: string | undefined;
-    for (const line of quote.itens) {
-      const prod = catalog.find((p) => p.id === line.productId);
+    for (const [productId, requestedQty] of demandByProduct.entries()) {
+      const prod = catalog.find((p) => p.id === productId);
       if (!prod) continue;
       const report = checkItemAvailabilityForRental(
         prod,
-        line.quantidade,
+        requestedQty,
         quote.dataRetirada,
         quote.dataDevolucaoPrevista,
         catalog,
         rentals,
         maintenance,
-        thirdParty
+        thirdParty,
+        { kits }
       );
       if (report.status !== 'disponivel') {
-        warning = `Atenção: "${line.nome}" está com disponibilidade ${report.status} (${report.availableQty} livre(s)).`;
+        warning = `Atenção: "${prod.nome}" está com disponibilidade ${report.status} (${report.availableQty} livre(s) para ${requestedQty} pedida(s)).`;
       }
     }
 

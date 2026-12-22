@@ -11,7 +11,10 @@ import type { ErrorRecord } from '../erros/types';
 import type { MaintenanceOrder, StockAllocation } from '../estoque/types';
 import type { ThemeKit } from '../kits_galeria/types';
 import type { OptionHold, WaitlistEntry } from '../locacao/advanced/types';
-import { checkItemAvailabilityForRental } from '../locacao/rentalAvailabilityEngine';
+import {
+  checkItemAvailabilityForRental,
+  expandRentalDemandByProduct,
+} from '../locacao/rentalAvailabilityEngine';
 import type { RentalContract } from '../locacao/types';
 import { deriveInitialStageFromRental, isStepOverdue } from '../operacao/operationHelpers';
 import type { DailyStepRecord, RentalOperationCardState } from '../operacao/types';
@@ -363,14 +366,15 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
     });
   }
 
-  // Conflitos de estoque
+  // Conflitos de estoque (expandindo kits e somando linhas repetidas do mesmo produto)
   for (const r of activeRentals) {
-    for (const line of r.itens) {
-      const prod = input.products.find((p) => p.id === line.productId);
+    const demandByProduct = expandRentalDemandByProduct(r.itens, input.kits);
+    for (const [productId, requestedQty] of demandByProduct.entries()) {
+      const prod = input.products.find((p) => p.id === productId);
       if (!prod) continue;
       const check = checkItemAvailabilityForRental(
         prod,
-        line.quantidade,
+        requestedQty,
         r.dataRetirada,
         r.dataDevolucaoPrevista,
         input.products,
@@ -381,12 +385,13 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
           folgaPreparoHoras: input.rentalRules.folgaPreparoHoras,
           ignoreRentalId: r.id,
           todayIso: today,
+          kits: input.kits,
         }
       );
       if (check.status === 'indisponivel') {
-        const shortage = Math.max(1, line.quantidade - check.availableQty);
+        const shortage = Math.max(1, requestedQty - check.availableQty);
         attentionNow.push({
-          id: `att-conflict-${r.id}-${line.id}`,
+          id: `att-conflict-${r.id}-${prod.id}`,
           title: `Conflito de estoque · ${prod.nome}`,
           meta: `${r.numero}: faltam ${shortage} un.`,
           action: 'Resolver',

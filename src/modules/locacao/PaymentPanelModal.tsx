@@ -420,14 +420,14 @@ export const PaymentPanelModal: React.FC<{
               min={1}
               max={12}
               value={parcelas}
-              onChange={(e) => setParcelas(Math.max(1, Number(e.target.value)))}
+              onChange={(e) => setParcelas(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
             />
             <ZincInput
               label="Taxa (%)"
               type="number"
               step="0.01"
               value={taxaCard}
-              onChange={(e) => setTaxaCard(Math.max(0, Number(e.target.value)))}
+              onChange={(e) => setTaxaCard(Math.max(0, Number(e.target.value) || 0))}
             />
             <div className="flex flex-col justify-center">
               <span className="text-[0.68rem] text-[#163BB8] font-semibold">Líquido empresa</span>

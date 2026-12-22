@@ -7,7 +7,11 @@ import type { RentalRules } from '../../acesso/types';
 import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
 import { useStockStore } from '../../estoque/stockStore';
-import { checkItemAvailabilityForRental } from '../rentalAvailabilityEngine';
+import { useKitsGalleryStore } from '../../kits_galeria/kitsGalleryStore';
+import {
+  checkItemAvailabilityForRental,
+  expandRentalDemandByProduct,
+} from '../rentalAvailabilityEngine';
 import { useRentalsStore } from '../rentalsStore';
 import { computeExtensionFeeCents } from './advancedCalculations';
 import {
@@ -158,15 +162,17 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       return { ok: true, conflicts: [] };
     }
     const catalog = useCatalogStore.getState().items;
+    const kits = useKitsGalleryStore.getState().kits;
     const { maintenanceOrders, thirdPartyItems } = useStockStore.getState();
+    const demandByProduct = expandRentalDemandByProduct(rental.itens, kits);
     const conflicts: ExtensionAvailabilityConflict[] = [];
 
-    for (const line of rental.itens) {
-      const product = catalog.find((p) => p.id === line.productId);
+    for (const [productId, requestedQty] of demandByProduct.entries()) {
+      const product = catalog.find((p) => p.id === productId);
       if (!product) continue;
       const report = checkItemAvailabilityForRental(
         product,
-        line.quantidade,
+        requestedQty,
         rental.dataRetirada,
         novaDataDevolucao,
         catalog,
@@ -176,13 +182,14 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
         {
           folgaPreparoHoras: rules.folgaPreparoHoras,
           ignoreRentalId: rental.id,
+          kits,
         }
       );
-      if (report.availableQty < line.quantidade) {
+      if (report.availableQty < requestedQty) {
         conflicts.push({
           productId: product.id,
           produtoNome: product.nome,
-          requestedQty: line.quantidade,
+          requestedQty,
           availableQty: Math.max(0, report.availableQty),
           contratosConflitantes: report.conflicts.map((c) => c.contratoNumero),
         });
@@ -242,9 +249,9 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       const catalog = useCatalogStore.getState().items;
       const product = catalog.find((p) => p.id === input.itemProductId);
       if (product) {
-        const existingInRental = rental.itens
-          .filter((i) => i.productId === product.id)
-          .reduce((sum, i) => sum + i.quantidade, 0);
+        const kits = useKitsGalleryStore.getState().kits;
+        const existingInRental =
+          expandRentalDemandByProduct(rental.itens, kits).get(product.id) ?? 0;
         const totalNeeded = existingInRental + input.itemQtd;
         const { maintenanceOrders, thirdPartyItems } = useStockStore.getState();
         const avail = checkItemAvailabilityForRental(
@@ -259,6 +266,7 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
           {
             folgaPreparoHoras: rules.folgaPreparoHoras,
             ignoreRentalId: rental.id,
+            kits,
           }
         );
         if (avail.availableQty < totalNeeded) {

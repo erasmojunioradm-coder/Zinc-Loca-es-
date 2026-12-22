@@ -4,8 +4,11 @@ import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { useStockStore } from '../estoque/stockStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
+import type { CatalogItem } from '../catalogo/types';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
+import type { ThemeKit } from '../kits_galeria/types';
 import { DEFAULT_RENTALS } from './defaults';
-import type { PaymentEntry, RentalContract, RentalStatus } from './types';
+import type { PaymentEntry, RentalContract, RentalItemLine, RentalStatus } from './types';
 
 const STORAGE_KEY = 'zinc_locacoes_v1';
 
@@ -45,13 +48,74 @@ export interface ReturnValidationResult {
   itemErrors: Record<string, string>;
 }
 
+export const KIT_RETURN_LINE_SEP = '::kit::';
+
 export function getReturnLineLimit(line: RentalContract['itens'][number]): number {
   return line.checkedOutQty > 0 ? line.checkedOutQty : line.quantidade;
 }
 
+/**
+ * Expande linhas do tipo "kit" em seus componentes reais para conferência de devolução
+ * (danos, perdas e manutenção por peça), mantendo linhas avulsas intactas.
+ * Se um kit não for encontrado no cadastro atual ou não tiver itens, mantém a linha do kit.
+ */
+export function getReturnConferenceLines(
+  rental: RentalContract,
+  kits: ThemeKit[] = [],
+  catalog: CatalogItem[] = []
+): RentalItemLine[] {
+  const result: RentalItemLine[] = [];
+
+  for (const line of rental.itens) {
+    if (line.tipo !== 'kit') {
+      result.push(line);
+      continue;
+    }
+
+    const kit = kits.find((k) => k.id === line.productId);
+    if (!kit || kit.itens.length === 0) {
+      result.push(line);
+      continue;
+    }
+
+    const aggregated = new Map<string, number>();
+    for (const entry of kit.itens) {
+      if (!Number.isFinite(entry.quantidade) || entry.quantidade <= 0) continue;
+      aggregated.set(entry.productId, (aggregated.get(entry.productId) ?? 0) + entry.quantidade);
+    }
+
+    if (aggregated.size === 0) {
+      result.push(line);
+      continue;
+    }
+
+    const kitMaxQty = getReturnLineLimit(line);
+    for (const [productId, qtyPerKit] of aggregated.entries()) {
+      const prod = catalog.find((p) => p.id === productId);
+      result.push({
+        id: `${line.id}${KIT_RETURN_LINE_SEP}${productId}`,
+        productId,
+        codigo: prod?.codigo ?? line.codigo,
+        nome: `${prod?.nome ?? productId} (do kit ${line.nome})`,
+        tipo: prod?.tipo === 'servico' ? 'servico' : 'produto',
+        quantidade: qtyPerKit * line.quantidade,
+        valorUnitarioCents: prod?.valorLocacaoCents ?? 0,
+        valorReposicaoCents: prod?.valorReposicaoCents ?? 0,
+        checkedOutQty: qtyPerKit * kitMaxQty,
+        returnedOkQty: 0,
+        returnedBrokenQty: 0,
+        returnedLostQty: 0,
+      });
+    }
+  }
+
+  return result;
+}
+
 export function validateReturnConference(
   rental: RentalContract,
-  conference: ReturnConferenceEntry[]
+  conference: ReturnConferenceEntry[],
+  options?: { kits?: ThemeKit[]; catalog?: CatalogItem[] }
 ): ReturnValidationResult {
   const itemErrors: Record<string, string> = {};
 
@@ -70,9 +134,24 @@ export function validateReturnConference(
     };
   }
 
+  const expandedLines = getReturnConferenceLines(
+    rental,
+    options?.kits ?? [],
+    options?.catalog ?? []
+  );
+  const validLinesById = new Map<string, RentalItemLine>();
+  for (const line of rental.itens) {
+    validLinesById.set(line.id, line);
+  }
+  for (const line of expandedLines) {
+    validLinesById.set(line.id, line);
+  }
+
   const seenLineIds = new Set<string>();
+  const parentKitModes = new Map<string, 'whole' | 'expanded'>();
+
   for (const conf of conference) {
-    const line = rental.itens.find((i) => i.id === conf.lineId);
+    const line = validLinesById.get(conf.lineId);
     if (!line) {
       return {
         ok: false,
@@ -86,6 +165,22 @@ export function validateReturnConference(
       continue;
     }
     seenLineIds.add(conf.lineId);
+
+    const sepIdx = conf.lineId.indexOf(KIT_RETURN_LINE_SEP);
+    if (sepIdx >= 0) {
+      const parentId = conf.lineId.slice(0, sepIdx);
+      if (parentKitModes.get(parentId) === 'whole') {
+        itemErrors[line.id] = 'Não misture conferência do kit inteiro com peças do mesmo kit.';
+        continue;
+      }
+      parentKitModes.set(parentId, 'expanded');
+    } else if (line.tipo === 'kit') {
+      if (parentKitModes.get(line.id) === 'expanded') {
+        itemErrors[line.id] = 'Não misture conferência do kit inteiro com peças do mesmo kit.';
+        continue;
+      }
+      parentKitModes.set(line.id, 'whole');
+    }
 
     const maxQty = getReturnLineLimit(line);
     const values = [conf.okQty, conf.brokenQty, conf.lostQty];
@@ -148,7 +243,8 @@ export interface RentalsStoreState {
     rentalId: string,
     conference: ReturnConferenceEntry[],
     justificativaDanos: string,
-    actorName: string
+    actorName: string,
+    options?: { kits?: ThemeKit[]; catalog?: CatalogItem[] }
   ) => { ok: boolean; error?: string; totalDamagesCents: number };
 
   signRentalContract: (
@@ -399,13 +495,16 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     });
   },
 
-  performReturn: (rentalId, conference, justificativaDanos, actorName) => {
+  performReturn: (rentalId, conference, justificativaDanos, actorName, options) => {
     const rental = get().rentals.find((r) => r.id === rentalId);
     if (!rental) {
       return { ok: false, error: 'Locação não encontrada.', totalDamagesCents: 0 };
     }
 
-    const validation = validateReturnConference(rental, conference);
+    const kits = options?.kits ?? useKitsGalleryStore.getState().kits;
+    const catalog = options?.catalog ?? useCatalogStore.getState().items;
+
+    const validation = validateReturnConference(rental, conference, { kits, catalog });
     if (!validation.ok) {
       return {
         ok: false,
@@ -414,45 +513,146 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       };
     }
 
+    const expandedLines = getReturnConferenceLines(rental, kits, catalog);
+    const expandedById = new Map<string, RentalItemLine>();
+    for (const row of expandedLines) {
+      expandedById.set(row.id, row);
+    }
+
     let totalDamagesCents = 0;
+    const damageNotes: string[] = [];
+
+    const applyPieceEffects = (
+      productId: string,
+      produtoNome: string,
+      broken: number,
+      lost: number,
+      replacementCents: number
+    ) => {
+      totalDamagesCents += (broken + lost) * replacementCents;
+      if (broken > 0) {
+        useStockStore.getState().sendToMaintenance(
+          {
+            productId,
+            produtoNome,
+            quantidade: broken,
+            tipo: 'conserto',
+            responsavel: 'Oficina pós-devolução',
+            prazo: rental.dataDevolucaoPrevista,
+            custoCents: 0,
+            observacao: `Avaria na devolução de ${rental.numero}`,
+          },
+          actorName
+        );
+      }
+      if (lost > 0) {
+        useCatalogStore
+          .getState()
+          .adjustStock(productId, -lost, `Perda na locação ${rental.numero}`, 'perda', actorName);
+      }
+      if (broken > 0 || lost > 0) {
+        damageNotes.push(
+          `${produtoNome}: ${[
+            broken > 0 ? `${broken} quebrada(s)` : '',
+            lost > 0 ? `${lost} perdida(s)` : '',
+          ]
+            .filter(Boolean)
+            .join(', ')}`
+        );
+      }
+    };
+
+    // Processa entradas expandidas de kits agrupadas pela linha pai
+    const kitComponentEntriesByParent = new Map<string, ReturnConferenceEntry[]>();
+    for (const conf of conference) {
+      const sepIdx = conf.lineId.indexOf(KIT_RETURN_LINE_SEP);
+      if (sepIdx >= 0) {
+        const parentId = conf.lineId.slice(0, sepIdx);
+        const list = kitComponentEntriesByParent.get(parentId) ?? [];
+        list.push(conf);
+        kitComponentEntriesByParent.set(parentId, list);
+      }
+    }
+
     const updatedItems = rental.itens.map((line) => {
+      if (line.tipo === 'kit') {
+        const compEntries = kitComponentEntriesByParent.get(line.id);
+        if (compEntries && compEntries.length > 0) {
+          let allComponentsOk = true;
+          for (const conf of compEntries) {
+            const expanded = expandedById.get(conf.lineId);
+            if (!expanded) continue;
+            if (conf.brokenQty > 0 || conf.lostQty > 0) allComponentsOk = false;
+            if (expanded.tipo === 'produto') {
+              applyPieceEffects(
+                expanded.productId,
+                expanded.nome,
+                conf.brokenQty,
+                conf.lostQty,
+                expanded.valorReposicaoCents
+              );
+            }
+          }
+          const kitMaxQty = getReturnLineLimit(line);
+          return {
+            ...line,
+            returnedOkQty: allComponentsOk ? kitMaxQty : 0,
+            returnedBrokenQty: 0,
+            returnedLostQty: 0,
+          };
+        }
+
+        // Fallback: conferência informada diretamente na linha do kit inteiro
+        const directConf = conference.find((c) => c.lineId === line.id);
+        if (!directConf) return line;
+        const kit = kits.find((k) => k.id === line.productId);
+        if (kit && (directConf.brokenQty > 0 || directConf.lostQty > 0)) {
+          const aggregated = new Map<string, number>();
+          for (const entry of kit.itens) {
+            if (!Number.isFinite(entry.quantidade) || entry.quantidade <= 0) continue;
+            aggregated.set(
+              entry.productId,
+              (aggregated.get(entry.productId) ?? 0) + entry.quantidade
+            );
+          }
+          for (const [productId, qtyPerKit] of aggregated.entries()) {
+            const prod = catalog.find((p) => p.id === productId);
+            if (prod && prod.tipo === 'servico') continue;
+            applyPieceEffects(
+              productId,
+              `${prod?.nome ?? productId} (do kit ${line.nome})`,
+              directConf.brokenQty * qtyPerKit,
+              directConf.lostQty * qtyPerKit,
+              prod?.valorReposicaoCents ?? 0
+            );
+          }
+        }
+        return {
+          ...line,
+          returnedOkQty: directConf.okQty,
+          returnedBrokenQty: directConf.brokenQty,
+          returnedLostQty: directConf.lostQty,
+        };
+      }
+
       const conf = conference.find((c) => c.lineId === line.id);
       if (!conf) return line;
 
-      const broken = conf.brokenQty;
-      const lost = conf.lostQty;
-      const ok = conf.okQty;
-
       if (line.tipo === 'produto') {
-        totalDamagesCents += (broken + lost) * line.valorReposicaoCents;
-        // Envia peças quebradas para manutenção e devolvidas OK para higienização!
-        if (broken > 0) {
-          useStockStore.getState().sendToMaintenance(
-            {
-              productId: line.productId,
-              produtoNome: line.nome,
-              quantidade: broken,
-              tipo: 'conserto',
-              responsavel: 'Oficina pós-devolução',
-              prazo: rental.dataDevolucaoPrevista,
-              custoCents: 0,
-              observacao: `Avaria na devolução de ${rental.numero}`,
-            },
-            actorName
-          );
-        }
-        if (lost > 0) {
-          useCatalogStore
-            .getState()
-            .adjustStock(line.productId, -lost, `Perda na locação ${rental.numero}`, 'perda', actorName);
-        }
+        applyPieceEffects(
+          line.productId,
+          line.nome,
+          conf.brokenQty,
+          conf.lostQty,
+          line.valorReposicaoCents
+        );
       }
 
       return {
         ...line,
-        returnedOkQty: ok,
-        returnedBrokenQty: broken,
-        returnedLostQty: lost,
+        returnedOkQty: conf.okQty,
+        returnedBrokenQty: conf.brokenQty,
+        returnedLostQty: conf.lostQty,
       };
     });
 
@@ -485,8 +685,8 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
                   usuario: actorName,
                   acao: 'Devolução conferida',
                   detalhe:
-                    totalDamagesCents > 0
-                      ? `Cobrança de reposição: R$ ${(totalDamagesCents / 100).toFixed(2).replace('.', ',')} (${justificativaDanos || 'item danificado/perdido'})`
+                    totalDamagesCents > 0 || damageNotes.length > 0
+                      ? `Cobrança de reposição: R$ ${(totalDamagesCents / 100).toFixed(2).replace('.', ',')} (${damageNotes.join('; ') || justificativaDanos || 'item danificado/perdido'})`
                       : 'Todos os itens devolvidos em perfeito estado.',
                 },
                 ...r.historico,

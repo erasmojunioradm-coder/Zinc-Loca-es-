@@ -26,7 +26,11 @@ import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { QuickCustomerModal } from '../clientes/QuickCustomerModal';
-import { checkItemAvailabilityForRental, computeRentalBlockWindow } from './rentalAvailabilityEngine';
+import {
+  checkItemAvailabilityForRental,
+  computeRentalBlockWindow,
+  expandRentalDemandByProduct,
+} from './rentalAvailabilityEngine';
 import { computeRentalFinancials } from './rentalPricing';
 import { useRentalsStore, validateRentalDates } from './rentalsStore';
 import { PaymentPanelModal } from './PaymentPanelModal';
@@ -199,30 +203,78 @@ export const NewRentalWizard: React.FC<{
   const belowSignal = statusPagamento === 'pendente' || statusPagamento === 'parcial';
   const initialStatus = resolveInitialRentalStatus(statusPagamento, confirmWithoutSignal);
 
-  // Conflict check for every product line
-  const lineChecks = useMemo(() => {
+  // Conflict check for every product line and expanded kit component, summing repeated demand
+  const { lineChecks, kitConflictComponentNames } = useMemo(() => {
     const map = new Map<string, ReturnType<typeof checkItemAvailabilityForRental>>();
+    const compNames = new Map<string, string>();
+    const totalRequestedByProduct = expandRentalDemandByProduct(lines, kits);
+    const statusRank = { disponivel: 0, parcial: 1, indisponivel: 2 } as const;
+
     for (const line of lines) {
-      if (line.tipo !== 'produto') continue;
-      const prod = catalogItems.find((c) => c.id === line.productId);
-      if (!prod) continue;
-      map.set(
-        line.id,
-        checkItemAvailabilityForRental(
-          prod,
-          line.quantidade,
-          dataRetirada,
-          dataDevolucao,
-          catalogItems,
-          rentals,
-          maintenanceOrders,
-          thirdPartyItems,
-          { folgaPreparoHoras: rentalRules.folgaPreparoHoras }
-        )
-      );
+      if (line.tipo === 'produto') {
+        const prod = catalogItems.find((c) => c.id === line.productId);
+        if (!prod) continue;
+        const consolidatedQty = totalRequestedByProduct.get(prod.id) ?? line.quantidade;
+        map.set(
+          line.id,
+          checkItemAvailabilityForRental(
+            prod,
+            consolidatedQty,
+            dataRetirada,
+            dataDevolucao,
+            catalogItems,
+            rentals,
+            maintenanceOrders,
+            thirdPartyItems,
+            { folgaPreparoHoras: rentalRules.folgaPreparoHoras, kits }
+          )
+        );
+        continue;
+      }
+
+      if (line.tipo === 'kit') {
+        const kit = kits.find((k) => k.id === line.productId);
+        if (!kit) continue;
+        let worstReport: ReturnType<typeof checkItemAvailabilityForRental> | null = null;
+        let worstCompName = '';
+        const checkedCompIds = new Set<string>();
+        for (const entry of kit.itens) {
+          if (entry.quantidade <= 0 || checkedCompIds.has(entry.productId)) continue;
+          checkedCompIds.add(entry.productId);
+          const prod = catalogItems.find((c) => c.id === entry.productId);
+          if (!prod || prod.tipo === 'servico') continue;
+          const consolidatedQty =
+            totalRequestedByProduct.get(prod.id) ?? entry.quantidade * line.quantidade;
+          const report = checkItemAvailabilityForRental(
+            prod,
+            consolidatedQty,
+            dataRetirada,
+            dataDevolucao,
+            catalogItems,
+            rentals,
+            maintenanceOrders,
+            thirdPartyItems,
+            { folgaPreparoHoras: rentalRules.folgaPreparoHoras, kits }
+          );
+          if (
+            !worstReport ||
+            statusRank[report.status] > statusRank[worstReport.status] ||
+            (report.status === worstReport.status &&
+              report.availableQty - report.requestedQty <
+                worstReport.availableQty - worstReport.requestedQty)
+          ) {
+            worstReport = report;
+            worstCompName = prod.nome;
+          }
+        }
+        if (worstReport) {
+          map.set(line.id, worstReport);
+          if (worstCompName) compNames.set(line.id, worstCompName);
+        }
+      }
     }
-    return map;
-  }, [lines, catalogItems, dataRetirada, dataDevolucao, rentals, maintenanceOrders, thirdPartyItems, rentalRules.folgaPreparoHoras]);
+    return { lineChecks: map, kitConflictComponentNames: compNames };
+  }, [lines, kits, catalogItems, dataRetirada, dataDevolucao, rentals, maintenanceOrders, thirdPartyItems, rentalRules.folgaPreparoHoras]);
 
   const hasConflict = Array.from(lineChecks.values()).some((c) => c.status !== 'disponivel');
 
@@ -287,21 +339,24 @@ export const NewRentalWizard: React.FC<{
   const handleSwapSimilar = (lineId: string, similarId: string) => {
     const sim = activeProducts.find((p) => p.id === similarId);
     if (!sim) return;
+    let swapped = false;
     setLines((prev) =>
-      prev.map((l) =>
-        l.id === lineId
-          ? {
-              ...l,
-              productId: sim.id,
-              codigo: sim.codigo,
-              nome: sim.nome,
-              valorUnitarioCents: sim.valorLocacaoCents,
-              valorReposicaoCents: sim.valorReposicaoCents,
-            }
-          : l
-      )
+      prev.map((l) => {
+        if (l.id !== lineId || l.tipo !== 'produto') return l;
+        swapped = true;
+        return {
+          ...l,
+          productId: sim.id,
+          codigo: sim.codigo,
+          nome: sim.nome,
+          valorUnitarioCents: sim.valorLocacaoCents,
+          valorReposicaoCents: sim.valorReposicaoCents,
+        };
+      })
     );
-    onNotify(`Substituído por "${sim.nome}"!`, 'success');
+    if (swapped) {
+      onNotify(`Substituído por "${sim.nome}"!`, 'success');
+    }
   };
 
   const goToStep = (target: number) => {
@@ -553,7 +608,7 @@ export const NewRentalWizard: React.FC<{
                   type="number"
                   min={1}
                   value={addQty}
-                  onChange={(e) => setAddQty(Math.max(1, Number(e.target.value)))}
+                  onChange={(e) => setAddQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
                   className="w-16 rounded-lg border border-[#CED8EC] bg-white px-2 py-1.5 text-[0.78rem] text-center"
                 />
                 <select
@@ -640,7 +695,12 @@ export const NewRentalWizard: React.FC<{
                             onChange={(e) =>
                               setLines((prev) =>
                                 prev.map((l) =>
-                                  l.id === line.id ? { ...l, quantidade: Math.max(1, Number(e.target.value)) } : l
+                                  l.id === line.id
+                                    ? {
+                                        ...l,
+                                        quantidade: Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                                      }
+                                    : l
                                 )
                               )
                             }
@@ -659,10 +719,12 @@ export const NewRentalWizard: React.FC<{
                           <div className="p-2 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[0.7rem] text-[#991B1B] flex flex-wrap items-center justify-between gap-2">
                             <span>
                               <AlertTriangle className="w-3 h-3 inline mr-1" />
-                              Conflito com:{' '}
+                              {line.tipo === 'kit' && kitConflictComponentNames.get(line.id)
+                                ? `Peça em falta no kit (${kitConflictComponentNames.get(line.id)}): `
+                                : 'Conflito com: '}
                               {check.conflicts.map((c) => `${c.contratoNumero} (${c.quantidade}un)`).join(', ') || 'manutenção/estoque'}
                             </span>
-                            {check.suggestedSimilars[0] && (
+                            {line.tipo === 'produto' && check.suggestedSimilars[0] && (
                               <button
                                 type="button"
                                 onClick={() => handleSwapSimilar(line.id, check.suggestedSimilars[0].id)}

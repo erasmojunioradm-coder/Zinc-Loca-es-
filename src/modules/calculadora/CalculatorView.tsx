@@ -27,6 +27,7 @@ import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useStockStore } from '../estoque/stockStore';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { useQuotesStore } from '../orcamentos/quotesStore';
 import type { QuoteItemLine } from '../orcamentos/types';
@@ -88,6 +89,7 @@ export const CalculatorView: React.FC<{
   const rentals = useRentalsStore((s) => s.rentals);
   const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
   const thirdPartyItems = useStockStore((s) => s.thirdPartyItems);
+  const kits = useKitsGalleryStore((s) => s.kits);
   const customers = useCustomersStore((s) => s.customers);
   const company = useAccessStore((s) => s.company);
   const createQuote = useQuotesStore((s) => s.createQuote);
@@ -127,8 +129,9 @@ export const CalculatorView: React.FC<{
         overridesQty,
         overridesProductId,
         todayIso: todayLocal(),
+        kits,
       }),
-    [input, ratios, catalog, rentals, maintenanceOrders, thirdPartyItems, overridesQty, overridesProductId]
+    [input, ratios, catalog, rentals, maintenanceOrders, thirdPartyItems, overridesQty, overridesProductId, kits]
   );
 
   const applyPreset = (presetId: EventPresetId) => {

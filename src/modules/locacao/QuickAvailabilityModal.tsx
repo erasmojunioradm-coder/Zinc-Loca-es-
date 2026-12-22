@@ -12,6 +12,7 @@ import { formatBRL } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { checkItemAvailabilityForRental } from './rentalAvailabilityEngine';
 import { useRentalsStore } from './rentalsStore';
 
@@ -36,6 +37,7 @@ export const QuickAvailabilityModal: React.FC<{
   const rentals = useRentalsStore((s) => s.rentals);
   const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
   const thirdPartyItems = useStockStore((s) => s.thirdPartyItems);
+  const kits = useKitsGalleryStore((s) => s.kits);
   const rentalRules = useAccessStore((s) => s.rentalRules);
 
   const [dataRetirada, setDataRetirada] = useState(() => todayLocal());
@@ -72,6 +74,7 @@ export const QuickAvailabilityModal: React.FC<{
           {
             folgaPreparoHoras: rentalRules.folgaPreparoHoras,
             todayIso,
+            kits,
           }
         );
         return { item, report };
@@ -84,6 +87,7 @@ export const QuickAvailabilityModal: React.FC<{
     catalogItems,
     dataDevolucao,
     dataRetirada,
+    kits,
     maintenanceOrders,
     query,
     rentalRules.folgaPreparoHoras,
