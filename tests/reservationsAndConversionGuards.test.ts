@@ -193,7 +193,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
       localEvento: 'Salão Teste',
       dataRetirada: '2027-04-10',
       dataEvento: '2027-04-11',
-      dataDevolucaoPrevista: '2027-04-12',
+      dataDevolucaoPrevista: '2027-04-13',
       itens: [
         {
           id: 'li-conf-1',
@@ -407,7 +407,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
       localEvento: 'Casa',
       dataRetirada: '2027-06-10',
       dataEvento: '2027-06-11',
-      dataDevolucaoPrevista: '2027-06-12',
+      dataDevolucaoPrevista: '2027-06-13',
       validadeAte: '2020-01-01',
       atendente: 'Ana',
       itens: [
