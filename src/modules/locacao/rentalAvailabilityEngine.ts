@@ -1,6 +1,6 @@
 import type { CatalogItem } from '../catalogo/types';
 import type { MaintenanceOrder, ThirdPartyRentalStock } from '../estoque/types';
-import { addDaysLocal, diffDaysLocal, type LocalDate } from '../../shared/utils/dates';
+import { addDaysLocal, diffDaysLocal, todayLocal, type LocalDate } from '../../shared/utils/dates';
 import type { RentalContract, RentalStatus } from './types';
 
 const BLOCKING_STATUSES: ReadonlySet<RentalStatus> = new Set([
@@ -111,7 +111,7 @@ export function checkItemAvailabilityForRental(
 
   const conflicts: RentalConflictInfo[] = [];
   let blockedByContracts = 0;
-  const todayIso = options?.todayIso ?? '2026-12-19';
+  const todayIso = options?.todayIso ?? todayLocal();
 
   for (const rental of rentals) {
     if (options?.ignoreRentalId && rental.id === options.ignoreRentalId) continue;

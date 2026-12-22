@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
+import { todayLocal } from '../../shared/utils/dates';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import type {
@@ -319,7 +320,7 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       rentalId,
       [
         {
-          data: '2026-12-19',
+          data: todayLocal(),
           objetivo: 'saldo',
           metodo,
           valorCents: rental.saldoCents,

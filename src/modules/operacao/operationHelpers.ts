@@ -1,3 +1,4 @@
+import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import type { MaintenanceOrder } from '../estoque/types';
 import type { RentalContract } from '../locacao/types';
 import type { QuoteRecord } from '../orcamentos/types';
@@ -6,7 +7,7 @@ import type { DailyStepRecord, OperationStageId, RentalOperationCardState } from
 
 export function deriveInitialStageFromRental(
   rental: RentalContract,
-  todayIso = '2026-12-19'
+  todayIso = todayLocal()
 ): OperationStageId {
   const isOverdue =
     (rental.status === 'na_rua' || rental.status === 'aguardando_devolucao') &&
@@ -88,7 +89,7 @@ export interface LiveStepContext {
 }
 
 export function computeStepDynamicSummary(stepNumber: number, ctx: LiveStepContext): string {
-  const today = ctx.todayIso ?? '2026-12-19';
+  const today = ctx.todayIso ?? todayLocal();
   const activeRentals = ctx.rentals.filter((r) => r.status !== 'cancelada');
   const stageOf = (r: RentalContract): OperationStageId =>
     ctx.cardsByRentalId[r.id]?.stage ?? deriveInitialStageFromRental(r, today);
@@ -175,7 +176,7 @@ export interface TeamPerformanceRow {
 export function buildTeamPerformance(
   rentals: RentalContract[],
   cardsByRentalId: Record<string, RentalOperationCardState>,
-  todayIso = '2026-12-19'
+  todayIso = todayLocal()
 ): TeamPerformanceRow[] {
   const map = new Map<string, TeamPerformanceRow>();
   for (const r of rentals) {
@@ -207,7 +208,7 @@ export function buildTeamPerformance(
 export function buildEndOfDaySummaryText(
   steps: DailyStepRecord[],
   nowHHMM: string,
-  dateLabel = '19/12/2026'
+  dateLabel = formatDateBR(todayLocal())
 ): string {
   const stats = computeDailyProgress(steps, nowHHMM);
   const doneLines = steps

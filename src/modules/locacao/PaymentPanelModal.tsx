@@ -6,6 +6,7 @@ import {
   ZincModal,
   ZincSelect,
 } from '../../shared/ui';
+import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import { buildPixCopyPastePayload, computeCardNetCents } from './rentalPricing';
@@ -48,7 +49,7 @@ export const PaymentPanelModal: React.FC<{
   const pixPayload = buildPixCopyPastePayload(company.chavePix, valorCents, referenceCode);
 
   const handleConfirm = () => {
-    const today = '2026-12-19';
+    const today = todayLocal();
     if (valorCents <= 0) {
       onNotify('Informe um valor válido para registrar o pagamento.', 'warning');
       return;

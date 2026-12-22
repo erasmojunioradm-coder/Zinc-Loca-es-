@@ -27,7 +27,10 @@ export function installGlobalErrorCapture(): void {
   // 1. Erros não tratados na janela
   window.addEventListener('error', (event) => {
     const err = event.error ?? new Error(event.message || 'Erro de script não tratado');
-    if (shouldIgnoreGlobalError(err, event.filename)) return;
+    if (shouldIgnoreGlobalError(err, event.filename)) {
+      event.preventDefault();
+      return;
+    }
     useErrorStore.getState().captureError({
       error: err,
       moduleName: 'Sistema',
@@ -43,7 +46,10 @@ export function installGlobalErrorCapture(): void {
   // 2. Promises rejeitadas sem catch
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason ?? new Error('Promessa rejeitada sem tratamento');
-    if (shouldIgnoreGlobalError(reason)) return;
+    if (shouldIgnoreGlobalError(reason)) {
+      event.preventDefault();
+      return;
+    }
     useErrorStore.getState().captureError({
       error: reason,
       moduleName: 'Assíncrono',

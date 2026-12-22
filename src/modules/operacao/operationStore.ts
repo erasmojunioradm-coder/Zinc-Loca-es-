@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
+import { todayLocal } from '../../shared/utils/dates';
 import type { RentalContract } from '../locacao/types';
 import {
   DEFAULT_DAILY_STEPS,
@@ -34,7 +35,7 @@ function nowTimeStamp(): string {
 
 function createCardFromRental(
   rental: RentalContract,
-  todayIso = '2026-12-19'
+  todayIso = todayLocal()
 ): RentalOperationCardState {
   const stage = deriveInitialStageFromRental(rental, todayIso);
   const pickedByLine: Record<string, number> = {};

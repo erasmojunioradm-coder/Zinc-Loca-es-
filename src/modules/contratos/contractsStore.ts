@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
+import { todayLocal } from '../../shared/utils/dates';
 import type { CompanyInfo, RentalRules } from '../acesso/types';
 import type { Customer } from '../clientes/types';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -194,7 +195,7 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
       const templates = state.templates.map((t) => {
         if (t.id !== templateId) return t;
         nextVer = bumpVersion(t.versao);
-        return { ...t, versao: nextVer, atualizadoEm: '2026-12-19' };
+        return { ...t, versao: nextVer, atualizadoEm: todayLocal() };
       });
       const next = { templates, contracts: state.contracts };
       saveState(next);

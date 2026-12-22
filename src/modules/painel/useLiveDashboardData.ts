@@ -14,6 +14,7 @@ import { usePdvStore } from '../pdv/pdvStore';
 import { useWhatsAppStore } from '../whatsapp/whatsappStore';
 import { useBackupStore } from '../backup/backupStore';
 import { isRemoteVersionNewer } from '../backup/githubUpdateService';
+import { todayLocal } from '../../shared/utils/dates';
 import {
   buildSystemAlerts,
   computeDashboardSnapshot,
@@ -52,6 +53,7 @@ export function useLiveDashboardData(): {
   const checkState = useBackupStore((s) => s.checkState);
   const availableRelease = useBackupStore((s) => s.availableRelease);
 
+  const todayIso = todayLocal();
   const nowHHMM = useMemo(() => {
     const d = new Date();
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -77,7 +79,7 @@ export function useLiveDashboardData(): {
         errors,
         rentalRules,
         lastBackupIso,
-        todayIso: '2026-12-19',
+        todayIso,
         nowHHMM,
       }),
     [
@@ -98,6 +100,7 @@ export function useLiveDashboardData(): {
       errors,
       rentalRules,
       lastBackupIso,
+      todayIso,
       nowHHMM,
     ]
   );
@@ -121,7 +124,7 @@ export function useLiveDashboardData(): {
       errors,
       rentalRules,
       lastBackupIso,
-      todayIso: '2026-12-19',
+      todayIso,
       nowHHMM,
       enabledCategories,
       leadHours: alertLeadHours,
@@ -165,6 +168,7 @@ export function useLiveDashboardData(): {
     errors,
     rentalRules,
     lastBackupIso,
+    todayIso,
     nowHHMM,
     enabledCategories,
     alertLeadHours,

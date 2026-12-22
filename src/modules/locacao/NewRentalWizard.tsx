@@ -17,7 +17,7 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../shared/ui';
-import { addDaysLocal } from '../../shared/utils/dates';
+import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { generateId } from '../../shared/utils/codes';
 import { useAccessStore } from '../acesso/accessStore';
@@ -67,8 +67,8 @@ export const NewRentalWizard: React.FC<{
   const [clienteId, setClienteId] = useState(activeCustomers[0]?.id ?? '');
   const selectedCustomer = activeCustomers.find((c) => c.id === clienteId) ?? null;
 
-  // Step 2: Datas e evento (default hoje + 2 dias conforme regra)
-  const today = '2026-12-19';
+  // Step 2: Datas e evento (default hoje + dias configurados na regra)
+  const today = todayLocal();
   const [eventoTipo, setEventoTipo] = useState(quickCounterMode ? 'Balcão rápido' : 'Casamento / Festa');
   const [convidados, setConvidados] = useState(80);
   const [dataRetirada, setDataRetirada] = useState(today);

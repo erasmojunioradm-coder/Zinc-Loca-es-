@@ -18,6 +18,7 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../shared/ui';
+import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -47,8 +48,9 @@ export const AgendaView: React.FC<{
   const dailyCapacityLimit = useAgendaStore((s) => s.dailyCapacityLimit);
   const addCustomEntry = useAgendaStore((s) => s.addCustomEntry);
 
+  const todayIso = todayLocal();
   const [mode, setMode] = useState<AgendaViewMode>('Mês');
-  const [selectedDate, setSelectedDate] = useState('2026-12-19');
+  const [selectedDate, setSelectedDate] = useState(() => todayLocal());
   const [filterKind, setFilterKind] = useState('todos');
   const [selectedItem, setSelectedItem] = useState<AgendaItem | null>(null);
   const [newOpen, setNewOpen] = useState(false);
@@ -59,8 +61,8 @@ export const AgendaView: React.FC<{
   const [newResp, setNewResp] = useState('Equipe ZiNC');
 
   const allItems = useMemo(
-    () => buildAgendaItems({ rentals, quotes, maintenance, customEntries, todayIso: '2026-12-19' }),
-    [rentals, quotes, maintenance, customEntries]
+    () => buildAgendaItems({ rentals, quotes, maintenance, customEntries, todayIso }),
+    [rentals, quotes, maintenance, customEntries, todayIso]
   );
 
   const filtered = useMemo(
@@ -178,7 +180,7 @@ export const AgendaView: React.FC<{
               {DECEMBER_DAYS.map((dateIso) => {
                 const items = filtered.filter((i) => i.date === dateIso);
                 const load = computeDailyLoad(allItems, dateIso, dailyCapacityLimit);
-                const isToday = dateIso === '2026-12-19';
+                const isToday = dateIso === todayIso;
                 const isSelected = dateIso === selectedDate;
                 return (
                   <div

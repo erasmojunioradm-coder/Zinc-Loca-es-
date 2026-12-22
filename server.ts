@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
@@ -231,7 +232,7 @@ export function createWhatsAppRouter(): express.Router {
   return router;
 }
 
-export async function createAppServer() {
+export async function createAppServer(httpServer?: http.Server) {
   const app = express();
   app.use('/api/whatsapp', createWhatsAppRouter());
 
@@ -245,8 +246,16 @@ export async function createAppServer() {
     }
   } else {
     const { createServer: createViteServer } = await import('vite');
+    const disableHmr = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ...(httpServer
+          ? disableHmr
+            ? { hmr: false, ws: { server: httpServer } }
+            : { hmr: { server: httpServer } }
+          : {}),
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -266,8 +275,10 @@ if (isEntrypoint && !process.env.VITEST) {
   const host =
     process.env.HOST ||
     (process.env.NODE_ENV === 'production' || process.env.PORT ? '0.0.0.0' : '127.0.0.1');
-  void createAppServer().then((app) => {
-    app.listen(port, host, () => {
+  const httpServer = http.createServer();
+  void createAppServer(httpServer).then((app) => {
+    httpServer.on('request', app);
+    httpServer.listen(port, host, () => {
       console.log(`ZiNC server listening on http://${host}:${port}`);
     });
   });

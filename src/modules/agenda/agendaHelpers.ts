@@ -1,4 +1,4 @@
-import type { LocalDate } from '../../shared/utils/dates';
+import { todayLocal, type LocalDate } from '../../shared/utils/dates';
 import type { MaintenanceOrder } from '../estoque/types';
 import type { RentalContract } from '../locacao/types';
 import type { QuoteRecord } from '../orcamentos/types';
@@ -34,7 +34,7 @@ export function buildAgendaItems(input: {
   customEntries: CustomAgendaEntry[];
   todayIso?: LocalDate;
 }): AgendaItem[] {
-  const today = input.todayIso ?? '2026-12-19';
+  const today = input.todayIso ?? todayLocal();
   const list: AgendaItem[] = [];
 
   // 1) Cada locação gera 3 marcações: Retirada/entrega, Evento e Devolução prevista

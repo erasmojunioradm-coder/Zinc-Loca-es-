@@ -18,6 +18,7 @@ import type { DailyStepRecord, RentalOperationCardState } from '../operacao/type
 import type { QuoteRecord } from '../orcamentos/types';
 import type { PdvSale } from '../pdv/types';
 import type { WhatsAppQueueItem } from '../whatsapp/types';
+import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 
 export type AlertCategory =
@@ -143,7 +144,7 @@ function addDaysIso(iso: string, days: number): string {
 }
 
 export function computeDashboardSnapshot(input: DashboardSourceInput): DashboardSnapshot {
-  const today = input.todayIso ?? '2026-12-19';
+  const today = input.todayIso ?? todayLocal();
   const tomorrow = addDaysIso(today, 1);
   const currentMonthPrefix = today.slice(0, 7); // YYYY-MM
   const prevMonthDate = new Date(`${today}T12:00:00`);
@@ -498,7 +499,7 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
 export function buildSystemAlerts(
   input: DashboardSourceInput & { enabledCategories?: AlertCategory[]; leadHours?: number }
 ): SystemAlertItem[] {
-  const today = input.todayIso ?? '2026-12-19';
+  const today = input.todayIso ?? todayLocal();
   const tomorrow = addDaysIso(today, 1);
   const enabled = input.enabledCategories
     ? new Set<AlertCategory>(input.enabledCategories)

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
+import { todayLocal } from '../../shared/utils/dates';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
@@ -230,8 +231,8 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
       opcoesProposta: buildProposalTiers(totalCents),
       status: 'rascunho',
       observacoes: input.observacoes,
-      criadoEm: '2026-12-19',
-      atualizadoEm: '2026-12-19',
+      criadoEm: todayLocal(),
+      atualizadoEm: todayLocal(),
     };
 
     set((state) => {
@@ -253,8 +254,8 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
       status: 'rascunho',
       rentalConvertidaId: undefined,
       rentalConvertidaNumero: undefined,
-      criadoEm: '2026-12-19',
-      atualizadoEm: '2026-12-19',
+      criadoEm: todayLocal(),
+      atualizadoEm: todayLocal(),
     };
     set((state) => {
       const quotes = [copy, ...state.quotes];
@@ -265,10 +266,11 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
   },
 
   updateQuoteStatus: (quoteId, status, motivoRecusa) => {
+    const today = todayLocal();
     set((state) => {
       const quotes = state.quotes.map((q) =>
         q.id === quoteId
-          ? { ...q, status, motivoRecusa: motivoRecusa ?? q.motivoRecusa, atualizadoEm: '2026-12-19' }
+          ? { ...q, status, motivoRecusa: motivoRecusa ?? q.motivoRecusa, atualizadoEm: today }
           : q
       );
       saveQuotes(quotes);
@@ -374,7 +376,7 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
               status: 'convertido' as const,
               rentalConvertidaId: createdRental.id,
               rentalConvertidaNumero: createdRental.numero,
-              atualizadoEm: '2026-12-19',
+              atualizadoEm: todayLocal(),
             }
           : q
       );

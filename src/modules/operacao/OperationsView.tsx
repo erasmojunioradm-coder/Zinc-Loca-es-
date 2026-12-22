@@ -25,6 +25,7 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../shared/ui';
+import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import type { RentalContract } from '../locacao/types';
@@ -83,6 +84,8 @@ export const OperationsView: React.FC<{
   const [editTime, setEditTime] = useState('');
   const [editResp, setEditResp] = useState('');
 
+  const todayIso = todayLocal();
+  const todayBr = formatDateBR(todayIso);
   const nowHHMM = useMemo(() => getCurrentHHMM(), []);
   const progress = useMemo(() => computeDailyProgress(dailySteps, nowHHMM), [dailySteps, nowHHMM]);
 
@@ -92,7 +95,7 @@ export const OperationsView: React.FC<{
   );
 
   const stageOf = (r: RentalContract): OperationStageId =>
-    cardsByRentalId[r.id]?.stage ?? deriveInitialStageFromRental(r, '2026-12-19');
+    cardsByRentalId[r.id]?.stage ?? deriveInitialStageFromRental(r, todayIso);
 
   const responsibleOf = (r: RentalContract): string =>
     cardsByRentalId[r.id]?.responsavel || r.equipeResponsavel || DEFAULT_TEAM_MEMBERS[0];
@@ -108,8 +111,8 @@ export const OperationsView: React.FC<{
   );
 
   const performanceRows = useMemo(
-    () => buildTeamPerformance(rentals, cardsByRentalId, '2026-12-19'),
-    [rentals, cardsByRentalId]
+    () => buildTeamPerformance(rentals, cardsByRentalId, todayIso),
+    [rentals, cardsByRentalId, todayIso]
   );
 
   const selectedRental = useMemo(
@@ -120,12 +123,12 @@ export const OperationsView: React.FC<{
   const selectedCard = selectedRental ? cardsByRentalId[selectedRental.id] ?? null : null;
 
   const summaryText = useMemo(
-    () => buildEndOfDaySummaryText(dailySteps, nowHHMM, '19/12/2026'),
-    [dailySteps, nowHHMM]
+    () => buildEndOfDaySummaryText(dailySteps, nowHHMM, todayBr),
+    [dailySteps, nowHHMM, todayBr]
   );
 
   const handleOpenCard = (rental: RentalContract) => {
-    ensureCard(rental, '2026-12-19');
+    ensureCard(rental, todayIso);
     setSelectedRentalId(rental.id);
   };
 
@@ -247,7 +250,7 @@ export const OperationsView: React.FC<{
                 cardsByRentalId,
                 quotes,
                 maintenanceOrders,
-                todayIso: '2026-12-19',
+                todayIso,
               });
 
               return (
@@ -402,7 +405,7 @@ export const OperationsView: React.FC<{
                         const qty = r.itens.reduce((s, i) => s + i.quantidade, 0);
                         const overdue =
                           (r.status === 'na_rua' || r.status === 'aguardando_devolucao') &&
-                          r.dataDevolucaoPrevista < '2026-12-19';
+                          r.dataDevolucaoPrevista < todayIso;
                         const hasNext = Boolean(getNextStage(col.id));
 
                         return (

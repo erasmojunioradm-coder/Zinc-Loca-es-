@@ -7,6 +7,7 @@ import {
   ZincPagination,
   ZincStatusTag,
 } from '../../components/ui/ZincPrimitives';
+import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -37,15 +38,16 @@ export const QuickAvailabilityModal: React.FC<{
   const thirdPartyItems = useStockStore((s) => s.thirdPartyItems);
   const rentalRules = useAccessStore((s) => s.rentalRules);
 
-  const [dataRetirada, setDataRetirada] = useState('2026-12-19');
-  const [dataDevolucao, setDataDevolucao] = useState('2026-12-22');
+  const [dataRetirada, setDataRetirada] = useState(() => todayLocal());
+  const [dataDevolucao, setDataDevolucao] = useState(() => addDaysLocal(todayLocal(), 3));
   const [requestedQty, setRequestedQty] = useState(10);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const safeStart = dataRetirada || '2026-12-19';
+    const todayIso = todayLocal();
+    const safeStart = dataRetirada || todayIso;
     const safeEnd = dataDevolucao >= safeStart ? dataDevolucao : safeStart;
     const qty = Math.max(1, Number.isFinite(requestedQty) ? requestedQty : 1);
 
@@ -69,7 +71,7 @@ export const QuickAvailabilityModal: React.FC<{
           thirdPartyItems,
           {
             folgaPreparoHoras: rentalRules.folgaPreparoHoras,
-            todayIso: '2026-12-19',
+            todayIso,
           }
         );
         return { item, report };

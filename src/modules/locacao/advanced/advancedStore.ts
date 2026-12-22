@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../../shared/storage/safeLocalStorage';
 import { generateId } from '../../../shared/utils/codes';
+import { todayLocal } from '../../../shared/utils/dates';
 import type { RentalRules } from '../../acesso/types';
 import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
@@ -461,7 +462,7 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
             ...entry,
             id: `wl-${generateId().slice(0, 6)}`,
             status: 'aguardando',
-            criadoEm: '2026-12-19',
+            criadoEm: todayLocal(),
           },
           ...state.waitlist,
         ],
