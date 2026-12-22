@@ -1,22 +1,104 @@
-import { todayLocal, type LocalDate } from '../../shared/utils/dates';
+import {
+  addDaysLocal,
+  getBrazilianHolidays,
+  parseLocalDateToUtcMs,
+  todayLocal,
+  type LocalDate,
+} from '../../shared/utils/dates';
 import type { MaintenanceOrder } from '../estoque/types';
 import type { RentalContract } from '../locacao/types';
 import type { QuoteRecord } from '../orcamentos/types';
 import type { AgendaItem, CustomAgendaEntry } from './types';
 
 export const BRAZIL_HOLIDAYS: Array<{ date: LocalDate; name: string }> = [
-  { date: '2026-12-25', name: 'Natal' },
-  { date: '2026-12-31', name: 'Véspera de Ano Novo' },
-  { date: '2027-01-01', name: 'Confraternização Universal' },
-  { date: '2027-02-09', name: 'Carnaval' },
-  { date: '2027-03-26', name: 'Sexta-feira Santa' },
-  { date: '2027-04-21', name: 'Tiradentes' },
-  { date: '2027-05-01', name: 'Dia do Trabalho' },
-  { date: '2027-09-07', name: 'Independência do Brasil' },
-  { date: '2027-10-12', name: 'Nossa Senhora Aparecida' },
-  { date: '2027-11-02', name: 'Finados' },
-  { date: '2027-11-15', name: 'Proclamação da República' },
+  ...getBrazilianHolidays(2026),
+  ...getBrazilianHolidays(2027),
 ];
+
+export const AGENDA_MONTH_NAMES_PT = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+] as const;
+
+export const AGENDA_WEEKDAY_SHORT_PT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+export interface CalendarGridCell {
+  dateIso: LocalDate;
+  dayNumber: number;
+  inMonth: boolean;
+}
+
+export function getYearMonthFromLocalDate(dateIso: LocalDate): {
+  year: number;
+  monthIndex0: number;
+} {
+  const [yStr, mStr] = dateIso.split('-');
+  const year = Number(yStr) || 2026;
+  const monthIndex0 = Math.min(11, Math.max(0, (Number(mStr) || 1) - 1));
+  return { year, monthIndex0 };
+}
+
+export function formatAgendaMonthTitle(year: number, monthIndex0: number): string {
+  return `${AGENDA_MONTH_NAMES_PT[monthIndex0] ?? 'Mês'} ${year}`;
+}
+
+export function shiftLocalMonth(
+  year: number,
+  monthIndex0: number,
+  deltaMonths: number
+): { year: number; monthIndex0: number } {
+  const dt = new Date(Date.UTC(year, monthIndex0 + deltaMonths, 1));
+  return {
+    year: dt.getUTCFullYear(),
+    monthIndex0: dt.getUTCMonth(),
+  };
+}
+
+export function clampDayToMonth(year: number, monthIndex0: number, day: number): LocalDate {
+  const lastDay = new Date(Date.UTC(year, monthIndex0 + 1, 0)).getUTCDate();
+  const safeDay = Math.min(lastDay, Math.max(1, day));
+  return `${year}-${pad2(monthIndex0 + 1)}-${pad2(safeDay)}`;
+}
+
+export function buildMonthCalendarGrid(year: number, monthIndex0: number): CalendarGridCell[] {
+  const firstDayIso: LocalDate = `${year}-${pad2(monthIndex0 + 1)}-01`;
+  const firstWeekday = new Date(parseLocalDateToUtcMs(firstDayIso)).getUTCDay();
+  const daysInMonth = new Date(Date.UTC(year, monthIndex0 + 1, 0)).getUTCDate();
+  const totalWeeks = Math.ceil((firstWeekday + daysInMonth) / 7);
+  const startIso = addDaysLocal(firstDayIso, -firstWeekday);
+  const targetPrefix = `${year}-${pad2(monthIndex0 + 1)}-`;
+
+  const cells: CalendarGridCell[] = [];
+  for (let i = 0; i < totalWeeks * 7; i += 1) {
+    const dateIso = addDaysLocal(startIso, i);
+    cells.push({
+      dateIso,
+      dayNumber: Number(dateIso.slice(8, 10)),
+      inMonth: dateIso.startsWith(targetPrefix),
+    });
+  }
+  return cells;
+}
+
+export function buildWeekDates(anchorIso: LocalDate): LocalDate[] {
+  const weekday = new Date(parseLocalDateToUtcMs(anchorIso)).getUTCDay();
+  const sundayIso = addDaysLocal(anchorIso, -weekday);
+  return Array.from({ length: 7 }, (_, i) => addDaysLocal(sundayIso, i));
+}
 
 export const AGENDA_COLOR_LEGEND = [
   { label: 'Locação', bg: '#E8EEFC', color: '#163BB8' },
@@ -33,6 +115,8 @@ export function buildAgendaItems(input: {
   maintenance: MaintenanceOrder[];
   customEntries: CustomAgendaEntry[];
   todayIso?: LocalDate;
+  holidayYear?: number;
+  holidayYears?: number[];
 }): AgendaItem[] {
   const today = input.todayIso ?? todayLocal();
   const list: AgendaItem[] = [];
@@ -170,22 +254,35 @@ export function buildAgendaItems(input: {
     });
   }
 
-  // 5) Feriados nacionais embutidos
-  for (const h of BRAZIL_HOLIDAYS) {
-    list.push({
-      id: `ag-hol-${h.date}`,
-      date: h.date,
-      time: '00:00',
-      title: `Feriado: ${h.name}`,
-      kind: 'feriado',
-      colorBg: '#F3F4F6',
-      colorText: '#4B5563',
-      responsavel: 'Todos',
-      itemsCount: 0,
-      valorCents: 0,
-      statusLabel: 'feriado',
-      detailText: 'Feriado nacional brasileiro',
-    });
+  // 5) Feriados nacionais calculados para o(s) ano(s) exibido(s)
+  const rawYears =
+    input.holidayYears && input.holidayYears.length > 0
+      ? input.holidayYears
+      : input.holidayYear !== undefined
+      ? [input.holidayYear]
+      : [Number(today.slice(0, 4))];
+  const uniqueYears = Array.from(new Set(rawYears.filter((y) => Number.isFinite(y))));
+  const seenHolidayDates = new Set<string>();
+
+  for (const year of uniqueYears) {
+    for (const h of getBrazilianHolidays(year)) {
+      if (seenHolidayDates.has(h.date)) continue;
+      seenHolidayDates.add(h.date);
+      list.push({
+        id: `ag-hol-${h.date}`,
+        date: h.date,
+        time: '00:00',
+        title: `Feriado: ${h.name}`,
+        kind: 'feriado',
+        colorBg: '#F3F4F6',
+        colorText: '#4B5563',
+        responsavel: 'Todos',
+        itemsCount: 0,
+        valorCents: 0,
+        statusLabel: 'feriado',
+        detailText: 'Feriado nacional brasileiro',
+      });
+    }
   }
 
   return list.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));

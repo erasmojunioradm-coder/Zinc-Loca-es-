@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Calendar as CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   MapPin,
@@ -18,7 +20,7 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../shared/ui';
-import { todayLocal } from '../../shared/utils/dates';
+import { addDaysLocal, getWeekdayBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -26,15 +28,21 @@ import { useQuotesStore } from '../orcamentos/quotesStore';
 import { defaultWhatsAppProvider } from '../whatsapp/whatsappProvider';
 import {
   AGENDA_COLOR_LEGEND,
+  AGENDA_WEEKDAY_SHORT_PT,
   buildAgendaItems,
   buildIcsContent,
+  buildMonthCalendarGrid,
+  buildWeekDates,
+  clampDayToMonth,
   computeDailyLoad,
+  formatAgendaMonthTitle,
+  getYearMonthFromLocalDate,
+  shiftLocalMonth,
 } from './agendaHelpers';
 import { useAgendaStore } from './agendaStore';
 import type { AgendaItem, AgendaViewMode } from './types';
 
 const VIEW_MODES: AgendaViewMode[] = ['Mês', 'Semana', 'Dia', 'Lista', 'Equipe'];
-const DECEMBER_DAYS = Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
 
 export const AgendaView: React.FC<{
   onOpenRentals?: () => void;
@@ -51,6 +59,9 @@ export const AgendaView: React.FC<{
   const todayIso = todayLocal();
   const [mode, setMode] = useState<AgendaViewMode>('Mês');
   const [selectedDate, setSelectedDate] = useState(() => todayLocal());
+  const [displayedMonth, setDisplayedMonth] = useState(() =>
+    getYearMonthFromLocalDate(todayLocal())
+  );
   const [filterKind, setFilterKind] = useState('todos');
   const [selectedItem, setSelectedItem] = useState<AgendaItem | null>(null);
   const [newOpen, setNewOpen] = useState(false);
@@ -60,9 +71,31 @@ export const AgendaView: React.FC<{
   const [newKind, setNewKind] = useState<'compromisso' | 'bloqueio'>('compromisso');
   const [newResp, setNewResp] = useState('Equipe ZiNC');
 
+  const monthGrid = useMemo(
+    () => buildMonthCalendarGrid(displayedMonth.year, displayedMonth.monthIndex0),
+    [displayedMonth.year, displayedMonth.monthIndex0]
+  );
+
+  const weekDates = useMemo(() => buildWeekDates(selectedDate), [selectedDate]);
+
+  const visibleYears = useMemo(() => {
+    const years = new Set<number>([displayedMonth.year]);
+    for (const c of monthGrid) years.add(Number(c.dateIso.slice(0, 4)));
+    for (const d of weekDates) years.add(Number(d.slice(0, 4)));
+    return Array.from(years);
+  }, [displayedMonth.year, monthGrid, weekDates]);
+
   const allItems = useMemo(
-    () => buildAgendaItems({ rentals, quotes, maintenance, customEntries, todayIso }),
-    [rentals, quotes, maintenance, customEntries, todayIso]
+    () =>
+      buildAgendaItems({
+        rentals,
+        quotes,
+        maintenance,
+        customEntries,
+        todayIso,
+        holidayYears: visibleYears,
+      }),
+    [rentals, quotes, maintenance, customEntries, todayIso, visibleYears]
   );
 
   const filtered = useMemo(
@@ -70,8 +103,28 @@ export const AgendaView: React.FC<{
     [allItems, filterKind]
   );
 
-  const weekDates = DECEMBER_DAYS.slice(13, 20); // 14 a 20/12
   const dayLoad = computeDailyLoad(allItems, selectedDate, dailyCapacityLimit);
+  const monthWeeksCount = Math.max(4, Math.ceil(monthGrid.length / 7));
+
+  const handleNavigatePeriod = (delta: -1 | 1) => {
+    if (mode === 'Mês' || mode === 'Lista') {
+      const nextMonth = shiftLocalMonth(displayedMonth.year, displayedMonth.monthIndex0, delta);
+      setDisplayedMonth(nextMonth);
+      const currentDay = Number(selectedDate.slice(8, 10)) || 1;
+      setSelectedDate(clampDayToMonth(nextMonth.year, nextMonth.monthIndex0, currentDay));
+      return;
+    }
+    const stepDays = mode === 'Semana' ? 7 : 1;
+    const nextDate = addDaysLocal(selectedDate, delta * stepDays);
+    setSelectedDate(nextDate);
+    setDisplayedMonth(getYearMonthFromLocalDate(nextDate));
+  };
+
+  const handleGoToday = () => {
+    const nowIso = todayLocal();
+    setSelectedDate(nowIso);
+    setDisplayedMonth(getYearMonthFromLocalDate(nowIso));
+  };
 
   const handleExportIcs = () => {
     const ics = buildIcsContent(filtered);
@@ -104,8 +157,39 @@ export const AgendaView: React.FC<{
           <div className="w-10 h-10 rounded-2xl bg-[#E8EEFC] border border-[#CED8EC] flex items-center justify-center shrink-0">
             <CalendarIcon className="w-5 h-5 text-[#163BB8]" />
           </div>
-          <div>
-            <h1 className="text-[1.2rem] font-bold text-[#0E1A3B]">Agenda · Dezembro 2026</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-[1.2rem] font-bold text-[#0E1A3B]">
+                Agenda · {formatAgendaMonthTitle(displayedMonth.year, displayedMonth.monthIndex0)}
+              </h1>
+              <div className="inline-flex items-center gap-0.5 bg-white p-0.5 rounded-xl border border-[#DCE3F2] zinc-no-print">
+                <button
+                  type="button"
+                  onClick={() => handleNavigatePeriod(-1)}
+                  aria-label="Período anterior"
+                  title={mode === 'Semana' ? 'Semana anterior' : mode === 'Dia' || mode === 'Equipe' ? 'Dia anterior' : 'Mês anterior'}
+                  className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] hover:text-[#0E1A3B] cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGoToday}
+                  className="px-2.5 py-1 rounded-lg text-[0.72rem] font-bold text-[#163BB8] hover:bg-[#E8EEFC] cursor-pointer"
+                >
+                  Hoje
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigatePeriod(1)}
+                  aria-label="Próximo período"
+                  title={mode === 'Semana' ? 'Próxima semana' : mode === 'Dia' || mode === 'Equipe' ? 'Próximo dia' : 'Próximo mês'}
+                  className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] hover:text-[#0E1A3B] cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
             <div className="flex items-center gap-2 text-[0.7rem] text-[#526082]">
               <span>Carga em {selectedDate.split('-').reverse().join('/')}: {dayLoad.eventsCount} evento(s) · {dayLoad.deliveriesCount} entrega/retirada · {dayLoad.itemsOut} itens saindo</span>
               {dayLoad.overloaded && (
@@ -176,53 +260,92 @@ export const AgendaView: React.FC<{
         <ZincCard className="flex-1 min-w-0 min-h-0 p-3 overflow-hidden flex flex-col">
           {/* MÊS */}
           {mode === 'Mês' && (
-            <div className="flex-1 min-h-0 grid grid-cols-7 grid-rows-5 gap-1.5">
-              {DECEMBER_DAYS.map((dateIso) => {
-                const items = filtered.filter((i) => i.date === dateIso);
-                const load = computeDailyLoad(allItems, dateIso, dailyCapacityLimit);
-                const isToday = dateIso === todayIso;
-                const isSelected = dateIso === selectedDate;
-                return (
+            <div className="flex-1 min-h-0 flex flex-col">
+              <div className="grid grid-cols-7 gap-1.5 pb-1 shrink-0">
+                {AGENDA_WEEKDAY_SHORT_PT.map((label) => (
                   <div
-                    key={dateIso}
-                    onClick={() => setSelectedDate(dateIso)}
-                    className={`rounded-xl border p-1.5 flex flex-col gap-0.5 overflow-hidden cursor-pointer ${
-                      isSelected
-                        ? 'border-[#163BB8] bg-[#E8EEFC]/35'
-                        : isToday
-                        ? 'border-[#DFBC72] bg-[#FFFBEB]'
-                        : 'border-[#DCE3F2] bg-white hover:bg-[#F5F8FE]'
-                    }`}
+                    key={label}
+                    className="text-center text-[0.65rem] font-bold uppercase text-[#526082]"
                   >
-                    <div className="flex items-center justify-between text-[0.68rem] font-bold">
-                      <span className={isToday ? 'text-[#B88628]' : 'text-[#0E1A3B]'}>
-                        {Number(dateIso.slice(-2))}
-                      </span>
-                      {load.overloaded && <span className="text-[0.58rem] text-[#B91C1C]">● cheio</span>}
-                    </div>
-                    <div className="space-y-0.5 overflow-hidden">
-                      {items.slice(0, 3).map((ev) => (
-                        <button
-                          key={ev.id}
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedDate(dateIso);
-                            setSelectedItem(ev);
-                          }}
-                          className="w-full text-left px-1 py-0.5 rounded text-[0.58rem] font-semibold truncate cursor-pointer"
-                          style={{ backgroundColor: ev.colorBg, color: ev.colorText }}
-                        >
-                          {ev.title}
-                        </button>
-                      ))}
-                      {items.length > 3 && (
-                        <p className="text-[0.56rem] text-[#526082] pl-1">+{items.length - 3} mais</p>
-                      )}
-                    </div>
+                    {label}
                   </div>
-                );
-              })}
+                ))}
+              </div>
+              <div
+                className={`flex-1 min-h-0 grid grid-cols-7 gap-1.5 ${
+                  monthWeeksCount === 6
+                    ? 'grid-rows-6'
+                    : monthWeeksCount === 4
+                    ? 'grid-rows-4'
+                    : 'grid-rows-5'
+                }`}
+              >
+                {monthGrid.map((cell) => {
+                  const dateIso = cell.dateIso;
+                  const items = filtered.filter((i) => i.date === dateIso);
+                  const load = computeDailyLoad(allItems, dateIso, dailyCapacityLimit);
+                  const isToday = dateIso === todayIso;
+                  const isSelected = dateIso === selectedDate;
+                  return (
+                    <div
+                      key={dateIso}
+                      onClick={() => {
+                        setSelectedDate(dateIso);
+                        if (!cell.inMonth) {
+                          setDisplayedMonth(getYearMonthFromLocalDate(dateIso));
+                        }
+                      }}
+                      className={`rounded-xl border p-1.5 flex flex-col gap-0.5 overflow-hidden cursor-pointer ${
+                        isSelected
+                          ? 'border-[#163BB8] bg-[#E8EEFC]/35'
+                          : isToday
+                          ? 'border-[#DFBC72] bg-[#FFFBEB]'
+                          : cell.inMonth
+                          ? 'border-[#DCE3F2] bg-white hover:bg-[#F5F8FE]'
+                          : 'border-[#E7ECF7] bg-[#F8FAFC] opacity-60 hover:opacity-90'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-[0.68rem] font-bold">
+                        <span
+                          className={
+                            isToday
+                              ? 'text-[#B88628]'
+                              : cell.inMonth
+                              ? 'text-[#0E1A3B]'
+                              : 'text-[#7C88A8]'
+                          }
+                        >
+                          {cell.dayNumber}
+                        </span>
+                        {load.overloaded && <span className="text-[0.58rem] text-[#B91C1C]">● cheio</span>}
+                      </div>
+                      <div className="space-y-0.5 overflow-hidden">
+                        {items.slice(0, 3).map((ev) => (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedDate(dateIso);
+                              if (!cell.inMonth) {
+                                setDisplayedMonth(getYearMonthFromLocalDate(dateIso));
+                              }
+                              setSelectedItem(ev);
+                            }}
+                            className="w-full text-left px-1 py-0.5 rounded text-[0.58rem] font-semibold truncate cursor-pointer"
+                            style={{ backgroundColor: ev.colorBg, color: ev.colorText }}
+                          >
+                            {ev.title}
+                          </button>
+                        ))}
+                        {items.length > 3 && (
+                          <p className="text-[0.56rem] text-[#526082] pl-1">+{items.length - 3} mais</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -231,16 +354,36 @@ export const AgendaView: React.FC<{
             <div className="flex-1 min-h-0 grid grid-cols-7 gap-2 overflow-hidden">
               {weekDates.map((dateIso) => {
                 const items = filtered.filter((i) => i.date === dateIso);
+                const isToday = dateIso === todayIso;
+                const isSelected = dateIso === selectedDate;
                 return (
-                  <div key={dateIso} className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-2 flex flex-col gap-1.5 overflow-auto">
-                    <p className="text-[0.74rem] font-bold text-[#0E1A3B] border-b border-[#DCE3F2] pb-1">
-                      {dateIso.slice(-2)}/12
+                  <div
+                    key={dateIso}
+                    onClick={() => setSelectedDate(dateIso)}
+                    className={`rounded-xl border p-2 flex flex-col gap-1.5 overflow-auto cursor-pointer ${
+                      isSelected
+                        ? 'border-[#163BB8] bg-[#E8EEFC]/35'
+                        : isToday
+                        ? 'border-[#DFBC72] bg-[#FFFBEB]'
+                        : 'border-[#DCE3F2] bg-[#F5F8FE]'
+                    }`}
+                  >
+                    <p
+                      className={`text-[0.74rem] font-bold border-b border-[#DCE3F2] pb-1 ${
+                        isToday ? 'text-[#B88628]' : 'text-[#0E1A3B]'
+                      }`}
+                    >
+                      {getWeekdayBR(dateIso, true)} {dateIso.slice(8, 10)}/{dateIso.slice(5, 7)}
                     </p>
                     {items.map((ev) => (
                       <button
                         key={ev.id}
                         type="button"
-                        onClick={() => setSelectedItem(ev)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedDate(dateIso);
+                          setSelectedItem(ev);
+                        }}
                         className="text-left p-2 rounded-lg text-[0.66rem] font-semibold cursor-pointer"
                         style={{ backgroundColor: ev.colorBg, color: ev.colorText }}
                       >

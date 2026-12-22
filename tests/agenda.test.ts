@@ -1,9 +1,16 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BRAZIL_HOLIDAYS,
   buildAgendaItems,
   buildIcsContent,
+  buildMonthCalendarGrid,
+  buildWeekDates,
+  clampDayToMonth,
   computeDailyLoad,
+  formatAgendaMonthTitle,
+  shiftLocalMonth,
 } from '../src/modules/agenda/agendaHelpers';
 import { useAgendaStore } from '../src/modules/agenda/agendaStore';
 import { DEFAULT_RENTALS } from '../src/modules/locacao/defaults';
@@ -153,5 +160,116 @@ describe('Agenda (Prompt 15)', () => {
     expect(after.length).toBe(before + 1);
     expect(after[0].title).toBe('Bloqueio inventário anual');
     expect(after[0].kind).toBe('bloqueio');
+  });
+
+  it('gera grade mensal, semana e feriados dinâmicos ao avançar para janeiro de 2027 e outros anos', () => {
+    const dec2026 = buildMonthCalendarGrid(2026, 11);
+    expect(dec2026).toHaveLength(35);
+    expect(dec2026.filter((c) => c.inMonth)).toHaveLength(31);
+
+    const jan2027 = shiftLocalMonth(2026, 11, 1);
+    expect(jan2027).toEqual({ year: 2027, monthIndex0: 0 });
+    expect(formatAgendaMonthTitle(jan2027.year, jan2027.monthIndex0)).toBe('Janeiro 2027');
+
+    // Janeiro de 2027 começa sexta-feira e tem 31 dias -> 6 semanas (42 células) sem cortar o dia 31
+    const janGrid = buildMonthCalendarGrid(jan2027.year, jan2027.monthIndex0);
+    expect(janGrid).toHaveLength(42);
+    expect(janGrid.some((c) => c.dateIso === '2027-01-31' && c.inMonth)).toBe(true);
+    expect(clampDayToMonth(2027, 1, 31)).toBe('2027-02-28');
+
+    // Semana da virada de ano: 27/12/2026 a 02/01/2027
+    const turnWeek = buildWeekDates('2026-12-30');
+    expect(turnWeek[0]).toBe('2026-12-27');
+    expect(turnWeek[6]).toBe('2027-01-02');
+
+    // Feriados calculados dinamicamente para o ano exibido (2027 e 2028)
+    const items2027 = buildAgendaItems({
+      rentals: [],
+      quotes: [],
+      maintenance: [],
+      customEntries: [],
+      todayIso: '2026-12-21',
+      holidayYear: 2027,
+    });
+    expect(items2027.some((i) => i.date === '2027-01-01' && i.kind === 'feriado')).toBe(true);
+    expect(items2027.some((i) => i.date === '2027-05-27' && i.title.includes('Corpus Christi'))).toBe(true);
+
+    const items2028 = buildAgendaItems({
+      rentals: [],
+      quotes: [],
+      maintenance: [],
+      customEntries: [],
+      todayIso: '2026-12-21',
+      holidayYear: 2028,
+    });
+    expect(items2028.some((i) => i.date === '2028-01-01' && i.kind === 'feriado')).toBe(true);
+    expect(items2028.some((i) => i.date === '2028-04-14' && i.title.includes('Sexta-feira Santa'))).toBe(true);
+  });
+
+  it('renderiza AgendaView a partir da data atual com navegação e locação em janeiro de 2027', async () => {
+    const originalLocalStorage = globalThis.localStorage;
+    const map = new Map<string, string>();
+    const memStorage: Storage = {
+      get length() {
+        return map.size;
+      },
+      clear: () => map.clear(),
+      getItem: (key: string) => map.get(key) ?? null,
+      key: (index: number) => Array.from(map.keys())[index] ?? null,
+      removeItem: (key: string) => {
+        map.delete(key);
+      },
+      setItem: (key: string, value: string) => {
+        map.set(key, String(value));
+      },
+    };
+    memStorage.setItem(
+      'zinc_locacoes_v1',
+      JSON.stringify([
+        {
+          ...DEFAULT_RENTALS[0],
+          id: 'loc-jan-2027',
+          numero: 'LOC-2027-0009',
+          clienteNome: 'Casamento Janeiro',
+          eventoTipo: 'Bodas de Prata',
+          dataRetirada: '2027-01-15',
+          dataEvento: '2027-01-16',
+          dataDevolucaoPrevista: '2027-01-18',
+        },
+      ])
+    );
+
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2027, 0, 15, 10, 0, 0));
+      Object.defineProperty(globalThis, 'localStorage', {
+        value: memStorage,
+        configurable: true,
+        writable: true,
+      });
+      vi.resetModules();
+      const { AgendaView: FreshAgendaView } = await import('../src/modules/agenda/AgendaView');
+
+      const html = renderToStaticMarkup(
+        React.createElement(FreshAgendaView, {
+          onNotify: () => {},
+        })
+      );
+
+      expect(html).toContain('Agenda · Janeiro 2027');
+      expect(html).toContain('Período anterior');
+      expect(html).toContain('>Hoje<');
+      expect(html).toContain('Próximo período');
+      expect(html).toContain('Feriado: Confraternização Universal');
+      expect(html).toContain('Bodas de Prata · Casamento Janeiro');
+      expect(html).toContain('31');
+    } finally {
+      vi.useRealTimers();
+      Object.defineProperty(globalThis, 'localStorage', {
+        value: originalLocalStorage,
+        configurable: true,
+        writable: true,
+      });
+    }
   });
 });
