@@ -94,6 +94,24 @@ export interface RentalsStoreState {
     actorName: string
   ) => void;
 
+  applyAddendumUpdate: (input: {
+    rentalId: string;
+    diferencaCents: number;
+    novaDataDevolucao?: string;
+    novoLocalEvento?: string;
+    addedItem?: {
+      productId: string;
+      codigo: string;
+      nome: string;
+      quantidade: number;
+      valorUnitarioCents: number;
+      valorReposicaoCents: number;
+    };
+    acao: string;
+    detalhe: string;
+    actorName: string;
+  }) => void;
+
   resetDemoRentals: () => void;
 }
 
@@ -400,6 +418,69 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
               atualizadoEm: new Date().toISOString(),
             }
       );
+      saveRentals(rentals);
+      return { rentals };
+    });
+  },
+
+  applyAddendumUpdate: (input) => {
+    set((state) => {
+      const rentals = state.rentals.map((r) => {
+        if (r.id !== input.rentalId) return r;
+        const nextTotal = Math.max(0, r.totalCents + input.diferencaCents);
+        const nextSaldo = Math.max(0, nextTotal - r.valorPagoCents);
+        let nextItens = r.itens;
+        if (input.addedItem && input.addedItem.quantidade > 0) {
+          const existingIdx = r.itens.findIndex(
+            (i) => i.productId === input.addedItem!.productId
+          );
+          if (existingIdx >= 0) {
+            nextItens = r.itens.map((item, idx) =>
+              idx === existingIdx
+                ? { ...item, quantidade: item.quantidade + input.addedItem!.quantidade }
+                : item
+            );
+          } else {
+            nextItens = [
+              ...r.itens,
+              {
+                id: `li-${generateId().slice(0, 6)}`,
+                productId: input.addedItem.productId,
+                codigo: input.addedItem.codigo,
+                nome: input.addedItem.nome,
+                tipo: 'produto',
+                quantidade: input.addedItem.quantidade,
+                valorUnitarioCents: input.addedItem.valorUnitarioCents,
+                valorReposicaoCents: input.addedItem.valorReposicaoCents,
+                observacao: `Incluído via ${input.acao}`,
+                checkedOutQty: 0,
+                returnedOkQty: 0,
+                returnedBrokenQty: 0,
+                returnedLostQty: 0,
+              },
+            ];
+          }
+        }
+        return {
+          ...r,
+          itens: nextItens,
+          totalCents: nextTotal,
+          saldoCents: nextSaldo,
+          dataDevolucaoPrevista: input.novaDataDevolucao ?? r.dataDevolucaoPrevista,
+          localEvento: input.novoLocalEvento ?? r.localEvento,
+          historico: [
+            {
+              id: `rh-${generateId().slice(0, 6)}`,
+              dataHora: nowStamp(),
+              usuario: input.actorName,
+              acao: input.acao,
+              detalhe: input.detalhe,
+            },
+            ...r.historico,
+          ],
+          atualizadoEm: new Date().toISOString(),
+        };
+      });
       saveRentals(rentals);
       return { rentals };
     });

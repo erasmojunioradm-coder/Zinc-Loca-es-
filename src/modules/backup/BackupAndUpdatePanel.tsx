@@ -27,9 +27,17 @@ import { triggerFileDownload } from '../relatorios/exportHelpers';
 import { extractSnapshotJsonFromStoredZip } from './backupCryptoAndZip';
 import { useBackupStore } from './backupStore';
 import { formatBytesReadable, isRemoteVersionNewer } from './githubUpdateService';
-import type { UpdateCheckFrequency } from './types';
+import type { BackupReason, UpdateCheckFrequency } from './types';
 
 const BACKUPS_PER_PAGE = 5;
+
+const BACKUP_REASON_LABELS: Record<BackupReason, string> = {
+  manual: 'Manual',
+  automatico: 'Automático',
+  pre_atualizacao: 'Pré-atualização',
+  pre_restauracao: 'Pré-restauração',
+  pre_limpeza: 'Pré-limpeza',
+};
 
 export const BackupAndUpdatePanel: React.FC<{
   mode: 'admin' | 'settings';
@@ -67,8 +75,10 @@ export const BackupAndUpdatePanel: React.FC<{
   const [repoSlug, setRepoSlug] = useState(`${settings.githubOwner}/${settings.githubRepo}`);
   const [tokenInput, setTokenInput] = useState('');
   const [backupPassword, setBackupPassword] = useState('');
+  const [importPassword, setImportPassword] = useState('');
   const [restorePassword, setRestorePassword] = useState('');
   const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
+  const [restoringBusy, setRestoringBusy] = useState(false);
   const [page, setPage] = useState(1);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -135,52 +145,76 @@ export const BackupAndUpdatePanel: React.FC<{
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    let envelopeText = '';
-    if (file.name.toLowerCase().endsWith('.zip')) {
-      const buf = new Uint8Array(await file.arrayBuffer());
-      const extracted = extractSnapshotJsonFromStoredZip(buf);
-      if (!extracted) {
-        e.target.value = '';
-        onNotify('Este arquivo .zip não contém um backup válido do ZiNC.', 'warning');
+    if (!file || restoringBusy) return;
+    setRestoringBusy(true);
+    let restoredKeys: number | undefined;
+    try {
+      let envelopeText = '';
+      if (file.name.toLowerCase().endsWith('.zip')) {
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const extracted = extractSnapshotJsonFromStoredZip(buf);
+        if (!extracted) {
+          onNotify('Este arquivo .zip não contém um backup válido do ZiNC.', 'warning');
+          setRestoringBusy(false);
+          return;
+        }
+        envelopeText = extracted;
+      } else {
+        envelopeText = await file.text();
+      }
+      const res = await importExternalBackupJson({
+        envelopeJson: envelopeText,
+        password: importPassword || undefined,
+        actorName,
+      });
+      if (!res.ok) {
+        onNotify(res.error || 'Arquivo inválido para importação.', 'warning');
+        setRestoringBusy(false);
         return;
       }
-      envelopeText = extracted;
-    } else {
-      envelopeText = await file.text();
-    }
-    const res = await importExternalBackupJson({
-      envelopeJson: envelopeText,
-      password: restorePassword || undefined,
-      actorName,
-    });
-    e.target.value = '';
-    if (!res.ok) {
-      onNotify(res.error || 'Arquivo inválido para importação.', 'warning');
+      restoredKeys = res.restoredKeys;
+    } catch {
+      onNotify('Não foi possível ler o arquivo selecionado. Os dados atuais foram mantidos.', 'warning');
+      setRestoringBusy(false);
       return;
+    } finally {
+      e.target.value = '';
     }
     onNotify(
-      `Importação concluída (${res.restoredKeys} módulos restaurados)! Recarregue a página para aplicar em todas as abas.`,
+      `Importação concluída (${restoredKeys} módulos). Recarregando o ZiNC...`,
       'success'
     );
+    window.location.reload();
   };
 
   const handleConfirmRestore = async (backupId: string) => {
-    const res = await restoreBackup({
-      backupId,
-      password: restorePassword || undefined,
-      actorName,
-    });
-    if (!res.ok) {
-      onNotify(res.error || 'Não foi possível restaurar o backup.', 'warning');
+    if (restoringBusy) return;
+    setRestoringBusy(true);
+    let restoredKeys: number | undefined;
+    try {
+      const res = await restoreBackup({
+        backupId,
+        password: restorePassword || undefined,
+        actorName,
+      });
+      if (!res.ok) {
+        onNotify(res.error || 'Não foi possível restaurar o backup.', 'warning');
+        setRestoringBusy(false);
+        return;
+      }
+      restoredKeys = res.restoredKeys;
+    } catch {
+      onNotify('Erro inesperado ao restaurar. Os dados atuais foram mantidos.', 'warning');
+      setRestoringBusy(false);
       return;
     }
     setConfirmRestoreId(null);
     setRestorePassword('');
     onNotify(
-      `Backup restaurado com cópia de segurança prévia salva (${res.restoredKeys} módulos). Recarregue se desejar reiniciar a tela.`,
+      `Backup restaurado com cópia de segurança prévia salva (${restoredKeys} módulos). Recarregando o ZiNC...`,
       'success'
     );
+    window.location.reload();
   };
 
   return (
@@ -215,7 +249,7 @@ export const BackupAndUpdatePanel: React.FC<{
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <ZincButton onClick={handleCreateBackupNow}>
+            <ZincButton onClick={handleCreateBackupNow} disabled={restoringBusy}>
               <HardDriveDownload className="w-4 h-4" /> Fazer Backup Agora
             </ZincButton>
           </div>
@@ -343,24 +377,41 @@ export const BackupAndUpdatePanel: React.FC<{
               />
             </div>
 
-            <div className="pt-2 border-t border-[#DCE3F2] flex flex-wrap gap-2">
-              <ZincButton variant="outline" size="sm" onClick={handleExportTransferSnapshot}>
-                <FolderSync className="w-3.5 h-3.5" /> Exportar para outro PC
-              </ZincButton>
-              <ZincButton
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload className="w-3.5 h-3.5" /> Importar arquivo (.zip / .json)
-              </ZincButton>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".zip,.json,application/zip,application/json"
-                className="hidden"
-                onChange={handleImportFile}
+            <div className="pt-2 border-t border-[#DCE3F2] space-y-2">
+              <ZincInput
+                type="password"
+                label="Senha para importar arquivo protegido (opcional, AES-256)"
+                value={importPassword}
+                onChange={(e) => setImportPassword(e.target.value)}
+                placeholder="Informe apenas se o arquivo importado tiver senha"
+                disabled={restoringBusy}
               />
+              <div className="flex flex-wrap gap-2">
+                <ZincButton
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportTransferSnapshot}
+                  disabled={restoringBusy}
+                >
+                  <FolderSync className="w-3.5 h-3.5" /> Exportar para outro PC
+                </ZincButton>
+                <ZincButton
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={restoringBusy}
+                >
+                  <Upload className="w-3.5 h-3.5" />{' '}
+                  {restoringBusy ? 'Restaurando...' : 'Importar arquivo (.zip / .json)'}
+                </ZincButton>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".zip,.json,application/zip,application/json"
+                  className="hidden"
+                  onChange={handleImportFile}
+                />
+              </div>
             </div>
           </div>
         </ZincCard>
@@ -395,7 +446,7 @@ export const BackupAndUpdatePanel: React.FC<{
                         {b.fileName}
                       </p>
                       <p className="text-[0.7rem] text-[#526082] zinc-tabular">
-                        {b.createdAtLabel} · v{b.zincVersion} · {formatBytesReadable(b.sizeBytes)}
+                        {b.createdAtLabel} · {BACKUP_REASON_LABELS[b.reason] ?? b.reason} · v{b.zincVersion} · {formatBytesReadable(b.sizeBytes)}
                         {b.encrypted ? ' · AES-256' : ''}
                         {b.integrityOk ? ' · Íntegro' : ''}
                       </p>
@@ -418,6 +469,7 @@ export const BackupAndUpdatePanel: React.FC<{
                       <ZincButton
                         variant="secondary"
                         size="sm"
+                        disabled={restoringBusy}
                         onClick={() =>
                           setConfirmRestoreId(confirmRestoreId === b.id ? null : b.id)
                         }
@@ -427,8 +479,9 @@ export const BackupAndUpdatePanel: React.FC<{
                       <button
                         type="button"
                         aria-label="Excluir backup"
+                        disabled={restoringBusy}
                         onClick={() => deleteBackup(b.id)}
-                        className="p-1.5 rounded-lg text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer disabled:opacity-40"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -444,6 +497,7 @@ export const BackupAndUpdatePanel: React.FC<{
                             type="password"
                             placeholder="Senha AES-256 do backup"
                             value={restorePassword}
+                            disabled={restoringBusy}
                             onChange={(e) => setRestorePassword(e.target.value)}
                             className="flex-1 px-2.5 py-1 rounded-lg border border-[#CED8EC] bg-white text-[0.76rem]"
                           />
@@ -451,22 +505,24 @@ export const BackupAndUpdatePanel: React.FC<{
                       ) : (
                         <span className="text-[0.74rem] text-[#0E1A3B] inline-flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" />
-                          Confirmar restauração segura?
+                          Confirmar restauração segura? O aplicativo será recarregado logo em seguida.
                         </span>
                       )}
                       <div className="flex items-center gap-1.5">
                         <ZincButton
                           variant="outline"
                           size="sm"
+                          disabled={restoringBusy}
                           onClick={() => setConfirmRestoreId(null)}
                         >
                           Cancelar
                         </ZincButton>
                         <ZincButton
                           size="sm"
+                          disabled={restoringBusy}
                           onClick={() => handleConfirmRestore(b.id)}
                         >
-                          Confirmar restauração
+                          {restoringBusy ? 'Restaurando...' : 'Confirmar restauração'}
                         </ZincButton>
                       </div>
                     </div>

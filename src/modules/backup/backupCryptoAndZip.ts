@@ -72,7 +72,12 @@ export async function encodeBackupEnvelope(input: {
   const serializedData = JSON.stringify(input.data);
   const checksum = computeFastShaLabel(`${input.zincVersion}|${input.schemaVersion}|${serializedData}`);
 
-  if (input.password && input.password.trim().length > 0 && globalThis.crypto?.subtle) {
+  if (input.password && input.password.trim().length > 0) {
+    if (!globalThis.crypto?.subtle) {
+      throw new Error(
+        'Criptografia AES-256 indisponível neste ambiente. Não foi possível proteger o backup com senha.'
+      );
+    }
     const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
     const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
     const key = await deriveAesKey(input.password.trim(), salt);
@@ -214,15 +219,22 @@ export function extractSnapshotJsonFromStoredZip(zipBytes: Uint8Array): string |
   while (offset + 30 <= zipBytes.length) {
     const sig = view.getUint32(offset, true);
     if (sig !== 0x04034b50) break;
+    const flags = view.getUint16(offset + 6, true);
     const compression = view.getUint16(offset + 8, true);
     const compSize = view.getUint32(offset + 18, true);
+    const uncompSize = view.getUint32(offset + 22, true);
     const nameLen = view.getUint16(offset + 26, true);
     const extraLen = view.getUint16(offset + 28, true);
     const nameStart = offset + 30;
     const dataStart = nameStart + nameLen + extraLen;
     if (dataStart + compSize > zipBytes.length) break;
     const fileName = new TextDecoder().decode(zipBytes.subarray(nameStart, nameStart + nameLen));
-    if (fileName === 'zinc-database-snapshot.json' && compression === 0) {
+    if (
+      fileName === 'zinc-database-snapshot.json' &&
+      compression === 0 &&
+      (flags & 0x0008) === 0 &&
+      compSize === uncompSize
+    ) {
       return new TextDecoder().decode(zipBytes.subarray(dataStart, dataStart + compSize));
     }
     offset = dataStart + compSize;

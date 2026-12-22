@@ -24,6 +24,8 @@ export interface RentalAddendum {
   itemNome?: string;
   itemQtd?: number;
   assinado: boolean;
+  assinadoEm?: string;
+  assinadoPor?: string;
   criadoEm: string;
   criadoPor: string;
 }

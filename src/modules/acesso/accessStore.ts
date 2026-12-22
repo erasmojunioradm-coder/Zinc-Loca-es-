@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { generateId } from '../../shared/utils';
+import { isRestoreWriteLocked } from '../backup/restoreLock';
 import { hashPasswordWithSalt, verifyPassword } from './crypto';
 import {
   DEFAULT_COMPANY_INFO,
@@ -50,7 +51,7 @@ function canUseAccessStorage(): boolean {
 }
 
 function saveAccessState(state: AccessStoreState): void {
-  if (!canUseAccessStorage()) return;
+  if (!canUseAccessStorage() || isRestoreWriteLocked()) return;
   try {
     const payload: PersistedAccessState = {
       users: state.users,

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Building2,
@@ -20,6 +20,7 @@ import {
 import { formatBRL } from '../../../shared/utils/money';
 import { useAccessStore } from '../../acesso/accessStore';
 import { useCatalogStore } from '../../catalogo/catalogStore';
+import { useContractsStore } from '../../contratos/contractsStore';
 import { useRentalsStore } from '../rentalsStore';
 import {
   buildWaitlistWhatsAppMessage,
@@ -43,6 +44,7 @@ export const AdvancedRentalsPanel: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onNotify }) => {
   const rentals = useRentalsStore((s) => s.rentals);
+  const contracts = useContractsStore((s) => s.contracts);
   const catalogItems = useCatalogStore((s) => s.items).filter((i) => !i.excluidoEm && i.tipo !== 'servico');
   const rentalRules = useAccessStore((s) => s.rentalRules);
 
@@ -53,6 +55,9 @@ export const AdvancedRentalsPanel: React.FC<{
     venues,
     damageRules,
     createAddendum,
+    signAddendum,
+    checkExtensionAvailability,
+    findInconsistentAddendums,
     releaseOptionHold,
     markWaitlistNotified,
     addVenue,
@@ -83,6 +88,15 @@ export const AdvancedRentalsPanel: React.FC<{
   const [venueHours, setVenueHours] = useState('08:00 às 17:00');
   const [venueRestrictions, setVenueRestrictions] = useState('');
 
+  useEffect(() => {
+    if (!selectedRental?.dataDevolucaoPrevista) return;
+    const d = new Date(`${selectedRental.dataDevolucaoPrevista}T12:00:00`);
+    if (Number.isNaN(d.getTime())) return;
+    d.setDate(d.getDate() + 1);
+    const nextIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    setNovaData((prev) => (prev <= selectedRental.dataDevolucaoPrevista ? nextIso : prev));
+  }, [selectedRental?.id, selectedRental?.dataDevolucaoPrevista]);
+
   const extensionPreview = useMemo(() => {
     if (!selectedRental || tipo !== 'prorrogar_devolucao') return null;
     return computeExtensionFeeCents(
@@ -92,6 +106,16 @@ export const AdvancedRentalsPanel: React.FC<{
       rentalRules
     );
   }, [selectedRental, tipo, novaData, rentalRules]);
+
+  const extensionAvailability = useMemo(() => {
+    if (!selectedRental || tipo !== 'prorrogar_devolucao' || !novaData) return null;
+    return checkExtensionAvailability(selectedRental.id, novaData, rentalRules);
+  }, [selectedRental, tipo, novaData, rentalRules, checkExtensionAvailability]);
+
+  const inconsistentAddendums = useMemo(
+    () => findInconsistentAddendums(),
+    [addendums, rentals, contracts, findInconsistentAddendums]
+  );
 
   const cancelPreview = useMemo(() => {
     const base = selectedRental?.sinalSugeridoCents ?? 50000;
@@ -131,9 +155,14 @@ export const AdvancedRentalsPanel: React.FC<{
     if (created) {
       setDescricao('');
       onNotify(
-        `Termo aditivo ${created.numero} (v${created.versaoContrato}) criado e vinculado ao contrato!`,
+        `Termo aditivo ${created.numero} (v${created.versaoContrato}) salvo como pendente de assinatura!`,
         'success'
       );
+    } else {
+      const errMsg =
+        useAdvancedRentalsStore.getState().lastAddendumError ||
+        'Não foi possível emitir o termo aditivo.';
+      onNotify(errMsg, 'warning');
     }
   };
 
@@ -237,6 +266,14 @@ export const AdvancedRentalsPanel: React.FC<{
                     {formatBRL(extensionPreview.feeCents)} ({rentalRules.prorrogacaoTaxaDiaPercent}%/dia)
                   </p>
                 )}
+                {extensionAvailability && !extensionAvailability.ok && (
+                  <p className="text-[0.7rem] font-semibold text-[#B91C1C]">
+                    Sem disponibilidade no período:{' '}
+                    {extensionAvailability.conflicts
+                      .map((c) => `${c.produtoNome} (disp. ${c.availableQty}/${c.requestedQty})`)
+                      .join(', ')}
+                  </p>
+                )}
               </div>
             )}
 
@@ -279,6 +316,20 @@ export const AdvancedRentalsPanel: React.FC<{
                 Imprimir
               </ZincButton>
             </div>
+            {inconsistentAddendums.length > 0 && (
+              <div className="rounded-lg border border-[#FCD34D] bg-[#FEF3C7] px-3 py-2 text-[0.72rem] text-[#92400E] shrink-0">
+                <p className="font-bold">
+                  Atenção: {inconsistentAddendums.length} aditivo(s) antigo(s) parecem inconsistentes com a locação/contrato (não foram recalculados automaticamente):
+                </p>
+                <ul className="mt-1 list-disc pl-4 space-y-0.5">
+                  {inconsistentAddendums.map((issue) => (
+                    <li key={issue.addendumId}>
+                      <strong>{issue.addendumNumero}</strong> ({issue.rentalNumero}): {issue.motivo}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl zinc-print-expand">
               {addendums.map((adt) => (
                 <div key={adt.id} className="p-3 flex items-center justify-between gap-3 text-[0.77rem]">
@@ -294,7 +345,7 @@ export const AdvancedRentalsPanel: React.FC<{
                       {adt.clienteNome} · {adt.criadoEm} · por {adt.criadoPor}
                     </p>
                   </div>
-                  <div className="text-right shrink-0 zinc-tabular">
+                  <div className="text-right shrink-0 zinc-tabular flex flex-col items-end gap-1">
                     <p
                       className={`font-bold ${
                         adt.diferencaCents >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
@@ -303,7 +354,29 @@ export const AdvancedRentalsPanel: React.FC<{
                       {adt.diferencaCents >= 0 ? '+' : ''}
                       {formatBRL(adt.diferencaCents)}
                     </p>
-                    <span className="text-[0.66rem] text-[#526082]">Assinado ✓</span>
+                    {adt.assinado ? (
+                      <span className="text-[0.66rem] text-[#15803D] font-semibold">
+                        Assinado{adt.assinadoPor ? ` · ${adt.assinadoPor}` : ''}
+                      </span>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[0.66rem] text-[#B45309] font-semibold">
+                          Pendente de assinatura
+                        </span>
+                        <ZincButton
+                          size="sm"
+                          variant="outline"
+                          className="zinc-no-print"
+                          onClick={() => {
+                            if (signAddendum(adt.id, actorName)) {
+                              onNotify(`Aditivo ${adt.numero} marcado como assinado!`, 'success');
+                            }
+                          }}
+                        >
+                          Assinar
+                        </ZincButton>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

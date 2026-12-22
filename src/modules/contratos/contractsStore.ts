@@ -137,6 +137,16 @@ export interface ContractsStoreState extends PersistedContractsState {
   simulateExternalTamper: (contractId: string) => void;
   restoreOriginalSeal: (contractId: string) => void;
   checkIntegrity: (contractId: string) => { valid: boolean; expectedHash: string; currentHash: string };
+  applyAddendumToContract: (input: {
+    rentalId: string;
+    versaoContrato: number;
+    diferencaCents: number;
+    novaDataDevolucao?: string;
+    numeroAditivo: string;
+    descricao: string;
+    actorName: string;
+  }) => void;
+
   resetDemoContracts: () => void;
 }
 
@@ -489,6 +499,35 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
     if (!doc) return { valid: false, expectedHash: '', currentHash: '' };
     const current = doc.conteudoAtualOverride ?? doc.conteudoSelado ?? buildContractCanonicalSnapshot(doc);
     return verifyContractHash(doc.hashSha256, current);
+  },
+
+  applyAddendumToContract: (input) => {
+    set((state) => {
+      const contracts = state.contracts.map((c) =>
+        c.rentalId === input.rentalId && c.status !== 'cancelado'
+          ? {
+              ...c,
+              versao: input.versaoContrato,
+              status: 'aditado' as const,
+              totalCents: Math.max(0, c.totalCents + input.diferencaCents),
+              dataDevolucaoPrevista: input.novaDataDevolucao ?? c.dataDevolucaoPrevista,
+              historico: [
+                {
+                  id: `ch-${generateId().slice(0, 6)}`,
+                  dataHora: nowStamp(),
+                  usuario: input.actorName,
+                  acao: `Termo aditivo ${input.numeroAditivo}`,
+                  detalhe: `${input.descricao} (nova versão v${input.versaoContrato})`,
+                },
+                ...c.historico,
+              ],
+            }
+          : c
+      );
+      const next: PersistedContractsState = { templates: state.templates, contracts };
+      saveState(next);
+      return next;
+    });
   },
 
   resetDemoContracts: () => {

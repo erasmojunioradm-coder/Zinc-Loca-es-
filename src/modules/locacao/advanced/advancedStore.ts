@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { generateId } from '../../../shared/utils/codes';
 import type { RentalRules } from '../../acesso/types';
+import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
+import { useStockStore } from '../../estoque/stockStore';
+import { checkItemAvailabilityForRental } from '../rentalAvailabilityEngine';
 import { useRentalsStore } from '../rentalsStore';
 import { computeExtensionFeeCents } from './advancedCalculations';
 import {
@@ -28,6 +31,22 @@ interface PersistedAdvancedState {
   waitlist: WaitlistEntry[];
   venues: EventVenue[];
   damageRules: DamageRuleItem[];
+}
+
+export interface ExtensionAvailabilityConflict {
+  productId: string;
+  produtoNome: string;
+  requestedQty: number;
+  availableQty: number;
+  contratosConflitantes: string[];
+}
+
+export interface InconsistentAddendumIssue {
+  addendumId: string;
+  addendumNumero: string;
+  rentalId: string;
+  rentalNumero: string;
+  motivo: string;
 }
 
 function canUseStorage(): boolean {
@@ -66,7 +85,13 @@ function loadState(): PersistedAdvancedState {
 function saveState(state: PersistedAdvancedState): void {
   if (!canUseStorage()) return;
   try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      addendums: state.addendums,
+      optionHolds: state.optionHolds,
+      waitlist: state.waitlist,
+      venues: state.venues,
+      damageRules: state.damageRules,
+    }));
   } catch {
     // Memória
   }
@@ -78,6 +103,14 @@ function nowLabel(): string {
 }
 
 export interface AdvancedRentalsStoreState extends PersistedAdvancedState {
+  lastAddendumError: string | null;
+
+  checkExtensionAvailability: (
+    rentalId: string,
+    novaDataDevolucao: string,
+    rules: RentalRules
+  ) => { ok: boolean; conflicts: ExtensionAvailabilityConflict[] };
+
   createAddendum: (
     input: {
       rentalId: string;
@@ -95,6 +128,9 @@ export interface AdvancedRentalsStoreState extends PersistedAdvancedState {
     actorName: string
   ) => RentalAddendum | null;
 
+  signAddendum: (addendumId: string, actorName: string) => boolean;
+  findInconsistentAddendums: () => InconsistentAddendumIssue[];
+
   createOptionHold: (entry: Omit<OptionHold, 'id' | 'status'>) => void;
   releaseOptionHold: (holdId: string) => void;
 
@@ -110,10 +146,135 @@ const initial = loadState();
 
 export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, get) => ({
   ...initial,
+  lastAddendumError: null,
+
+  checkExtensionAvailability: (rentalId, novaDataDevolucao, rules) => {
+    const rentals = useRentalsStore.getState().rentals;
+    const rental = rentals.find((r) => r.id === rentalId);
+    if (!rental || !novaDataDevolucao) {
+      return { ok: true, conflicts: [] };
+    }
+    const catalog = useCatalogStore.getState().items;
+    const { maintenanceOrders, thirdPartyItems } = useStockStore.getState();
+    const conflicts: ExtensionAvailabilityConflict[] = [];
+
+    for (const line of rental.itens) {
+      const product = catalog.find((p) => p.id === line.productId);
+      if (!product) continue;
+      const report = checkItemAvailabilityForRental(
+        product,
+        line.quantidade,
+        rental.dataRetirada,
+        novaDataDevolucao,
+        catalog,
+        rentals,
+        maintenanceOrders,
+        thirdPartyItems,
+        {
+          folgaPreparoHoras: rules.folgaPreparoHoras,
+          ignoreRentalId: rental.id,
+        }
+      );
+      if (report.availableQty < line.quantidade) {
+        conflicts.push({
+          productId: product.id,
+          produtoNome: product.nome,
+          requestedQty: line.quantidade,
+          availableQty: Math.max(0, report.availableQty),
+          contratosConflitantes: report.conflicts.map((c) => c.contratoNumero),
+        });
+      }
+    }
+
+    return { ok: conflicts.length === 0, conflicts };
+  },
 
   createAddendum: (input, rules, actorName) => {
     const rental = useRentalsStore.getState().rentals.find((r) => r.id === input.rentalId);
-    if (!rental) return null;
+    if (!rental) {
+      set({ lastAddendumError: 'Locação não encontrada para emitir o aditivo.' });
+      return null;
+    }
+
+    // Ao estender datas, exige data posterior e confere disponibilidade antes de alterar locação/contrato
+    if (input.tipo === 'prorrogar_devolucao' && input.novaDataDevolucao) {
+      if (input.novaDataDevolucao <= rental.dataDevolucaoPrevista) {
+        const atualBr = rental.dataDevolucaoPrevista.split('-').reverse().join('/');
+        set({
+          lastAddendumError: `A nova data de devolução precisa ser posterior à data atual (${atualBr}).`,
+        });
+        return null;
+      }
+      const avail = get().checkExtensionAvailability(
+        rental.id,
+        input.novaDataDevolucao,
+        rules
+      );
+      if (!avail.ok) {
+        const summary = avail.conflicts
+          .map(
+            (c) =>
+              `${c.produtoNome} (precisa ${c.requestedQty}, disponível ${c.availableQty})`
+          )
+          .join('; ');
+        set({
+          lastAddendumError: `Sem disponibilidade para prorrogar até ${input.novaDataDevolucao.split('-').reverse().join('/')}: ${summary}.`,
+        });
+        return null;
+      }
+    }
+
+    // Ao acrescentar item, confere disponibilidade e prepara linha para rental.itens
+    let addedItemPayload:
+      | {
+          productId: string;
+          codigo: string;
+          nome: string;
+          quantidade: number;
+          valorUnitarioCents: number;
+          valorReposicaoCents: number;
+        }
+      | undefined;
+    if (input.tipo === 'acrescentar_item' && input.itemProductId && input.itemQtd && input.itemQtd > 0) {
+      const catalog = useCatalogStore.getState().items;
+      const product = catalog.find((p) => p.id === input.itemProductId);
+      if (product) {
+        const existingInRental = rental.itens
+          .filter((i) => i.productId === product.id)
+          .reduce((sum, i) => sum + i.quantidade, 0);
+        const totalNeeded = existingInRental + input.itemQtd;
+        const { maintenanceOrders, thirdPartyItems } = useStockStore.getState();
+        const avail = checkItemAvailabilityForRental(
+          product,
+          totalNeeded,
+          rental.dataRetirada,
+          rental.dataDevolucaoPrevista,
+          catalog,
+          useRentalsStore.getState().rentals,
+          maintenanceOrders,
+          thirdPartyItems,
+          {
+            folgaPreparoHoras: rules.folgaPreparoHoras,
+            ignoreRentalId: rental.id,
+          }
+        );
+        if (avail.availableQty < totalNeeded) {
+          const dispExtra = Math.max(0, avail.availableQty - existingInRental);
+          set({
+            lastAddendumError: `Sem estoque suficiente de ${product.nome} no período da locação (precisa +${input.itemQtd}, disponível extra: ${dispExtra}).`,
+          });
+          return null;
+        }
+        addedItemPayload = {
+          productId: product.id,
+          codigo: product.codigo,
+          nome: product.nome,
+          quantidade: input.itemQtd,
+          valorUnitarioCents: input.itemUnitCents ?? product.valorLocacaoCents,
+          valorReposicaoCents: product.valorReposicaoCents,
+        };
+      }
+    }
 
     let diferencaCents = input.manualDiffCents ?? 0;
     if (input.tipo === 'prorrogar_devolucao' && input.novaDataDevolucao) {
@@ -147,81 +308,126 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       itemProductId: input.itemProductId,
       itemNome: input.itemNome,
       itemQtd: input.itemQtd,
-      assinado: true,
+      assinado: false,
       criadoEm: nowLabel(),
       criadoPor: actorName,
     };
 
-    // Atualiza financeiro/data na locação de origem
-    useRentalsStore.setState((state) => {
-      const rentals = state.rentals.map((r) => {
-        if (r.id !== rental.id) return r;
-        const nextTotal = Math.max(0, r.totalCents + diferencaCents);
-        const nextSaldo = Math.max(0, nextTotal - r.valorPagoCents);
-        return {
-          ...r,
-          totalCents: nextTotal,
-          saldoCents: nextSaldo,
-          dataDevolucaoPrevista: input.novaDataDevolucao ?? r.dataDevolucaoPrevista,
-          localEvento: input.novoLocalEvento ?? r.localEvento,
-          historico: [
-            {
-              id: `rh-${generateId().slice(0, 6)}`,
-              dataHora: nowLabel(),
-              usuario: actorName,
-              acao: `Aditivo ${numero} (v${versaoContrato})`,
-              detalhe: created.descricao,
-            },
-            ...r.historico,
-          ],
-          atualizadoEm: new Date().toISOString(),
-        };
-      });
-      return { rentals };
+    // Atualiza e GRAVA financeiro/data/itens na locação de origem (zinc_locacoes_v1)
+    useRentalsStore.getState().applyAddendumUpdate({
+      rentalId: rental.id,
+      diferencaCents,
+      novaDataDevolucao: input.novaDataDevolucao,
+      novoLocalEvento: input.novoLocalEvento,
+      addedItem: addedItemPayload,
+      acao: `Aditivo ${numero} (v${versaoContrato})`,
+      detalhe: created.descricao,
+      actorName,
     });
 
-    // Se existir contrato vinculado, sobe versão e marca como "aditado"
-    useContractsStore.setState((state) => ({
-      contracts: state.contracts.map((c) =>
-        c.rentalId === rental.id && c.status !== 'cancelado'
-          ? {
-              ...c,
-              versao: versaoContrato,
-              status: 'aditado' as const,
-              totalCents: Math.max(0, c.totalCents + diferencaCents),
-              dataDevolucaoPrevista: input.novaDataDevolucao ?? c.dataDevolucaoPrevista,
-              historico: [
-                {
-                  id: `ch-${generateId().slice(0, 6)}`,
-                  dataHora: nowLabel(),
-                  usuario: actorName,
-                  acao: `Termo aditivo ${numero}`,
-                  detalhe: `${created.descricao} (nova versão v${versaoContrato})`,
-                },
-                ...c.historico,
-              ],
-            }
-          : c
-      ),
-    }));
+    // Atualiza e GRAVA contrato vinculado, se houver (zinc_contratos_v1)
+    useContractsStore.getState().applyAddendumToContract({
+      rentalId: rental.id,
+      versaoContrato,
+      diferencaCents,
+      novaDataDevolucao: input.novaDataDevolucao,
+      numeroAditivo: numero,
+      descricao: created.descricao,
+      actorName,
+    });
 
     set((state) => {
       const next: PersistedAdvancedState = {
-        ...state,
         addendums: [created, ...state.addendums],
+        optionHolds: state.optionHolds,
+        waitlist: state.waitlist,
+        venues: state.venues,
+        damageRules: state.damageRules,
       };
       saveState(next);
-      return next;
+      return { ...next, lastAddendumError: null };
     });
 
     return created;
   },
 
+  signAddendum: (addendumId, actorName) => {
+    const target = get().addendums.find((a) => a.id === addendumId);
+    if (!target || target.assinado) return false;
+    const signedAt = nowLabel();
+    set((state) => {
+      const next: PersistedAdvancedState = {
+        addendums: state.addendums.map((a) =>
+          a.id === addendumId
+            ? { ...a, assinado: true, assinadoEm: signedAt, assinadoPor: actorName }
+            : a
+        ),
+        optionHolds: state.optionHolds,
+        waitlist: state.waitlist,
+        venues: state.venues,
+        damageRules: state.damageRules,
+      };
+      saveState(next);
+      return next;
+    });
+    return true;
+  },
+
+  findInconsistentAddendums: () => {
+    const rentals = useRentalsStore.getState().rentals;
+    const contracts = useContractsStore.getState().contracts;
+    const issues: InconsistentAddendumIssue[] = [];
+
+    for (const adt of get().addendums) {
+      const rental = rentals.find((r) => r.id === adt.rentalId);
+      if (!rental) continue;
+
+      const reasons: string[] = [];
+      if (
+        adt.novaDataDevolucao &&
+        rental.dataDevolucaoPrevista < adt.novaDataDevolucao
+      ) {
+        reasons.push(
+          `Data da locação (${rental.dataDevolucaoPrevista.split('-').reverse().join('/')}) anterior à do aditivo (${adt.novaDataDevolucao.split('-').reverse().join('/')})`
+        );
+      }
+
+      const activeContract = contracts.find(
+        (c) => c.rentalId === adt.rentalId && c.status !== 'cancelado'
+      );
+      if (activeContract && activeContract.versao < adt.versaoContrato) {
+        reasons.push(
+          `Contrato em v${activeContract.versao}, mas aditivo indica v${adt.versaoContrato}`
+        );
+      }
+
+      const hasHistoryEntry = rental.historico.some((h) => h.acao.includes(adt.numero));
+      if (!hasHistoryEntry && adt.id !== 'adt-1') {
+        reasons.push(`Histórico da locação não registra ${adt.numero}`);
+      }
+
+      if (reasons.length > 0) {
+        issues.push({
+          addendumId: adt.id,
+          addendumNumero: adt.numero,
+          rentalId: rental.id,
+          rentalNumero: rental.numero,
+          motivo: reasons.join(' · '),
+        });
+      }
+    }
+
+    return issues;
+  },
+
   createOptionHold: (entry) => {
     set((state) => {
       const next: PersistedAdvancedState = {
-        ...state,
+        addendums: state.addendums,
         optionHolds: [{ ...entry, id: `opt-${generateId().slice(0, 6)}`, status: 'ativa' }, ...state.optionHolds],
+        waitlist: state.waitlist,
+        venues: state.venues,
+        damageRules: state.damageRules,
       };
       saveState(next);
       return next;
@@ -231,10 +437,13 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
   releaseOptionHold: (holdId) => {
     set((state) => {
       const next: PersistedAdvancedState = {
-        ...state,
+        addendums: state.addendums,
         optionHolds: state.optionHolds.map((h) =>
           h.id === holdId ? { ...h, status: 'liberada' as const } : h
         ),
+        waitlist: state.waitlist,
+        venues: state.venues,
+        damageRules: state.damageRules,
       };
       saveState(next);
       return next;
@@ -244,7 +453,8 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
   addWaitlistEntry: (entry) => {
     set((state) => {
       const next: PersistedAdvancedState = {
-        ...state,
+        addendums: state.addendums,
+        optionHolds: state.optionHolds,
         waitlist: [
           {
             ...entry,
@@ -254,6 +464,8 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
           },
           ...state.waitlist,
         ],
+        venues: state.venues,
+        damageRules: state.damageRules,
       };
       saveState(next);
       return next;
@@ -263,10 +475,13 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
   markWaitlistNotified: (id) => {
     set((state) => {
       const next: PersistedAdvancedState = {
-        ...state,
+        addendums: state.addendums,
+        optionHolds: state.optionHolds,
         waitlist: state.waitlist.map((w) =>
           w.id === id ? { ...w, status: 'avisado' as const } : w
         ),
+        venues: state.venues,
+        damageRules: state.damageRules,
       };
       saveState(next);
       return next;
@@ -276,8 +491,11 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
   addVenue: (venue) => {
     set((state) => {
       const next: PersistedAdvancedState = {
-        ...state,
+        addendums: state.addendums,
+        optionHolds: state.optionHolds,
+        waitlist: state.waitlist,
         venues: [{ ...venue, id: `ven-${generateId().slice(0, 6)}`, eventosRealizados: 0 }, ...state.venues],
+        damageRules: state.damageRules,
       };
       saveState(next);
       return next;
@@ -290,7 +508,13 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       const damageRules = exists
         ? state.damageRules.map((d) => (d.id === rule.id ? rule : d))
         : [rule, ...state.damageRules];
-      const next: PersistedAdvancedState = { ...state, damageRules };
+      const next: PersistedAdvancedState = {
+        addendums: state.addendums,
+        optionHolds: state.optionHolds,
+        waitlist: state.waitlist,
+        venues: state.venues,
+        damageRules,
+      };
       saveState(next);
       return next;
     });
@@ -305,6 +529,6 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       damageRules: DEFAULT_DAMAGE_RULES,
     };
     saveState(fresh);
-    set(fresh);
+    set({ ...fresh, lastAddendumError: null });
   },
 }));

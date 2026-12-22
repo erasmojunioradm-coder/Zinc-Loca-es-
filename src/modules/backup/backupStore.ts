@@ -16,6 +16,7 @@ import {
   isRemoteVersionNewer,
   normalizeVersion,
 } from './githubUpdateService';
+import { isRestoreWriteLocked, setRestoreWriteLock } from './restoreLock';
 import type {
   AvailableRelease,
   BackupReason,
@@ -89,7 +90,7 @@ function loadState(): PersistedBackupState {
 }
 
 function saveState(state: PersistedBackupState): void {
-  if (!canUseStorage()) return;
+  if (!canUseStorage() || isRestoreWriteLocked()) return;
   try {
     globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -102,6 +103,18 @@ function saveState(state: PersistedBackupState): void {
     } catch {
       // Memória
     }
+  }
+}
+
+function isBackupPersistedInStorage(backupId: string): boolean {
+  if (!canUseStorage()) return true;
+  try {
+    const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { backups?: Array<{ id?: string }> };
+    return Array.isArray(parsed.backups) && parsed.backups.some((b) => b.id === backupId);
+  } catch {
+    return false;
   }
 }
 
@@ -125,16 +138,59 @@ export function collectAllZincStoresSnapshot(): Record<string, unknown> {
   return snapshot;
 }
 
-export function applySnapshotToStorage(data: Record<string, unknown>): number {
-  if (!canUseStorage()) return Object.keys(data).length;
-  let restoredKeys = 0;
+function extractRestorableEntries(data: Record<string, unknown>): Array<[string, string]> {
+  const entries: Array<[string, string]> = [];
   for (const [key, val] of Object.entries(data)) {
     if (!key.startsWith('zinc_') || EXCLUDED_KEYS.has(key)) continue;
     const str = typeof val === 'string' ? val : JSON.stringify(val);
-    globalThis.localStorage.setItem(key, str);
-    restoredKeys += 1;
+    if (typeof str !== 'string') {
+      throw new Error(`Valor inválido para a chave "${key}".`);
+    }
+    entries.push([key, str]);
   }
-  return restoredKeys;
+  return entries;
+}
+
+function countValidSnapshotKeys(data: Record<string, unknown>): number {
+  if (!canUseStorage() && data.__memoryOnly === true) {
+    return Object.keys(data).length;
+  }
+  return extractRestorableEntries(data).length;
+}
+
+export function applySnapshotToStorage(data: Record<string, unknown>): number {
+  if (!canUseStorage()) return Object.keys(data).length;
+  const entries = extractRestorableEntries(data);
+  if (entries.length === 0) return 0;
+
+  const previous = new Map<string, string | null>();
+  for (const [key] of entries) {
+    previous.set(key, globalThis.localStorage.getItem(key));
+  }
+
+  const writtenKeys: string[] = [];
+  try {
+    for (const [key, str] of entries) {
+      globalThis.localStorage.setItem(key, str);
+      writtenKeys.push(key);
+    }
+  } catch (err) {
+    for (const key of writtenKeys) {
+      const oldVal = previous.get(key);
+      try {
+        if (oldVal === null || oldVal === undefined) {
+          globalThis.localStorage.removeItem(key);
+        } else {
+          globalThis.localStorage.setItem(key, oldVal);
+        }
+      } catch {
+        // Melhor esforço de reversão caso o armazenamento permaneça indisponível
+      }
+    }
+    throw err;
+  }
+
+  return writtenKeys.length;
 }
 
 function formatBackupFileStamp(d: Date): { fileStamp: string; label: string } {
@@ -343,10 +399,14 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         );
 
       return { ok: true, record, zipBytes };
-    } catch {
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message.includes('AES-256')
+          ? err.message
+          : 'Erro inesperado ao montar ou verificar o arquivo de backup.';
       return {
         ok: false,
-        error: 'Erro inesperado ao montar ou verificar o arquivo de backup.',
+        error: msg,
       };
     }
   },
@@ -364,6 +424,13 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
   },
 
   restoreBackup: async (input) => {
+    if (isRestoreWriteLocked()) {
+      return {
+        ok: false,
+        error: 'Uma restauração já está em andamento. Aguarde o aplicativo recarregar.',
+      };
+    }
+
     const target = get().backups.find((b) => b.id === input.backupId);
     if (!target) {
       return { ok: false, error: 'Backup selecionado não encontrado.' };
@@ -379,35 +446,68 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       return { ok: false, error: verified.error || 'Falha ao validar backup antes de restaurar.' };
     }
 
+    let restorableCount = 0;
+    try {
+      restorableCount = countValidSnapshotKeys(verified.data);
+    } catch {
+      return { ok: false, error: 'Conteúdo do backup corrompido ou ilegível.' };
+    }
+    if (restorableCount === 0) {
+      return {
+        ok: false,
+        error: 'O backup selecionado não contém dados válidos do ZiNC para restaurar.',
+      };
+    }
+
     // Backup de segurança obrigatório do estado atual antes de restaurar!
     const safety = await get().createFullBackup({
       reason: 'pre_restauracao',
       actorName: input.actorName ?? 'Segurança pré-restauração',
     });
-    if (!safety.ok) {
+    if (!safety.ok || !safety.record || !isBackupPersistedInStorage(safety.record.id)) {
       return {
         ok: false,
-        error: 'Não foi possível criar o backup de segurança pré-restauração. Operação cancelada.',
+        error:
+          'Não foi possível salvar o backup de segurança pré-restauração no armazenamento local. Operação cancelada.',
       };
     }
 
-    const restoredKeys = applySnapshotToStorage(verified.data);
-    useAccessStore
-      .getState()
-      .logAudit(
-        'Backup',
-        'Restaurou backup do sistema',
-        `${target.fileName} (${restoredKeys} módulos) por ${input.actorName ?? 'Administrador'}`
-      );
-
-    return {
-      ok: true,
-      restoredKeys,
-      safetyBackupId: safety.record?.id,
-    };
+    setRestoreWriteLock(true);
+    try {
+      const restoredKeys = applySnapshotToStorage(verified.data);
+      if (restoredKeys === 0) {
+        setRestoreWriteLock(false);
+        return {
+          ok: false,
+          error: 'Nenhum dado pôde ser restaurado. Os dados atuais foram mantidos.',
+        };
+      }
+      // Não chama logAudit após gravar o snapshot: o accessStore ainda tem dados antigos
+      // em memória e regravaria zinc_acesso_v1 por cima do backup restaurado.
+      // A trava permanece ativa até a recarga imediata do aplicativo.
+      return {
+        ok: true,
+        restoredKeys,
+        safetyBackupId: safety.record?.id,
+      };
+    } catch {
+      setRestoreWriteLock(false);
+      return {
+        ok: false,
+        error:
+          'Falha ao gravar os dados restaurados (espaço insuficiente ou bloqueado). Os dados atuais foram mantidos intactos.',
+      };
+    }
   },
 
   importExternalBackupJson: async (input) => {
+    if (isRestoreWriteLocked()) {
+      return {
+        ok: false,
+        error: 'Uma restauração já está em andamento. Aguarde o aplicativo recarregar.',
+      };
+    }
+
     const verified = await decodeAndVerifyBackupEnvelope({
       envelopeJson: input.envelopeJson,
       currentSchemaVersion: ZINC_SCHEMA_VERSION,
@@ -417,32 +517,63 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       return { ok: false, error: verified.error };
     }
 
+    let restorableCount = 0;
+    try {
+      restorableCount = countValidSnapshotKeys(verified.data);
+    } catch {
+      return { ok: false, error: 'Conteúdo do backup corrompido ou ilegível.' };
+    }
+    if (restorableCount === 0) {
+      return {
+        ok: false,
+        error: 'O arquivo informado não contém dados válidos do ZiNC para importar.',
+      };
+    }
+
     const safety = await get().createFullBackup({
       reason: 'pre_restauracao',
       actorName: input.actorName ?? 'Importação externa',
     });
-    if (!safety.ok) {
+    if (!safety.ok || !safety.record || !isBackupPersistedInStorage(safety.record.id)) {
       return {
         ok: false,
-        error: 'Não foi possível criar o backup de segurança pré-importação. Operação cancelada.',
+        error:
+          'Não foi possível salvar o backup de segurança pré-importação no armazenamento local. Operação cancelada.',
       };
     }
-    const restoredKeys = applySnapshotToStorage(verified.data);
-    useAccessStore
-      .getState()
-      .logAudit(
-        'Backup',
-        'Importou backup externo',
-        `Versão v${verified.zincVersion} (${restoredKeys} módulos) por ${input.actorName ?? 'Administrador'}`
-      );
-    return { ok: true, restoredKeys };
+
+    setRestoreWriteLock(true);
+    try {
+      const restoredKeys = applySnapshotToStorage(verified.data);
+      if (restoredKeys === 0) {
+        setRestoreWriteLock(false);
+        return {
+          ok: false,
+          error: 'Nenhum dado pôde ser importado. Os dados atuais foram mantidos.',
+        };
+      }
+      // Mantém a trava ativa até a recarga imediata do aplicativo para evitar sobrescrita.
+      return { ok: true, restoredKeys };
+    } catch {
+      setRestoreWriteLock(false);
+      return {
+        ok: false,
+        error:
+          'Falha ao gravar os dados importados (espaço insuficiente ou bloqueado). Os dados atuais foram mantidos intactos.',
+      };
+    }
   },
 
   deleteBackup: (backupId) =>
     set((state) => {
+      const backups = state.backups.filter((b) => b.id !== backupId);
       const next: PersistedBackupState = {
         ...state,
-        backups: state.backups.filter((b) => b.id !== backupId),
+        settings: {
+          ...state.settings,
+          lastBackupAtIso: backups[0]?.createdAtIso ?? null,
+        },
+        backups,
       };
       saveState(next);
       return next;
