@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
+import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import {
   DEFAULT_ALLOCATIONS,
@@ -130,11 +131,15 @@ export const useStockStore = create<StockStoreState>((set, get) => ({
   ...initial,
 
   sendToMaintenance: (input, actorName) => {
-    const seq = get().maintenanceOrders.length + 11;
+    const codigo = nextYearlySequentialCode(
+      'OS',
+      get().maintenanceOrders.map((o) => o.codigo),
+      { digits: 3, minSequence: 12, minSequenceYear: 2026 }
+    );
     const order: MaintenanceOrder = {
       ...input,
       id: `os-${generateId().slice(0, 8)}`,
-      codigo: `OS-2026-${String(seq).padStart(3, '0')}`,
+      codigo,
       status: 'pendente',
       criadoEm: todayIso(),
     };

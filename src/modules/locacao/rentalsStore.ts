@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { generateId } from '../../shared/utils/codes';
+import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { useStockStore } from '../estoque/stockStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -25,15 +26,11 @@ function saveRentals(rentals: RentalContract[]): void {
 }
 
 function nextRentalNumber(rentals: RentalContract[]): string {
-  let max = 159;
-  for (const r of rentals) {
-    const m = r.numero.match(/(\d{4})$/);
-    if (m) {
-      const n = Number(m[1]);
-      if (n > max) max = n;
-    }
-  }
-  return `LOC-2026-${String(max + 1).padStart(4, '0')}`;
+  return nextYearlySequentialCode(
+    'LOC',
+    rentals.map((r) => r.numero),
+    { minSequence: 159, minSequenceYear: 2026 }
+  );
 }
 
 function nowStamp(): string {

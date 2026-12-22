@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
+import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import type { CompanyInfo, RentalRules } from '../acesso/types';
 import type { Customer } from '../clientes/types';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -66,15 +67,11 @@ function bumpVersion(versao: string): string {
 }
 
 function nextContractNumber(contracts: RentalContractDocument[]): string {
-  let max = 140;
-  for (const c of contracts) {
-    const m = c.numero.match(/(\d{4})$/);
-    if (m) {
-      const n = Number(m[1]);
-      if (n > max) max = n;
-    }
-  }
-  return `CTR-2026-${String(max + 1).padStart(4, '0')}`;
+  return nextYearlySequentialCode(
+    'CTR',
+    contracts.map((c) => c.numero),
+    { minSequence: 140, minSequenceYear: 2026 }
+  );
 }
 
 function nowStamp(): string {

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../../shared/storage/safeLocalStorage';
 import { generateId } from '../../../shared/utils/codes';
 import { todayLocal } from '../../../shared/utils/dates';
+import { nextYearlySequentialCode } from '../../../shared/utils/sequence';
 import type { RentalRules } from '../../acesso/types';
 import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
@@ -293,7 +294,11 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
 
     const existingForRental = get().addendums.filter((a) => a.rentalId === rental.id).length;
     const versaoContrato = existingForRental + 2;
-    const numero = `ADT-2026-${String(get().addendums.length + 1).padStart(4, '0')}`;
+    const numero = nextYearlySequentialCode(
+      'ADT',
+      get().addendums.map((a) => a.numero),
+      { minSequence: 1, minSequenceYear: 2026 }
+    );
 
     const created: RentalAddendum = {
       id: `adt-${generateId().slice(0, 8)}`,

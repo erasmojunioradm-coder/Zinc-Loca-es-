@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
+import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
@@ -190,7 +191,11 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
   createQuote: (input) => {
     const subtotalCents = input.itens.reduce((s, i) => s + i.valorUnitarioCents * i.quantidade, 0);
     const totalCents = Math.max(0, subtotalCents + input.freteCents - input.descontoCents);
-    const numero = `ORC-2026-${String(get().quotes.length + 43).padStart(4, '0')}`;
+    const numero = nextYearlySequentialCode(
+      'ORC',
+      get().quotes.map((q) => q.numero),
+      { minSequence: 42, minSequenceYear: 2026 }
+    );
     const id = `orc-${generateId().slice(0, 8)}`;
 
     if (input.holdOption24h && input.itens[0]) {
@@ -249,7 +254,11 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
     const copy: QuoteRecord = {
       ...orig,
       id: `orc-${generateId().slice(0, 8)}`,
-      numero: `ORC-2026-${String(get().quotes.length + 43).padStart(4, '0')}`,
+      numero: nextYearlySequentialCode(
+        'ORC',
+        get().quotes.map((q) => q.numero),
+        { minSequence: 42, minSequenceYear: 2026 }
+      ),
       versao: orig.versao + 1,
       status: 'rascunho',
       rentalConvertidaId: undefined,

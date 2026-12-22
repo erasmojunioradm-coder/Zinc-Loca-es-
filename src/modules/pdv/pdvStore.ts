@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
+import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import type {
@@ -215,7 +216,10 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       return { ok: false, error: 'O valor informado no pagamento é menor que o total da venda.' };
     }
 
-    const numero = `PDV-2026-${String(get().sales.length + 1).padStart(4, '0')}`;
+    const numero = nextYearlySequentialCode(
+      'PDV',
+      get().sales.map((s) => s.numero)
+    );
     const sale: PdvSale = {
       id: `pdv-${generateId().slice(0, 8)}`,
       numero,
