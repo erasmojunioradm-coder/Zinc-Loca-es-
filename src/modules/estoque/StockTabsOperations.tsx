@@ -41,19 +41,36 @@ export const StockInventoryTab: React.FC<{
   const [sessionName, setSessionName] = useState('Contagem Dezembro');
   const [scanCode, setScanCode] = useState('');
   const [reason, setReason] = useState('Divergência apurada em conferência física');
+  const [confirmUncounted, setConfirmUncounted] = useState(false);
   const [cycTitle, setCycTitle] = useState('');
 
   const activeSession = inventorySessions[0] ?? null;
+
+  const sessionStats = useMemo(() => {
+    if (!activeSession) return { counted: 0, uncounted: 0, divergent: 0 };
+    let counted = 0;
+    let uncounted = 0;
+    let divergent = 0;
+    for (const line of activeSession.linhas) {
+      if (line.contado === null) {
+        uncounted += 1;
+      } else {
+        counted += 1;
+        if (line.contado !== line.esperado) divergent += 1;
+      }
+    }
+    return { counted, uncounted, divergent };
+  }, [activeSession]);
 
   const handleScan = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeSession) return;
     const res = incrementCountByCode(activeSession.id, scanCode);
     if (res.found) {
-      onNotify(`+1 contado em ${res.productName}!`, 'success');
+      onNotify(`+1 contado em ${res.productName} (total contado: ${res.counted ?? 1})!`, 'success');
       setScanCode('');
     } else {
-      onNotify(`Código "${scanCode}" não encontrado nesta sessão.`, 'warning');
+      onNotify(`Código "${scanCode}" não encontrado nesta sessão (comparação exata).`, 'warning');
     }
   };
 
@@ -61,17 +78,23 @@ export const StockInventoryTab: React.FC<{
     <div className="flex-1 min-h-0 grid grid-cols-[1.55fr_0.9fr] gap-3 overflow-hidden">
       <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <ClipboardCheck className="w-4 h-4 text-[#163BB8]" />
             <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">
               {activeSession ? activeSession.nome : 'Nenhuma contagem aberta'}
             </h3>
             {activeSession && (
-              <ZincStatusTag
-                label={activeSession.status === 'aprovada' ? 'Aprovada' : 'Em andamento'}
-                bg={activeSession.status === 'aprovada' ? '#E7F8EE' : '#FEF3C7'}
-                color={activeSession.status === 'aprovada' ? '#15803D' : '#B45309'}
-              />
+              <>
+                <ZincStatusTag
+                  label={activeSession.status === 'aprovada' ? 'Aprovada' : 'Em andamento'}
+                  bg={activeSession.status === 'aprovada' ? '#E7F8EE' : '#FEF3C7'}
+                  color={activeSession.status === 'aprovada' ? '#15803D' : '#B45309'}
+                />
+                <span className="text-[0.7rem] text-[#526082]">
+                  Contados: <strong>{sessionStats.counted}</strong> · Não contados:{' '}
+                  <strong>{sessionStats.uncounted}</strong>
+                </span>
+              </>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -86,7 +109,8 @@ export const StockInventoryTab: React.FC<{
               size="sm"
               onClick={() => {
                 startInventorySession(sessionName, 'Depósito geral');
-                onNotify('Nova sessão de inventário aberta!', 'success');
+                setConfirmUncounted(false);
+                onNotify('Nova sessão de inventário aberta com contagem zerada!', 'success');
               }}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -101,7 +125,7 @@ export const StockInventoryTab: React.FC<{
               type="text"
               value={scanCode}
               onChange={(e) => setScanCode(e.target.value)}
-              placeholder="Bipar código / QR ou digitar (ex.: CAD-001) e Enter..."
+              placeholder="Bipar código exato / EAN / QR (ex.: CAD-001) e Enter..."
               className="flex-1 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] px-3 py-1.5 text-[0.76rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
             />
             <ZincButton type="submit" size="sm" variant="secondary">
@@ -128,9 +152,10 @@ export const StockInventoryTab: React.FC<{
               </thead>
               <tbody className="divide-y divide-[#F1F5FC]">
                 {activeSession.linhas.map((line) => {
-                  const diff = (line.contado ?? 0) - line.esperado;
+                  const isUncounted = line.contado === null;
+                  const diff = isUncounted ? null : line.contado! - line.esperado;
                   return (
-                    <tr key={line.productId}>
+                    <tr key={line.productId} className={isUncounted ? 'bg-[#FAFBFE]' : ''}>
                       <td className="py-2 px-3 font-mono text-[0.7rem] text-[#526082]">
                         {line.codigo}
                       </td>
@@ -141,23 +166,37 @@ export const StockInventoryTab: React.FC<{
                           type="number"
                           min={0}
                           disabled={activeSession.status === 'aprovada'}
-                          value={line.contado ?? 0}
-                          onChange={(e) =>
-                            updateInventoryCount(activeSession.id, line.productId, Number(e.target.value))
-                          }
+                          value={line.contado === null ? '' : line.contado}
+                          placeholder="—"
+                          onChange={(e) => {
+                            const raw = e.target.value.trim();
+                            updateInventoryCount(
+                              activeSession.id,
+                              line.productId,
+                              raw === '' ? null : Number(raw)
+                            );
+                          }}
                           className="w-16 text-center rounded-md border border-[#CED8EC] px-1.5 py-0.5 zinc-tabular"
                         />
                       </td>
                       <td
                         className={`py-2 px-3 text-center font-bold zinc-tabular ${
-                          diff === 0
-                            ? 'text-[#15803D]'
-                            : diff > 0
-                            ? 'text-[#1D4ED8]'
-                            : 'text-[#B91C1C]'
+                          diff === null
+                            ? 'text-[#7C88A8] font-normal'
+                            : diff === 0
+                              ? 'text-[#15803D]'
+                              : diff > 0
+                                ? 'text-[#1D4ED8]'
+                                : 'text-[#B91C1C]'
                         }`}
                       >
-                        {diff > 0 ? `+${diff}` : diff}
+                        {diff === null
+                          ? confirmUncounted
+                            ? `-${line.esperado} (zerar)`
+                            : 'Não contado'
+                          : diff > 0
+                            ? `+${diff}`
+                            : diff}
                       </td>
                     </tr>
                   );
@@ -168,28 +207,61 @@ export const StockInventoryTab: React.FC<{
         </div>
 
         {activeSession && activeSession.status === 'em_andamento' && (
-          <div className="flex items-center gap-2 pt-1 shrink-0">
-            <input
-              type="text"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Motivo obrigatório para ajuste..."
-              className="flex-1 rounded-lg border border-[#CED8EC] px-3 py-1.5 text-[0.76rem]"
-            />
-            <ZincButton
-              size="sm"
-              onClick={() => {
-                if (!reason.trim()) {
-                  onNotify('Informe o motivo antes de aprovar o ajuste.', 'warning');
-                  return;
-                }
-                const adjusted = approveInventorySession(activeSession.id, reason, actorName);
-                onNotify(`Inventário aprovado! ${adjusted} item(ns) ajustado(s) no estoque.`, 'success');
-              }}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Aprovar ajustes
-            </ZincButton>
+          <div className="flex flex-col gap-2 pt-1 shrink-0">
+            {sessionStats.uncounted > 0 && (
+              <label className="flex items-center gap-2 rounded-lg border border-[#FCD34D] bg-[#FEF3C7]/70 px-3 py-1.5 text-[0.72rem] text-[#92400E] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={confirmUncounted}
+                  onChange={(e) => setConfirmUncounted(e.target.checked)}
+                  className="accent-[#B45309]"
+                />
+                <span>
+                  Confirmar ajuste também dos <strong>{sessionStats.uncounted}</strong> item(ns) não contado(s) para{' '}
+                  <strong>0</strong> (sem marcar, apenas os itens contados serão ajustados)
+                </span>
+              </label>
+            )}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Motivo obrigatório para ajuste..."
+                className="flex-1 rounded-lg border border-[#CED8EC] px-3 py-1.5 text-[0.76rem]"
+              />
+              <ZincButton
+                size="sm"
+                onClick={() => {
+                  if (!reason.trim()) {
+                    onNotify('Informe o motivo antes de aprovar o ajuste.', 'warning');
+                    return;
+                  }
+                  if (sessionStats.counted === 0 && !confirmUncounted) {
+                    onNotify(
+                      'Bipe ou informe a contagem de ao menos um item (ou confirme ajuste dos não contados).',
+                      'warning'
+                    );
+                    return;
+                  }
+                  const adjusted = approveInventorySession(activeSession.id, reason, actorName, {
+                    confirmUncounted,
+                  });
+                  const skippedNote =
+                    !confirmUncounted && sessionStats.uncounted > 0
+                      ? ` (${sessionStats.uncounted} não contado(s) mantidos sem alteração)`
+                      : '';
+                  setConfirmUncounted(false);
+                  onNotify(
+                    `Inventário aprovado! ${adjusted} item(ns) ajustado(s) no estoque.${skippedNote}`,
+                    'success'
+                  );
+                }}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Aprovar ajustes
+              </ZincButton>
+            </div>
           </div>
         )}
       </ZincCard>

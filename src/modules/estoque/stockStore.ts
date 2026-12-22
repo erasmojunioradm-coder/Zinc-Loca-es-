@@ -104,6 +104,10 @@ function saveState(state: PersistedStockState): void {
   safeWriteJson(STORAGE_KEY, state);
 }
 
+export interface ApproveInventoryOptions {
+  confirmUncounted?: boolean;
+}
+
 export interface StockStoreState extends PersistedStockState {
   sendToMaintenance: (
     order: Omit<MaintenanceOrder, 'id' | 'codigo' | 'status' | 'criadoEm'>,
@@ -112,9 +116,17 @@ export interface StockStoreState extends PersistedStockState {
   releaseMaintenanceOrder: (orderId: string, actorName: string) => void;
 
   startInventorySession: (nome: string, categoriaOuLocal: string) => InventorySession;
-  updateInventoryCount: (sessionId: string, productId: string, counted: number) => void;
-  incrementCountByCode: (sessionId: string, codeOrBarcode: string) => { found: boolean; productName?: string };
-  approveInventorySession: (sessionId: string, motivo: string, actorName: string) => number;
+  updateInventoryCount: (sessionId: string, productId: string, counted: number | null) => void;
+  incrementCountByCode: (
+    sessionId: string,
+    codeOrBarcode: string
+  ) => { found: boolean; productName?: string; counted?: number };
+  approveInventorySession: (
+    sessionId: string,
+    motivo: string,
+    actorName: string,
+    options?: ApproveInventoryOptions
+  ) => number;
   addCyclicSchedule: (schedule: Omit<CyclicSchedule, 'id'>) => void;
 
   logLostDemand: (productId: string, produtoNome: string, quantidadeFaltante: number, observacao: string) => void;
@@ -220,7 +232,7 @@ export const useStockStore = create<StockStoreState>((set, get) => ({
         codigo: p.codigo,
         nome: p.nome,
         esperado: p.estoqueTotal,
-        contado: p.estoqueTotal,
+        contado: null,
       })),
     };
 
@@ -236,10 +248,19 @@ export const useStockStore = create<StockStoreState>((set, get) => ({
   },
 
   updateInventoryCount: (sessionId, productId, counted) => {
-    const safeVal = Math.max(0, Math.round(counted));
+    const session = get().inventorySessions.find((s) => s.id === sessionId);
+    if (!session || session.status === 'aprovada') return;
+
+    const safeVal =
+      counted === null
+        ? null
+        : Number.isFinite(counted)
+          ? Math.max(0, Math.round(counted))
+          : null;
+
     set((state) => {
       const inventorySessions = state.inventorySessions.map((s) =>
-        s.id !== sessionId
+        s.id !== sessionId || s.status === 'aprovada'
           ? s
           : {
               ...s,
@@ -258,51 +279,81 @@ export const useStockStore = create<StockStoreState>((set, get) => ({
     const normalized = codeOrBarcode.trim().toUpperCase();
     if (!normalized) return { found: false };
     const session = get().inventorySessions.find((s) => s.id === sessionId);
-    if (!session) return { found: false };
+    if (!session || session.status === 'aprovada') return { found: false };
 
-    const line = session.linhas.find(
-      (l) => l.codigo.toUpperCase() === normalized || normalized.includes(l.codigo.toUpperCase())
-    );
+    const catalogItems = useCatalogStore.getState().items;
+    const line = session.linhas.find((l) => {
+      if (l.codigo.trim().toUpperCase() === normalized) return true;
+      const product = catalogItems.find((p) => p.id === l.productId);
+      if (!product) return false;
+      if (product.variacoes.some((v) => v.sku.trim().toUpperCase() === normalized)) {
+        return true;
+      }
+      return product.unidades.some(
+        (u) =>
+          u.codigoBarras.trim().toUpperCase() === normalized ||
+          u.numeroPatrimonio.trim().toUpperCase() === normalized ||
+          u.qrPayload.trim().toUpperCase() === normalized
+      );
+    });
     if (!line) return { found: false };
 
-    get().updateInventoryCount(sessionId, line.productId, (line.contado ?? 0) + 1);
-    return { found: true, productName: line.nome };
+    const nextCount = (line.contado ?? 0) + 1;
+    get().updateInventoryCount(sessionId, line.productId, nextCount);
+    return { found: true, productName: line.nome, counted: nextCount };
   },
 
-  approveInventorySession: (sessionId, motivo, actorName) => {
+  approveInventorySession: (sessionId, motivo, actorName, options) => {
     const session = get().inventorySessions.find((s) => s.id === sessionId);
     if (!session || session.status === 'aprovada') return 0;
+
+    const confirmUncounted = options?.confirmUncounted === true;
+    const hasCountedLine = session.linhas.some((l) => l.contado !== null);
+    if (!hasCountedLine && !confirmUncounted) return 0;
 
     const newMovements: StockMovementRecord[] = [];
     let adjustedCount = 0;
 
-    for (const line of session.linhas) {
-      if (line.contado === null) continue;
-      const diff = Math.max(0, line.contado) - line.esperado;
-      if (diff === 0) continue;
+    const finalizedLines = session.linhas.map((line) => {
+      if (line.contado === null && !confirmUncounted) {
+        return line;
+      }
+      const countedQty = Math.max(0, line.contado ?? 0);
+      const diff = countedQty - line.esperado;
+      if (diff !== 0) {
+        adjustedCount += 1;
+        useCatalogStore
+          .getState()
+          .adjustStock(line.productId, diff, `${session.nome}: ${motivo}`, 'ajuste', actorName);
 
-      adjustedCount += 1;
-      useCatalogStore
-        .getState()
-        .adjustStock(line.productId, diff, `${session.nome}: ${motivo}`, 'ajuste', actorName);
-
-      newMovements.push({
-        id: `smv-${generateId().slice(0, 8)}`,
-        data: todayIso(),
-        productId: line.productId,
-        produtoNome: line.nome,
-        tipo: diff > 0 ? 'entrada_ajuste' : 'saida_perda',
-        quantidade: diff,
-        documentoOrigem: session.nome,
-        motivo: motivo.trim() || 'Ajuste aprovado de inventário',
-        usuario: actorName,
-      });
-    }
+        newMovements.push({
+          id: `smv-${generateId().slice(0, 8)}`,
+          data: todayIso(),
+          productId: line.productId,
+          produtoNome: line.nome,
+          tipo: diff > 0 ? 'entrada_ajuste' : 'saida_perda',
+          quantidade: diff,
+          documentoOrigem: session.nome,
+          motivo:
+            line.contado === null
+              ? `${motivo.trim() || 'Ajuste aprovado de inventário'} (item não contado zerado sob confirmação)`
+              : motivo.trim() || 'Ajuste aprovado de inventário',
+          usuario: actorName,
+        });
+      }
+      return { ...line, contado: countedQty };
+    });
 
     set((state) => {
       const inventorySessions = state.inventorySessions.map((s) =>
         s.id === sessionId
-          ? { ...s, status: 'aprovada' as const, aprovadaEm: todayIso(), motivoAjuste: motivo }
+          ? {
+              ...s,
+              status: 'aprovada' as const,
+              aprovadaEm: todayIso(),
+              motivoAjuste: motivo,
+              linhas: finalizedLines,
+            }
           : s
       );
       const next: PersistedStockState = {
