@@ -131,6 +131,17 @@ function mapFinanceToRentalMethod(metodo: FinancePaymentMethod): PaymentMethod {
   return metodo;
 }
 
+function isAddendumIncludedInRental(adt: RentalAddendum, rental?: RentalContract): boolean {
+  if (!rental) return false;
+  const prefix = `Aditivo ${adt.numero}`;
+  return rental.historico.some((h) => h.acao === prefix || h.acao.startsWith(`${prefix} `));
+}
+
+function hasAddendumPaymentOverride(meta?: LinkedMeta): boolean {
+  if (!meta || meta.statusOverride === 'estornado') return false;
+  return meta.statusOverride === 'pago' || (meta.valorPagoExtraCents ?? 0) > 0;
+}
+
 /** Constrói todas as contas a receber unificadas (Locações + Aditivos + PDV Fiado + Manuais). */
 export function buildAllReceivables(input: {
   rentals: RentalContract[];
@@ -142,10 +153,26 @@ export function buildAllReceivables(input: {
   todayIso: string;
 }): ComputedReceivable[] {
   const items: ReceivableItem[] = [];
+  const rentalsById = new Map(input.rentals.map((r) => [r.id, r]));
 
   for (const r of input.rentals) {
     if (r.status === 'cancelada') continue;
-    const sinalTarget = Math.min(r.totalCents, r.sinalSugeridoCents);
+    // Se um aditivo já aplicado em r.totalCents tiver baixa prévia separada em linkedOverrides,
+    // preservamos a conta do aditivo e abatemos esse valor do contrato para não contar duas vezes.
+    const separatedIncludedAddendumsCents = input.addendums
+      .filter((adt) => {
+        if (adt.rentalId !== r.id || adt.diferencaCents <= 0) return false;
+        if (!isAddendumIncludedInRental(adt, r)) return false;
+        return hasAddendumPaymentOverride(input.linkedOverrides[`rec-adt-${adt.id}`]);
+      })
+      .reduce((sum, adt) => sum + adt.diferencaCents, 0);
+
+    const baseTotalSemDanos = Math.max(0, r.totalCents - r.cobrancaDanosCents);
+    const baseDisponivelSemAditivosSeparados = Math.max(
+      0,
+      baseTotalSemDanos - separatedIncludedAddendumsCents
+    );
+    const sinalTarget = Math.min(baseDisponivelSemAditivosSeparados, r.sinalSugeridoCents);
     const paidExcludingCaucao = r.valorPagoCents;
     const sinalPaid = Math.min(sinalTarget, paidExcludingCaucao);
     const lastSinalPay = r.pagamentos.find((p) => p.objetivo === 'sinal' || p.objetivo === 'total');
@@ -181,8 +208,7 @@ export function buildAllReceivables(input: {
       });
     }
 
-    const baseTotalSemDanos = Math.max(0, r.totalCents - r.cobrancaDanosCents);
-    const saldoTarget = Math.max(0, baseTotalSemDanos - sinalTarget);
+    const saldoTarget = Math.max(0, baseDisponivelSemAditivosSeparados - sinalTarget);
     const saldoPaid = Math.max(0, paidExcludingCaucao - sinalTarget);
     const lastSaldoPay = [...r.pagamentos]
       .reverse()
@@ -221,7 +247,7 @@ export function buildAllReceivables(input: {
     if (r.cobrancaDanosCents > 0) {
       const danoId = `rec-dan-${r.id}`;
       const danoMeta = input.linkedOverrides[danoId];
-      const danoPaid = Math.max(0, paidExcludingCaucao - baseTotalSemDanos);
+      const danoPaid = Math.max(0, paidExcludingCaucao - baseDisponivelSemAditivosSeparados);
       items.push({
         id: danoId,
         codigo: `${r.numero}-DAN`,
@@ -254,6 +280,15 @@ export function buildAllReceivables(input: {
     if (adt.diferencaCents <= 0) continue;
     const adtId = `rec-adt-${adt.id}`;
     const meta = input.linkedOverrides[adtId];
+    const rental = rentalsById.get(adt.rentalId);
+    const includedInRental = isAddendumIncludedInRental(adt, rental);
+    const hasPaidOverride = hasAddendumPaymentOverride(meta);
+    const hasRefundOverride = meta?.statusOverride === 'estornado';
+
+    // Se o aditivo já entrou no total da locação e não tem baixa/estorno separado no Financeiro,
+    // evita duplicar o valor (ele já está representado em rec-sin / rec-sal).
+    if (includedInRental && !hasPaidOverride && !hasRefundOverride) continue;
+
     items.push({
       id: adtId,
       codigo: adt.numero,
@@ -330,6 +365,63 @@ export function buildAllPayables(
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
 }
 
+function normalizePersonName(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function getSaleMonthPrefix(sale: PdvSale): string | null {
+  if (sale.criadoEmIso) {
+    const trimmed = sale.criadoEmIso.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return trimmed.slice(0, 7);
+    }
+    const parsed = new Date(trimmed);
+    if (!Number.isNaN(parsed.getTime())) {
+      return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}`;
+    }
+    const isoMatch = trimmed.match(/^(\d{4})-(\d{2})/);
+    if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}`;
+  }
+
+  const raw = (sale.dataHora || '').trim();
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})/);
+  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}`;
+
+  const brFullMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (brFullMatch) {
+    return `${brFullMatch[3]}-${brFullMatch[2].padStart(2, '0')}`;
+  }
+
+  // Formato legado "DD/MM HH:mm" (sem ano): extrai o ano do número PDV-AAAA-XXXX
+  const brShortMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?!\/)/);
+  if (brShortMatch) {
+    const yearMatch = (sale.numero || '').match(/PDV-(\d{4})-/i);
+    if (yearMatch) {
+      return `${yearMatch[1]}-${brShortMatch[2].padStart(2, '0')}`;
+    }
+  }
+
+  return null;
+}
+
+function saleMatchesUser(sale: PdvSale, user: TeamUser): boolean {
+  if (sale.vendedorId) {
+    return sale.vendedorId === user.id;
+  }
+  const normalizedSeller = normalizePersonName(sale.vendedor || '');
+  if (!normalizedSeller) return false;
+  return (
+    normalizedSeller === normalizePersonName(user.nome) ||
+    (sale.vendedor || '').trim() === user.id
+  );
+}
+
+function historyActorMatchesUser(usuario: string, user: TeamUser): boolean {
+  const normalizedActor = normalizePersonName(usuario || '');
+  if (!normalizedActor) return false;
+  return normalizedActor === normalizePersonName(user.nome) || (usuario || '').trim() === user.id;
+}
+
 export function computeSellerCommissions(input: {
   monthPrefix: string;
   users: TeamUser[];
@@ -337,36 +429,42 @@ export function computeSellerCommissions(input: {
   rentals: RentalContract[];
   paidCommissions: CommissionPayout[];
 }): CommissionPayout[] {
+  if (!/^\d{4}-\d{2}$/.test(input.monthPrefix)) return [];
   const result: CommissionPayout[] = [];
+  const includedUserIds = new Set<string>();
   const activeWithRate = input.users.filter((u) => u.ativo && u.comissaoPercent > 0);
+  const monthSales = input.sales.filter(
+    (s) => s.status === 'concluida' && getSaleMonthPrefix(s) === input.monthPrefix
+  );
   const monthRentals = input.rentals.filter(
     (r) => r.status !== 'cancelada' && r.dataEvento.startsWith(input.monthPrefix)
   );
   const totalRentalPaidCents = monthRentals.reduce((s, r) => s + r.valorPagoCents, 0);
 
   for (const u of activeWithRate) {
-    const firstName = u.nome.split(' ')[0].toLowerCase();
-    const userPdvSales = input.sales
-      .filter(
-        (s) =>
-          s.status === 'concluida' &&
-          s.vendedor.toLowerCase().includes(firstName)
-      )
+    includedUserIds.add(u.id);
+    const existingPaid = input.paidCommissions.find(
+      (c) => c.userId === u.id && c.periodoMes === input.monthPrefix
+    );
+
+    // Não recalcula nem altera comissões já pagas.
+    if (existingPaid && existingPaid.status === 'pago') {
+      result.push({ ...existingPaid });
+      continue;
+    }
+
+    const userPdvSales = monthSales
+      .filter((s) => saleMatchesUser(s, u))
       .reduce((s, sale) => s + sale.totalCents, 0);
 
-    // Atribui locações registradas pelo usuário ou parcela proporcional no atendimento
+    // Atribui locações registradas pelo usuário (por ID ou nome completo) ou parcela proporcional no atendimento
     const userRentals = monthRentals
-      .filter((r) =>
-        r.historico.some((h) => h.usuario.toLowerCase().includes(firstName))
-      )
+      .filter((r) => r.historico.some((h) => historyActorMatchesUser(h.usuario, u)))
       .reduce((s, r) => s + r.valorPagoCents, 0);
 
     const baseVendasCents =
       userPdvSales + (userRentals > 0 ? userRentals : u.papelId === 'atendimento' ? totalRentalPaidCents : 0);
     const comissaoCents = percentageOfCents(baseVendasCents, u.comissaoPercent);
-    const existingPaid = input.paidCommissions.find(
-      (c) => c.userId === u.id && c.periodoMes === input.monthPrefix
-    );
 
     result.push({
       id: existingPaid?.id ?? `com-${u.id}-${input.monthPrefix}`,
@@ -381,6 +479,14 @@ export function computeSellerCommissions(input: {
       contaId: existingPaid?.contaId,
     });
   }
+
+  // Preserva comissões já pagas do mês mesmo se o usuário tiver sido desativado ou ficado com taxa 0%.
+  for (const paid of input.paidCommissions) {
+    if (paid.periodoMes === input.monthPrefix && !includedUserIds.has(paid.userId)) {
+      result.push({ ...paid });
+    }
+  }
+
   return result;
 }
 
@@ -951,6 +1057,13 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
 
   payCommission: (commission, contaId, actorName) => {
     if (commission.comissaoCents <= 0) return;
+    const alreadyPaid = get().paidCommissions.some(
+      (c) =>
+        c.userId === commission.userId &&
+        c.periodoMes === commission.periodoMes &&
+        c.status === 'pago'
+    );
+    if (alreadyPaid) return;
     const today = todayLocal();
     set((state) => {
       const paidEntry: CommissionPayout = {

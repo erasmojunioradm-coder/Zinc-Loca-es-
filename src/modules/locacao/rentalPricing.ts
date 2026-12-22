@@ -1,4 +1,5 @@
 import { multiplyCents, percentageOfCents, type Cents } from '../../shared/utils/money';
+import { buildPixBrCodeResult } from '../../shared/utils/pix';
 import type { RentalRules } from '../acesso/types';
 import type { RentalItemLine } from './types';
 
@@ -75,8 +76,24 @@ export function computeCardNetCents(grossCents: Cents, feePercent: number): Cent
   return Math.max(0, grossCents - fee);
 }
 
-/** Gera código Pix "copia e cola" informativo para demonstração offline. */
-export function buildPixCopyPastePayload(chavePix: string, valorCents: Cents, ref: string): string {
-  const amt = (valorCents / 100).toFixed(2);
-  return `00020126580014BR.GOV.BCB.PIX0114${chavePix || 'zinc@decorfestas.com.br'}520400005303986540${amt.length}${amt}5802BR5916ZINC DECOR FESTAS6009SAO PAULO62070503${ref.replace(/[^A-Za-z0-9]/g, '').slice(0, 10)}6304ABCD`;
+/** Gera código Pix "copia e cola" EMV com CRC-16 CCITT-FALSE. Retorna '' sem chave válida. */
+export function buildPixCopyPastePayload(
+  chavePix: string,
+  valorCents: Cents,
+  ref: string,
+  options?: {
+    merchantName?: string;
+    merchantCity?: string;
+    merchantAddressFallback?: string;
+  }
+): string {
+  const res = buildPixBrCodeResult({
+    chavePix,
+    valorCents,
+    ref,
+    merchantName: options?.merchantName,
+    merchantCity: options?.merchantCity,
+    merchantAddressFallback: options?.merchantAddressFallback,
+  });
+  return res.ok ? res.payload : '';
 }

@@ -16,12 +16,14 @@ import type {
   AuditEntry,
   CompanyInfo,
   DocumentTemplate,
+  PixKeyEntry,
   RentalRules,
   RoleDefinition,
   RoleId,
   TeamUser,
   TrashItem,
 } from './types';
+import { validateAndNormalizePixKey, type PixKeyType } from '../../shared/utils/pix';
 
 export interface LoginResult {
   ok: boolean;
@@ -129,6 +131,19 @@ interface AccessStoreState {
     patch: Partial<RoleDefinition['sensitive']>
   ) => void;
   restoreTrashItem: (id: string) => { ok: boolean; error?: string };
+  addPixKey: (
+    entry: {
+      tipo?: PixKeyType;
+      chave: string;
+      descricao?: string;
+      titular?: string;
+      banco?: string;
+      principal?: boolean;
+    },
+    actorName?: string
+  ) => { ok: boolean; key?: PixKeyEntry; error?: string };
+  setPrincipalPixKey: (keyId: string, actorName?: string) => { ok: boolean; error?: string };
+  removePixKey: (keyId: string, actorName?: string) => { ok: boolean; error?: string };
   completeFirstRunWizard: (payload: {
     company: CompanyInfo;
     adminName: string;
@@ -209,12 +224,39 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
         })
       : DEFAULT_ROLES,
   currentUserId: hydratedCurrentUserId,
-  company:
-    persistedAccess?.company &&
-    typeof persistedAccess.company === 'object' &&
-    !Array.isArray(persistedAccess.company)
-      ? { ...DEFAULT_COMPANY_INFO, ...persistedAccess.company }
-      : DEFAULT_COMPANY_INFO,
+  company: (() => {
+    const rawCompany: CompanyInfo =
+      persistedAccess?.company &&
+      typeof persistedAccess.company === 'object' &&
+      !Array.isArray(persistedAccess.company)
+        ? { ...DEFAULT_COMPANY_INFO, ...persistedAccess.company }
+        : DEFAULT_COMPANY_INFO;
+
+    const rawChave = (rawCompany.chavePix || '').trim();
+    const rawVal = rawChave ? validateAndNormalizePixKey(rawChave) : null;
+
+    const list: PixKeyEntry[] = Array.isArray(rawCompany.chavesPix) && rawCompany.chavesPix.length > 0
+      ? rawCompany.chavesPix
+      : rawVal && rawVal.valid
+      ? [
+          {
+            id: 'pix-migrated-default',
+            tipo: rawVal.type,
+            chave: rawVal.normalized,
+            descricao: 'Chave Principal',
+            principal: true,
+            criadaEm: new Date().toISOString(),
+          },
+        ]
+      : [];
+
+    const principalKey = list.find((k) => k.principal) ?? list[0];
+    return {
+      ...rawCompany,
+      chavePix: principalKey ? principalKey.chave : rawCompany.chavePix,
+      chavesPix: list,
+    };
+  })(),
   rentalRules:
     persistedAccess?.rentalRules &&
     typeof persistedAccess.rentalRules === 'object' &&
@@ -308,8 +350,174 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   setCompany: (patch) => {
-    set((s) => ({ company: { ...s.company, ...patch } }));
+    set((s) => {
+      const nextCompany = { ...s.company, ...patch };
+
+      if (patch.chavePix !== undefined && patch.chavesPix === undefined) {
+        const trimmed = (patch.chavePix || '').trim();
+        if (trimmed) {
+          const val = validateAndNormalizePixKey(trimmed);
+          const normKey = val.valid ? val.normalized : trimmed;
+          const currentList = s.company.chavesPix || [];
+          const existing = currentList.find((k) => k.chave.toLowerCase() === normKey.toLowerCase());
+          if (existing) {
+            nextCompany.chavesPix = currentList.map((k) => ({
+              ...k,
+              principal: k.id === existing.id,
+            }));
+            nextCompany.chavePix = existing.chave;
+          } else {
+            const newKey: PixKeyEntry = {
+              id: `pix-${generateId().slice(0, 8)}`,
+              tipo: val.valid ? val.type : 'email',
+              chave: normKey,
+              descricao: 'Chave Principal',
+              principal: true,
+              criadaEm: new Date().toISOString(),
+            };
+            nextCompany.chavesPix = [...currentList.map((k) => ({ ...k, principal: false })), newKey];
+            nextCompany.chavePix = normKey;
+          }
+        } else {
+          nextCompany.chavePix = '';
+        }
+      } else if (Array.isArray(nextCompany.chavesPix)) {
+        const principalKey = nextCompany.chavesPix.find((k) => k.principal) ?? nextCompany.chavesPix[0];
+        nextCompany.chavePix = principalKey ? principalKey.chave : (nextCompany.chavePix || '');
+      }
+
+      return { company: nextCompany };
+    });
     get().logAudit('Administração', 'Atualizou dados da empresa', Object.keys(patch).join(', '));
+  },
+
+  addPixKey: (input, actorName) => {
+    const val = validateAndNormalizePixKey(input.chave);
+    if (!val.valid) {
+      return { ok: false, error: val.reason };
+    }
+
+    const currentKeys = get().company.chavesPix ?? [];
+    if (currentKeys.some((k) => k.chave.toLowerCase() === val.normalized.toLowerCase())) {
+      return { ok: false, error: 'Esta chave Pix já está cadastrada na empresa.' };
+    }
+
+    const isFirst = currentKeys.length === 0;
+    const makePrincipal = isFirst || Boolean(input.principal);
+
+    const newKey: PixKeyEntry = {
+      id: `pix-${generateId().slice(0, 8)}`,
+      tipo: val.type,
+      chave: val.normalized,
+      descricao: (input.descricao ?? '').trim() || `${val.label} ${input.banco ? `(${input.banco})` : ''}`.trim(),
+      titular: (input.titular ?? '').trim() || undefined,
+      banco: (input.banco ?? '').trim() || undefined,
+      principal: makePrincipal,
+      criadaEm: new Date().toISOString(),
+    };
+
+    const nextKeys: PixKeyEntry[] = makePrincipal
+      ? [...currentKeys.map((k) => ({ ...k, principal: false })), newKey]
+      : [...currentKeys, newKey];
+
+    const actor = actorName || get().users.find((u) => u.id === get().currentUserId)?.nome || 'Administrador';
+
+    set((state) => ({
+      company: {
+        ...state.company,
+        chavePix: makePrincipal ? newKey.chave : state.company.chavePix || newKey.chave,
+        chavesPix: nextKeys,
+      },
+    }));
+
+    get().logAudit(
+      'Administração',
+      'Chave Pix cadastrada',
+      `${newKey.descricao} (${newKey.chave})${makePrincipal ? ' · Marcada como principal' : ''} por ${actor}`
+    );
+    saveAccessState(get());
+
+    return { ok: true, key: newKey };
+  },
+
+  setPrincipalPixKey: (keyId, actorName) => {
+    const currentKeys = get().company.chavesPix ?? [];
+    const target = currentKeys.find((k) => k.id === keyId);
+    if (!target) return { ok: false, error: 'Chave Pix não encontrada.' };
+
+    const nextKeys = currentKeys.map((k) => ({
+      ...k,
+      principal: k.id === keyId,
+    }));
+
+    const actor = actorName || get().users.find((u) => u.id === get().currentUserId)?.nome || 'Administrador';
+
+    set((state) => ({
+      company: {
+        ...state.company,
+        chavePix: target.chave,
+        chavesPix: nextKeys,
+      },
+    }));
+
+    get().logAudit(
+      'Administração',
+      'Chave Pix principal alterada',
+      `Nova principal: ${target.descricao} (${target.chave}) por ${actor}`
+    );
+    saveAccessState(get());
+
+    return { ok: true };
+  },
+
+  removePixKey: (keyId, actorName) => {
+    let currentKeys = get().company.chavesPix ?? [];
+    if (currentKeys.length === 0 && get().company.chavePix?.trim()) {
+      const singleKey = get().company.chavePix.trim();
+      const val = validateAndNormalizePixKey(singleKey);
+      currentKeys = [
+        {
+          id: 'pix-migrated-default',
+          tipo: val.valid ? val.type : 'email',
+          chave: val.valid ? val.normalized : singleKey,
+          descricao: 'Chave Principal',
+          principal: true,
+          criadaEm: new Date().toISOString(),
+        },
+      ];
+    }
+
+    const target = currentKeys.find((k) => k.id === keyId || k.chave === keyId);
+    if (!target) return { ok: false, error: 'Chave Pix não encontrada.' };
+
+    const filtered = currentKeys.filter((k) => k.id !== target.id && k.chave !== target.chave);
+    let newPrincipalKey: PixKeyEntry | undefined;
+
+    if (target.principal && filtered.length > 0) {
+      filtered[0] = { ...filtered[0], principal: true };
+      newPrincipalKey = filtered[0];
+    } else {
+      newPrincipalKey = filtered.find((k) => k.principal);
+    }
+
+    const actor = actorName || get().users.find((u) => u.id === get().currentUserId)?.nome || 'Administrador';
+
+    set((state) => ({
+      company: {
+        ...state.company,
+        chavePix: newPrincipalKey ? newPrincipalKey.chave : '',
+        chavesPix: filtered,
+      },
+    }));
+
+    get().logAudit(
+      'Administração',
+      'Chave Pix removida',
+      `Removida: ${target.descricao} (${target.chave}) por ${actor}`
+    );
+    saveAccessState(get());
+
+    return { ok: true };
   },
 
   setRentalRules: (patch) => {
@@ -543,8 +751,31 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       senhaHash: hashPasswordWithSalt(payload.adminPassword),
       demonstracao: payload.mode === 'demo',
     };
+
+    const rawChave = (payload.company.chavePix || '').trim();
+    const valPix = rawChave ? validateAndNormalizePixKey(rawChave) : null;
+    const finalChavesPix: PixKeyEntry[] =
+      Array.isArray(payload.company.chavesPix) && payload.company.chavesPix.length > 0
+        ? payload.company.chavesPix
+        : valPix && valPix.valid
+        ? [
+            {
+              id: 'pix-wizard-initial',
+              tipo: valPix.type,
+              chave: valPix.normalized,
+              descricao: 'Chave Principal',
+              principal: true,
+              criadaEm: new Date().toISOString(),
+            },
+          ]
+        : [];
+
     set((s) => ({
-      company: payload.company,
+      company: {
+        ...payload.company,
+        chavePix: valPix && valPix.valid ? valPix.normalized : payload.company.chavePix,
+        chavesPix: finalChavesPix,
+      },
       rentalRules: { ...s.rentalRules, ...payload.rules },
       users: [adminUser, ...s.users.filter((u) => u.email !== adminUser.email)],
       currentUserId: adminUser.id,

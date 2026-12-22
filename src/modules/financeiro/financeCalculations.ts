@@ -337,6 +337,8 @@ export function computeMonthlyDre(input: {
   const despesasAdministrativasCents = monthPays
     .filter(
       (p) =>
+        !p.id.startsWith('pag-com-') &&
+        !(p.codigo.startsWith('COM-') && p.centroCusto === 'Pessoal') &&
         p.centroCusto !== 'Estoque' &&
         p.centroCusto !== 'Frota' &&
         p.categoria !== 'Reposição' &&

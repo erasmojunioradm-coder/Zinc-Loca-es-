@@ -17,7 +17,7 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../../shared/ui';
-import { formatBRL } from '../../../shared/utils/money';
+import { formatBRL, parseBRLToCents } from '../../../shared/utils/money';
 import { useAccessStore } from '../../acesso/accessStore';
 import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
@@ -146,7 +146,7 @@ export const AdvancedRentalsPanel: React.FC<{
         novoLocalEvento: tipo === 'mudar_local' ? novoLocal : undefined,
         manualDiffCents:
           tipo === 'ajustar_valor' || tipo === 'retirar_item'
-            ? Math.round((Number(manualDiffReais.replace(',', '.')) || 0) * 100)
+            ? parseBRLToCents(manualDiffReais) ?? 0
             : undefined,
       },
       rentalRules,

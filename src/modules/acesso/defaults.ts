@@ -231,8 +231,10 @@ export const DEFAULT_COMPANY_INFO: CompanyInfo = {
   telefone: '(11) 99999-0000',
   email: 'contato@zincdecorfestas.com.br',
   endereco: 'Rua das Flores, 120 — Centro',
+  cidade: 'São Paulo',
   instagram: '@zincdecorfestas',
-  chavePix: 'contato@zincdecorfestas.com.br',
+  chavePix: '',
+  chavesPix: [],
 };
 
 export const DEFAULT_RENTAL_RULES: RentalRules = {

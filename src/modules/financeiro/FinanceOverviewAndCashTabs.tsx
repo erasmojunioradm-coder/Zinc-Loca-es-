@@ -961,7 +961,9 @@ export const FinanceDreCommissionsTab: React.FC<{
           <input
             type="month"
             value={monthPrefix}
-            onChange={(e) => setMonthPrefix(e.target.value)}
+            onChange={(e) => {
+              if (e.target.value) setMonthPrefix(e.target.value);
+            }}
             className="rounded-lg border border-[#CED8EC] px-2.5 py-1 text-[0.76rem] font-semibold text-[#0E1A3B]"
           />
         </div>

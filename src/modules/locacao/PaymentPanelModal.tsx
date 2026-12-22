@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Copy, CreditCard, QrCode } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, CreditCard } from 'lucide-react';
 import {
   ZincButton,
   ZincInput,
   ZincModal,
   ZincSelect,
 } from '../../shared/ui';
+import { PixQrCodeSvg } from '../../shared/ui/PixQrCodeSvg';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { buildPixBrCodeResult } from '../../shared/utils/pix';
 import { useAccessStore } from '../acesso/accessStore';
-import { buildPixCopyPastePayload, computeCardNetCents } from './rentalPricing';
+import { PixKeysManagerModal } from '../acesso/PixKeysManagerModal';
+import { computeCardNetCents } from './rentalPricing';
 import type { PaymentEntry, PaymentMethod } from './types';
 
 export const PaymentPanelModal: React.FC<{
@@ -42,11 +45,26 @@ export const PaymentPanelModal: React.FC<{
   const [secondMetodo, setSecondMetodo] = useState<PaymentMethod>('dinheiro');
   const [secondValorText, setSecondValorText] = useState('');
 
+  const chaves = company.chavesPix ?? [];
+  const principalKey = chaves.find((k) => k.principal) ?? chaves[0];
+  const [selectedKeyId, setSelectedKeyId] = useState<string>(principalKey?.id ?? '');
+  const [pixManagerOpen, setPixManagerOpen] = useState(false);
+
+  const activeKeyEntry = chaves.find((k) => k.id === (selectedKeyId || principalKey?.id));
+  const activeChavePix = activeKeyEntry ? activeKeyEntry.chave : company.chavePix;
+
   const valorCents = parseBRLToCents(valorText) ?? 0;
   const recebidoCashCents = parseBRLToCents(recebidoCashText) ?? valorCents;
   const trocoCents = metodo === 'dinheiro' ? Math.max(0, recebidoCashCents - valorCents) : 0;
   const liquidoCard = metodo === 'credito' ? computeCardNetCents(valorCents, taxaCard) : valorCents;
-  const pixPayload = buildPixCopyPastePayload(company.chavePix, valorCents, referenceCode);
+  const pixResult = buildPixBrCodeResult({
+    chavePix: activeChavePix,
+    valorCents,
+    ref: referenceCode,
+    merchantName: company.nomeFantasia || company.razaoSocial,
+    merchantCity: company.cidade,
+    merchantAddressFallback: company.endereco,
+  });
 
   const handleConfirm = () => {
     const today = todayLocal();
@@ -137,25 +155,68 @@ export const PaymentPanelModal: React.FC<{
         />
 
         {metodo === 'pix' && (
-          <div className="p-3 rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] flex items-center gap-3 text-[0.75rem] text-[#14532D]">
-            <div className="w-14 h-14 rounded-lg bg-white border border-[#86EFAC] flex items-center justify-center shrink-0">
-              <QrCode className="w-9 h-9 text-[#15803D]" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="font-bold">Pix Copia e Cola · {formatBRL(valorCents)}</p>
-              <p className="text-[0.68rem] font-mono truncate opacity-80">{pixPayload}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(pixPayload);
-                  onNotify('Código Pix copia e cola copiado!', 'success');
-                }}
-                className="mt-1 inline-flex items-center gap-1 text-[0.72rem] font-bold text-[#15803D] hover:underline cursor-pointer"
-              >
-                <Copy className="w-3 h-3" />
-                Copiar código Pix
-              </button>
-            </div>
+          <div className="space-y-2">
+            {chaves.length > 1 && (
+              <div className="flex items-center gap-2">
+                <div className="flex-1">
+                  <ZincSelect
+                    label="Conta / Chave Pix de Recebimento"
+                    value={selectedKeyId || principalKey?.id || ''}
+                    onChange={(e) => setSelectedKeyId(e.target.value)}
+                    options={chaves.map((k) => ({
+                      value: k.id,
+                      label: `${k.descricao} (${k.chave})${k.principal ? ' ★ Principal' : ''}`,
+                    }))}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPixManagerOpen(true)}
+                  className="mt-5 text-[0.72rem] text-[#163BB8] font-semibold hover:underline cursor-pointer"
+                >
+                  Gerenciar
+                </button>
+              </div>
+            )}
+
+            {pixResult.ok ? (
+              <div className="p-3 rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] flex items-center gap-3 text-[0.75rem] text-[#14532D]">
+                <div className="p-1.5 rounded-lg bg-white border border-[#86EFAC] flex items-center justify-center shrink-0">
+                  <PixQrCodeSvg value={pixResult.payload} size={92} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold">Pix Copia e Cola · {formatBRL(valorCents)}</p>
+                  <p className="text-[0.68rem] text-[#166534]">
+                    Recebedor: {pixResult.merchantName} · {pixResult.merchantCity} ({activeKeyEntry?.descricao || pixResult.keyLabel})
+                  </p>
+                  <p className="text-[0.68rem] font-mono break-all opacity-85 mt-1">{pixResult.payload}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(pixResult.payload);
+                      onNotify('Código Pix copia e cola copiado!', 'success');
+                    }}
+                    className="mt-1.5 inline-flex items-center gap-1 text-[0.72rem] font-bold text-[#15803D] hover:underline cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    Copiar código Pix
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] flex items-start justify-between gap-2.5 text-[0.75rem] text-[#92400E]">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" />
+                  <div>
+                    <p className="font-bold">Pix indisponível sem chave cadastrada válida</p>
+                    <p className="text-[0.72rem] mt-0.5">{pixResult.error}</p>
+                  </div>
+                </div>
+                <ZincButton size="sm" variant="secondary" onClick={() => setPixManagerOpen(true)}>
+                  Cadastrar Chave Pix
+                </ZincButton>
+              </div>
+            )}
           </div>
         )}
 
@@ -239,6 +300,12 @@ export const PaymentPanelModal: React.FC<{
           </div>
         </div>
       </div>
+
+      <PixKeysManagerModal
+        open={pixManagerOpen}
+        onClose={() => setPixManagerOpen(false)}
+        onNotify={onNotify}
+      />
     </ZincModal>
   );
 };

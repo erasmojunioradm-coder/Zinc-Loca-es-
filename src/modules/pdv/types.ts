@@ -31,6 +31,7 @@ export interface PdvSale {
   dataHora: string;
   operador: string;
   vendedor: string;
+  vendedorId?: string;
   clienteNome: string;
   itens: PdvCartItem[];
   subtotalCents: Cents;
@@ -41,6 +42,8 @@ export interface PdvSale {
   observacao?: string;
   status: 'concluida' | 'estornada';
   motivoEstorno?: string;
+  registerId?: string;
+  criadoEmIso?: string;
 }
 
 export interface CashMovement {
@@ -50,14 +53,18 @@ export interface CashMovement {
   valorCents: Cents;
   motivo: string;
   operador: string;
+  origem?: 'manual' | 'locacao' | 'estorno';
+  referenciaId?: string;
 }
 
 export interface CashRegisterSession {
   id: string;
   operador: string;
   abertoEm: string;
+  abertoEmIso?: string;
   fechadoEm?: string;
   valorInicialCents: Cents;
+  valorEsperadoCents?: Cents;
   valorContadoCents?: Cents;
   diferencaCents?: Cents;
   status: 'aberto' | 'fechado';

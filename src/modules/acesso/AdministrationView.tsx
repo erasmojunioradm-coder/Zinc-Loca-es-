@@ -33,7 +33,9 @@ import {
 import { useCustomersStore } from '../clientes/customersStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { parseBRLToCents } from '../../shared/utils/money';
+import { formatPixKeyForDisplay, validateAndNormalizePixKey } from '../../shared/utils/pix';
 import { todayLocal } from '../../shared/utils/dates';
+import { PixKeysManagerModal } from './PixKeysManagerModal';
 
 const ADMIN_TABS = [
   'Empresa',
@@ -70,8 +72,9 @@ function parseCsvLine(line: string, separator: string): string[] {
 }
 
 export const AdministrationView: React.FC<{
+  initialTab?: string;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
-}> = ({ onNotify }) => {
+}> = ({ initialTab = 'Regras da locação', onNotify }) => {
   const {
     company,
     rentalRules,
@@ -89,9 +92,10 @@ export const AdministrationView: React.FC<{
 
   const [templateSection, setTemplateSection] = useState<'contratos' | 'outros'>('contratos');
 
-  const [activeTab, setActiveTab] = useState('Regras da locação');
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [selectedTplId, setSelectedTplId] = useState(templates[0]?.id ?? '');
   const [auditPage, setAuditPage] = useState(1);
+  const [pixManagerOpen, setPixManagerOpen] = useState(false);
 
   // Estados de importação e limpeza de demonstração
   const [purgePreview, setPurgePreview] = useState<DemoCleanupPreview>(() => previewDemoCleanup());
@@ -545,18 +549,50 @@ export const AdministrationView: React.FC<{
               value={company.instagram}
               onChange={(e) => setCompany({ instagram: e.target.value })}
             />
-            <div className="col-span-2">
-              <ZincInput
-                label="Endereço completo"
-                value={company.endereco}
-                onChange={(e) => setCompany({ endereco: e.target.value })}
-              />
-            </div>
             <ZincInput
-              label="Chave Pix da empresa"
-              value={company.chavePix}
-              onChange={(e) => setCompany({ chavePix: e.target.value })}
+              label="Endereço completo"
+              value={company.endereco}
+              onChange={(e) => setCompany({ endereco: e.target.value })}
             />
+            <div className="col-span-3 rounded-2xl bg-[#F5F8FE] border border-[#CED8EC] p-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-[0.84rem] font-bold text-[#0E1A3B]">Chaves Pix de Cobrança</h4>
+                  <span className="text-[0.68rem] font-bold text-[#163BB8] bg-[#E8EEFC] px-2 py-0.5 rounded-full border border-[#CED8EC]">
+                    {company.chavesPix?.length || (company.chavePix ? 1 : 0)} cadastrada(s)
+                  </span>
+                </div>
+                {company.chavePix.trim() ? (
+                  (() => {
+                    const principal = company.chavesPix?.find((k) => k.principal) ?? company.chavesPix?.[0];
+                    const res = validateAndNormalizePixKey(company.chavePix);
+                    return (
+                      <div className="flex items-center gap-2 mt-1 text-[0.73rem] text-[#15803D]">
+                        <span className="font-bold">Principal:</span>
+                        <span>
+                          {principal?.descricao || 'Padrão'} ·{' '}
+                          <strong className="font-mono">
+                            {principal
+                              ? formatPixKeyForDisplay(principal.tipo, principal.chave)
+                              : res.valid
+                              ? formatPixKeyForDisplay(res.type, res.normalized)
+                              : company.chavePix}
+                          </strong>
+                        </span>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  <p className="text-[0.72rem] text-[#92400E] mt-0.5">
+                    Nenhuma chave Pix cadastrada. Códigos Pix ficarão bloqueados em locações, orçamentos e PDV.
+                  </p>
+                )}
+              </div>
+
+              <ZincButton size="sm" onClick={() => setPixManagerOpen(true)}>
+                Gerenciar Chaves Pix
+              </ZincButton>
+            </div>
           </div>
           <div className="flex justify-end pt-2 border-t border-[#F1F5FC]">
             <ZincButton
@@ -572,6 +608,12 @@ export const AdministrationView: React.FC<{
           </div>
         </ZincCard>
       )}
+
+      <PixKeysManagerModal
+        open={pixManagerOpen}
+        onClose={() => setPixManagerOpen(false)}
+        onNotify={onNotify}
+      />
 
       {activeTab === 'Regras da locação' && (
         <ZincCard className="flex-1 min-h-0 p-4 flex flex-col justify-between gap-3">

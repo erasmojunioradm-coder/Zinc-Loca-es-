@@ -288,6 +288,10 @@ export const RentalsView: React.FC<{
         onReturn={(conference, justificativa) => {
           if (!opTarget) return;
           const res = performReturn(opTarget.id, conference, justificativa, actorName);
+          if (!res.ok) {
+            onNotify(res.error || 'Não foi possível concluir a devolução.', 'warning');
+            return;
+          }
           onNotify(
             res.totalDamagesCents > 0
               ? `Devolução concluída com cobrança de reposição: ${formatBRL(res.totalDamagesCents)}.`

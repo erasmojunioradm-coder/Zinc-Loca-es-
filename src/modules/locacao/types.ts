@@ -100,6 +100,8 @@ export interface RentalContract {
   taxaUrgenciaCents: Cents;
   caucaoCents: Cents;
   cobrancaDanosCents: Cents;
+  /** Soma acumulada de diferenças aplicadas por termos aditivos (informativo; já refletida em totalCents). */
+  aditivosCents?: Cents;
   totalCents: Cents;
 
   sinalPercent: number;

@@ -2,8 +2,8 @@ import React from 'react';
 import { Copy, Mail, Printer, X } from 'lucide-react';
 import { ZincButton } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
+import { buildPixBrCodeResult } from '../../shared/utils/pix';
 import { useAccessStore } from '../acesso/accessStore';
-import { buildPixCopyPastePayload } from '../locacao/rentalPricing';
 import type { QuoteRecord } from './types';
 
 function brDate(iso: string): string {
@@ -23,7 +23,14 @@ export const QuotePdfPreviewModal: React.FC<{
   if (!quote) return null;
 
   const sinalCents = Math.round((quote.totalCents * quote.sinalPercent) / 100);
-  const pixCode = buildPixCopyPastePayload(company.chavePix, sinalCents, quote.numero);
+  const pixResult = buildPixBrCodeResult({
+    chavePix: company.chavePix,
+    valorCents: sinalCents,
+    ref: quote.numero,
+    merchantName: company.nomeFantasia || company.razaoSocial,
+    merchantCity: company.cidade,
+    merchantAddressFallback: company.endereco,
+  });
 
   const shareText = [
     `Olá, ${quote.clienteNome}! Segue a sua proposta *${quote.numero}* da *${company.nomeFantasia}*:`,
@@ -169,7 +176,16 @@ export const QuotePdfPreviewModal: React.FC<{
               </div>
               <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-3 text-[0.68rem]">
                 <p className="font-bold text-[#0E1A3B] mb-1">Pix copia e cola do sinal ({formatBRL(sinalCents)})</p>
-                <p className="font-mono break-all text-[#2E3D66]">{pixCode}</p>
+                {pixResult.ok ? (
+                  <>
+                    <p className="text-[0.64rem] text-[#526082] mb-1">
+                      Recebedor: {pixResult.merchantName} · {pixResult.merchantCity}
+                    </p>
+                    <p className="font-mono break-all text-[#2E3D66]">{pixResult.payload}</p>
+                  </>
+                ) : (
+                  <p className="text-[#92400E]">{pixResult.error}</p>
+                )}
               </div>
             </div>
           </article>

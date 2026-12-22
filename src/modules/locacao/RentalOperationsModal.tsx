@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, ClipboardCheck, PackageCheck, Printer } from 'lucide-react';
 import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
+import { getReturnLineLimit, validateReturnConference } from './rentalsStore';
 import type { RentalContract } from './types';
 
 export const RentalOperationsModal: React.FC<{
@@ -28,7 +29,7 @@ export const RentalOperationsModal: React.FC<{
     setRows(
       rental.itens.map((i) => ({
         lineId: i.id,
-        okQty: i.quantidade,
+        okQty: getReturnLineLimit(i),
         brokenQty: 0,
         lostQty: 0,
       }))
@@ -37,10 +38,17 @@ export const RentalOperationsModal: React.FC<{
 
   if (!mode || !rental) return null;
 
+  const returnValidation =
+    mode === 'devolucao'
+      ? validateReturnConference(rental, rows)
+      : { ok: true, itemErrors: {} as Record<string, string> };
+
   const estimatedDamageCents = rental.itens.reduce((sum, line) => {
     const r = rows.find((x) => x.lineId === line.id);
     if (!r || line.tipo !== 'produto') return sum;
-    return sum + (r.brokenQty + r.lostQty) * line.valorReposicaoCents;
+    const broken = Number.isFinite(r.brokenQty) && r.brokenQty > 0 ? Math.floor(r.brokenQty) : 0;
+    const lost = Number.isFinite(r.lostQty) && r.lostQty > 0 ? Math.floor(r.lostQty) : 0;
+    return sum + (broken + lost) * line.valorReposicaoCents;
   }, 0);
 
   const needsException =
@@ -136,9 +144,11 @@ export const RentalOperationsModal: React.FC<{
               </thead>
               <tbody className="divide-y divide-[#F1F5FC]">
                 {rental.itens.map((line) => {
+                  const maxQty = getReturnLineLimit(line);
+                  const rowError = returnValidation.itemErrors[line.id];
                   const r = rows.find((x) => x.lineId === line.id) ?? {
                     lineId: line.id,
-                    okQty: line.quantidade,
+                    okQty: maxQty,
                     brokenQty: 0,
                     lostQty: 0,
                   };
@@ -147,51 +157,75 @@ export const RentalOperationsModal: React.FC<{
                       prev.map((x) => (x.lineId === line.id ? { ...x, ...patch } : x))
                     );
                   };
+                  const parseInput = (raw: string) => (raw === '' ? 0 : Number(raw));
                   return (
-                    <tr key={line.id}>
+                    <tr key={line.id} className={rowError ? 'bg-[#FEF2F2]/60' : undefined}>
                       <td className="py-2 px-3 font-semibold text-[#0E1A3B]">
-                        {line.nome} <span className="text-[#7C88A8]">(saiu {line.quantidade})</span>
+                        <div>
+                          {line.nome}{' '}
+                          <span className="text-[#7C88A8]">(retirado: {maxQty})</span>
+                        </div>
+                        {rowError && (
+                          <p className="text-[0.68rem] font-semibold text-[#B91C1C] mt-0.5">
+                            {rowError}
+                          </p>
+                        )}
                       </td>
                       <td className="py-2 px-2 text-center">
                         <input
                           type="number"
                           min={0}
-                          max={line.quantidade}
+                          max={maxQty}
+                          step={1}
                           value={r.okQty}
-                          onChange={(e) => updateRow({ okQty: Math.max(0, Number(e.target.value)) })}
-                          className="w-14 text-center rounded border border-[#CED8EC] px-1 py-0.5"
+                          onChange={(e) => updateRow({ okQty: parseInput(e.target.value) })}
+                          className={`w-16 text-center rounded border px-1 py-0.5 ${
+                            rowError ? 'border-[#DC2626]' : 'border-[#CED8EC]'
+                          }`}
                         />
                       </td>
                       <td className="py-2 px-2 text-center">
                         <input
                           type="number"
                           min={0}
-                          max={line.quantidade}
+                          max={maxQty}
+                          step={1}
                           value={r.brokenQty}
                           onChange={(e) => {
-                            const b = Math.max(0, Number(e.target.value));
+                            const b = parseInput(e.target.value);
+                            const validBroken = Number.isInteger(b) && b >= 0 && b <= maxQty;
                             updateRow({
                               brokenQty: b,
-                              okQty: Math.max(0, line.quantidade - b - r.lostQty),
+                              okQty: validBroken ? Math.max(0, maxQty - b - Math.max(0, r.lostQty)) : 0,
                             });
                           }}
-                          className="w-14 text-center rounded border border-[#FCD34D] bg-[#FEF9EC] px-1 py-0.5"
+                          className={`w-16 text-center rounded border px-1 py-0.5 ${
+                            rowError
+                              ? 'border-[#DC2626] bg-[#FEF2F2]'
+                              : 'border-[#FCD34D] bg-[#FEF9EC]'
+                          }`}
                         />
                       </td>
                       <td className="py-2 px-2 text-center">
                         <input
                           type="number"
                           min={0}
-                          max={line.quantidade}
+                          max={maxQty}
+                          step={1}
                           value={r.lostQty}
                           onChange={(e) => {
-                            const l = Math.max(0, Number(e.target.value));
+                            const l = parseInput(e.target.value);
+                            const validLost = Number.isInteger(l) && l >= 0 && l <= maxQty;
                             updateRow({
                               lostQty: l,
-                              okQty: Math.max(0, line.quantidade - r.brokenQty - l),
+                              okQty: validLost ? Math.max(0, maxQty - Math.max(0, r.brokenQty) - l) : 0,
                             });
                           }}
-                          className="w-14 text-center rounded border border-[#FCA5A5] bg-[#FEF2F2] px-1 py-0.5"
+                          className={`w-16 text-center rounded border px-1 py-0.5 ${
+                            rowError
+                              ? 'border-[#DC2626] bg-[#FEF2F2]'
+                              : 'border-[#FCA5A5] bg-[#FEF2F2]'
+                          }`}
                         />
                       </td>
                       <td className="py-2 px-3 text-right zinc-tabular text-[#526082]">
@@ -204,7 +238,13 @@ export const RentalOperationsModal: React.FC<{
             </table>
           </div>
 
-          {estimatedDamageCents > 0 && (
+          {!returnValidation.ok && returnValidation.error && (
+            <div className="p-2.5 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[0.74rem] font-semibold text-[#991B1B]">
+              {returnValidation.error}
+            </div>
+          )}
+
+          {returnValidation.ok && estimatedDamageCents > 0 && (
             <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] flex flex-col gap-2 text-[0.76rem] text-[#991B1B]">
               <strong>
                 Cobrança de reposição apurada: {formatBRL(estimatedDamageCents)} (quebrados vão automaticamente para Manutenção).
@@ -223,7 +263,9 @@ export const RentalOperationsModal: React.FC<{
             </ZincButton>
             <ZincButton
               size="sm"
+              disabled={!returnValidation.ok}
               onClick={() => {
+                if (!returnValidation.ok) return;
                 onReturn(rows, justificativa);
                 onClose();
               }}

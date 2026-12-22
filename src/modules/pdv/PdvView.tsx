@@ -20,11 +20,12 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../shared/ui';
-import { formatBRL } from '../../shared/utils/money';
+import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
-import { buildPixBrCodeWithCrc, usePdvStore } from './pdvStore';
+import { buildPixBrCodeResult } from '../../shared/utils/pix';
+import { usePdvStore } from './pdvStore';
 import type { PdvCartItem, PdvPaymentMethod, PdvSale } from './types';
 
 export const PdvView: React.FC<{
@@ -32,6 +33,7 @@ export const PdvView: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onNotify }) => {
   const company = useAccessStore((s) => s.company);
+  const currentUserId = useAccessStore((s) => s.currentUserId);
   const catalog = useCatalogStore((s) => s.items).filter((i) => !i.excluidoEm);
   const rentalsOpen = useRentalsStore((s) => s.rentals).filter((r) => r.saldoCents > 0);
 
@@ -41,7 +43,7 @@ export const PdvView: React.FC<{
     suspended,
     openRegister,
     addCashMovement,
-    computeExpectedRegisterCash,
+    getExpectedRegisterCashBreakdown,
     closeRegister,
     completeSale,
     refundSale,
@@ -59,7 +61,7 @@ export const PdvView: React.FC<{
 
   // Modais
   const [cashModal, setCashModal] = useState<'abrir' | 'fechar' | 'mov' | null>(null);
-  const [cashAmountReais, setCashAmountReais] = useState('200');
+  const [cashAmountReais, setCashAmountReais] = useState('');
   const [movKind, setMovKind] = useState<'sangria' | 'suprimento'>('sangria');
   const [movReason, setMovReason] = useState('');
 
@@ -73,6 +75,9 @@ export const PdvView: React.FC<{
   const [historyOpen, setHistoryOpen] = useState(false);
   const [rentalBalanceOpen, setRentalBalanceOpen] = useState(false);
   const [selectedRentalId, setSelectedRentalId] = useState(rentalsOpen[0]?.id ?? '');
+  const [rentalPayMethod, setRentalPayMethod] = useState<'pix' | 'dinheiro' | 'debito' | 'credito'>('pix');
+
+  const cashBreakdown = getExpectedRegisterCashBreakdown();
 
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -122,7 +127,14 @@ export const PdvView: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [cart, clienteNome, descontoCents, onNotify, suspendSale, totalCents]);
 
-  const pixBrCode = buildPixBrCodeWithCrc(company.chavePix, totalCents, 'ZINCPDV');
+  const pixResult = buildPixBrCodeResult({
+    chavePix: company.chavePix,
+    valorCents: totalCents,
+    ref: 'ZINCPDV',
+    merchantName: company.nomeFantasia || company.razaoSocial,
+    merchantCity: company.cidade,
+    merchantAddressFallback: company.endereco,
+  });
 
   const handleFinalizeSale = () => {
     const part1 = splitEnabled
@@ -136,6 +148,7 @@ export const PdvView: React.FC<{
     const res = completeSale({
       operador: actorName,
       vendedor: actorName,
+      vendedorId: currentUserId ?? undefined,
       clienteNome,
       itens: cart,
       descontoGeralCents: descontoCents,
@@ -178,7 +191,17 @@ export const PdvView: React.FC<{
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <ZincButton size="sm" variant="secondary" onClick={() => setRentalBalanceOpen(true)}>
+          <ZincButton
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              if (!rentalsOpen.some((r) => r.id === selectedRentalId)) {
+                setSelectedRentalId(rentalsOpen[0]?.id ?? '');
+              }
+              setRentalPayMethod('pix');
+              setRentalBalanceOpen(true);
+            }}
+          >
             <Banknote className="w-3.5 h-3.5" />
             Receber locação
           </ZincButton>
@@ -188,18 +211,37 @@ export const PdvView: React.FC<{
           </ZincButton>
           {register?.status === 'aberto' ? (
             <>
-              <ZincButton size="sm" variant="secondary" onClick={() => setCashModal('mov')}>
+              <ZincButton
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setCashAmountReais('');
+                  setMovReason('');
+                  setCashModal('mov');
+                }}
+              >
                 Sangria / Suprimento
               </ZincButton>
-              <ZincButton size="sm" variant="secondary" onClick={() => {
-                setCashAmountReais((computeExpectedRegisterCash() / 100).toFixed(2));
-                setCashModal('fechar');
-              }}>
+              <ZincButton
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setCashAmountReais('');
+                  setCashModal('fechar');
+                }}
+              >
                 Fechar caixa
               </ZincButton>
             </>
           ) : (
-            <ZincButton size="sm" variant="gold" onClick={() => { setCashAmountReais('200'); setCashModal('abrir'); }}>
+            <ZincButton
+              size="sm"
+              variant="gold"
+              onClick={() => {
+                setCashAmountReais('');
+                setCashModal('abrir');
+              }}
+            >
               <Wallet className="w-3.5 h-3.5" />
               Abrir caixa
             </ZincButton>
@@ -391,12 +433,62 @@ export const PdvView: React.FC<{
             </>
           )}
           {cashModal === 'fechar' && (
-            <p className="text-[0.8rem] text-[#2E3D66] bg-[#F5F8FE] p-2.5 rounded-lg border border-[#DCE3F2]">
-              Dinheiro esperado em caixa: <strong>{formatBRL(computeExpectedRegisterCash())}</strong>
-            </p>
+            <div className="space-y-2">
+              <div className="text-[0.76rem] text-[#2E3D66] bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2] space-y-1">
+                <div className="flex items-center justify-between">
+                  <span>Abertura do caixa</span>
+                  <strong>{formatBRL(cashBreakdown.valorInicialCents)}</strong>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Vendas em dinheiro (turno atual)</span>
+                  <strong className="text-[#15803D]">+ {formatBRL(cashBreakdown.vendasDinheiroCents)}</strong>
+                </div>
+                {cashBreakdown.recebimentosLocacaoCents > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span>Recebimentos de locação (dinheiro)</span>
+                    <strong className="text-[#15803D]">+ {formatBRL(cashBreakdown.recebimentosLocacaoCents)}</strong>
+                  </div>
+                )}
+                {cashBreakdown.suprimentosManuaisCents > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span>Suprimentos</span>
+                    <strong className="text-[#15803D]">+ {formatBRL(cashBreakdown.suprimentosManuaisCents)}</strong>
+                  </div>
+                )}
+                {cashBreakdown.sangriasManuaisCents > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span>Sangrias</span>
+                    <strong className="text-[#B91C1C]">- {formatBRL(cashBreakdown.sangriasManuaisCents)}</strong>
+                  </div>
+                )}
+                {cashBreakdown.estornosTurnoAnteriorCents > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span>Estornos de turnos anteriores</span>
+                    <strong className="text-[#B91C1C]">- {formatBRL(cashBreakdown.estornosTurnoAnteriorCents)}</strong>
+                  </div>
+                )}
+                <div className="flex items-center justify-between pt-1.5 mt-1 border-t border-[#CED8EC] text-[0.82rem] text-[#0E1A3B]">
+                  <strong>Dinheiro esperado em caixa</strong>
+                  <strong>{formatBRL(cashBreakdown.esperadoCents)}</strong>
+                </div>
+              </div>
+
+              {cashBreakdown.vendasLegadoSemVinculoCount > 0 && (
+                <p className="text-[0.68rem] text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] rounded-lg px-2.5 py-1.5">
+                  {cashBreakdown.vendasLegadoSemVinculoCount} venda(s) antiga(s) sem vínculo de turno não entram neste fechamento para evitar somar caixas anteriores.
+                </p>
+              )}
+            </div>
           )}
           <ZincInput
             label={cashModal === 'fechar' ? 'Valor contado em dinheiro (R$)' : 'Valor (R$)'}
+            placeholder={
+              cashModal === 'fechar'
+                ? 'Digite o valor contado na gaveta (ex.: 0,00)'
+                : cashModal === 'abrir'
+                ? 'Ex.: 0,00 ou 200,00'
+                : 'Ex.: 50,00'
+            }
             value={cashAmountReais}
             onChange={(e) => setCashAmountReais(e.target.value)}
           />
@@ -405,17 +497,36 @@ export const PdvView: React.FC<{
             <ZincButton
               variant="gold"
               onClick={() => {
-                const cents = Math.round((Number(cashAmountReais.replace(',', '.')) || 0) * 100);
+                const parsed = parseBRLToCents(cashAmountReais);
                 if (cashModal === 'abrir') {
+                  const cents = cashAmountReais.trim() === '' ? 0 : parsed;
+                  if (cents === null || cents < 0) {
+                    onNotify('Informe um valor inicial válido (0,00 ou maior).', 'warning');
+                    return;
+                  }
                   openRegister(cents, actorName);
                   onNotify(`Caixa aberto com ${formatBRL(cents)}!`, 'success');
                 } else if (cashModal === 'mov') {
-                  addCashMovement(movKind, cents, movReason, actorName);
+                  if (parsed === null || parsed <= 0) {
+                    onNotify('Informe um valor maior que zero para a movimentação.', 'warning');
+                    return;
+                  }
+                  addCashMovement(movKind, parsed, movReason, actorName);
                   onNotify(`${movKind === 'sangria' ? 'Sangria' : 'Suprimento'} registrada!`, 'info');
                 } else {
-                  const res = closeRegister(cents);
-                  if (res) onNotify(`Caixa fechado! Diferença: ${formatBRL(res.diffCents)}.`, res.diffCents === 0 ? 'success' : 'warning');
+                  if (cashAmountReais.trim() === '' || parsed === null || parsed < 0) {
+                    onNotify('Informe o valor contado em dinheiro antes de fechar o caixa.', 'warning');
+                    return;
+                  }
+                  const res = closeRegister(parsed);
+                  if (res) {
+                    onNotify(
+                      `Caixa fechado! Esperado: ${formatBRL(res.expectedCents)} · Diferença: ${formatBRL(res.diffCents)}.`,
+                      res.diffCents === 0 ? 'success' : 'warning'
+                    );
+                  }
                 }
+                setCashAmountReais('');
                 setCashModal(null);
               }}
             >
@@ -469,10 +580,19 @@ export const PdvView: React.FC<{
           )}
 
           {payMethod1 === 'pix' && (
-            <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-2.5 text-[0.65rem]">
-              <p className="font-bold text-[#0E1A3B] mb-1">Pix BR Code com CRC-16 válido:</p>
-              <p className="font-mono break-all text-[#2E3D66]">{pixBrCode}</p>
-            </div>
+            pixResult.ok ? (
+              <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-2.5 text-[0.65rem]">
+                <p className="font-bold text-[#0E1A3B] mb-0.5">
+                  Pix BR Code ({pixResult.merchantName} · {pixResult.merchantCity}):
+                </p>
+                <p className="font-mono break-all text-[#2E3D66]">{pixResult.payload}</p>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-[#FEF3C7] border border-[#FDE68A] p-2.5 text-[0.68rem] text-[#92400E]">
+                <p className="font-bold">Chave Pix não cadastrada ou inválida</p>
+                <p>{pixResult.error}</p>
+              </div>
+            )
           )}
 
           <div className="flex justify-end gap-2">
@@ -551,19 +671,42 @@ export const PdvView: React.FC<{
                 onChange={(e) => setSelectedRentalId(e.target.value)}
                 options={rentalsOpen.map((r) => ({ value: r.id, label: `${r.numero} · ${r.clienteNome} (Saldo ${formatBRL(r.saldoCents)})` }))}
               />
+              <ZincSelect
+                label="Forma de pagamento"
+                value={rentalPayMethod}
+                onChange={(e) =>
+                  setRentalPayMethod(e.target.value as 'pix' | 'dinheiro' | 'debito' | 'credito')
+                }
+                options={[
+                  { value: 'pix', label: 'Pix' },
+                  { value: 'dinheiro', label: 'Dinheiro (soma no caixa aberto)' },
+                  { value: 'debito', label: 'Cartão Débito' },
+                  { value: 'credito', label: 'Cartão Crédito' },
+                ]}
+              />
               <ZincButton
                 variant="gold"
                 onClick={() => {
-                  const res = receiveRentalBalance(selectedRentalId, 'pix', actorName);
+                  const targetId = selectedRentalId || rentalsOpen[0]?.id || '';
+                  const res = receiveRentalBalance(targetId, rentalPayMethod, actorName);
                   if (res.ok) {
-                    onNotify('Saldo da locação quitado no PDV!', 'success');
+                    onNotify(
+                      rentalPayMethod === 'dinheiro'
+                        ? 'Saldo da locação quitado em dinheiro e somado ao caixa aberto!'
+                        : 'Saldo da locação quitado no PDV!',
+                      'success'
+                    );
                     setRentalBalanceOpen(false);
                   } else {
                     onNotify(res.error || 'Erro ao quitar', 'warning');
                   }
                 }}
               >
-                Quitar saldo via Pix
+                {rentalPayMethod === 'dinheiro'
+                  ? 'Quitar saldo em dinheiro'
+                  : rentalPayMethod === 'pix'
+                  ? 'Quitar saldo via Pix'
+                  : 'Quitar saldo no cartão'}
               </ZincButton>
             </>
           ) : (

@@ -4,6 +4,7 @@ import { ZincLogo } from '../../components/brand/ZincLogo';
 import { ZincButton, ZincInput, ZincSelect } from '../../shared/ui';
 import { useAccessStore } from './accessStore';
 import { evaluatePasswordStrength } from './crypto';
+import { validateAndNormalizePixKey } from '../../shared/utils/pix';
 import type { CompanyInfo } from './types';
 
 const STEP_LABELS = [
@@ -143,10 +144,31 @@ export const FirstRunWizardModal: React.FC<{
                 onChange={(e) => setCompany({ ...company, email: e.target.value })}
               />
               <ZincInput
-                label="Chave Pix"
-                value={company.chavePix}
-                onChange={(e) => setCompany({ ...company, chavePix: e.target.value })}
+                label="Cidade (para Pix)"
+                placeholder="Ex.: São Paulo"
+                value={company.cidade ?? ''}
+                onChange={(e) => setCompany({ ...company, cidade: e.target.value })}
               />
+              <div className="col-span-2 flex flex-col gap-1">
+                <ZincInput
+                  label="Chave Pix (opcional)"
+                  placeholder="CPF, CNPJ, e-mail, +55DDDNUMERO ou UUID"
+                  value={company.chavePix}
+                  onChange={(e) => setCompany({ ...company, chavePix: e.target.value })}
+                />
+                {company.chavePix.trim() && (() => {
+                  const res = validateAndNormalizePixKey(company.chavePix);
+                  return res.valid ? (
+                    <span className="text-[0.68rem] font-semibold text-[#15803D]">
+                      Tipo detectado: {res.label}
+                    </span>
+                  ) : (
+                    <span className="text-[0.68rem] font-semibold text-[#B91C1C]">
+                      {res.reason}
+                    </span>
+                  );
+                })()}
+              </div>
             </div>
           )}
 

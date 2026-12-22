@@ -46,6 +46,17 @@ export interface TeamUser {
   demonstracao: boolean;
 }
 
+export interface PixKeyEntry {
+  id: string;
+  tipo: 'phone' | 'cnpj' | 'cpf' | 'email' | 'evp';
+  chave: string;
+  descricao: string;
+  titular?: string;
+  banco?: string;
+  principal: boolean;
+  criadaEm: string;
+}
+
 export interface CompanyInfo {
   nomeFantasia: string;
   razaoSocial: string;
@@ -53,8 +64,10 @@ export interface CompanyInfo {
   telefone: string;
   email: string;
   endereco: string;
+  cidade?: string;
   instagram: string;
   chavePix: string;
+  chavesPix?: PixKeyEntry[];
 }
 
 export interface RentalRules {

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
+import { buildPixBrCodeResult, crc16Ccitt } from '../../shared/utils/pix';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -57,44 +58,127 @@ function nowLabel(): string {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-/** Calcula CRC-16 CCITT-FALSE para BR Code Pix válido. */
-export function crc16Ccitt(payload: string): string {
-  let crc = 0xffff;
-  for (let i = 0; i < payload.length; i += 1) {
-    crc ^= payload.charCodeAt(i) << 8;
-    for (let j = 0; j < 8; j += 1) {
-      crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
-    }
+export { crc16Ccitt };
+
+export function buildPixBrCodeWithCrc(
+  chavePix: string,
+  valorCents: number,
+  ref: string,
+  options?: {
+    merchantName?: string;
+    merchantCity?: string;
+    merchantAddressFallback?: string;
   }
-  return crc.toString(16).toUpperCase().padStart(4, '0');
+): string {
+  const res = buildPixBrCodeResult({
+    chavePix,
+    valorCents,
+    ref,
+    merchantName: options?.merchantName,
+    merchantCity: options?.merchantCity,
+    merchantAddressFallback: options?.merchantAddressFallback,
+  });
+  return res.ok ? res.payload : '';
 }
 
-export function buildPixBrCodeWithCrc(chavePix: string, valorCents: number, ref: string): string {
-  const key = chavePix || 'contato@zincdecorfestas.com.br';
-  const amount = (valorCents / 100).toFixed(2);
-  const merchantAccount = `0014br.gov.bcb.pix01${String(key.length).padStart(2, '0')}${key}`;
-  const txid = ref.replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || 'ZINCPDV';
-  const addData = `05${String(txid.length).padStart(2, '0')}${txid}`;
-  const body =
-    `000201` +
-    `26${String(merchantAccount.length).padStart(2, '0')}${merchantAccount}` +
-    `520400005303986` +
-    `54${String(amount.length).padStart(2, '0')}${amount}` +
-    `5802BR5916ZINC DECOR FESTA6009SAO PAULO` +
-    `62${String(addData.length).padStart(2, '0')}${addData}` +
-    `6304`;
-  return `${body}${crc16Ccitt(body)}`;
+export interface RegisterCashBreakdown {
+  valorInicialCents: number;
+  vendasDinheiroCents: number;
+  recebimentosLocacaoCents: number;
+  suprimentosManuaisCents: number;
+  sangriasManuaisCents: number;
+  estornosTurnoAnteriorCents: number;
+  esperadoCents: number;
+  vendasSessaoCount: number;
+  vendasLegadoSemVinculoCount: number;
+}
+
+function netCashFromPayments(pagamentos: PdvPaymentLine[]): number {
+  return pagamentos
+    .filter((p) => p.metodo === 'dinheiro')
+    .reduce((sum, p) => sum + Math.max(0, p.valorCents - Math.max(0, p.trocoCents ?? 0)), 0);
+}
+
+/** Calcula o dinheiro esperado considerando exclusivamente a sessão de caixa aberta. */
+export function computeRegisterCashBreakdown(
+  register: CashRegisterSession | null,
+  sales: PdvSale[]
+): RegisterCashBreakdown {
+  if (!register) {
+    return {
+      valorInicialCents: 0,
+      vendasDinheiroCents: 0,
+      recebimentosLocacaoCents: 0,
+      suprimentosManuaisCents: 0,
+      sangriasManuaisCents: 0,
+      estornosTurnoAnteriorCents: 0,
+      esperadoCents: 0,
+      vendasSessaoCount: 0,
+      vendasLegadoSemVinculoCount: 0,
+    };
+  }
+
+  const sessionSales = sales.filter((s) => s.registerId === register.id);
+  const vendasDinheiroCents = sessionSales
+    .filter((s) => s.status === 'concluida')
+    .reduce((sum, s) => sum + netCashFromPayments(s.pagamentos), 0);
+
+  const vendasLegadoSemVinculoCount = sales.filter(
+    (s) => s.status === 'concluida' && !s.registerId
+  ).length;
+
+  let recebimentosLocacaoCents = 0;
+  let suprimentosManuaisCents = 0;
+  let sangriasManuaisCents = 0;
+  let estornosTurnoAnteriorCents = 0;
+
+  for (const m of register.movimentos) {
+    const val = Math.max(0, m.valorCents);
+    if (m.tipo === 'suprimento') {
+      if (m.origem === 'locacao') {
+        recebimentosLocacaoCents += val;
+      } else {
+        suprimentosManuaisCents += val;
+      }
+    } else if (m.origem === 'estorno') {
+      estornosTurnoAnteriorCents += val;
+    } else {
+      sangriasManuaisCents += val;
+    }
+  }
+
+  const rawExpected =
+    register.valorInicialCents +
+    vendasDinheiroCents +
+    recebimentosLocacaoCents +
+    suprimentosManuaisCents -
+    sangriasManuaisCents -
+    estornosTurnoAnteriorCents;
+
+  return {
+    valorInicialCents: register.valorInicialCents,
+    vendasDinheiroCents,
+    recebimentosLocacaoCents,
+    suprimentosManuaisCents,
+    sangriasManuaisCents,
+    estornosTurnoAnteriorCents,
+    esperadoCents: Math.max(0, rawExpected),
+    vendasSessaoCount: sessionSales.length,
+    vendasLegadoSemVinculoCount,
+  };
 }
 
 export interface PdvStoreState extends PersistedPdvState {
   openRegister: (valorInicialCents: number, operador: string) => void;
   addCashMovement: (tipo: 'sangria' | 'suprimento', valorCents: number, motivo: string, operador: string) => void;
   computeExpectedRegisterCash: () => number;
+  getExpectedRegisterCashBreakdown: () => RegisterCashBreakdown;
   closeRegister: (valorContadoCents: number) => { expectedCents: number; diffCents: number } | null;
 
   completeSale: (input: {
     operador: string;
     vendedor: string;
+    vendedorId?: string;
     clienteNome: string;
     itens: PdvCartItem[];
     descontoGeralCents: number;
@@ -117,10 +201,11 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
 
   openRegister: (valorInicialCents, operador) => {
     const reg: CashRegisterSession = {
-      id: `cx-${generateId().slice(0, 6)}`,
+      id: `cx-${generateId().slice(0, 8)}`,
       operador,
       abertoEm: nowLabel(),
-      valorInicialCents: Math.max(0, valorInicialCents),
+      abertoEmIso: new Date().toISOString(),
+      valorInicialCents: Math.max(0, Math.round(valorInicialCents)),
       status: 'aberto',
       movimentos: [],
     };
@@ -141,9 +226,10 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
             id: `cm-${generateId().slice(0, 6)}`,
             dataHora: nowLabel(),
             tipo,
-            valorCents: Math.max(0, valorCents),
+            valorCents: Math.max(0, Math.round(valorCents)),
             motivo: motivo.trim() || tipo,
             operador,
+            origem: 'manual',
           },
           ...state.register.movimentos,
         ],
@@ -154,35 +240,26 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
     });
   },
 
-  computeExpectedRegisterCash: () => {
+  getExpectedRegisterCashBreakdown: () => {
     const { register, sales } = get();
-    if (!register) return 0;
-    const cashSales = sales
-      .filter((s) => s.status === 'concluida')
-      .reduce(
-        (sum, s) =>
-          sum +
-          s.pagamentos
-            .filter((p) => p.metodo === 'dinheiro')
-            .reduce((ps, p) => ps + p.valorCents, 0),
-        0
-      );
-    const movs = register.movimentos.reduce(
-      (sum, m) => (m.tipo === 'suprimento' ? sum + m.valorCents : sum - m.valorCents),
-      0
-    );
-    return Math.max(0, register.valorInicialCents + cashSales + movs);
+    return computeRegisterCashBreakdown(register, sales);
+  },
+
+  computeExpectedRegisterCash: () => {
+    return get().getExpectedRegisterCashBreakdown().esperadoCents;
   },
 
   closeRegister: (valorContadoCents) => {
     const reg = get().register;
     if (!reg || reg.status !== 'aberto') return null;
     const expectedCents = get().computeExpectedRegisterCash();
-    const diffCents = valorContadoCents - expectedCents;
+    const countedCents = Math.max(0, Math.round(valorContadoCents));
+    const diffCents = countedCents - expectedCents;
     const closed: CashRegisterSession = {
       ...reg,
       fechadoEm: nowLabel(),
-      valorContadoCents,
+      valorEsperadoCents: expectedCents,
+      valorContadoCents: countedCents,
       diferencaCents: diffCents,
       status: 'fechado',
     };
@@ -199,7 +276,8 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
   },
 
   completeSale: (input) => {
-    if (!get().register || get().register?.status !== 'aberto') {
+    const activeRegister = get().register;
+    if (!activeRegister || activeRegister.status !== 'aberto') {
       return { ok: false, error: 'Abra o caixa antes de finalizar a venda.' };
     }
     if (!input.itens.length) {
@@ -224,8 +302,11 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       id: `pdv-${generateId().slice(0, 8)}`,
       numero,
       dataHora: nowLabel(),
+      criadoEmIso: new Date().toISOString(),
+      registerId: activeRegister.id,
       operador: input.operador,
       vendedor: input.vendedor,
+      vendedorId: input.vendedorId,
       clienteNome: input.clienteNome.trim() || 'Consumidor balcão',
       itens: input.itens,
       subtotalCents,
@@ -265,13 +346,43 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
         .adjustStock(item.productId, item.quantidade, `Estorno ${sale.numero}: ${motivo}`, 'entrada', operador);
     }
 
+    const cashToRefund = netCashFromPayments(sale.pagamentos);
     set((state) => {
       const sales = state.sales.map((s) =>
         s.id === saleId
           ? { ...s, status: 'estornada' as const, motivoEstorno: motivo.trim() || 'Devolução balcão' }
           : s
       );
-      const next = { ...state, sales };
+
+      let register = state.register;
+      // Se a venda estornada é de outro caixa (fechado ou legado) e há dinheiro devolvido agora,
+      // registra a saída (sangria de estorno) na sessão de caixa aberta.
+      // Se a venda pertence ao caixa atual, mudar o status para 'estornada' já a retira das vendas em dinheiro.
+      if (
+        register &&
+        register.status === 'aberto' &&
+        sale.registerId !== register.id &&
+        cashToRefund > 0
+      ) {
+        register = {
+          ...register,
+          movimentos: [
+            {
+              id: `cm-${generateId().slice(0, 6)}`,
+              dataHora: nowLabel(),
+              tipo: 'sangria',
+              valorCents: cashToRefund,
+              motivo: `Estorno ${sale.numero} (turno anterior)`,
+              operador,
+              origem: 'estorno',
+              referenciaId: sale.id,
+            },
+            ...register.movimentos,
+          ],
+        };
+      }
+
+      const next = { ...state, sales, register };
       savePdv(next);
       return next;
     });
@@ -313,13 +424,15 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
   },
 
   receiveRentalBalance: (rentalId, metodo, operador) => {
-    if (!get().register || get().register?.status !== 'aberto') {
+    const activeRegister = get().register;
+    if (!activeRegister || activeRegister.status !== 'aberto') {
       return { ok: false, error: 'Abra o caixa para receber saldo de locação no PDV.' };
     }
     const rental = useRentalsStore.getState().rentals.find((r) => r.id === rentalId);
     if (!rental || rental.saldoCents <= 0) {
       return { ok: false, error: 'Locação não possui saldo em aberto.' };
     }
+    const amountCents = rental.saldoCents;
     useRentalsStore.getState().recordPayment(
       rentalId,
       [
@@ -327,13 +440,39 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
           data: todayLocal(),
           objetivo: 'saldo',
           metodo,
-          valorCents: rental.saldoCents,
-          liquidoCents: rental.saldoCents,
+          valorCents: amountCents,
+          liquidoCents: amountCents,
           referencia: 'PDV-BALCAO',
         },
       ],
       operador
     );
+
+    if (metodo === 'dinheiro') {
+      set((state) => {
+        if (!state.register || state.register.status !== 'aberto') return state;
+        const register: CashRegisterSession = {
+          ...state.register,
+          movimentos: [
+            {
+              id: `cm-${generateId().slice(0, 6)}`,
+              dataHora: nowLabel(),
+              tipo: 'suprimento',
+              valorCents: amountCents,
+              motivo: `Recebimento locação ${rental.numero}`,
+              operador,
+              origem: 'locacao',
+              referenciaId: rental.id,
+            },
+            ...state.register.movimentos,
+          ],
+        };
+        const next = { ...state, register };
+        savePdv(next);
+        return next;
+      });
+    }
+
     return { ok: true };
   },
 

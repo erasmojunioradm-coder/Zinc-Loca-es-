@@ -5,7 +5,6 @@ import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/
 import { useStockStore } from '../estoque/stockStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { DEFAULT_RENTALS } from './defaults';
-import { computeRentalFinancials } from './rentalPricing';
 import type { PaymentEntry, RentalContract, RentalStatus } from './types';
 
 const STORAGE_KEY = 'zinc_locacoes_v1';
@@ -31,6 +30,86 @@ function nextRentalNumber(rentals: RentalContract[]): string {
     rentals.map((r) => r.numero),
     { minSequence: 159, minSequenceYear: 2026 }
   );
+}
+
+export interface ReturnConferenceEntry {
+  lineId: string;
+  okQty: number;
+  brokenQty: number;
+  lostQty: number;
+}
+
+export interface ReturnValidationResult {
+  ok: boolean;
+  error?: string;
+  itemErrors: Record<string, string>;
+}
+
+export function getReturnLineLimit(line: RentalContract['itens'][number]): number {
+  return line.checkedOutQty > 0 ? line.checkedOutQty : line.quantidade;
+}
+
+export function validateReturnConference(
+  rental: RentalContract,
+  conference: ReturnConferenceEntry[]
+): ReturnValidationResult {
+  const itemErrors: Record<string, string> = {};
+
+  if (rental.status === 'devolvida' || rental.status === 'finalizada') {
+    return {
+      ok: false,
+      error: 'A devolução desta locação já foi registrada anteriormente.',
+      itemErrors,
+    };
+  }
+  if (rental.status === 'cancelada') {
+    return {
+      ok: false,
+      error: 'Não é possível registrar devolução de uma locação cancelada.',
+      itemErrors,
+    };
+  }
+
+  const seenLineIds = new Set<string>();
+  for (const conf of conference) {
+    const line = rental.itens.find((i) => i.id === conf.lineId);
+    if (!line) {
+      return {
+        ok: false,
+        error: 'Item inválido na conferência de devolução.',
+        itemErrors,
+      };
+    }
+
+    if (seenLineIds.has(conf.lineId)) {
+      itemErrors[line.id] = 'Item informado mais de uma vez na conferência.';
+      continue;
+    }
+    seenLineIds.add(conf.lineId);
+
+    const maxQty = getReturnLineLimit(line);
+    const values = [conf.okQty, conf.brokenQty, conf.lostQty];
+    if (values.some((v) => !Number.isFinite(v) || !Number.isInteger(v) || v < 0)) {
+      itemErrors[line.id] = 'Use apenas números inteiros iguais ou maiores que zero.';
+      continue;
+    }
+
+    const sum = conf.okQty + conf.brokenQty + conf.lostQty;
+    if (sum > maxQty) {
+      itemErrors[line.id] = `A soma (${sum}) ultrapassa a quantidade retirada (${maxQty}).`;
+    }
+  }
+
+  const firstError = Object.values(itemErrors)[0];
+  if (firstError) {
+    return {
+      ok: false,
+      error: firstError,
+      itemErrors,
+    };
+  }
+
+  return { ok: true, itemErrors };
 }
 
 function nowStamp(): string {
@@ -67,10 +146,10 @@ export interface RentalsStoreState {
 
   performReturn: (
     rentalId: string,
-    conference: Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>,
+    conference: ReturnConferenceEntry[],
     justificativaDanos: string,
     actorName: string
-  ) => { totalDamagesCents: number };
+  ) => { ok: boolean; error?: string; totalDamagesCents: number };
 
   signRentalContract: (
     rentalId: string,
@@ -136,6 +215,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     const orig = get().rentals.find((r) => r.id === id);
     if (!orig) return null;
     const now = new Date().toISOString();
+    const totalWithoutDamages = Math.max(0, orig.totalCents - orig.cobrancaDanosCents);
     const copy: RentalContract = {
       ...orig,
       id: `loc-${generateId().slice(0, 8)}`,
@@ -143,8 +223,10 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       status: 'aguardando_sinal',
       statusPagamento: 'pendente',
       valorPagoCents: 0,
-      saldoCents: orig.totalCents - orig.cobrancaDanosCents,
+      totalCents: totalWithoutDamages,
+      saldoCents: totalWithoutDamages,
       cobrancaDanosCents: 0,
+      aditivosCents: undefined,
       contratoAssinado: false,
       assinaturaCliente: undefined,
       assinaturaEmpresa: undefined,
@@ -256,7 +338,17 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   },
 
   performCheckout: (rentalId, recebedorNome, excecaoSemSinal, actorName) => {
+    const blockedStatuses: RentalStatus[] = [
+      'na_rua',
+      'em_evento',
+      'aguardando_devolucao',
+      'devolvida',
+      'finalizada',
+      'cancelada',
+    ];
     set((state) => {
+      const target = state.rentals.find((r) => r.id === rentalId);
+      if (!target || blockedStatuses.includes(target.status)) return state;
       const rentals = state.rentals.map((r) =>
         r.id !== rentalId
           ? r
@@ -284,16 +376,27 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
 
   performReturn: (rentalId, conference, justificativaDanos, actorName) => {
     const rental = get().rentals.find((r) => r.id === rentalId);
-    if (!rental) return { totalDamagesCents: 0 };
+    if (!rental) {
+      return { ok: false, error: 'Locação não encontrada.', totalDamagesCents: 0 };
+    }
+
+    const validation = validateReturnConference(rental, conference);
+    if (!validation.ok) {
+      return {
+        ok: false,
+        error: validation.error,
+        totalDamagesCents: 0,
+      };
+    }
 
     let totalDamagesCents = 0;
     const updatedItems = rental.itens.map((line) => {
       const conf = conference.find((c) => c.lineId === line.id);
       if (!conf) return line;
 
-      const broken = Math.max(0, conf.brokenQty);
-      const lost = Math.max(0, conf.lostQty);
-      const ok = Math.max(0, conf.okQty);
+      const broken = conf.brokenQty;
+      const lost = conf.lostQty;
+      const ok = conf.okQty;
 
       if (line.tipo === 'produto') {
         totalDamagesCents += (broken + lost) * line.valorReposicaoCents;
@@ -328,19 +431,15 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       };
     });
 
-    const fin = computeRentalFinancials({
-      itens: updatedItems,
-      descontoCents: rental.descontoCents,
-      freteCents: rental.freteCents,
-      montagemCents: rental.montagemCents,
-      taxaUrgenciaCents: rental.taxaUrgenciaCents,
-      caucaoCents: rental.caucaoCents,
-      cobrancaDanosCents: rental.cobrancaDanosCents + totalDamagesCents,
-      sinalPercent: rental.sinalPercent,
-      valorPagoCents: rental.valorPagoCents,
-    });
+    // Preserva o total já consolidado (incluindo termos aditivos positivos/negativos e registros antigos)
+    // e acrescenta apenas eventuais cobranças de danos/perdas apuradas nesta devolução.
+    const nextDamagesCents = rental.cobrancaDanosCents + totalDamagesCents;
+    const nextTotalCents = Math.max(0, rental.totalCents + totalDamagesCents);
+    const nextSaldoCents = Math.max(0, nextTotalCents - rental.valorPagoCents);
 
-    const nextStatus: RentalStatus = fin.saldoCents === 0 ? 'finalizada' : 'devolvida';
+    const nextStatus: RentalStatus = nextSaldoCents === 0 ? 'finalizada' : 'devolvida';
+    const nextStatusPagamento: RentalContract['statusPagamento'] =
+      nextSaldoCents === 0 ? 'pago' : rental.valorPagoCents > 0 ? 'parcial' : 'pendente';
 
     set((state) => {
       const rentals = state.rentals.map((r) =>
@@ -349,11 +448,11 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
           : {
               ...r,
               itens: updatedItems,
-              cobrancaDanosCents: r.cobrancaDanosCents + totalDamagesCents,
-              totalCents: fin.totalCents,
-              saldoCents: fin.saldoCents,
+              cobrancaDanosCents: nextDamagesCents,
+              totalCents: nextTotalCents,
+              saldoCents: nextSaldoCents,
               status: nextStatus,
-              statusPagamento: fin.saldoCents === 0 ? ('pago' as const) : ('parcial' as const),
+              statusPagamento: nextStatusPagamento,
               historico: [
                 {
                   id: `rh-${generateId().slice(0, 6)}`,
@@ -374,7 +473,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       return { rentals };
     });
 
-    return { totalDamagesCents };
+    return { ok: true, totalDamagesCents };
   },
 
   signRentalContract: (rentalId, assinaturaCliente, assinaturaEmpresa, actorName) => {
@@ -414,6 +513,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
         if (r.id !== input.rentalId) return r;
         const nextTotal = Math.max(0, r.totalCents + input.diferencaCents);
         const nextSaldo = Math.max(0, nextTotal - r.valorPagoCents);
+        const nextAditivosCents = (r.aditivosCents ?? 0) + input.diferencaCents;
         let nextItens = r.itens;
         if (input.addedItem && input.addedItem.quantidade > 0) {
           const existingIdx = r.itens.findIndex(
@@ -449,6 +549,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
         return {
           ...r,
           itens: nextItens,
+          aditivosCents: nextAditivosCents,
           totalCents: nextTotal,
           saldoCents: nextSaldo,
           dataDevolucaoPrevista: input.novaDataDevolucao ?? r.dataDevolucaoPrevista,
