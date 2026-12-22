@@ -12,16 +12,20 @@ import {
   ZincButton,
   ZincCard,
   ZincInput,
+  ZincModal,
   ZincSelect,
   ZincStatusTag,
   ZincTabs,
 } from '../../shared/ui';
+import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { generateId } from '../../shared/utils/codes';
+import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
+import { validateRentalDates } from '../locacao/rentalsStore';
 import { QuotePdfPreviewModal } from './QuotePdfPreviewModal';
-import { QUOTE_STATUS_META, useQuotesStore } from './quotesStore';
+import { isQuoteExpired, QUOTE_STATUS_META, useQuotesStore } from './quotesStore';
 import type { QuoteRecord } from './types';
 
 const QUOTE_TABS = ['Todos', 'Abertos', 'Aprovados', 'Novo orçamento'];
@@ -40,9 +44,12 @@ export const QuotesView: React.FC<{
 
   const customers = useCustomersStore((s) => s.customers);
   const catalog = useCatalogStore((s) => s.items).filter((i) => !i.excluidoEm && i.tipo !== 'servico');
+  const rentalRules = useAccessStore((s) => s.rentalRules);
 
   const [tab, setTab] = useState('Todos');
   const [pdfQuote, setPdfQuote] = useState<QuoteRecord | null>(null);
+  const [conflictModal, setConflictModal] = useState<{ quote: QuoteRecord; error: string } | null>(null);
+  const [overrideReason, setOverrideReason] = useState('');
 
   // Novo orçamento rápido
   const [clienteId, setClienteId] = useState(customers[0]?.id ?? '');
@@ -76,6 +83,13 @@ export const QuotesView: React.FC<{
     const prod = catalog.find((p) => p.id === productId) ?? catalog[0];
     if (!cli || !prod) return;
 
+    const dateErr = validateRentalDates(dataRetirada, dataEvento, dataDevolucao);
+    if (dateErr) {
+      onNotify(dateErr, 'warning');
+      return;
+    }
+
+    const validadeDias = Math.max(1, rentalRules.validadeOrcamentoDias || 7);
     const q = createQuote({
       clienteId: cli.id,
       clienteNome: cli.nome,
@@ -86,7 +100,7 @@ export const QuotesView: React.FC<{
       dataRetirada,
       dataEvento,
       dataDevolucaoPrevista: dataDevolucao,
-      validadeAte: '2026-12-26',
+      validadeAte: addDaysLocal(todayLocal(), validadeDias),
       atendente: actorName,
       itens: [
         {
@@ -197,7 +211,11 @@ export const QuotesView: React.FC<{
               </thead>
               <tbody className="divide-y divide-[#F1F5FC] text-[0.78rem]">
                 {list.map((q) => {
-                  const st = QUOTE_STATUS_META[q.status];
+                  const expired = isQuoteExpired(q);
+                  const effectiveStatus = expired ? 'expirado' : q.status;
+                  const st = QUOTE_STATUS_META[effectiveStatus];
+                  const canMutateOrConvert =
+                    q.status !== 'convertido' && q.status !== 'recusado' && !expired;
                   return (
                     <tr key={q.id} className="hover:bg-[#F5F8FE]">
                       <td className="py-2.5 px-4">
@@ -206,7 +224,9 @@ export const QuotesView: React.FC<{
                       </td>
                       <td className="py-2.5 px-2 text-[0.73rem] text-[#2E3D66]">
                         {q.eventoTipo} · {q.dataEvento.split('-').reverse().join('/')}
-                        <p className="text-[0.66rem] text-[#7C88A8]">Válido até {q.validadeAte.split('-').reverse().join('/')}</p>
+                        <p className={`text-[0.66rem] ${expired ? 'text-[#B45309] font-semibold' : 'text-[#7C88A8]'}`}>
+                          {expired ? 'Vencido em ' : 'Válido até '}{q.validadeAte.split('-').reverse().join('/')}
+                        </p>
                       </td>
                       <td className="py-2.5 px-2 text-right font-bold zinc-tabular text-[#0E1A3B]">
                         {formatBRL(q.totalCents)}
@@ -220,7 +240,7 @@ export const QuotesView: React.FC<{
                             <FileText className="w-3.5 h-3.5" />
                             PDF
                           </ZincButton>
-                          {q.status !== 'convertido' && q.status !== 'recusado' && (
+                          {canMutateOrConvert && (
                             <>
                               <ZincButton
                                 size="sm"
@@ -239,11 +259,14 @@ export const QuotesView: React.FC<{
                                 onClick={() => {
                                   const res = convertQuoteToRental(q.id, actorName);
                                   if (res.ok) {
-                                    onNotify(
-                                      `Convertido na locação ${res.rentalNumero}!${res.warning ? ` (${res.warning})` : ''}`,
-                                      res.warning ? 'warning' : 'success'
-                                    );
+                                    onNotify(`Convertido na locação ${res.rentalNumero}!`, 'success');
                                     onOpenRentals?.();
+                                  } else if (res.canAdminOverride) {
+                                    setOverrideReason('');
+                                    setConflictModal({
+                                      quote: q,
+                                      error: res.error || 'Conflito de estoque neste período.',
+                                    });
                                   } else {
                                     onNotify(res.error || 'Erro ao converter', 'warning');
                                   }
@@ -293,6 +316,55 @@ export const QuotesView: React.FC<{
         onToggleUnit={toggleShowUnitPrice}
         onNotify={onNotify}
       />
+
+      <ZincModal
+        open={Boolean(conflictModal)}
+        title="Conflito de estoque ao converter orçamento"
+        subtitle={conflictModal ? `${conflictModal.quote.numero} · ${conflictModal.quote.clienteNome}` : undefined}
+        onClose={() => setConflictModal(null)}
+        maxWidthClass="max-w-[34rem]"
+      >
+        {conflictModal && (
+          <div className="space-y-3 text-[0.78rem]">
+            <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B]">
+              {conflictModal.error}
+            </div>
+            <p className="text-[#2E3D66]">
+              Como <strong>Administrador</strong>, você pode autorizar a exceção para concluir a conversão (o registro ficará salvo na auditoria e no histórico da locação).
+            </p>
+            <ZincInput
+              label="Motivo da exceção (opcional)"
+              value={overrideReason}
+              onChange={(e) => setOverrideReason(e.target.value)}
+              placeholder="Ex.: Sublocação combinada com parceiro"
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <ZincButton variant="secondary" size="sm" onClick={() => setConflictModal(null)}>
+                Cancelar
+              </ZincButton>
+              <ZincButton
+                variant="gold"
+                size="sm"
+                onClick={() => {
+                  const res = convertQuoteToRental(conflictModal.quote.id, actorName, {
+                    allowStockConflict: true,
+                    conflictReason: overrideReason.trim() || undefined,
+                  });
+                  if (res.ok) {
+                    setConflictModal(null);
+                    onNotify(`Convertido na locação ${res.rentalNumero} com exceção de administrador.`, 'warning');
+                    onOpenRentals?.();
+                  } else {
+                    onNotify(res.error || 'Não foi possível converter.', 'warning');
+                  }
+                }}
+              >
+                Autorizar exceção e converter
+              </ZincButton>
+            </div>
+          </div>
+        )}
+      </ZincModal>
     </div>
   );
 };

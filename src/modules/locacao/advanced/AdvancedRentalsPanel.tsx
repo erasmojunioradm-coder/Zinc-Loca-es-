@@ -21,6 +21,7 @@ import { formatBRL, parseBRLToCents } from '../../../shared/utils/money';
 import { useAccessStore } from '../../acesso/accessStore';
 import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
+import { isOptionHoldActiveAndValid } from '../rentalAvailabilityEngine';
 import { useRentalsStore } from '../rentalsStore';
 import {
   buildWaitlistWhatsAppMessage,
@@ -400,30 +401,37 @@ export const AdvancedRentalsPanel: React.FC<{
             <p className="text-[0.72rem] text-[#526082]">
               Segura peças temporariamente até o cliente confirmar o sinal.
             </p>
-            {optionHolds.map((h) => (
-              <div key={h.id} className="rounded-xl border border-[#DCE3F2] p-3 flex items-center justify-between gap-2 text-[0.77rem]">
-                <div>
-                  <p className="font-bold text-[#0E1A3B]">{h.clienteNome}</p>
-                  <p className="text-[#2E3D66]">
-                    {h.quantidade}x {h.produtoNome} · {h.dataRetirada.split('-').reverse().join('/')}
-                  </p>
+            {optionHolds.map((h) => {
+              const validNow = isOptionHoldActiveAndValid(h);
+              return (
+                <div key={h.id} className="rounded-xl border border-[#DCE3F2] p-3 flex items-center justify-between gap-2 text-[0.77rem]">
+                  <div>
+                    <p className="font-bold text-[#0E1A3B]">{h.clienteNome}</p>
+                    <p className="text-[#2E3D66]">
+                      {h.quantidade}x {h.produtoNome} · {h.dataRetirada.split('-').reverse().join('/')}
+                    </p>
+                  </div>
+                  {h.status === 'ativa' && validNow ? (
+                    <ZincButton
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        releaseOptionHold(h.id);
+                        onNotify(`Opção de ${h.clienteNome} liberada para o estoque!`, 'info');
+                      }}
+                    >
+                      Liberar agora
+                    </ZincButton>
+                  ) : h.status === 'ativa' ? (
+                    <ZincStatusTag label="Expirada" bg="#FEF3C7" color="#B45309" />
+                  ) : h.status === 'convertida' ? (
+                    <ZincStatusTag label="Convertida" bg="#E7F8EE" color="#15803D" />
+                  ) : (
+                    <ZincStatusTag label="Liberada" bg="#F3F4F6" color="#4B5563" />
+                  )}
                 </div>
-                {h.status === 'ativa' ? (
-                  <ZincButton
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      releaseOptionHold(h.id);
-                      onNotify(`Opção de ${h.clienteNome} liberada para o estoque!`, 'info');
-                    }}
-                  >
-                    Liberar agora
-                  </ZincButton>
-                ) : (
-                  <ZincStatusTag label="Liberada" bg="#F3F4F6" color="#4B5563" />
-                )}
-              </div>
-            ))}
+              );
+            })}
           </ZincCard>
 
           <ZincCard className="p-4 flex flex-col gap-2.5 overflow-auto">

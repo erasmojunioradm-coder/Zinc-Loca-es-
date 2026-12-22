@@ -27,11 +27,25 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
     expect(getWhatsAppProvider('official_api').kind).toBe('official_api');
   });
 
-  it('converte cartão do funil em locação real e exporta respostas rápidas', () => {
+  it('exige cliente e itens na conversão do funil, converte em locação real e exporta respostas rápidas', () => {
     const store = useWhatsAppStore.getState();
-    const res = store.convertFunnelCardToRental('fn-1', 'Ana');
+
+    const blocked = store.convertFunnelCardToRental('fn-1', 'Ana');
+    expect(blocked.ok).toBe(false);
+
+    const res = store.convertFunnelCardToRental('fn-1', 'Ana', {
+      clienteId: 'cli-1',
+      itens: [{ productId: 'prd-bol-001', tipo: 'produto', quantidade: 2 }],
+      dataRetirada: '2027-01-23',
+      dataEvento: '2027-01-24',
+      dataDevolucaoPrevista: '2027-01-26',
+    });
     expect(res.ok).toBe(true);
-    expect(res.rentalNumero).toMatch(/^LOC-2026-\d{4}$/);
+    expect(res.rentalNumero).toMatch(/^LOC-\d{4}-\d{4}$/);
+
+    const rental = useRentalsStore.getState().rentals.find((r) => r.numero === res.rentalNumero);
+    expect(rental?.clienteId).toBe('cli-1');
+    expect(rental?.itens.length).toBe(1);
 
     const card = useWhatsAppStore.getState().funnel.find((c) => c.id === 'fn-1')!;
     expect(card.stage).toBe('fechado');

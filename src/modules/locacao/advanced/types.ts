@@ -32,6 +32,7 @@ export interface RentalAddendum {
 
 export interface OptionHold {
   id: string;
+  quoteId?: string;
   clienteNome: string;
   clienteTelefone: string;
   productId: string;

@@ -29,6 +29,7 @@ export type FunnelStage =
 
 export interface FunnelCard {
   id: string;
+  clienteId?: string;
   contatoNome: string;
   contatoTelefone: string;
   eventoTipo: string;

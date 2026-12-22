@@ -11,6 +11,7 @@ import { useKitsGalleryStore } from '../../kits_galeria/kitsGalleryStore';
 import {
   checkItemAvailabilityForRental,
   expandRentalDemandByProduct,
+  registerOptionHoldsGetter,
 } from '../rentalAvailabilityEngine';
 import { useRentalsStore } from '../rentalsStore';
 import { computeExtensionFeeCents } from './advancedCalculations';
@@ -138,8 +139,13 @@ export interface AdvancedRentalsStoreState extends PersistedAdvancedState {
   signAddendum: (addendumId: string, actorName: string) => boolean;
   findInconsistentAddendums: () => InconsistentAddendumIssue[];
 
-  createOptionHold: (entry: Omit<OptionHold, 'id' | 'status'>) => void;
+  createOptionHold: (entry: Omit<OptionHold, 'id' | 'status'>) => OptionHold;
   releaseOptionHold: (holdId: string) => void;
+  updateOptionHoldsByQuote: (
+    quoteId: string,
+    status: 'liberada' | 'convertida',
+    fallbackHoldId?: string
+  ) => void;
 
   addWaitlistEntry: (entry: Omit<WaitlistEntry, 'id' | 'status' | 'criadoEm'>) => void;
   markWaitlistNotified: (id: string) => void;
@@ -183,6 +189,7 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
           folgaPreparoHoras: rules.folgaPreparoHoras,
           ignoreRentalId: rental.id,
           kits,
+          optionHolds: get().optionHolds,
         }
       );
       if (report.availableQty < requestedQty) {
@@ -271,6 +278,7 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
             folgaPreparoHoras: rules.folgaPreparoHoras,
             ignoreRentalId: rental.id,
             kits,
+            optionHolds: get().optionHolds,
           }
         );
         if (avail.availableQty < totalNeeded) {
@@ -442,10 +450,15 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
   },
 
   createOptionHold: (entry) => {
+    const created: OptionHold = {
+      ...entry,
+      id: `opt-${generateId().slice(0, 6)}`,
+      status: 'ativa',
+    };
     set((state) => {
       const next: PersistedAdvancedState = {
         addendums: state.addendums,
-        optionHolds: [{ ...entry, id: `opt-${generateId().slice(0, 6)}`, status: 'ativa' }, ...state.optionHolds],
+        optionHolds: [created, ...state.optionHolds],
         waitlist: state.waitlist,
         venues: state.venues,
         damageRules: state.damageRules,
@@ -453,6 +466,7 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       saveState(next);
       return next;
     });
+    return created;
   },
 
   releaseOptionHold: (holdId) => {
@@ -462,6 +476,30 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
         optionHolds: state.optionHolds.map((h) =>
           h.id === holdId ? { ...h, status: 'liberada' as const } : h
         ),
+        waitlist: state.waitlist,
+        venues: state.venues,
+        damageRules: state.damageRules,
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  updateOptionHoldsByQuote: (quoteId, status, fallbackHoldId) => {
+    set((state) => {
+      let changed = false;
+      const optionHolds = state.optionHolds.map((h) => {
+        const matches =
+          h.status === 'ativa' &&
+          (h.quoteId === quoteId || (fallbackHoldId && h.id === fallbackHoldId));
+        if (!matches) return h;
+        changed = true;
+        return { ...h, status };
+      });
+      if (!changed) return state;
+      const next: PersistedAdvancedState = {
+        addendums: state.addendums,
+        optionHolds,
         waitlist: state.waitlist,
         venues: state.venues,
         damageRules: state.damageRules,
@@ -553,3 +591,5 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
     set({ ...fresh, lastAddendumError: null });
   },
 }));
+
+registerOptionHoldsGetter(() => useAdvancedRentalsStore.getState().optionHolds);

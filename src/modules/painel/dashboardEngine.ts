@@ -14,6 +14,7 @@ import type { OptionHold, WaitlistEntry } from '../locacao/advanced/types';
 import {
   checkItemAvailabilityForRental,
   expandRentalDemandByProduct,
+  isOptionHoldActiveAndValid,
 } from '../locacao/rentalAvailabilityEngine';
 import type { RentalContract } from '../locacao/types';
 import { deriveInitialStageFromRental, isStepOverdue } from '../operacao/operationHelpers';
@@ -386,6 +387,7 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
           ignoreRentalId: r.id,
           todayIso: today,
           kits: input.kits,
+          optionHolds: input.optionHolds,
         }
       );
       if (check.status === 'indisponivel') {
@@ -588,7 +590,7 @@ export function buildSystemAlerts(
       }
     }
     for (const hold of input.optionHolds) {
-      if (hold.status === 'ativa') {
+      if (isOptionHoldActiveAndValid(hold)) {
         alerts.push({
           id: `al-hold-${hold.id}`,
           category: 'expirando',

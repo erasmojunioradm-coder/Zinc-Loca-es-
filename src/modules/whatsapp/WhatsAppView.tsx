@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Copy,
   Info,
   MessageCircle,
+  Plus,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -15,16 +17,32 @@ import {
   ZincButton,
   ZincCard,
   ZincInput,
+  ZincModal,
+  ZincSelect,
   ZincStatusTag,
   ZincTabs,
 } from '../../shared/ui';
+import { addDaysLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
-import type { FunnelStage, OfficialServerStatus, WhatsAppProviderMode } from './types';
+import { useAccessStore } from '../acesso/accessStore';
+import { useCatalogStore } from '../catalogo/catalogStore';
+import { useCustomersStore } from '../clientes/customersStore';
+import { QuickCustomerModal } from '../clientes/QuickCustomerModal';
+import { useStockStore } from '../estoque/stockStore';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
+import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
+import { checkItemAvailabilityForRental, expandRentalDemandByProduct } from '../locacao/rentalAvailabilityEngine';
+import { isCurrentUserAdmin, useRentalsStore, validateRentalDates } from '../locacao/rentalsStore';
+import type { FunnelCard, FunnelStage, OfficialServerStatus, WhatsAppProviderMode } from './types';
 import {
   getWhatsAppProvider,
   officialWhatsAppProvider,
 } from './whatsappProvider';
-import { countDispatchesOnDate, useWhatsAppStore } from './whatsappStore';
+import {
+  countDispatchesOnDate,
+  type ConvertFunnelCardItemInput,
+  useWhatsAppStore,
+} from './whatsappStore';
 
 const WA_TABS = [
   'Hoje',
@@ -76,6 +94,25 @@ export const WhatsAppView: React.FC<{
     buildTeamDailyScript,
   } = useWhatsAppStore();
 
+  const rentalRules = useAccessStore((s) => s.rentalRules);
+  const currentUserId = useAccessStore((s) => s.currentUserId);
+  const users = useAccessStore((s) => s.users);
+  const customers = useCustomersStore((s) => s.customers);
+  const catalogItems = useCatalogStore((s) => s.items);
+  const kits = useKitsGalleryStore((s) => s.kits);
+  const rentals = useRentalsStore((s) => s.rentals);
+  const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
+  const thirdPartyItems = useStockStore((s) => s.thirdPartyItems);
+  const optionHolds = useAdvancedRentalsStore((s) => s.optionHolds);
+
+  const activeCustomers = useMemo(() => customers.filter((c) => !c.anonimizado), [customers]);
+  const activeProducts = useMemo(() => catalogItems.filter((i) => !i.excluidoEm), [catalogItems]);
+  const isAdmin = useMemo(() => {
+    void currentUserId;
+    void users;
+    return isCurrentUserAdmin();
+  }, [currentUserId, users]);
+
   const [tab, setTab] = useState('Hoje');
   const [noteClient, setNoteClient] = useState('');
   const [noteText, setNoteText] = useState('');
@@ -86,6 +123,20 @@ export const WhatsAppView: React.FC<{
     apiVersion: 'v21.0',
     phoneNumberIdMasked: null,
   });
+
+  // Modal de fechamento de lead -> Locação (exige cliente e itens)
+  const [convertCard, setConvertCard] = useState<FunnelCard | null>(null);
+  const [convClienteId, setConvClienteId] = useState('');
+  const [convRetirada, setConvRetirada] = useState('');
+  const [convEvento, setConvEvento] = useState('');
+  const [convDevolucao, setConvDevolucao] = useState('');
+  const [convLocal, setConvLocal] = useState('');
+  const [convItens, setConvItens] = useState<ConvertFunnelCardItemInput[]>([]);
+  const [pickerProductId, setPickerProductId] = useState('');
+  const [pickerQty, setPickerQty] = useState(10);
+  const [quickCliOpen, setQuickCliOpen] = useState(false);
+  const [convAllowConflict, setConvAllowConflict] = useState(false);
+  const [convConflictReason, setConvConflictReason] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -100,6 +151,80 @@ export const WhatsAppView: React.FC<{
   const activeProvider = getWhatsAppProvider(providerMode);
   const pendingCount = queue.filter((q) => q.status === 'pendente').length;
   const sentToday = countDispatchesOnDate(dispatchLogs);
+
+  const openConvertModal = (card: FunnelCard) => {
+    const normalizePhone = (s: string) => s.replace(/\D/g, '');
+    const cardPhone = normalizePhone(card.contatoTelefone);
+    const matchedCustomer =
+      activeCustomers.find((c) => c.id === card.clienteId) ??
+      activeCustomers.find(
+        (c) => cardPhone.length >= 8 && normalizePhone(c.telefone) === cardPhone
+      ) ??
+      activeCustomers.find(
+        (c) => c.nome.trim().toLowerCase() === card.contatoNome.trim().toLowerCase()
+      );
+
+    setConvertCard(card);
+    setConvClienteId(matchedCustomer?.id ?? '');
+    setConvRetirada(card.dataPretendida);
+    setConvEvento(card.dataPretendida);
+    setConvDevolucao(addDaysLocal(card.dataPretendida, Math.max(0, rentalRules.devolucaoDiasPadrao)));
+    setConvLocal(matchedCustomer?.locaisFrequentes[0] ?? '');
+    setConvItens([]);
+    setPickerProductId(activeProducts[0]?.id ?? '');
+    setPickerQty(10);
+    setConvAllowConflict(false);
+    setConvConflictReason('');
+  };
+
+  const convDemandByProduct = useMemo(
+    () =>
+      expandRentalDemandByProduct(
+        convItens.map((i) => ({
+          productId: i.productId,
+          tipo: i.tipo ?? 'produto',
+          quantidade: i.quantidade,
+        })),
+        kits
+      ),
+    [convItens, kits]
+  );
+
+  const convConflicts = useMemo(() => {
+    if (!convertCard || !convRetirada || !convDevolucao) return [];
+    const list: Array<{ nome: string; free: number; requested: number }> = [];
+    for (const [productId, requested] of convDemandByProduct.entries()) {
+      const prod = catalogItems.find((p) => p.id === productId);
+      if (!prod) continue;
+      const report = checkItemAvailabilityForRental(
+        prod,
+        requested,
+        convRetirada,
+        convDevolucao,
+        catalogItems,
+        rentals,
+        maintenanceOrders,
+        thirdPartyItems,
+        { folgaPreparoHoras: rentalRules.folgaPreparoHoras, kits, optionHolds }
+      );
+      if (report.status !== 'disponivel') {
+        list.push({ nome: prod.nome, free: report.availableQty, requested });
+      }
+    }
+    return list;
+  }, [
+    catalogItems,
+    convDevolucao,
+    convDemandByProduct,
+    convRetirada,
+    convertCard,
+    kits,
+    maintenanceOrders,
+    optionHolds,
+    rentalRules.folgaPreparoHoras,
+    rentals,
+    thirdPartyItems,
+  ]);
 
   const copyText = async (txt: string, feedback: string) => {
     try {
@@ -308,13 +433,10 @@ export const WhatsAppView: React.FC<{
                       <p className="text-[#526082]">{card.eventoTipo} · {card.origem}</p>
                       <p className="font-bold text-[#163BB8] zinc-tabular">{formatBRL(card.valorEstimadoCents)}</p>
                       <div className="flex flex-wrap gap-1 pt-1">
-                        {card.stage !== 'fechado' && (
+                        {card.stage !== 'fechado' && card.stage !== 'perdido' && (
                           <button
                             type="button"
-                            onClick={() => {
-                              const res = convertFunnelCardToRental(card.id, actorName);
-                              if (res.ok) onNotify(`Lead fechado e convertido na locação ${res.rentalNumero}!`, 'success');
-                            }}
+                            onClick={() => openConvertModal(card)}
                             className="px-1.5 py-0.5 rounded bg-[#E7F8EE] text-[#15803D] font-bold cursor-pointer"
                           >
                             Fechar → Locação
@@ -609,6 +731,210 @@ export const WhatsAppView: React.FC<{
           </div>
         </ZincCard>
       )}
+
+      <ZincModal
+        open={Boolean(convertCard)}
+        title="Converter lead do funil em locação"
+        subtitle={convertCard ? `${convertCard.contatoNome} · ${convertCard.eventoTipo}` : undefined}
+        onClose={() => setConvertCard(null)}
+        maxWidthClass="max-w-[44rem]"
+      >
+        {convertCard && (
+          <div className="space-y-3 text-[0.78rem]">
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <ZincSelect
+                  label="Cliente cadastrado (obrigatório)"
+                  value={convClienteId}
+                  onChange={(e) => setConvClienteId(e.target.value)}
+                  options={[
+                    { value: '', label: 'Selecione um cliente cadastrado...' },
+                    ...activeCustomers.map((c) => ({
+                      value: c.id,
+                      label: `${c.codigo} · ${c.nome} (${c.telefone})`,
+                    })),
+                  ]}
+                />
+              </div>
+              <ZincButton size="sm" variant="gold" onClick={() => setQuickCliOpen(true)}>
+                <Zap className="w-3.5 h-3.5" />
+                Cadastrar rápido
+              </ZincButton>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <ZincInput label="Retirada" type="date" value={convRetirada} onChange={(e) => setConvRetirada(e.target.value)} />
+              <ZincInput label="Evento" type="date" value={convEvento} onChange={(e) => setConvEvento(e.target.value)} />
+              <ZincInput label="Devolução" type="date" value={convDevolucao} onChange={(e) => setConvDevolucao(e.target.value)} />
+            </div>
+
+            <ZincInput
+              label="Local do evento"
+              value={convLocal}
+              onChange={(e) => setConvLocal(e.target.value)}
+              placeholder="Ex.: Salão Jardim"
+            />
+
+            <div className="rounded-xl border border-[#DCE3F2] p-3 space-y-2.5 bg-[#F5F8FE]">
+              <p className="font-bold text-[#0E1A3B]">Itens da locação (obrigatório ao menos 1)</p>
+              <div className="flex items-center gap-2">
+                <select
+                  value={pickerProductId}
+                  onChange={(e) => setPickerProductId(e.target.value)}
+                  className="flex-1 rounded-lg border border-[#CED8EC] bg-white px-2.5 py-1.5 text-[0.76rem]"
+                >
+                  {activeProducts.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.codigo} · {p.nome} ({formatBRL(p.valorLocacaoCents)})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={1}
+                  value={pickerQty}
+                  onChange={(e) => setPickerQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+                  className="w-16 text-center rounded-lg border border-[#CED8EC] bg-white px-2 py-1.5 text-[0.76rem]"
+                />
+                <ZincButton
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const prod = activeProducts.find((p) => p.id === pickerProductId);
+                    if (!prod) return;
+                    setConvItens((prev) => {
+                      const idx = prev.findIndex((i) => i.productId === prod.id && (i.tipo ?? 'produto') !== 'kit');
+                      if (idx >= 0) {
+                        return prev.map((item, k) =>
+                          k === idx ? { ...item, quantidade: item.quantidade + pickerQty } : item
+                        );
+                      }
+                      return [
+                        ...prev,
+                        {
+                          productId: prod.id,
+                          tipo: prod.tipo === 'servico' ? 'servico' : 'produto',
+                          quantidade: pickerQty,
+                        },
+                      ];
+                    });
+                  }}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Adicionar
+                </ZincButton>
+              </div>
+
+              {convItens.length === 0 ? (
+                <p className="text-[0.72rem] text-[#7C88A8] italic">Nenhum item selecionado ainda.</p>
+              ) : (
+                <div className="divide-y divide-[#E5ECF8] bg-white rounded-lg border border-[#DCE3F2]">
+                  {convItens.map((item) => {
+                    const prod = activeProducts.find((p) => p.id === item.productId);
+                    return (
+                      <div key={item.productId} className="px-3 py-1.5 flex items-center justify-between gap-2 text-[0.74rem]">
+                        <span className="font-semibold text-[#0E1A3B]">
+                          {item.quantidade}× {prod?.nome ?? item.productId}
+                        </span>
+                        <div className="flex items-center gap-3">
+                          <span className="zinc-tabular text-[#2E3D66]">
+                            {formatBRL((prod?.valorLocacaoCents ?? 0) * item.quantidade)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConvItens((prev) => prev.filter((x) => x.productId !== item.productId))
+                            }
+                            className="text-[#7C88A8] hover:text-[#B91C1C] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {convConflicts.length > 0 && (
+              <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[0.74rem] space-y-2">
+                <p className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-[#B91C1C]" />
+                  Conflito de estoque: {convConflicts.map((c) => `${c.nome} (${c.free} livre(s) p/ ${c.requested})`).join(', ')}
+                </p>
+                {isAdmin ? (
+                  <>
+                    <label className="flex items-center gap-2 font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={convAllowConflict}
+                        onChange={(e) => setConvAllowConflict(e.target.checked)}
+                        className="accent-[#B91C1C]"
+                      />
+                      <span>Autorizar exceção de conflito (Administrador)</span>
+                    </label>
+                    {convAllowConflict && (
+                      <input
+                        type="text"
+                        value={convConflictReason}
+                        onChange={(e) => setConvConflictReason(e.target.value)}
+                        placeholder="Motivo da exceção"
+                        className="w-full rounded-lg border border-[#FCA5A5] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#0E1A3B]"
+                      />
+                    )}
+                  </>
+                ) : (
+                  <p>Ajuste os itens/quantidades ou peça autorização ao Administrador.</p>
+                )}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <ZincButton variant="secondary" size="sm" onClick={() => setConvertCard(null)}>
+                Cancelar
+              </ZincButton>
+              <ZincButton
+                variant="gold"
+                size="sm"
+                disabled={
+                  !convClienteId ||
+                  convItens.length === 0 ||
+                  Boolean(validateRentalDates(convRetirada, convEvento, convDevolucao)) ||
+                  (convConflicts.length > 0 && (!isAdmin || !convAllowConflict))
+                }
+                onClick={() => {
+                  const res = convertFunnelCardToRental(convertCard.id, actorName, {
+                    clienteId: convClienteId,
+                    itens: convItens,
+                    dataRetirada: convRetirada,
+                    dataEvento: convEvento,
+                    dataDevolucaoPrevista: convDevolucao,
+                    localEvento: convLocal,
+                    allowStockConflict: convConflicts.length > 0 && isAdmin && convAllowConflict,
+                    conflictReason: convConflictReason,
+                  });
+                  if (res.ok) {
+                    setConvertCard(null);
+                    onNotify(`Lead fechado e convertido na locação ${res.rentalNumero}!`, 'success');
+                  } else {
+                    onNotify(res.error || 'Não foi possível converter.', 'warning');
+                  }
+                }}
+              >
+                Confirmar conversão
+              </ZincButton>
+            </div>
+          </div>
+        )}
+      </ZincModal>
+
+      <QuickCustomerModal
+        open={quickCliOpen}
+        onClose={() => setQuickCliOpen(false)}
+        onCreated={(c) => setConvClienteId(c.id)}
+        onNotify={onNotify}
+      />
     </div>
   );
 };

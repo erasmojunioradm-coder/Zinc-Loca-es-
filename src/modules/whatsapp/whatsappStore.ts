@@ -1,8 +1,14 @@
 import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
+import { addDaysLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
-import { useRentalsStore } from '../locacao/rentalsStore';
+import { useAccessStore } from '../acesso/accessStore';
+import { useCatalogStore } from '../catalogo/catalogStore';
+import { useCustomersStore } from '../clientes/customersStore';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
+import { isCurrentUserAdmin, useRentalsStore } from '../locacao/rentalsStore';
+import type { RentalItemLine } from '../locacao/types';
 import type {
   AutomationRule,
   ConversationNote,
@@ -268,6 +274,30 @@ function saveState(state: PersistedWaState): void {
   });
 }
 
+export interface ConvertFunnelCardItemInput {
+  productId: string;
+  tipo?: 'produto' | 'kit' | 'servico';
+  quantidade: number;
+}
+
+export interface ConvertFunnelCardOptions {
+  clienteId?: string;
+  itens?: ConvertFunnelCardItemInput[];
+  dataRetirada?: string;
+  dataEvento?: string;
+  dataDevolucaoPrevista?: string;
+  localEvento?: string;
+  allowStockConflict?: boolean;
+  conflictReason?: string;
+}
+
+export interface ConvertFunnelCardResult {
+  ok: boolean;
+  rentalNumero?: string;
+  error?: string;
+  canAdminOverride?: boolean;
+}
+
 export interface DispatchItemResult {
   ok: boolean;
   status: DispatchStatus;
@@ -293,7 +323,11 @@ export interface WhatsAppStoreState extends PersistedWaState {
   ) => Promise<DispatchItemResult>;
   clearDispatchLogs: () => void;
   moveFunnelCard: (id: string, stage: FunnelStage, motivoPerda?: string) => void;
-  convertFunnelCardToRental: (id: string, actorName: string) => { ok: boolean; rentalNumero?: string };
+  convertFunnelCardToRental: (
+    id: string,
+    actorName: string,
+    options?: ConvertFunnelCardOptions
+  ) => ConvertFunnelCardResult;
   toggleAutomation: (id: string) => void;
   addConversationNote: (clienteNome: string, resumo: string, proximoPasso: string) => void;
   exportQuickRepliesText: () => string;
@@ -536,55 +570,183 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
     });
   },
 
-  convertFunnelCardToRental: (id, actorName) => {
+  convertFunnelCardToRental: (id, actorName, options) => {
     const card = get().funnel.find((c) => c.id === id);
-    if (!card) return { ok: false };
-    const sinal = Math.round(card.valorEstimadoCents * 0.5);
-    const created = useRentalsStore.getState().createRental(
-      {
-        clienteId: `cli-wa-${card.id}`,
-        clienteNome: card.contatoNome,
-        clienteTelefone: card.contatoTelefone,
-        clienteDeRisco: false,
-        autorizadosResumo: 'A confirmar',
-        eventoTipo: card.eventoTipo,
-        convidados: card.convidados,
-        dataRetirada: card.dataPretendida,
-        horaRetirada: '09:00',
-        dataEvento: card.dataPretendida,
-        horaEvento: '18:00',
-        dataDevolucaoPrevista: card.dataPretendida,
-        horaDevolucao: '14:00',
-        janelaEntrega: '09:00 às 12:00',
-        localEvento: 'A definir com cliente',
-        enderecoEntrega: 'A definir',
-        equipeResponsavel: card.responsavel,
-        itens: [],
-        subtotalCents: card.valorEstimadoCents,
-        descontoCents: 0,
-        freteCents: 0,
-        montagemCents: 0,
-        taxaUrgenciaCents: 0,
-        caucaoCents: 0,
-        cobrancaDanosCents: 0,
-        totalCents: card.valorEstimadoCents,
-        sinalPercent: 50,
-        sinalSugeridoCents: sinal,
-        valorPagoCents: 0,
-        saldoCents: card.valorEstimadoCents,
-        vencimentoSaldo: card.dataPretendida,
-        status: 'aguardando_sinal',
-        statusPagamento: 'pendente',
-        contratoAssinado: false,
-        pagamentos: [],
-      },
-      actorName
+    if (!card) {
+      return { ok: false, error: 'Lead do funil não encontrado.' };
+    }
+    if (card.stage === 'fechado' || Boolean(card.rentalId)) {
+      return { ok: false, error: 'Este lead do funil já foi convertido em locação.' };
+    }
+    if (card.stage === 'perdido') {
+      return { ok: false, error: 'Não é possível converter um lead marcado como perdido.' };
+    }
+
+    const clienteId = options?.clienteId ?? card.clienteId;
+    if (!clienteId) {
+      return {
+        ok: false,
+        error: 'Selecione ou cadastre um cliente no cadastro antes de converter este lead em locação.',
+      };
+    }
+    const customer = useCustomersStore
+      .getState()
+      .customers.find((c) => c.id === clienteId && !c.anonimizado);
+    if (!customer) {
+      return {
+        ok: false,
+        error: 'Cliente não encontrado no cadastro oficial (ou anonimizado). Selecione um cliente válido.',
+      };
+    }
+
+    const rawItems = options?.itens ?? [];
+    if (rawItems.length === 0) {
+      return {
+        ok: false,
+        error: 'Adicione pelo menos 1 item do catálogo ou kit antes de converter este lead em locação.',
+      };
+    }
+
+    const catalog = useCatalogStore.getState().items;
+    const kits = useKitsGalleryStore.getState().kits;
+    const resolvedItens: RentalItemLine[] = [];
+
+    for (const entry of rawItems) {
+      if (!Number.isFinite(entry.quantidade) || entry.quantidade <= 0) {
+        return { ok: false, error: 'Todos os itens da locação devem ter quantidade maior que zero.' };
+      }
+      if (entry.tipo === 'kit') {
+        const kit = kits.find((k) => k.id === entry.productId && k.ativo);
+        if (!kit) {
+          return { ok: false, error: 'Kit selecionado não foi encontrado no catálogo ativo.' };
+        }
+        resolvedItens.push({
+          id: `li-${generateId().slice(0, 6)}`,
+          productId: kit.id,
+          codigo: kit.codigo,
+          nome: `${kit.nome} (Kit)`,
+          tipo: 'kit',
+          quantidade: Math.floor(entry.quantidade),
+          valorUnitarioCents: kit.precoKitCents,
+          valorReposicaoCents: 0,
+          checkedOutQty: 0,
+          returnedOkQty: 0,
+          returnedBrokenQty: 0,
+          returnedLostQty: 0,
+        });
+        continue;
+      }
+
+      const prod = catalog.find((p) => p.id === entry.productId && !p.excluidoEm);
+      if (!prod) {
+        return { ok: false, error: 'Produto selecionado não foi encontrado no catálogo ativo.' };
+      }
+      resolvedItens.push({
+        id: `li-${generateId().slice(0, 6)}`,
+        productId: prod.id,
+        codigo: prod.codigo,
+        nome: prod.nome,
+        tipo: prod.tipo === 'servico' ? 'servico' : 'produto',
+        quantidade: Math.floor(entry.quantidade),
+        valorUnitarioCents: prod.valorLocacaoCents,
+        valorReposicaoCents: prod.valorReposicaoCents,
+        checkedOutQty: 0,
+        returnedOkQty: 0,
+        returnedBrokenQty: 0,
+        returnedLostQty: 0,
+      });
+    }
+
+    if (resolvedItens.length === 0) {
+      return { ok: false, error: 'Adicione pelo menos 1 item válido antes de converter.' };
+    }
+
+    const rentalRules = useAccessStore.getState().rentalRules;
+    const dataEvento = options?.dataEvento || card.dataPretendida;
+    const dataRetirada = options?.dataRetirada || dataEvento;
+    const dataDevolucaoPrevista =
+      options?.dataDevolucaoPrevista ||
+      addDaysLocal(dataEvento, Math.max(0, rentalRules.devolucaoDiasPadrao));
+
+    const subtotalCents = resolvedItens.reduce(
+      (sum, item) => sum + item.valorUnitarioCents * item.quantidade,
+      0
     );
+    const sinalPercent = rentalRules.sinalPercentPadrao;
+    const sinalSugeridoCents = Math.round((subtotalCents * sinalPercent) / 100);
+    const localEvento =
+      options?.localEvento?.trim() || customer.locaisFrequentes[0] || 'A definir com cliente';
+    const enderecoEntrega = customer.enderecos[0]
+      ? `${customer.enderecos[0].logradouro}, ${customer.enderecos[0].numero}`
+      : 'A definir';
+
+    let created;
+    try {
+      created = useRentalsStore.getState().createRental(
+        {
+          clienteId: customer.id,
+          clienteNome: customer.nome,
+          clienteTelefone: customer.telefone,
+          clienteDeRisco: customer.clienteDeRisco,
+          autorizadosResumo: customer.autorizados.map((a) => a.nome).join(', ') || 'Somente titular',
+          eventoTipo: card.eventoTipo,
+          convidados: card.convidados,
+          dataRetirada,
+          horaRetirada: '09:00',
+          dataEvento,
+          horaEvento: '18:00',
+          dataDevolucaoPrevista,
+          horaDevolucao: '14:00',
+          janelaEntrega: '09:00 às 12:00',
+          localEvento,
+          enderecoEntrega,
+          equipeResponsavel: card.responsavel,
+          itens: resolvedItens,
+          subtotalCents,
+          descontoCents: 0,
+          freteCents: 0,
+          montagemCents: 0,
+          taxaUrgenciaCents: 0,
+          caucaoCents: 0,
+          cobrancaDanosCents: 0,
+          totalCents: subtotalCents,
+          sinalPercent,
+          sinalSugeridoCents,
+          valorPagoCents: 0,
+          saldoCents: subtotalCents,
+          vencimentoSaldo: dataRetirada,
+          status: 'aguardando_sinal',
+          statusPagamento: 'pendente',
+          contratoAssinado: false,
+          pagamentos: [],
+        },
+        actorName,
+        {
+          allowStockConflict: options?.allowStockConflict,
+          conflictReason: options?.conflictReason,
+        }
+      );
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Não foi possível criar a locação.',
+        canAdminOverride: isCurrentUserAdmin(),
+      };
+    }
+
     set((state) => {
       const next = {
         ...state,
         funnel: state.funnel.map((c) =>
-          c.id === id ? { ...c, stage: 'fechado' as const, rentalId: created.id } : c
+          c.id === id
+            ? {
+                ...c,
+                clienteId: customer.id,
+                valorEstimadoCents: created.totalCents,
+                stage: 'fechado' as const,
+                rentalId: created.id,
+              }
+            : c
         ),
       };
       saveState(next);

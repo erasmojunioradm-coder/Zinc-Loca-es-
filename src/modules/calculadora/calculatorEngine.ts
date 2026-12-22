@@ -1,6 +1,7 @@
 import type { CatalogItem } from '../catalogo/types';
 import type { MaintenanceOrder, ThirdPartyRentalStock } from '../estoque/types';
 import type { ThemeKit } from '../kits_galeria/types';
+import type { OptionHold } from '../locacao/advanced/types';
 import { checkItemAvailabilityForRental } from '../locacao/rentalAvailabilityEngine';
 import type { RentalContract } from '../locacao/types';
 import { sanitizeSpreadsheetCell } from '../relatorios/exportHelpers';
@@ -488,6 +489,7 @@ export function resolveEventCalculation(params: {
   overridesProductId?: Record<string, string>;
   todayIso?: LocalDate;
   kits?: ThemeKit[];
+  optionHolds?: OptionHold[];
 }): EventCalcResult {
   const ratios = params.ratios ?? DEFAULT_CALC_RATIOS;
   const { lines: baseLines, mesasConvidados, mesasBistro } = computeEventQuantities(
@@ -537,7 +539,7 @@ export function resolveEventCalculation(params: {
       params.rentals,
       params.maintenanceOrders,
       params.thirdPartyItems,
-      { todayIso: params.todayIso, kits: params.kits }
+      { todayIso: params.todayIso, kits: params.kits, optionHolds: params.optionHolds }
     );
 
     const statusDisponibilidade: CalcAvailabilityStatus =

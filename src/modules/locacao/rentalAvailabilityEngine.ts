@@ -1,8 +1,26 @@
 import type { CatalogItem } from '../catalogo/types';
 import type { MaintenanceOrder, ThirdPartyRentalStock } from '../estoque/types';
 import type { ThemeKit } from '../kits_galeria/types';
+import { isPlainObject, safeReadJson } from '../../shared/storage/safeLocalStorage';
 import { addDaysLocal, diffDaysLocal, todayLocal, type LocalDate } from '../../shared/utils/dates';
+import type { OptionHold } from './advanced/types';
 import type { RentalContract, RentalItemLine, RentalStatus } from './types';
+
+let optionHoldsGetter: (() => OptionHold[]) | null = null;
+
+export function registerOptionHoldsGetter(getter: () => OptionHold[]): void {
+  optionHoldsGetter = getter;
+}
+
+export function getRegisteredOptionHolds(): OptionHold[] {
+  if (optionHoldsGetter) return optionHoldsGetter();
+  const res = safeReadJson(
+    'zinc_locacao_avancada_v1',
+    (val): val is { optionHolds?: OptionHold[] } =>
+      isPlainObject(val) && Array.isArray(val.optionHolds)
+  );
+  return res.status === 'ok' && Array.isArray(res.value.optionHolds) ? res.value.optionHolds : [];
+}
 
 const BLOCKING_STATUSES: ReadonlySet<RentalStatus> = new Set([
   'aguardando_sinal',
@@ -89,9 +107,19 @@ function rangesOverlap(aStart: LocalDate, aEnd: LocalDate, bStart: LocalDate, bE
   return aStart <= bEnd && bStart <= aEnd;
 }
 
+export function isOptionHoldActiveAndValid(
+  hold: OptionHold,
+  nowMs: number = Date.now()
+): boolean {
+  if (hold.status !== 'ativa') return false;
+  const expiresAt = Date.parse(hold.expiraEmIso);
+  if (!Number.isFinite(expiresAt)) return false;
+  return expiresAt > nowMs;
+}
+
 /**
  * Motor unificado de disponibilidade para Locação, Consulta Rápida (F2), Orçamentos e Estoque.
- * Nunca bloqueia sem explicar: devolve lista de contratos conflitantes e itens similares sugeridos.
+ * Nunca bloqueia sem explicar: devolve lista de contratos/opções conflitantes e itens similares sugeridos.
  */
 export function checkItemAvailabilityForRental(
   product: CatalogItem,
@@ -106,8 +134,12 @@ export function checkItemAvailabilityForRental(
     folgaPreparoHoras?: number;
     folgaHigienizacaoHoras?: number;
     ignoreRentalId?: string;
+    ignoreQuoteId?: string;
+    ignoreHoldIds?: string[];
     todayIso?: LocalDate;
+    nowIso?: string;
     kits?: ThemeKit[];
+    optionHolds?: OptionHold[];
   }
 ): ItemAvailabilityReport {
   const { blockStart, blockEnd, blockedDays } = computeRentalBlockWindow(
@@ -178,7 +210,36 @@ export function checkItemAvailabilityForRental(
     });
   }
 
-  const availableQty = Math.max(0, baseStock + thirdPartyQty - maintenanceQty - blockedByContracts);
+  let blockedByHolds = 0;
+  const optionHolds = options?.optionHolds ?? [];
+  const parsedNowMs = options?.nowIso ? Date.parse(options.nowIso) : NaN;
+  const nowMs = Number.isFinite(parsedNowMs) ? parsedNowMs : Date.now();
+  const ignoreHoldIds = new Set(options?.ignoreHoldIds ?? []);
+
+  for (const hold of optionHolds) {
+    if (ignoreHoldIds.has(hold.id)) continue;
+    if (options?.ignoreQuoteId && hold.quoteId === options.ignoreQuoteId) continue;
+    if (hold.productId !== product.id) continue;
+    if (!isOptionHoldActiveAndValid(hold, nowMs)) continue;
+    if (!rangesOverlap(blockStart, blockEnd, hold.dataRetirada, hold.dataDevolucao)) continue;
+
+    const holdQty = Math.max(0, hold.quantidade);
+    if (holdQty <= 0) continue;
+    blockedByHolds += holdQty;
+    conflicts.push({
+      contratoNumero: 'OPÇÃO 24H',
+      clienteNome: hold.clienteNome,
+      dataRetirada: hold.dataRetirada,
+      dataDevolucao: hold.dataDevolucao,
+      quantidade: holdQty,
+      status: 'aguardando_sinal',
+    });
+  }
+
+  const availableQty = Math.max(
+    0,
+    baseStock + thirdPartyQty - maintenanceQty - blockedByContracts - blockedByHolds
+  );
   const status: ItemAvailabilityReport['status'] =
     availableQty >= requestedQty
       ? 'disponivel'
@@ -206,5 +267,90 @@ export function checkItemAvailabilityForRental(
     blockedDays,
     conflicts,
     suggestedSimilars,
+  };
+}
+
+export interface RentalStockConflictItem {
+  productId: string;
+  produtoNome: string;
+  requestedQty: number;
+  availableQty: number;
+  status: ItemAvailabilityReport['status'];
+  conflicts: RentalConflictInfo[];
+}
+
+export function validateRentalStockAvailability(params: {
+  itens: Pick<RentalItemLine, 'productId' | 'tipo' | 'quantidade'>[];
+  dataRetirada: LocalDate;
+  dataDevolucaoPrevista: LocalDate;
+  catalog: CatalogItem[];
+  kits: ThemeKit[];
+  rentals: RentalContract[];
+  maintenanceOrders: MaintenanceOrder[];
+  thirdPartyItems: ThirdPartyRentalStock[];
+  optionHolds: OptionHold[];
+  folgaPreparoHoras?: number;
+  ignoreRentalId?: string;
+  ignoreQuoteId?: string;
+  ignoreHoldIds?: string[];
+  todayIso?: LocalDate;
+  nowIso?: string;
+}): { ok: boolean; conflicts: RentalStockConflictItem[]; message?: string } {
+  const demandByProduct = expandRentalDemandByProduct(params.itens, params.kits);
+  const conflicts: RentalStockConflictItem[] = [];
+
+  for (const [productId, requestedQty] of demandByProduct.entries()) {
+    const product = params.catalog.find((p) => p.id === productId);
+    if (!product) continue;
+    const report = checkItemAvailabilityForRental(
+      product,
+      requestedQty,
+      params.dataRetirada,
+      params.dataDevolucaoPrevista,
+      params.catalog,
+      params.rentals,
+      params.maintenanceOrders,
+      params.thirdPartyItems,
+      {
+        folgaPreparoHoras: params.folgaPreparoHoras,
+        ignoreRentalId: params.ignoreRentalId,
+        ignoreQuoteId: params.ignoreQuoteId,
+        ignoreHoldIds: params.ignoreHoldIds,
+        todayIso: params.todayIso,
+        nowIso: params.nowIso,
+        kits: params.kits,
+        optionHolds: params.optionHolds,
+      }
+    );
+    if (report.status !== 'disponivel') {
+      conflicts.push({
+        productId: product.id,
+        produtoNome: product.nome,
+        requestedQty,
+        availableQty: report.availableQty,
+        status: report.status,
+        conflicts: report.conflicts,
+      });
+    }
+  }
+
+  if (conflicts.length === 0) {
+    return { ok: true, conflicts: [] };
+  }
+
+  const detail = conflicts
+    .map((c) => {
+      const refs = c.conflicts
+        .slice(0, 3)
+        .map((r) => `${r.contratoNumero} (${r.quantidade}un)`)
+        .join(', ');
+      return `${c.produtoNome}: ${c.availableQty} livre(s) para ${c.requestedQty} solicitada(s)${refs ? ` [${refs}]` : ''}`;
+    })
+    .join('; ');
+
+  return {
+    ok: false,
+    conflicts,
+    message: `Conflito de estoque no período: ${detail}.`,
   };
 }

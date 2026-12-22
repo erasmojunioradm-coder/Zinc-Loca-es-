@@ -11,7 +11,12 @@ import type { CatalogItem } from '../catalogo/types';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import type { ThemeKit } from '../kits_galeria/types';
 import { computeTieredCancellation } from './advanced/advancedCalculations';
+import type { OptionHold } from './advanced/types';
 import { DEFAULT_RENTALS } from './defaults';
+import {
+  getRegisteredOptionHolds,
+  validateRentalStockAvailability,
+} from './rentalAvailabilityEngine';
 import type { PaymentEntry, RentalContract, RentalItemLine, RentalStatus } from './types';
 
 const STORAGE_KEY = 'zinc_locacoes_v1';
@@ -224,7 +229,8 @@ export interface RentalsStoreState {
       RentalContract,
       'id' | 'numero' | 'historico' | 'criadoEm' | 'atualizadoEm' | 'demonstracao'
     >,
-    actorName: string
+    actorName: string,
+    options?: CreateRentalOptions
   ) => RentalContract;
 
   duplicateRental: (id: string, actorName: string) => RentalContract | null;
@@ -355,12 +361,28 @@ export function computeRentalCancellationSummary(
   };
 }
 
+export interface CreateRentalOptions {
+  allowStockConflict?: boolean;
+  conflictReason?: string;
+  ignoreQuoteId?: string;
+  ignoreHoldIds?: string[];
+  optionHolds?: OptionHold[];
+  todayIso?: string;
+  nowIso?: string;
+}
+
 export function canCurrentUserCancelSignedContract(): boolean {
   const access = useAccessStore.getState();
   const user = access.users.find((u) => u.id === access.currentUserId);
   if (!user) return false;
   const role = access.roles.find((r) => r.id === user.papelId);
   return Boolean(role?.sensitive.cancelarContratoAssinado);
+}
+
+export function isCurrentUserAdmin(): boolean {
+  const access = useAccessStore.getState();
+  const user = access.users.find((u) => u.id === access.currentUserId);
+  return user?.papelId === 'admin';
 }
 
 export function validateRentalDates(
@@ -383,7 +405,7 @@ export function validateRentalDates(
 export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   rentals: loadRentals(),
 
-  createRental: (input, actorName) => {
+  createRental: (input, actorName, options) => {
     const dateError = validateRentalDates(
       input.dataRetirada,
       input.dataEvento,
@@ -392,21 +414,74 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     if (dateError) {
       throw new Error(dateError);
     }
+
+    let adminOverrideAuditDetail: string | null = null;
+    if (input.itens.length > 0 && input.status !== 'cancelada') {
+      const catalog = useCatalogStore.getState().items;
+      const kits = useKitsGalleryStore.getState().kits;
+      const { maintenanceOrders, thirdPartyItems } = useStockStore.getState();
+      const rentalRules = useAccessStore.getState().rentalRules;
+      const optionHolds = options?.optionHolds ?? getRegisteredOptionHolds();
+
+      const stockCheck = validateRentalStockAvailability({
+        itens: input.itens,
+        dataRetirada: input.dataRetirada,
+        dataDevolucaoPrevista: input.dataDevolucaoPrevista,
+        catalog,
+        kits,
+        rentals: get().rentals,
+        maintenanceOrders,
+        thirdPartyItems,
+        optionHolds,
+        folgaPreparoHoras: rentalRules.folgaPreparoHoras,
+        ignoreQuoteId: options?.ignoreQuoteId,
+        ignoreHoldIds: options?.ignoreHoldIds,
+        todayIso: options?.todayIso,
+        nowIso: options?.nowIso,
+      });
+
+      if (!stockCheck.ok) {
+        const isAdmin = isCurrentUserAdmin();
+        if (!options?.allowStockConflict || !isAdmin) {
+          throw new Error(
+            isAdmin
+              ? `${stockCheck.message} Para confirmar mesmo assim, marque a exceção de administrador.`
+              : `${stockCheck.message} Apenas o administrador pode autorizar exceção de conflito.`
+          );
+        }
+        const reason = options.conflictReason?.trim();
+        adminOverrideAuditDetail = reason
+          ? `${stockCheck.message} Motivo: ${reason}`
+          : stockCheck.message ?? 'Conflito de estoque autorizado por administrador.';
+      }
+    }
+
     const now = new Date().toISOString();
     const numero = nextRentalNumber(get().rentals);
+    const baseHistory: RentalContract['historico'] = [
+      {
+        id: `rh-${generateId().slice(0, 6)}`,
+        dataHora: nowStamp(),
+        usuario: actorName,
+        acao: 'Locação criada',
+        detalhe: `${input.itens.length} item(ns) · total ${(input.totalCents / 100).toFixed(2).replace('.', ',')}`,
+      },
+    ];
+    if (adminOverrideAuditDetail) {
+      baseHistory.unshift({
+        id: `rh-${generateId().slice(0, 6)}`,
+        dataHora: nowStamp(),
+        usuario: actorName,
+        acao: 'Exceção de conflito autorizada (Admin)',
+        detalhe: adminOverrideAuditDetail,
+      });
+    }
+
     const created: RentalContract = {
       ...input,
       id: `loc-${generateId().slice(0, 8)}`,
       numero,
-      historico: [
-        {
-          id: `rh-${generateId().slice(0, 6)}`,
-          dataHora: nowStamp(),
-          usuario: actorName,
-          acao: 'Locação criada',
-          detalhe: `${input.itens.length} item(ns) · total ${(input.totalCents / 100).toFixed(2).replace('.', ',')}`,
-        },
-      ],
+      historico: baseHistory,
       criadoEm: now,
       atualizadoEm: now,
       demonstracao: false,
@@ -417,6 +492,17 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       saveRentals(rentals);
       return { rentals };
     });
+
+    if (adminOverrideAuditDetail) {
+      useAccessStore
+        .getState()
+        .logAudit(
+          'Locação',
+          'Exceção de estoque autorizada',
+          `${created.numero} · ${created.clienteNome} · por ${actorName} · ${adminOverrideAuditDetail}`
+        );
+    }
+
     return created;
   },
 

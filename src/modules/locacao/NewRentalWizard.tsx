@@ -26,13 +26,14 @@ import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { QuickCustomerModal } from '../clientes/QuickCustomerModal';
+import { useAdvancedRentalsStore } from './advanced/advancedStore';
 import {
   checkItemAvailabilityForRental,
   computeRentalBlockWindow,
   expandRentalDemandByProduct,
 } from './rentalAvailabilityEngine';
 import { computeRentalFinancials } from './rentalPricing';
-import { useRentalsStore, validateRentalDates } from './rentalsStore';
+import { isCurrentUserAdmin, useRentalsStore, validateRentalDates } from './rentalsStore';
 import { PaymentPanelModal } from './PaymentPanelModal';
 import type { PaymentEntry, RentalContract, RentalItemLine } from './types';
 
@@ -80,13 +81,21 @@ export const NewRentalWizard: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, quickCounterMode = false, onFinished, onNotify }) => {
   const rentalRules = useAccessStore((s) => s.rentalRules);
+  const currentUserId = useAccessStore((s) => s.currentUserId);
+  const users = useAccessStore((s) => s.users);
   const customers = useCustomersStore((s) => s.customers);
   const catalogItems = useCatalogStore((s) => s.items);
   const kits = useKitsGalleryStore((s) => s.kits);
   const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
   const thirdPartyItems = useStockStore((s) => s.thirdPartyItems);
+  const optionHolds = useAdvancedRentalsStore((s) => s.optionHolds);
   const rentals = useRentalsStore((s) => s.rentals);
   const createRental = useRentalsStore((s) => s.createRental);
+  const isAdmin = useMemo(() => {
+    void currentUserId;
+    void users;
+    return isCurrentUserAdmin();
+  }, [currentUserId, users]);
 
   const activeCustomers = useMemo(() => customers.filter((c) => !c.anonimizado), [customers]);
   const activeProducts = useMemo(() => catalogItems.filter((i) => !i.excluidoEm), [catalogItems]);
@@ -130,6 +139,8 @@ export const NewRentalWizard: React.FC<{
   // Step 5: Pagamentos iniciais
   const [pendingPayments, setPendingPayments] = useState<Array<Omit<PaymentEntry, 'id'>>>([]);
   const [confirmWithoutSignal, setConfirmWithoutSignal] = useState(false);
+  const [allowConflictOverride, setAllowConflictOverride] = useState(false);
+  const [conflictReason, setConflictReason] = useState('');
 
   const dateError = useMemo(() => {
     if (!dataRetirada || !dataEvento || !dataDevolucao) {
@@ -226,7 +237,7 @@ export const NewRentalWizard: React.FC<{
             rentals,
             maintenanceOrders,
             thirdPartyItems,
-            { folgaPreparoHoras: rentalRules.folgaPreparoHoras, kits }
+            { folgaPreparoHoras: rentalRules.folgaPreparoHoras, kits, optionHolds }
           )
         );
         continue;
@@ -254,7 +265,7 @@ export const NewRentalWizard: React.FC<{
             rentals,
             maintenanceOrders,
             thirdPartyItems,
-            { folgaPreparoHoras: rentalRules.folgaPreparoHoras, kits }
+            { folgaPreparoHoras: rentalRules.folgaPreparoHoras, kits, optionHolds }
           );
           if (
             !worstReport ||
@@ -274,9 +285,10 @@ export const NewRentalWizard: React.FC<{
       }
     }
     return { lineChecks: map, kitConflictComponentNames: compNames };
-  }, [lines, kits, catalogItems, dataRetirada, dataDevolucao, rentals, maintenanceOrders, thirdPartyItems, rentalRules.folgaPreparoHoras]);
+  }, [lines, kits, catalogItems, dataRetirada, dataDevolucao, rentals, maintenanceOrders, thirdPartyItems, rentalRules.folgaPreparoHoras, optionHolds]);
 
   const hasConflict = Array.from(lineChecks.values()).some((c) => c.status !== 'disponivel');
+  const blockedByStockConflict = hasConflict && (!isAdmin || !allowConflictOverride);
 
   const catalogMatches = useMemo(() => {
     const q = itemSearch.trim().toLowerCase();
@@ -404,53 +416,71 @@ export const NewRentalWizard: React.FC<{
       onNotify('O total pago não pode ultrapassar o valor total da locação.', 'warning');
       return;
     }
+    if (blockedByStockConflict) {
+      onNotify(
+        isAdmin
+          ? 'Há conflito de estoque no período. Marque a autorização de administrador ou ajuste os itens na etapa 3.'
+          : 'Conflito de estoque detectado. Volte na etapa 3 para ajustar ou trocar por itens similares (apenas administrador pode autorizar exceção).',
+        'warning'
+      );
+      return;
+    }
 
-    const created = createRental(
-      {
-        clienteId: selectedCustomer.id,
-        clienteNome: selectedCustomer.nome,
-        clienteTelefone: selectedCustomer.telefone,
-        clienteDeRisco: selectedCustomer.clienteDeRisco,
-        autorizadosResumo: selectedCustomer.autorizados.map((a) => a.nome).join(', '),
-        eventoTipo,
-        convidados,
-        dataRetirada,
-        horaRetirada: '09:00',
-        dataEvento,
-        horaEvento: '18:00',
-        dataDevolucaoPrevista: dataDevolucao,
-        horaDevolucao: '14:00',
-        janelaEntrega,
-        localEvento: localEvento || selectedCustomer.locaisFrequentes[0] || 'A definir',
-        enderecoEntrega:
-          enderecoEntrega ||
-          (selectedCustomer.enderecos[0]
-            ? `${selectedCustomer.enderecos[0].logradouro}, ${selectedCustomer.enderecos[0].numero}`
-            : ''),
-        equipeResponsavel: equipeResp,
-        itens: lines,
-        subtotalCents: financials.subtotalCents,
-        descontoCents: descontoParsed.cents,
-        freteCents: freteParsed.cents,
-        montagemCents: montagemParsed.cents,
-        taxaUrgenciaCents: urgenciaParsed.cents,
-        caucaoCents: caucaoParsed.cents,
-        cobrancaDanosCents: 0,
-        totalCents: financials.totalCents,
-        sinalPercent: rentalRules.sinalPercentPadrao,
-        sinalSugeridoCents: financials.sinalSugeridoCents,
-        valorPagoCents,
-        saldoCents: financials.saldoCents,
-        vencimentoSaldo: dataRetirada,
-        status: initialStatus,
-        statusPagamento,
-        contratoAssinado: false,
-        pagamentos: pendingPayments.map((p) => ({ ...p, id: `pg-${generateId().slice(0, 8)}` })),
-      },
-      actorName
-    );
-    onNotify(`Locação ${created.numero} criada com sucesso!`, 'success');
-    onFinished(created);
+    try {
+      const created = createRental(
+        {
+          clienteId: selectedCustomer.id,
+          clienteNome: selectedCustomer.nome,
+          clienteTelefone: selectedCustomer.telefone,
+          clienteDeRisco: selectedCustomer.clienteDeRisco,
+          autorizadosResumo: selectedCustomer.autorizados.map((a) => a.nome).join(', '),
+          eventoTipo,
+          convidados,
+          dataRetirada,
+          horaRetirada: '09:00',
+          dataEvento,
+          horaEvento: '18:00',
+          dataDevolucaoPrevista: dataDevolucao,
+          horaDevolucao: '14:00',
+          janelaEntrega,
+          localEvento: localEvento || selectedCustomer.locaisFrequentes[0] || 'A definir',
+          enderecoEntrega:
+            enderecoEntrega ||
+            (selectedCustomer.enderecos[0]
+              ? `${selectedCustomer.enderecos[0].logradouro}, ${selectedCustomer.enderecos[0].numero}`
+              : ''),
+          equipeResponsavel: equipeResp,
+          itens: lines,
+          subtotalCents: financials.subtotalCents,
+          descontoCents: descontoParsed.cents,
+          freteCents: freteParsed.cents,
+          montagemCents: montagemParsed.cents,
+          taxaUrgenciaCents: urgenciaParsed.cents,
+          caucaoCents: caucaoParsed.cents,
+          cobrancaDanosCents: 0,
+          totalCents: financials.totalCents,
+          sinalPercent: rentalRules.sinalPercentPadrao,
+          sinalSugeridoCents: financials.sinalSugeridoCents,
+          valorPagoCents,
+          saldoCents: financials.saldoCents,
+          vencimentoSaldo: dataRetirada,
+          status: initialStatus,
+          statusPagamento,
+          contratoAssinado: false,
+          pagamentos: pendingPayments.map((p) => ({ ...p, id: `pg-${generateId().slice(0, 8)}` })),
+        },
+        actorName,
+        {
+          allowStockConflict: hasConflict && isAdmin && allowConflictOverride,
+          conflictReason,
+          optionHolds,
+        }
+      );
+      onNotify(`Locação ${created.numero} criada com sucesso!`, 'success');
+      onFinished(created);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Não foi possível criar a locação.', 'warning');
+    }
   };
 
   return (
@@ -849,8 +879,40 @@ export const NewRentalWizard: React.FC<{
                 </label>
               )}
               {hasConflict && (
-                <div className="p-3 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-[0.75rem]">
-                  <strong>Aviso:</strong> há item(ns) com conflito de disponibilidade neste período. Você pode voltar na etapa 3 para trocar por similar.
+                <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[0.75rem] space-y-2">
+                  <p className="font-bold flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-[#B91C1C]" />
+                    Conflito de estoque no período selecionado
+                  </p>
+                  {isAdmin ? (
+                    <>
+                      <p>
+                        Você pode voltar na etapa 3 para trocar por itens similares ou autorizar uma exceção como Administrador (fica registrada na auditoria e no histórico).
+                      </p>
+                      <label className="flex items-start gap-2 cursor-pointer font-semibold text-[#7F1D1D]">
+                        <input
+                          type="checkbox"
+                          checked={allowConflictOverride}
+                          onChange={(e) => setAllowConflictOverride(e.target.checked)}
+                          className="mt-0.5 accent-[#B91C1C]"
+                        />
+                        <span>Autorizar exceção de conflito de estoque (Administrador)</span>
+                      </label>
+                      {allowConflictOverride && (
+                        <input
+                          type="text"
+                          value={conflictReason}
+                          onChange={(e) => setConflictReason(e.target.value)}
+                          placeholder="Motivo da exceção (ex.: sublocação combinada com parceiro)"
+                          className="w-full rounded-lg border border-[#FCA5A5] bg-white px-2.5 py-1.5 text-[0.74rem] text-[#0E1A3B]"
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <p>
+                      Não é possível concluir a locação com falta de estoque. Volte na etapa 3 para reduzir quantidades ou substituir por similares. Apenas o Administrador pode autorizar exceção.
+                    </p>
+                  )}
                 </div>
               )}
               <p className="text-[#2E3D66]">
@@ -878,7 +940,12 @@ export const NewRentalWizard: React.FC<{
               <ArrowRight className="w-3.5 h-3.5" />
             </ZincButton>
           ) : (
-            <ZincButton size="sm" variant="gold" onClick={handleFinalize}>
+            <ZincButton
+              size="sm"
+              variant="gold"
+              disabled={blockedByStockConflict}
+              onClick={handleFinalize}
+            >
               <CheckCircle2 className="w-3.5 h-3.5" />
               Criar locação
             </ZincButton>

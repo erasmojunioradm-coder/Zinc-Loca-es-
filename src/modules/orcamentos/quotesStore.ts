@@ -1,17 +1,14 @@
 import { create } from 'zustand';
 import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
-import { todayLocal } from '../../shared/utils/dates';
+import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
+import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
-import { useStockStore } from '../estoque/stockStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
-import {
-  checkItemAvailabilityForRental,
-  expandRentalDemandByProduct,
-} from '../locacao/rentalAvailabilityEngine';
-import { useRentalsStore } from '../locacao/rentalsStore';
+import { expandRentalDemandByProduct } from '../locacao/rentalAvailabilityEngine';
+import { isCurrentUserAdmin, useRentalsStore } from '../locacao/rentalsStore';
 import type { QuoteItemLine, QuoteOptionTier, QuoteRecord, QuoteStatus } from './types';
 
 const STORAGE_KEY = 'zinc_orcamentos_v1';
@@ -157,6 +154,27 @@ function saveQuotes(quotes: QuoteRecord[]): void {
   safeWriteJson(STORAGE_KEY, quotes);
 }
 
+export function isQuoteExpired(quote: QuoteRecord, todayIso: string = todayLocal()): boolean {
+  if (quote.status === 'expirado') return true;
+  if (quote.status === 'convertido' || quote.status === 'recusado') return false;
+  return Boolean(quote.validadeAte) && quote.validadeAte < todayIso;
+}
+
+export interface ConvertQuoteOptions {
+  allowStockConflict?: boolean;
+  conflictReason?: string;
+  todayIso?: string;
+  nowIso?: string;
+}
+
+export interface ConvertQuoteResult {
+  ok: boolean;
+  rentalNumero?: string;
+  warning?: string;
+  error?: string;
+  canAdminOverride?: boolean;
+}
+
 export interface QuotesStoreState {
   quotes: QuoteRecord[];
   createQuote: (input: {
@@ -184,8 +202,9 @@ export interface QuotesStoreState {
   toggleShowUnitPrice: (quoteId: string) => void;
   convertQuoteToRental: (
     quoteId: string,
-    actorName: string
-  ) => { ok: boolean; rentalNumero?: string; warning?: string; error?: string };
+    actorName: string,
+    options?: ConvertQuoteOptions
+  ) => ConvertQuoteResult;
   resetDemoQuotes: () => void;
 }
 
@@ -202,17 +221,33 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
     );
     const id = `orc-${generateId().slice(0, 8)}`;
 
-    if (input.holdOption24h && input.itens[0]) {
-      useAdvancedRentalsStore.getState().createOptionHold({
-        clienteNome: input.clienteNome,
-        clienteTelefone: input.clienteTelefone,
-        productId: input.itens[0].productId,
-        produtoNome: input.itens[0].nome,
-        quantidade: input.itens[0].quantidade,
-        dataRetirada: input.dataRetirada,
-        dataDevolucao: input.dataDevolucaoPrevista,
-        expiraEmIso: new Date(Date.now() + 24 * 3600_000).toISOString(),
-      });
+    let firstHoldId: string | undefined;
+    if (input.holdOption24h && input.itens.length > 0) {
+      const catalog = useCatalogStore.getState().items;
+      const kits = useKitsGalleryStore.getState().kits;
+      const validadeHoras = Math.max(1, useAccessStore.getState().rentalRules.validadeOpcaoHoras || 24);
+      const expiraEmIso = new Date(Date.now() + validadeHoras * 3600_000).toISOString();
+      const demandByProduct = expandRentalDemandByProduct(input.itens, kits);
+      const advStore = useAdvancedRentalsStore.getState();
+
+      for (const [productId, quantidade] of demandByProduct.entries()) {
+        if (quantidade <= 0) continue;
+        const prod = catalog.find((p) => p.id === productId);
+        if (prod?.tipo === 'servico') continue;
+        const fallbackLine = input.itens.find((i) => i.productId === productId);
+        const hold = advStore.createOptionHold({
+          quoteId: id,
+          clienteNome: input.clienteNome,
+          clienteTelefone: input.clienteTelefone,
+          productId,
+          produtoNome: prod?.nome ?? fallbackLine?.nome ?? productId,
+          quantidade,
+          dataRetirada: input.dataRetirada,
+          dataDevolucao: input.dataDevolucaoPrevista,
+          expiraEmIso,
+        });
+        if (!firstHoldId) firstHoldId = hold.id;
+      }
     }
 
     const created: QuoteRecord = {
@@ -238,6 +273,7 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
       sinalPercent: input.sinalPercent,
       mostrarValorUnitario: input.mostrarValorUnitario,
       opcoesProposta: buildProposalTiers(totalCents),
+      opcaoHoldId: firstHoldId,
       status: 'rascunho',
       observacoes: input.observacoes,
       criadoEm: todayLocal(),
@@ -255,6 +291,8 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
   duplicateQuote: (quoteId) => {
     const orig = get().quotes.find((q) => q.id === quoteId);
     if (!orig) return null;
+    const today = todayLocal();
+    const validityDays = Math.max(1, useAccessStore.getState().rentalRules.validadeOrcamentoDias || 7);
     const copy: QuoteRecord = {
       ...orig,
       id: `orc-${generateId().slice(0, 8)}`,
@@ -264,11 +302,14 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
         { minSequence: 42, minSequenceYear: 2026 }
       ),
       versao: orig.versao + 1,
+      validadeAte: orig.validadeAte >= today ? orig.validadeAte : addDaysLocal(today, validityDays),
       status: 'rascunho',
+      motivoRecusa: undefined,
+      opcaoHoldId: undefined,
       rentalConvertidaId: undefined,
       rentalConvertidaNumero: undefined,
-      criadoEm: todayLocal(),
-      atualizadoEm: todayLocal(),
+      criadoEm: today,
+      atualizadoEm: today,
     };
     set((state) => {
       const quotes = [copy, ...state.quotes];
@@ -279,10 +320,19 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
   },
 
   updateQuoteStatus: (quoteId, status, motivoRecusa) => {
+    const target = get().quotes.find((q) => q.id === quoteId);
+    if (!target || target.status === 'convertido') return;
     const today = todayLocal();
+
+    if (status === 'recusado' || status === 'expirado') {
+      useAdvancedRentalsStore
+        .getState()
+        .updateOptionHoldsByQuote(quoteId, 'liberada', target.opcaoHoldId);
+    }
+
     set((state) => {
       const quotes = state.quotes.map((q) =>
-        q.id === quoteId
+        q.id === quoteId && q.status !== 'convertido'
           ? { ...q, status, motivoRecusa: motivoRecusa ?? q.motivoRecusa, atualizadoEm: today }
           : q
       );
@@ -301,88 +351,111 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
     });
   },
 
-  convertQuoteToRental: (quoteId, actorName) => {
+  convertQuoteToRental: (quoteId, actorName, options) => {
     const quote = get().quotes.find((q) => q.id === quoteId);
     if (!quote) return { ok: false, error: 'Orçamento não encontrado.' };
-    if (quote.status === 'convertido' && quote.rentalConvertidaNumero) {
-      return { ok: false, error: `Já convertido na locação ${quote.rentalConvertidaNumero}.` };
+
+    if (
+      quote.status === 'convertido' ||
+      Boolean(quote.rentalConvertidaId) ||
+      Boolean(quote.rentalConvertidaNumero)
+    ) {
+      return {
+        ok: false,
+        error: quote.rentalConvertidaNumero
+          ? `Este orçamento já foi convertido na locação ${quote.rentalConvertidaNumero}.`
+          : 'Este orçamento já foi convertido em locação.',
+      };
     }
 
-    // Re-checa disponibilidade usando o motor real de Locação (expandindo kits e somando linhas repetidas)
-    const catalog = useCatalogStore.getState().items;
-    const kits = useKitsGalleryStore.getState().kits;
-    const rentals = useRentalsStore.getState().rentals;
-    const maintenance = useStockStore.getState().maintenanceOrders;
-    const thirdParty = useStockStore.getState().thirdPartyItems;
-    const demandByProduct = expandRentalDemandByProduct(quote.itens, kits);
+    if (quote.status === 'recusado') {
+      return { ok: false, error: 'Não é possível converter um orçamento recusado.' };
+    }
 
-    let warning: string | undefined;
-    for (const [productId, requestedQty] of demandByProduct.entries()) {
-      const prod = catalog.find((p) => p.id === productId);
-      if (!prod) continue;
-      const report = checkItemAvailabilityForRental(
-        prod,
-        requestedQty,
-        quote.dataRetirada,
-        quote.dataDevolucaoPrevista,
-        catalog,
-        rentals,
-        maintenance,
-        thirdParty,
-        { kits }
-      );
-      if (report.status !== 'disponivel') {
-        warning = `Atenção: "${prod.nome}" está com disponibilidade ${report.status} (${report.availableQty} livre(s) para ${requestedQty} pedida(s)).`;
-      }
+    const today = options?.todayIso ?? todayLocal();
+    if (isQuoteExpired(quote, today)) {
+      const expBr = quote.validadeAte ? quote.validadeAte.split('-').reverse().join('/') : '';
+      return {
+        ok: false,
+        error:
+          quote.status === 'expirado'
+            ? 'Este orçamento está expirado. Duplique para criar uma nova versão.'
+            : `Orçamento vencido em ${expBr}. Duplique para criar uma nova versão antes de converter.`,
+      };
     }
 
     const sinalSugeridoCents = Math.round((quote.totalCents * quote.sinalPercent) / 100);
-    const createdRental = useRentalsStore.getState().createRental(
-      {
-        clienteId: quote.clienteId,
-        clienteNome: quote.clienteNome,
-        clienteTelefone: quote.clienteTelefone,
-        clienteDeRisco: false,
-        autorizadosResumo: 'Conforme ficha do cliente',
-        eventoTipo: quote.eventoTipo,
-        convidados: quote.convidados,
-        dataRetirada: quote.dataRetirada,
-        horaRetirada: '09:00',
-        dataEvento: quote.dataEvento,
-        horaEvento: '18:00',
-        dataDevolucaoPrevista: quote.dataDevolucaoPrevista,
-        horaDevolucao: '14:00',
-        janelaEntrega: '09:00 às 12:00',
-        localEvento: quote.localEvento,
-        enderecoEntrega: quote.localEvento,
-        equipeResponsavel: 'Equipe A',
-        itens: quote.itens.map((i) => ({
-          ...i,
-          checkedOutQty: 0,
-          returnedOkQty: 0,
-          returnedBrokenQty: 0,
-          returnedLostQty: 0,
-        })),
-        subtotalCents: quote.subtotalCents,
-        descontoCents: quote.descontoCents,
-        freteCents: quote.freteCents,
-        montagemCents: 0,
-        taxaUrgenciaCents: 0,
-        caucaoCents: 0,
-        cobrancaDanosCents: 0,
-        totalCents: quote.totalCents,
-        sinalPercent: quote.sinalPercent,
-        sinalSugeridoCents,
-        valorPagoCents: 0,
-        saldoCents: quote.totalCents,
-        vencimentoSaldo: quote.dataRetirada,
-        status: 'aguardando_sinal',
-        statusPagamento: 'pendente',
-        contratoAssinado: false,
-        pagamentos: [],
-      },
-      actorName
-    );
+    const optionHolds = useAdvancedRentalsStore.getState().optionHolds;
+
+    let createdRental;
+    try {
+      createdRental = useRentalsStore.getState().createRental(
+        {
+          clienteId: quote.clienteId,
+          clienteNome: quote.clienteNome,
+          clienteTelefone: quote.clienteTelefone,
+          clienteDeRisco: false,
+          autorizadosResumo: 'Conforme ficha do cliente',
+          eventoTipo: quote.eventoTipo,
+          convidados: quote.convidados,
+          dataRetirada: quote.dataRetirada,
+          horaRetirada: '09:00',
+          dataEvento: quote.dataEvento,
+          horaEvento: '18:00',
+          dataDevolucaoPrevista: quote.dataDevolucaoPrevista,
+          horaDevolucao: '14:00',
+          janelaEntrega: '09:00 às 12:00',
+          localEvento: quote.localEvento,
+          enderecoEntrega: quote.localEvento,
+          equipeResponsavel: 'Equipe A',
+          itens: quote.itens.map((i) => ({
+            ...i,
+            checkedOutQty: 0,
+            returnedOkQty: 0,
+            returnedBrokenQty: 0,
+            returnedLostQty: 0,
+          })),
+          subtotalCents: quote.subtotalCents,
+          descontoCents: quote.descontoCents,
+          freteCents: quote.freteCents,
+          montagemCents: 0,
+          taxaUrgenciaCents: 0,
+          caucaoCents: 0,
+          cobrancaDanosCents: 0,
+          totalCents: quote.totalCents,
+          sinalPercent: quote.sinalPercent,
+          sinalSugeridoCents,
+          valorPagoCents: 0,
+          saldoCents: quote.totalCents,
+          vencimentoSaldo: quote.dataRetirada,
+          status: 'aguardando_sinal',
+          statusPagamento: 'pendente',
+          contratoAssinado: false,
+          pagamentos: [],
+        },
+        actorName,
+        {
+          ignoreQuoteId: quote.id,
+          ignoreHoldIds: quote.opcaoHoldId ? [quote.opcaoHoldId] : undefined,
+          optionHolds,
+          allowStockConflict: options?.allowStockConflict,
+          conflictReason: options?.conflictReason,
+          todayIso: options?.todayIso,
+          nowIso: options?.nowIso,
+        }
+      );
+    } catch (err) {
+      const canAdminOverride = isCurrentUserAdmin();
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Conflito de estoque impede a conversão do orçamento.',
+        canAdminOverride,
+      };
+    }
+
+    useAdvancedRentalsStore
+      .getState()
+      .updateOptionHoldsByQuote(quote.id, 'convertida', quote.opcaoHoldId);
 
     set((state) => {
       const quotes = state.quotes.map((q) =>
@@ -392,7 +465,7 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
               status: 'convertido' as const,
               rentalConvertidaId: createdRental.id,
               rentalConvertidaNumero: createdRental.numero,
-              atualizadoEm: todayLocal(),
+              atualizadoEm: today,
             }
           : q
       );
@@ -400,7 +473,7 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
       return { quotes };
     });
 
-    return { ok: true, rentalNumero: createdRental.numero, warning };
+    return { ok: true, rentalNumero: createdRental.numero };
   },
 
   resetDemoQuotes: () => {
