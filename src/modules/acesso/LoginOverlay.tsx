@@ -17,8 +17,7 @@ import {
 } from 'lucide-react';
 import { useAccessStore } from './accessStore';
 import { evaluatePasswordStrength } from './crypto';
-
-const CROWN_EMBLEM_SRC = '/assets/aistudio/incozinc_4cb5157a.png';
+import crownEmblemSrc from '../../assets/images/zinc_crown_emblem.png';
 
 const CrownFallbackSvg: React.FC = () => (
   <svg
@@ -443,9 +442,8 @@ export const LoginOverlay: React.FC<{
             {!emblemFailed ? (
               <div className="w-[4.7rem] h-[4.7rem] rounded-[1.15rem] overflow-hidden ring-1 ring-[#E8CB83]/60 shadow-[0_12px_28px_rgba(4,12,54,0.58),0_0_24px_rgba(223,188,114,0.18)] bg-[#0E2B5C]">
                 <img
-                  src={CROWN_EMBLEM_SRC}
+                  src={crownEmblemSrc}
                   alt="Emblema coroa ZiNC Decor & Festas"
-                  referrerPolicy="no-referrer"
                   onError={() => setEmblemFailed(true)}
                   className="w-full h-full object-cover scale-[1.35] select-none pointer-events-none"
                 />

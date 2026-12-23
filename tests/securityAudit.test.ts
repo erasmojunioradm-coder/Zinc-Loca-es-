@@ -297,4 +297,33 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
       expect(res.sendStatusCode).not.toBe(403);
     });
   });
+
+  describe('Item 5 — Imagem de Login Local e CSP Restritiva (Tarefa 28)', () => {
+    it('não referencia /assets/aistudio/ nem URLs externas de imagem em LoginOverlay.tsx e index.html', async () => {
+      const fs = await import('node:fs');
+      const path = await import('node:path');
+      const root = path.resolve(import.meta.dirname, '..');
+
+      const loginOverlayCode = fs.readFileSync(
+        path.join(root, 'src/modules/acesso/LoginOverlay.tsx'),
+        'utf8'
+      );
+      const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+      const electronMain = fs.readFileSync(path.join(root, 'electron/main.ts'), 'utf8');
+
+      expect(loginOverlayCode).not.toContain('/assets/aistudio/');
+      expect(loginOverlayCode).toContain('zinc_crown_emblem.png');
+      expect(loginOverlayCode).not.toMatch(/src\s*=\s*["'`]https?:\/\//i);
+
+      expect(indexHtml).not.toContain('/assets/aistudio/');
+      expect(indexHtml).toContain('href="./favicon.png"');
+
+      expect(fs.existsSync(path.join(root, 'src/assets/images/zinc_crown_emblem.png'))).toBe(true);
+      expect(fs.existsSync(path.join(root, 'public/favicon.png'))).toBe(true);
+
+      // Confirma que a CSP do Electron continua bloqueando imagens externas (sem http: ou https: em img-src)
+      expect(electronMain).toContain(`"img-src 'self' data: blob:"`);
+    });
+  });
 });
+
