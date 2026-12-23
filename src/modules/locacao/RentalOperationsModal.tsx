@@ -6,6 +6,7 @@ import { useCatalogStore } from '../catalogo/catalogStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useSensitivePermission } from '../acesso/permissions';
 import {
+  evaluateCheckoutEligibility,
   getReturnConferenceLines,
   getReturnLineLimit,
   validateReturnConference,
@@ -16,7 +17,7 @@ export const RentalOperationsModal: React.FC<{
   mode: 'saida' | 'devolucao' | null;
   rental: RentalContract | null;
   onClose: () => void;
-  onCheckout: (recebedorNome: string, excecao: boolean) => void;
+  onCheckout: (recebedorNome: string, excecao: boolean) => boolean | void;
   onReturn: (
     conference: Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>,
     justificativa: string,
@@ -70,8 +71,20 @@ export const RentalOperationsModal: React.FC<{
     return sum + (broken + lost) * line.valorReposicaoCents;
   }, 0);
 
-  const needsException =
-    mode === 'saida' && (!rental.contratoAssinado || rental.statusPagamento === 'pendente');
+  const checkoutEligibility = useMemo(
+    () => (mode === 'saida' && rental ? evaluateCheckoutEligibility(rental) : null),
+    [mode, rental]
+  );
+
+  const needsException = Boolean(mode === 'saida' && checkoutEligibility?.requiresException);
+
+  useEffect(() => {
+    if (!canReleaseWithoutSignal || !needsException) {
+      setExcecao(false);
+    }
+  }, [canReleaseWithoutSignal, needsException]);
+
+  const effectiveException = needsException && canReleaseWithoutSignal && excecao;
 
   return (
     <ZincModal
@@ -91,29 +104,64 @@ export const RentalOperationsModal: React.FC<{
     >
       {mode === 'saida' ? (
         <div className="flex flex-col gap-3">
-          {needsException && (
-            <div className={`p-3 rounded-xl border text-[0.76rem] ${
-              canReleaseWithoutSignal
-                ? 'bg-[#FEF3C7] border-[#FCD34D] text-[#92400E]'
-                : 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]'
-            }`}>
-              <strong>Atenção:</strong> este contrato ainda não está assinado ou está com sinal pendente.
+          {checkoutEligibility && (
+            <div className="grid grid-cols-2 gap-2 text-[0.74rem]">
+              <div
+                className={`px-3 py-2 rounded-xl border ${
+                  checkoutEligibility.contractSigned
+                    ? 'bg-[#E7F8EE] border-[#BBF7D0] text-[#15803D]'
+                    : 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]'
+                }`}
+              >
+                <span className="block text-[0.68rem] uppercase font-bold opacity-80">Contrato</span>
+                <strong>
+                  {checkoutEligibility.contractSigned ? 'Assinado ✓' : 'Pendente de assinatura'}
+                </strong>
+              </div>
+              <div
+                className={`px-3 py-2 rounded-xl border ${
+                  checkoutEligibility.signalMet
+                    ? 'bg-[#E7F8EE] border-[#BBF7D0] text-[#15803D]'
+                    : 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]'
+                }`}
+              >
+                <span className="block text-[0.68rem] uppercase font-bold opacity-80">Sinal mínimo</span>
+                <strong className="zinc-tabular">
+                  {checkoutEligibility.signalMet
+                    ? `Atingido (${formatBRL(checkoutEligibility.paidCents)}) ✓`
+                    : `Pago ${formatBRL(checkoutEligibility.paidCents)} de ${formatBRL(checkoutEligibility.signalRequiredCents)}`}
+                </strong>
+              </div>
+            </div>
+          )}
+
+          {needsException && checkoutEligibility && (
+            <div
+              role="alert"
+              className={`p-3 rounded-xl border text-[0.76rem] ${
+                canReleaseWithoutSignal
+                  ? 'bg-[#FEF3C7] border-[#FCD34D] text-[#92400E]'
+                  : 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]'
+              }`}
+            >
+              <strong>Atenção — travas de saída pendentes:</strong>{' '}
+              {checkoutEligibility.reasons.join(' e ')}.
               {canReleaseWithoutSignal ? (
                 <>
-                  {' '}Para liberar mesmo assim, marque a autorização excepcional (fica auditada).
+                  {' '}Para liberar mesmo assim, marque a autorização excepcional (registrada na auditoria).
                   <label className="mt-1.5 flex items-center gap-2 font-bold cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={excecao}
+                      checked={effectiveException}
                       onChange={(e) => setExcecao(e.target.checked)}
                       className="accent-[#D97706]"
                     />
-                    Autorizo liberação excepcional registrada
+                    Autorizo liberação excepcional registrada em auditoria
                   </label>
                 </>
               ) : (
                 <p className="mt-1 font-semibold text-[#B91C1C]">
-                  Seu perfil de acesso não possui permissão para liberar saídas sem sinal ou contrato assinado.
+                  Seu perfil de acesso não possui permissão para liberar saídas sem sinal completo e contrato assinado.
                 </p>
               )}
             </div>
@@ -149,10 +197,11 @@ export const RentalOperationsModal: React.FC<{
               </ZincButton>
               <ZincButton
                 size="sm"
-                disabled={needsException && (!canReleaseWithoutSignal || !excecao)}
+                disabled={needsException && (!canReleaseWithoutSignal || !effectiveException)}
                 onClick={() => {
-                  onCheckout(recebedor || rental.clienteNome, excecao);
-                  onClose();
+                  if (onCheckout(recebedor || rental.clienteNome, effectiveException) !== false) {
+                    onClose();
+                  }
                 }}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />

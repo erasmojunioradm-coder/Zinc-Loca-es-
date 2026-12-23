@@ -73,6 +73,48 @@ export interface ReturnValidationResult {
 
 export const KIT_RETURN_LINE_SEP = '::kit::';
 
+export interface CheckoutEligibility {
+  contractSigned: boolean;
+  signalRequiredCents: number;
+  paidCents: number;
+  signalMet: boolean;
+  requiresException: boolean;
+  reasons: string[];
+}
+
+export function evaluateCheckoutEligibility(rental: RentalContract): CheckoutEligibility {
+  const contractSigned = Boolean(rental.contratoAssinado);
+  const effectiveTotal = Math.max(0, rental.totalCents);
+  const signalRequiredCents =
+    effectiveTotal === 0
+      ? 0
+      : Math.min(Math.max(0, rental.sinalSugeridoCents), effectiveTotal);
+  const paidCents = Math.max(0, rental.valorPagoCents);
+  const signalMet =
+    signalRequiredCents === 0 ||
+    rental.saldoCents <= 0 ||
+    paidCents >= signalRequiredCents;
+
+  const reasons: string[] = [];
+  if (!contractSigned) {
+    reasons.push('contrato ainda não assinado');
+  }
+  if (!signalMet) {
+    reasons.push(
+      `sinal mínimo não atingido (pago ${formatBRL(paidCents)} de ${formatBRL(signalRequiredCents)} exigidos)`
+    );
+  }
+
+  return {
+    contractSigned,
+    signalRequiredCents,
+    paidCents,
+    signalMet,
+    requiresException: !contractSigned || !signalMet,
+    reasons,
+  };
+}
+
 export function getReturnLineLimit(line: RentalContract['itens'][number]): number {
   return line.checkedOutQty > 0 ? line.checkedOutQty : line.quantidade;
 }
@@ -669,6 +711,17 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   },
 
   advanceStatus: (id, nextStatus, actorName, note) => {
+    if (nextStatus === 'na_rua') {
+      const target = get().rentals.find((r) => r.id === id);
+      if (target) {
+        const eligibility = evaluateCheckoutEligibility(target);
+        if (eligibility.requiresException) {
+          throw new Error(
+            `Não é possível colocar ${target.numero} na rua: ${eligibility.reasons.join(' e ')}. Utilize a conferência de saída.`
+          );
+        }
+      }
+    }
     set((state) => {
       const rentals = state.rentals.map((r) =>
         r.id !== id
@@ -766,9 +819,21 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       'finalizada',
       'cancelada',
     ];
+    const target = get().rentals.find((r) => r.id === rentalId);
+    if (!target || blockedStatuses.includes(target.status)) return;
+
+    const eligibility = evaluateCheckoutEligibility(target);
+    const isExceptionalRelease = eligibility.requiresException;
+
+    if (isExceptionalRelease && !excecaoSemSinal) {
+      throw new Error(
+        `Saída bloqueada para ${target.numero}: ${eligibility.reasons.join(' e ')}. Exija assinatura e sinal completo ou utilize liberação excepcional autorizada.`
+      );
+    }
+
     set((state) => {
-      const target = state.rentals.find((r) => r.id === rentalId);
-      if (!target || blockedStatuses.includes(target.status)) return state;
+      const currentTarget = state.rentals.find((r) => r.id === rentalId);
+      if (!currentTarget || blockedStatuses.includes(currentTarget.status)) return state;
       const rentals = state.rentals.map((r) =>
         r.id !== rentalId
           ? r
@@ -781,8 +846,12 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
                   id: `rh-${generateId().slice(0, 6)}`,
                   dataHora: nowStamp(),
                   usuario: actorName,
-                  acao: 'Saída / entrega realizada',
-                  detalhe: `Recebido por ${recebedorNome}${excecaoSemSinal ? ' (liberação excepcional sem sinal/assinatura)' : ''}`,
+                  acao: isExceptionalRelease
+                    ? 'Saída liberada com exceção'
+                    : 'Saída / entrega realizada',
+                  detalhe: isExceptionalRelease
+                    ? `Recebido por ${recebedorNome} · Liberação excepcional autorizada (${eligibility.reasons.join('; ')})`
+                    : `Recebido por ${recebedorNome}`,
                 },
                 ...r.historico,
               ],
@@ -792,6 +861,16 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       saveRentals(rentals);
       return { rentals };
     });
+
+    if (isExceptionalRelease && excecaoSemSinal) {
+      useAccessStore
+        .getState()
+        .logAudit(
+          'Locação',
+          'Liberação excepcional de saída',
+          `${target.numero} · ${target.clienteNome} · Recebedor: ${recebedorNome} · Autorizado por ${actorName} · Pendências: ${eligibility.reasons.join('; ')}`
+        );
+    }
   },
 
   performReturn: (rentalId, conference, justificativaDanos, actorName, options) => {

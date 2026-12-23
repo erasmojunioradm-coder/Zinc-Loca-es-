@@ -342,15 +342,17 @@ export const RentalsView: React.FC<{
           setOpTarget(null);
         }}
         onCheckout={(recebedor, excecao) => {
-          if (!opTarget) return;
+          if (!opTarget) return false;
           try {
             performCheckout(opTarget.id, recebedor, excecao, actorName);
             onNotify(`Saída liberada! ${opTarget.numero} agora está NA RUA.`, 'success');
+            return true;
           } catch (err) {
             onNotify(
               err instanceof Error ? err.message : 'Não foi possível liberar a saída.',
               'warning'
             );
+            return false;
           }
         }}
         onReturn={(conference, justificativa, options) => {
