@@ -244,17 +244,26 @@ export const PurchasesView: React.FC<{
   };
 
   const handleReceiveFull = (order: PurchaseOrder) => {
-    const result = receiveOrder({
-      orderId: order.id,
-      createPayable: autoCreatePayable,
-      actorName,
-    });
-    if (!result.updatedOrder) return;
-    const payMsg = result.payableCreated ? ' e lançado em Contas a pagar' : '';
-    onNotify(
-      `Recebimento concluído: +${result.totalUnitsEntered} peça(s) no estoque${payMsg}.`,
-      'success'
-    );
+    try {
+      const result = receiveOrder({
+        orderId: order.id,
+        createPayable: autoCreatePayable,
+        actorName,
+      });
+      if (!result.updatedOrder) return;
+      const payMsg = result.payableCreated ? ' e lançado em Contas a pagar' : '';
+      onNotify(
+        `Recebimento concluído: +${result.totalUnitsEntered} peça(s) no estoque${payMsg}.`,
+        'success'
+      );
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível concluir o recebimento do pedido.',
+        'warning'
+      );
+    }
   };
 
   const handleExportCsv = () => {

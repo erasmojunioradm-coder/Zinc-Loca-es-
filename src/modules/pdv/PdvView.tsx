@@ -728,8 +728,18 @@ export const PdvView: React.FC<{
                     onNotify('Informe um valor maior que zero para a movimentação.', 'warning');
                     return;
                   }
-                  addCashMovement(movKind, parsed, movReason, actorName);
-                  onNotify(`${movKind === 'sangria' ? 'Sangria' : 'Suprimento'} registrada!`, 'info');
+                  try {
+                    addCashMovement(movKind, parsed, movReason, actorName);
+                    onNotify(`${movKind === 'sangria' ? 'Sangria' : 'Suprimento'} registrada!`, 'info');
+                  } catch (err) {
+                    onNotify(
+                      err instanceof Error
+                        ? err.message
+                        : 'Não foi possível registrar a movimentação de caixa.',
+                      'warning'
+                    );
+                    return;
+                  }
                 } else {
                   if (!canCloseRegister) {
                     logPermissionDenial('Fechar caixa', `Tentativa no modal por ${actorName}`);
@@ -935,7 +945,14 @@ export const PdvView: React.FC<{
                       return;
                     }
                   }
-                  refundSale(refundSaleTarget.id, 'Estorno no balcão', actorName);
+                  const refundRes = refundSale(refundSaleTarget.id, 'Estorno no balcão', actorName);
+                  if (!refundRes.ok) {
+                    onNotify(
+                      refundRes.error || 'Não foi possível estornar a venda.',
+                      'warning'
+                    );
+                    return;
+                  }
                   onNotify(`Venda ${refundSaleTarget.numero} estornada e estoque devolvido!`, 'warning');
                   setRefundPin('');
                   setRefundSaleTarget(null);

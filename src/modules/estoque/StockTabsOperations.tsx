@@ -476,22 +476,31 @@ export const StockReplenishmentTab: React.FC<{
                 <ZincButton
                   size="sm"
                   onClick={() => {
-                    registerPurchase(rep.id, actorName);
-                    useFinanceStore.getState().createPayable({
-                      supplierNome: rep.fornecedor,
-                      descricao: `Reposição estoque: ${rep.quantidadeSugerida}× ${rep.produtoNome}`,
-                      categoria: 'Reposição',
-                      centroCusto: 'Estoque',
-                      vencimento: todayLocal(),
-                      valorCents: rep.custoUnitarioCents * rep.quantidadeSugerida,
-                      recorrencia: 'unica',
-                      contaId: 'acc-banco',
-                      actorName,
-                    });
-                    onNotify(
-                      `Compra registrada (+${rep.quantidadeSugerida} un no estoque e lançada no Financeiro)!`,
-                      'success'
-                    );
+                    try {
+                      useFinanceStore.getState().createPayable({
+                        supplierNome: rep.fornecedor,
+                        descricao: `Reposição estoque: ${rep.quantidadeSugerida}× ${rep.produtoNome}`,
+                        categoria: 'Reposição',
+                        centroCusto: 'Estoque',
+                        vencimento: todayLocal(),
+                        valorCents: rep.custoUnitarioCents * rep.quantidadeSugerida,
+                        recorrencia: 'unica',
+                        contaId: 'acc-banco',
+                        actorName,
+                      });
+                      registerPurchase(rep.id, actorName);
+                      onNotify(
+                        `Compra registrada (+${rep.quantidadeSugerida} un no estoque e lançada no Financeiro)!`,
+                        'success'
+                      );
+                    } catch (err) {
+                      onNotify(
+                        err instanceof Error
+                          ? err.message
+                          : 'Não foi possível registrar a compra no Financeiro.',
+                        'warning'
+                      );
+                    }
                   }}
                 >
                   Registrar compra

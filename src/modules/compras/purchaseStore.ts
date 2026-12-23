@@ -4,6 +4,10 @@ import { generateId } from '../../shared/utils/codes';
 import { todayLocal, type LocalDate } from '../../shared/utils/dates';
 import type { Cents } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
+import {
+  assertDateInOpenMonth,
+  ClosedMonthError,
+} from '../financeiro/accountantStore';
 import { useFinanceStore } from '../financeiro/financeStore';
 import { computeOrderTotalCents, formatOrderNumber } from './purchaseEngine';
 import type { PurchaseOrder, PurchaseOrderItem, PurchaseOrderStatus } from './types';
@@ -121,6 +125,11 @@ export const usePurchaseStore = create<PurchaseStoreState>((set, get) => ({
     }
 
     const receivedDate = input.receivedDate ?? todayLocal();
+    const payableDueDate = target.previsaoEntrega || receivedDate;
+    if (input.createPayable && !target.payableId && target.totalCents > 0) {
+      assertDateInOpenMonth(payableDueDate, 'lançar compra recebida em Contas a pagar');
+    }
+
     let totalUnitsEntered = 0;
 
     const updatedItems = target.itens.map((item) => {
@@ -168,7 +177,7 @@ export const usePurchaseStore = create<PurchaseStoreState>((set, get) => ({
           descricao: `Pedido de compra ${target.numero}`,
           categoria: 'Reposição',
           centroCusto: 'Estoque',
-          vencimento: target.previsaoEntrega || receivedDate,
+          vencimento: payableDueDate,
           valorCents: target.totalCents,
           recorrencia: 'unica',
           contaId: fin.accounts[0]?.id ?? 'acc-banco',
@@ -177,8 +186,9 @@ export const usePurchaseStore = create<PurchaseStoreState>((set, get) => ({
         });
         payableId = payable.id;
         payableCreated = true;
-      } catch {
-        // Ignora se financeiro indisponível
+      } catch (err) {
+        if (err instanceof ClosedMonthError) throw err;
+        // Ignora apenas se financeiro indisponível fora do contexto completo
       }
     }
 

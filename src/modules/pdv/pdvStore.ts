@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
-import { todayLocal } from '../../shared/utils/dates';
+import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { buildPixBrCodeResult, crc16Ccitt } from '../../shared/utils/pix';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import {
@@ -12,6 +12,10 @@ import {
 import { useCatalogStore } from '../catalogo/catalogStore';
 import type { CatalogItem } from '../catalogo/types';
 import { useStockStore } from '../estoque/stockStore';
+import {
+  assertDateInOpenMonth,
+  checkDateInOpenMonth,
+} from '../financeiro/accountantStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import {
   checkItemAvailabilityForRental,
@@ -68,6 +72,18 @@ function savePdv(state: PersistedPdvState): void {
 function nowLabel(): string {
   const d = new Date();
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function resolveSaleMonthDate(sale: PdvSale): string | null {
+  if (sale.criadoEmIso) return sale.criadoEmIso;
+  const raw = (sale.dataHora || '').trim();
+  if (/^\d{4}-\d{2}/.test(raw) || /^\d{1,2}\/\d{1,2}\/\d{4}/.test(raw)) return raw;
+  const brShort = raw.match(/^(\d{1,2})\/(\d{1,2})(?!\/)/);
+  const yearMatch = (sale.numero || '').match(/PDV-(\d{4})-/i);
+  if (brShort && yearMatch) {
+    return `${yearMatch[1]}-${brShort[2].padStart(2, '0')}-${brShort[1].padStart(2, '0')}`;
+  }
+  return null;
 }
 
 export { crc16Ccitt };
@@ -277,6 +293,7 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
   },
 
   addCashMovement: (tipo, valorCents, motivo, operador) => {
+    assertDateInOpenMonth(todayLocal(), 'registrar movimentação de caixa no PDV');
     set((state) => {
       if (!state.register || state.register.status !== 'aberto') return state;
       const register: CashRegisterSession = {
@@ -343,6 +360,21 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
   },
 
   completeSale: (input) => {
+    const todayIso = todayLocal();
+    const openCheck = checkDateInOpenMonth(todayIso, 'finalizar venda no PDV');
+    if (!openCheck.ok) {
+      return { ok: false, error: openCheck.error };
+    }
+    if (input.pagamentos.some((p) => p.metodo === 'crediario')) {
+      const fiadoDueCheck = checkDateInOpenMonth(
+        addDaysLocal(todayIso, 15),
+        'lançar crediário com vencimento em competência fechada'
+      );
+      if (!fiadoDueCheck.ok) {
+        return { ok: false, error: fiadoDueCheck.error };
+      }
+    }
+
     const activeRegister = get().register;
     if (!activeRegister || activeRegister.status !== 'aberto') {
       return { ok: false, error: 'Abra o caixa antes de finalizar a venda.' };
@@ -481,6 +513,27 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
     if (!sale) return { ok: false, error: 'Venda não encontrada.' };
     if (sale.status === 'estornada') return { ok: false, error: 'Venda já estornada.' };
 
+    const saleMonthCheck = checkDateInOpenMonth(
+      resolveSaleMonthDate(sale),
+      'estornar venda de competência fechada'
+    );
+    if (!saleMonthCheck.ok) {
+      return { ok: false, error: saleMonthCheck.error };
+    }
+    const cashToRefundPreview = netCashFromPayments(sale.pagamentos);
+    const activeReg = get().register;
+    if (
+      activeReg &&
+      activeReg.status === 'aberto' &&
+      sale.registerId !== activeReg.id &&
+      cashToRefundPreview > 0
+    ) {
+      const todayCheck = checkDateInOpenMonth(todayLocal(), 'registrar saída de estorno no caixa atual');
+      if (!todayCheck.ok) {
+        return { ok: false, error: todayCheck.error };
+      }
+    }
+
     // Devolve ao estoque somente o que realmente foi baixado nesta venda
     for (const item of sale.itens) {
       let qtyToRestore = 0;
@@ -593,6 +646,11 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
   },
 
   receiveRentalBalance: (rentalId, metodo, operador) => {
+    const todayIso = todayLocal();
+    const openCheck = checkDateInOpenMonth(todayIso, 'receber saldo de locação no PDV');
+    if (!openCheck.ok) {
+      return { ok: false, error: openCheck.error };
+    }
     const activeRegister = get().register;
     if (!activeRegister || activeRegister.status !== 'aberto') {
       return { ok: false, error: 'Abra o caixa para receber saldo de locação no PDV.' };

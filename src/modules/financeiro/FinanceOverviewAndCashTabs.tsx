@@ -773,11 +773,20 @@ export const FinanceRegistersTab: React.FC<{
                       <button
                         type="button"
                         onClick={() => {
-                          toggleReconcile(row.kind, row.id, actorName);
-                          onNotify(
-                            row.conciliado ? 'Conciliação desmarcada.' : 'Lançamento conciliado!',
-                            'success'
-                          );
+                          try {
+                            toggleReconcile(row.kind, row.id, actorName);
+                            onNotify(
+                              row.conciliado ? 'Conciliação desmarcada.' : 'Lançamento conciliado!',
+                              'success'
+                            );
+                          } catch (err) {
+                            onNotify(
+                              err instanceof Error
+                                ? err.message
+                                : 'Não foi possível alterar a conciliação.',
+                              'warning'
+                            );
+                          }
                         }}
                         className={`px-2.5 py-1 rounded-lg text-[0.7rem] font-semibold cursor-pointer ${
                           row.conciliado
@@ -814,7 +823,19 @@ export const FinanceRegistersTab: React.FC<{
                       ) : (
                         <button
                           type="button"
-                          onClick={() => markStatementReconciled(line.id, 'EXT-OK')}
+                          onClick={() => {
+                            try {
+                              markStatementReconciled(line.id, 'EXT-OK');
+                              onNotify('Linha de extrato conciliada.', 'success');
+                            } catch (err) {
+                              onNotify(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Não foi possível conciliar a linha do extrato.',
+                                'warning'
+                              );
+                            }
+                          }}
                           className="text-[#163BB8] font-semibold underline cursor-pointer"
                         >
                           Conciliar
@@ -1066,8 +1087,17 @@ export const FinanceDreCommissionsTab: React.FC<{
                       size="sm"
                       disabled={com.comissaoCents <= 0}
                       onClick={() => {
-                        payCommission(com, payAccId, actorName);
-                        onNotify(`Comissão de ${com.userNome} marcada como paga!`, 'success');
+                        try {
+                          payCommission(com, payAccId, actorName);
+                          onNotify(`Comissão de ${com.userNome} marcada como paga!`, 'success');
+                        } catch (err) {
+                          onNotify(
+                            err instanceof Error
+                              ? err.message
+                              : 'Não foi possível pagar a comissão.',
+                            'warning'
+                          );
+                        }
                       }}
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />

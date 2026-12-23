@@ -184,24 +184,32 @@ export const FinanceGoalsAndAgingTab: React.FC<{
       return;
     }
     let created = 0;
-    for (const c of list) {
-      const src = c.sourcePayable;
-      createPayable({
-        supplierId: src.supplierId,
-        supplierNome: src.supplierNome,
-        descricao: src.descricao,
-        categoria: src.categoria,
-        centroCusto: src.centroCusto,
-        vencimento: c.nextDueDate,
-        valorCents: src.valorCents,
-        recorrencia: src.recorrencia,
-        contaId: src.contaId ?? accounts[0]?.id ?? 'acc-banco',
-        observacao: src.observacao,
-        actorName,
-      });
-      created += 1;
+    try {
+      for (const c of list) {
+        const src = c.sourcePayable;
+        createPayable({
+          supplierId: src.supplierId,
+          supplierNome: src.supplierNome,
+          descricao: src.descricao,
+          categoria: src.categoria,
+          centroCusto: src.centroCusto,
+          vencimento: c.nextDueDate,
+          valorCents: src.valorCents,
+          recorrencia: src.recorrencia,
+          contaId: src.contaId ?? accounts[0]?.id ?? 'acc-banco',
+          observacao: src.observacao,
+          actorName,
+        });
+        created += 1;
+      }
+      onNotify(`${created} despesa(s) recorrente(s) lançada(s) em Contas a pagar.`, 'success');
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível gerar todas as despesas recorrentes.';
+      onNotify(created > 0 ? `${created} lançada(s). ${msg}` : msg, 'warning');
     }
-    onNotify(`${created} despesa(s) recorrente(s) lançada(s) em Contas a pagar.`, 'success');
   };
 
   const pendingRecurringCount = recurringCandidates.filter((c) => !c.alreadyExists).length;

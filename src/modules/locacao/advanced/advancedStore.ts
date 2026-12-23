@@ -8,6 +8,7 @@ import type { RentalRules } from '../../acesso/types';
 import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
 import { useStockStore } from '../../estoque/stockStore';
+import { checkDateInOpenMonth } from '../../financeiro/accountantStore';
 import { useKitsGalleryStore } from '../../kits_galeria/kitsGalleryStore';
 import {
   checkItemAvailabilityForRental,
@@ -323,6 +324,25 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       diferencaCents = ext.feeCents;
     } else if (input.tipo === 'acrescentar_item' && input.itemUnitCents && input.itemQtd) {
       diferencaCents = input.itemUnitCents * input.itemQtd;
+    }
+
+    if (diferencaCents !== 0) {
+      const addendumDateCheck = checkDateInOpenMonth(
+        input.novaDataDevolucao ?? todayLocal(),
+        'emitir aditivo com impacto financeiro'
+      );
+      if (!addendumDateCheck.ok) {
+        set({ lastAddendumError: addendumDateCheck.error });
+        return null;
+      }
+      const rentalSaldoCheck = checkDateInOpenMonth(
+        rental.vencimentoSaldo,
+        'alterar locação de competência fechada via aditivo'
+      );
+      if (!rentalSaldoCheck.ok) {
+        set({ lastAddendumError: rentalSaldoCheck.error });
+        return null;
+      }
     }
 
     const existingForRental = get().addendums.filter((a) => a.rentalId === rental.id).length;

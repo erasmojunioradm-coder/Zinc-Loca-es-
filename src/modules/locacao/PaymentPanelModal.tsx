@@ -136,7 +136,7 @@ export const PaymentPanelModal: React.FC<{
   maxAmountCents?: number;
   caucaoSuggestedCents?: number;
   onClose: () => void;
-  onConfirm: (entries: Array<Omit<PaymentEntry, 'id'>>) => void;
+  onConfirm: (entries: Array<Omit<PaymentEntry, 'id'>>) => boolean | void;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({
   open,
@@ -229,8 +229,9 @@ export const PaymentPanelModal: React.FC<{
       return;
     }
 
-    onConfirm(result.entries);
-    onClose();
+    if (onConfirm(result.entries) !== false) {
+      onClose();
+    }
   };
 
   return (

@@ -22,6 +22,8 @@ import {
   buildMinimalXlsxBytes,
   triggerFileDownload,
 } from '../relatorios/exportHelpers';
+import { useAccessStore } from '../acesso/accessStore';
+import { hasModuleAction, useSensitivePermission } from '../acesso/permissions';
 import { useAccountantStore } from './accountantStore';
 import {
   buildAccountantPackageData,
@@ -62,6 +64,12 @@ export const FinanceAccountantTab: React.FC<{
     reopenMonth,
     recordGeneratedPackage,
   } = useAccountantStore();
+  const canViewFinance = useSensitivePermission('verFinanceiro');
+  const currentUserId = useAccessStore((s) => s.currentUserId);
+  const canManageMonthLock = useMemo(
+    () => canViewFinance && hasModuleAction('financeiro', 'editar'),
+    [canViewFinance, currentUserId]
+  );
 
   const commissionsCents = useMemo<Cents>(
     () =>
@@ -124,13 +132,17 @@ export const FinanceAccountantTab: React.FC<{
   };
 
   const handleCloseMonth = () => {
-    closeMonth({
+    const res = closeMonth({
       monthPrefix,
       actorName,
       receitaBrutaCents: summary.dre.receitaBrutaCents,
       despesasTotaisCents: summary.totalExpensesCents,
       resultadoLiquidoCents: summary.dre.resultadoLiquidoCents,
     });
+    if (!res.ok) {
+      onNotify(res.error || 'Seu perfil não possui permissão para fechar competência.', 'warning');
+      return;
+    }
     onNotify(`Competência ${monthPrefix} fechada e travada para contabilidade!`, 'success');
   };
 
@@ -477,6 +489,11 @@ export const FinanceAccountantTab: React.FC<{
         maxWidthClass="max-w-md"
       >
         <div className="space-y-3">
+          {!canManageMonthLock && (
+            <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-2.5 text-[0.74rem] text-[#991B1B]">
+              Seu perfil atual não possui permissão para reabrir competências fechadas (requer acesso Financeiro com edição).
+            </div>
+          )}
           <ZincInput
             label="Justificativa obrigatória"
             value={reopenReason}

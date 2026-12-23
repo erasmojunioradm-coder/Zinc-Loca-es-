@@ -263,8 +263,17 @@ export const RentalsView: React.FC<{
                           <button
                             type="button"
                             onClick={() => {
-                              const copy = duplicateRental(r.id, actorName);
-                              if (copy) onNotify(`Evento repetido como ${copy.numero}!`, 'success');
+                              try {
+                                const copy = duplicateRental(r.id, actorName);
+                                if (copy) onNotify(`Evento repetido como ${copy.numero}!`, 'success');
+                              } catch (err) {
+                                onNotify(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Não foi possível duplicar a locação.',
+                                  'warning'
+                                );
+                              }
                             }}
                             className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer"
                             title="Repetir evento (duplicar)"
@@ -307,8 +316,19 @@ export const RentalsView: React.FC<{
           caucaoSuggestedCents={payTarget.caucaoCents}
           onClose={() => setPayTarget(null)}
           onConfirm={(entries) => {
-            recordPayment(payTarget.id, entries, actorName);
-            onNotify(`Pagamento registrado em ${payTarget.numero}!`, 'success');
+            try {
+              recordPayment(payTarget.id, entries, actorName);
+              onNotify(`Pagamento registrado em ${payTarget.numero}!`, 'success');
+              return true;
+            } catch (err) {
+              onNotify(
+                err instanceof Error
+                  ? err.message
+                  : 'Não foi possível registrar o pagamento.',
+                'warning'
+              );
+              return false;
+            }
           }}
           onNotify={onNotify}
         />

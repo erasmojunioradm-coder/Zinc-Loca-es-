@@ -12,6 +12,7 @@ import { useRentalsStore } from '../locacao/rentalsStore';
 import type { PaymentMethod, RentalContract } from '../locacao/types';
 import { usePdvStore } from '../pdv/pdvStore';
 import type { PdvSale } from '../pdv/types';
+import { assertDateInOpenMonth } from './accountantStore';
 import {
   DEFAULT_DEPOSITS,
   DEFAULT_FINANCIAL_ACCOUNTS,
@@ -528,6 +529,7 @@ export interface FinanceStoreState extends PersistedFinanceState {
     valorCents: Cents;
     motivo?: string;
     contaId: string;
+    data?: string;
     actorName: string;
   }) => void;
 
@@ -603,6 +605,12 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
       waiveLateFees,
     } = input;
     if (valorCents <= 0) return;
+
+    assertDateInOpenMonth(dataPagamento, 'registrar baixa de recebimento');
+    assertDateInOpenMonth(
+      receivable.dataPagamento ?? receivable.vencimento,
+      'baixar título de competência fechada'
+    );
 
     const lateFeesCents = Math.max(0, receivable.multaCents + receivable.jurosCents);
     const shouldWaiveLateFees = Boolean(waiveLateFees && lateFeesCents > 0);
@@ -708,6 +716,25 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   },
 
   refundReceivable: (id, motivo, actorName) => {
+    const stateSnapshot = get();
+    const manualTarget = stateSnapshot.manualReceivables.find((m) => m.id === id);
+    let targetDate = manualTarget ? (manualTarget.dataPagamento ?? manualTarget.vencimento) : undefined;
+    if (!targetDate) {
+      const computed = buildAllReceivables({
+        rentals: useRentalsStore.getState().rentals,
+        addendums: useAdvancedRentalsStore.getState().addendums,
+        sales: usePdvStore.getState().sales,
+        manualReceivables: stateSnapshot.manualReceivables,
+        linkedOverrides: stateSnapshot.linkedOverrides,
+        rentalRules: useAccessStore.getState().rentalRules,
+        todayIso: todayLocal(),
+      }).find((r) => r.id === id);
+      targetDate =
+        stateSnapshot.linkedOverrides[id]?.dataPagamento ??
+        (computed ? (computed.dataPagamento ?? computed.vencimento) : undefined);
+    }
+    assertDateInOpenMonth(targetDate, 'estornar conta a receber');
+
     set((state) => {
       const isManual = state.manualReceivables.some((m) => m.id === id);
       const next: PersistedFinanceState = isManual
@@ -738,6 +765,11 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
 
   createManualReceivables: (input) => {
     const count = Math.max(1, input.parcelas);
+    for (let idx = 0; idx < count; idx += 1) {
+      const venc = addMonthsIso(input.primeiroVencimento, idx);
+      assertDateInOpenMonth(venc, 'criar conta a receber');
+    }
+
     const base = Math.floor(input.valorTotalCents / count);
     const rem = input.valorTotalCents - base * count;
     const created: ReceivableItem[] = Array.from({ length: count }, (_, idx) => {
@@ -776,7 +808,20 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   },
 
   registerDepositAction: (input) => {
-    const today = todayLocal();
+    const actionDate = input.data ? normalizeLocalDate(input.data) : todayLocal();
+    if (input.action === 'receber') {
+      assertDateInOpenMonth(actionDate, 'registrar recebimento de caução');
+    } else if (input.depositId) {
+      const existing = get().deposits.find((d) => d.id === input.depositId);
+      if (existing) {
+        assertDateInOpenMonth(
+          existing.dataEncerramento ?? existing.dataRecebimento,
+          'alterar caução de mês fechado'
+        );
+      }
+      assertDateInOpenMonth(actionDate, 'encerrar caução nesta competência');
+    }
+
     set((state) => {
       let deposits = [...state.deposits];
       if (input.action === 'receber') {
@@ -787,7 +832,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
             rentalNumero: input.rentalNumero ?? 'AVULSO',
             clienteNome: input.clienteNome ?? 'Cliente',
             valorCents: input.valorCents,
-            dataRecebimento: today,
+            dataRecebimento: actionDate,
             status: 'retido',
             valorDevolvidoCents: 0,
             valorRetidoCents: 0,
@@ -804,7 +849,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
               status: 'devolvido',
               valorDevolvidoCents: d.valorCents,
               valorRetidoCents: 0,
-              dataEncerramento: today,
+              dataEncerramento: actionDate,
             };
           }
           if (input.action === 'reter_total') {
@@ -814,7 +859,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
               valorDevolvidoCents: 0,
               valorRetidoCents: d.valorCents,
               motivoRetencao: input.motivo || 'Retenção total por avaria/atraso',
-              dataEncerramento: today,
+              dataEncerramento: actionDate,
             };
           }
           const retido = Math.min(d.valorCents, Math.max(0, input.valorCents));
@@ -824,7 +869,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
             valorRetidoCents: retido,
             valorDevolvidoCents: Math.max(0, d.valorCents - retido),
             motivoRetencao: input.motivo || 'Retenção parcial por dano',
-            dataEncerramento: today,
+            dataEncerramento: actionDate,
           };
         });
       }
@@ -838,6 +883,8 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   },
 
   createPayable: (input) => {
+    assertDateInOpenMonth(input.vencimento, 'criar conta a pagar');
+
     const item: PayableItem = {
       id: `pag-${generateId().slice(0, 8)}`,
       codigo: `PAG-2026-${String(Math.floor(1000 + Math.random() * 8999))}`,
@@ -892,6 +939,18 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
 
   releaseDepositsForCancelledRental: (rentalId, rentalNumero, actorName) => {
     const today = todayLocal();
+    const matching = get().deposits.filter(
+      (d) =>
+        d.status === 'retido' &&
+        (d.rentalId === rentalId || d.rentalNumero === rentalNumero)
+    );
+    if (matching.length > 0) {
+      assertDateInOpenMonth(today, 'liberar caução por cancelamento');
+      for (const dep of matching) {
+        assertDateInOpenMonth(dep.dataRecebimento, 'alterar caução de competência fechada');
+      }
+    }
+
     let updatedCount = 0;
     set((state) => {
       const deposits = state.deposits.map((d) => {
@@ -931,6 +990,21 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   payPayable: (input) => {
     const current = get().payables.find((p) => p.id === input.payableId);
     if (!current || input.valorCents <= 0) return;
+
+    assertDateInOpenMonth(input.dataPagamento, 'registrar pagamento de conta a pagar');
+    assertDateInOpenMonth(
+      current.dataPagamento ?? current.vencimento,
+      'baixar conta a pagar de competência fechada'
+    );
+
+    const nextPaidTotal = Math.min(current.valorCents, current.valorPagoCents + input.valorCents);
+    if (nextPaidTotal >= current.valorCents && current.recorrencia !== 'unica') {
+      const nextVenc =
+        current.recorrencia === 'mensal'
+          ? addMonthsIso(current.vencimento, 1)
+          : addDaysIso(current.vencimento, 7);
+      assertDateInOpenMonth(nextVenc, 'gerar próxima parcela recorrente em competência fechada');
+    }
 
     set((state) => {
       let extraNext: PayableItem | null = null;
@@ -982,6 +1056,14 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   },
 
   refundPayable: (payableId, motivo, actorName) => {
+    const current = get().payables.find((p) => p.id === payableId);
+    if (current) {
+      assertDateInOpenMonth(
+        current.dataPagamento ?? current.vencimento,
+        'estornar conta a pagar'
+      );
+    }
+
     set((state) => {
       const next = {
         ...state,
@@ -1059,6 +1141,35 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   },
 
   toggleReconcile: (kind, id, actorName) => {
+    const stateSnapshot = get();
+    if (kind === 'pagar') {
+      const payable = stateSnapshot.payables.find((p) => p.id === id);
+      if (payable) {
+        assertDateInOpenMonth(
+          payable.dataPagamento ?? payable.vencimento,
+          'alterar conciliação bancária de lançamento'
+        );
+      }
+    } else {
+      const manual = stateSnapshot.manualReceivables.find((m) => m.id === id);
+      let targetDate = manual ? (manual.dataPagamento ?? manual.vencimento) : undefined;
+      if (!targetDate) {
+        const computed = buildAllReceivables({
+          rentals: useRentalsStore.getState().rentals,
+          addendums: useAdvancedRentalsStore.getState().addendums,
+          sales: usePdvStore.getState().sales,
+          manualReceivables: stateSnapshot.manualReceivables,
+          linkedOverrides: stateSnapshot.linkedOverrides,
+          rentalRules: useAccessStore.getState().rentalRules,
+          todayIso: todayLocal(),
+        }).find((r) => r.id === id);
+        targetDate =
+          stateSnapshot.linkedOverrides[id]?.dataPagamento ??
+          (computed ? (computed.dataPagamento ?? computed.vencimento) : undefined);
+      }
+      assertDateInOpenMonth(targetDate, 'alterar conciliação bancária de lançamento');
+    }
+
     set((state) => {
       let next: PersistedFinanceState;
       if (kind === 'pagar') {
@@ -1157,6 +1268,11 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   },
 
   markStatementReconciled: (lineId, docCodigo) => {
+    const line = get().statementLines.find((l) => l.id === lineId);
+    if (line) {
+      assertDateInOpenMonth(line.data, 'conciliar linha de extrato');
+    }
+
     set((state) => {
       const next = {
         ...state,
@@ -1179,6 +1295,9 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
     );
     if (alreadyPaid) return;
     const today = todayLocal();
+    assertDateInOpenMonth(commission.periodoMes, 'pagar comissão de competência fechada');
+    assertDateInOpenMonth(today, 'registrar pagamento de comissão na data de hoje');
+
     set((state) => {
       const paidEntry: CommissionPayout = {
         ...commission,

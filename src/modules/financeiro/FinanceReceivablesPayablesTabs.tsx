@@ -267,8 +267,17 @@ export const FinanceReceivablesTab: React.FC<{
                           <button
                             type="button"
                             onClick={() => {
-                              refundReceivable(item.id, 'Estorno operacional', actorName);
-                              onNotify(`${item.codigo} estornado com registro em auditoria.`, 'warning');
+                              try {
+                                refundReceivable(item.id, 'Estorno operacional', actorName);
+                                onNotify(`${item.codigo} estornado com registro em auditoria.`, 'warning');
+                              } catch (err) {
+                                onNotify(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Não foi possível estornar o lançamento.',
+                                  'warning'
+                                );
+                              }
                             }}
                             title="Estornar lançamento"
                             className="p-1.5 rounded-lg bg-[#F1F5FC] text-[#526082] hover:bg-[#FEE2E2] hover:text-[#B91C1C] cursor-pointer"
@@ -445,23 +454,30 @@ export const FinanceReceivablesTab: React.FC<{
             e.preventDefault();
             const totalCents = parseBRLToCents(newTotal) ?? 0;
             if (!newClient.trim() || totalCents <= 0) return;
-            createManualReceivables({
-              clienteNome: newClient.trim(),
-              clienteTelefone: newPhone.trim(),
-              descricao: newDesc.trim() || 'Cobrança avulsa',
-              valorTotalCents: totalCents,
-              parcelas: newParcelas,
-              primeiroVencimento: newDue,
-              jurosPercentMes: 2,
-              multaPercent: 2,
-              contaId: payAccountId,
-              actorName,
-            });
-            setNewClient('');
-            setNewPhone('');
-            setNewDesc('');
-            setNewOpen(false);
-            onNotify('Cobrança lançada em Contas a receber!', 'success');
+            try {
+              createManualReceivables({
+                clienteNome: newClient.trim(),
+                clienteTelefone: newPhone.trim(),
+                descricao: newDesc.trim() || 'Cobrança avulsa',
+                valorTotalCents: totalCents,
+                parcelas: newParcelas,
+                primeiroVencimento: newDue,
+                jurosPercentMes: 2,
+                multaPercent: 2,
+                contaId: payAccountId,
+                actorName,
+              });
+              setNewClient('');
+              setNewPhone('');
+              setNewDesc('');
+              setNewOpen(false);
+              onNotify('Cobrança lançada em Contas a receber!', 'success');
+            } catch (err) {
+              onNotify(
+                err instanceof Error ? err.message : 'Não foi possível lançar a cobrança.',
+                'warning'
+              );
+            }
           }}
           className="flex flex-col gap-3"
         >
@@ -553,16 +569,23 @@ export const FinanceDepositsTab: React.FC<{
             e.preventDefault();
             const cents = parseBRLToCents(valText) ?? 0;
             if (!clientName.trim() || cents <= 0) return;
-            registerDepositAction({
-              action: 'receber',
-              rentalNumero: rentalNum.trim() || 'AVULSO',
-              clienteNome: clientName.trim(),
-              valorCents: cents,
-              contaId: accounts[1]?.id ?? 'acc-banco',
-              actorName,
-            });
-            setClientName('');
-            onNotify('Caução registrada em custódia!', 'success');
+            try {
+              registerDepositAction({
+                action: 'receber',
+                rentalNumero: rentalNum.trim() || 'AVULSO',
+                clienteNome: clientName.trim(),
+                valorCents: cents,
+                contaId: accounts[1]?.id ?? 'acc-banco',
+                actorName,
+              });
+              setClientName('');
+              onNotify('Caução registrada em custódia!', 'success');
+            } catch (err) {
+              onNotify(
+                err instanceof Error ? err.message : 'Não foi possível registrar a caução.',
+                'warning'
+              );
+            }
           }}
           className="flex flex-col gap-3"
         >
@@ -605,14 +628,23 @@ export const FinanceDepositsTab: React.FC<{
                       size="sm"
                       variant="secondary"
                       onClick={() => {
-                        registerDepositAction({
-                          action: 'devolver',
-                          depositId: dep.id,
-                          valorCents: dep.valorCents,
-                          contaId: dep.contaId,
-                          actorName,
-                        });
-                        onNotify(`Caução de ${dep.clienteNome} devolvida integralmente!`, 'success');
+                        try {
+                          registerDepositAction({
+                            action: 'devolver',
+                            depositId: dep.id,
+                            valorCents: dep.valorCents,
+                            contaId: dep.contaId,
+                            actorName,
+                          });
+                          onNotify(`Caução de ${dep.clienteNome} devolvida integralmente!`, 'success');
+                        } catch (err) {
+                          onNotify(
+                            err instanceof Error
+                              ? err.message
+                              : 'Não foi possível devolver a caução.',
+                            'warning'
+                          );
+                        }
                       }}
                     >
                       Devolver
@@ -647,16 +679,23 @@ export const FinanceDepositsTab: React.FC<{
             const cents = parseBRLToCents(retainAmount) ?? 0;
             const dep = deposits.find((d) => d.id === retainTargetId);
             if (!dep) return;
-            registerDepositAction({
-              action: cents >= dep.valorCents ? 'reter_total' : 'reter_parcial',
-              depositId: dep.id,
-              valorCents: cents,
-              motivo: retainReason,
-              contaId: dep.contaId,
-              actorName,
-            });
-            setRetainTargetId(null);
-            onNotify('Retenção de caução registrada!', 'warning');
+            try {
+              registerDepositAction({
+                action: cents >= dep.valorCents ? 'reter_total' : 'reter_parcial',
+                depositId: dep.id,
+                valorCents: cents,
+                motivo: retainReason,
+                contaId: dep.contaId,
+                actorName,
+              });
+              setRetainTargetId(null);
+              onNotify('Retenção de caução registrada!', 'warning');
+            } catch (err) {
+              onNotify(
+                err instanceof Error ? err.message : 'Não foi possível reter a caução.',
+                'warning'
+              );
+            }
           }}
           className="flex flex-col gap-3"
         >
@@ -797,20 +836,29 @@ export const FinancePayablesTab: React.FC<{
                           <ZincButton
                             size="sm"
                             onClick={() => {
-                              payPayable({
-                                payableId: p.id,
-                                valorCents: p.saldoAbertoCents,
-                                metodo: 'pix',
-                                contaId: p.contaId ?? accId,
-                                dataPagamento: todayLocal(),
-                                actorName,
-                              });
-                              onNotify(
-                                p.recorrencia !== 'unica'
-                                  ? 'Despesa paga e próxima recorrência agendada!'
-                                  : 'Despesa paga com sucesso!',
-                                'success'
-                              );
+                              try {
+                                payPayable({
+                                  payableId: p.id,
+                                  valorCents: p.saldoAbertoCents,
+                                  metodo: 'pix',
+                                  contaId: p.contaId ?? accId,
+                                  dataPagamento: todayLocal(),
+                                  actorName,
+                                });
+                                onNotify(
+                                  p.recorrencia !== 'unica'
+                                    ? 'Despesa paga e próxima recorrência agendada!'
+                                    : 'Despesa paga com sucesso!',
+                                  'success'
+                                );
+                              } catch (err) {
+                                onNotify(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Não foi possível pagar a despesa.',
+                                  'warning'
+                                );
+                              }
                             }}
                           >
                             Pagar
@@ -820,8 +868,17 @@ export const FinancePayablesTab: React.FC<{
                           <button
                             type="button"
                             onClick={() => {
-                              refundPayable(p.id, 'Cancelamento/estorno manual', actorName);
-                              onNotify('Despesa estornada.', 'warning');
+                              try {
+                                refundPayable(p.id, 'Cancelamento/estorno manual', actorName);
+                                onNotify('Despesa estornada.', 'warning');
+                              } catch (err) {
+                                onNotify(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Não foi possível estornar a despesa.',
+                                  'warning'
+                                );
+                              }
                             }}
                             title="Estornar"
                             className="p-1.5 rounded-lg bg-[#F1F5FC] text-[#526082] hover:bg-[#FEE2E2] hover:text-[#B91C1C] cursor-pointer"
@@ -850,21 +907,28 @@ export const FinancePayablesTab: React.FC<{
             const cents = parseBRLToCents(valText) ?? 0;
             if (!desc.trim() || cents <= 0) return;
             const sup = suppliers.find((s) => s.id === supId);
-            createPayable({
-              supplierId: sup?.id,
-              supplierNome: sup?.nome,
-              descricao: desc.trim(),
-              categoria: cat,
-              centroCusto: center,
-              vencimento: due,
-              valorCents: cents,
-              recorrencia: recor,
-              contaId: accId,
-              actorName,
-            });
-            setDesc('');
-            setNewOpen(false);
-            onNotify('Despesa lançada em Contas a pagar!', 'success');
+            try {
+              createPayable({
+                supplierId: sup?.id,
+                supplierNome: sup?.nome,
+                descricao: desc.trim(),
+                categoria: cat,
+                centroCusto: center,
+                vencimento: due,
+                valorCents: cents,
+                recorrencia: recor,
+                contaId: accId,
+                actorName,
+              });
+              setDesc('');
+              setNewOpen(false);
+              onNotify('Despesa lançada em Contas a pagar!', 'success');
+            } catch (err) {
+              onNotify(
+                err instanceof Error ? err.message : 'Não foi possível lançar a despesa.',
+                'warning'
+              );
+            }
           }}
           className="flex flex-col gap-3"
         >

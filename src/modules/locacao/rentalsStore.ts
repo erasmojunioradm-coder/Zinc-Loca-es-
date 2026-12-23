@@ -18,6 +18,10 @@ import type { CatalogItem } from '../catalogo/types';
 import { isSha256Hex, sha256HexSync } from '../contratos/contractHash';
 import { validateCouponForRental } from '../fidelizacao/loyaltyEngine';
 import { useLoyaltyStore } from '../fidelizacao/loyaltyStore';
+import {
+  assertDateInOpenMonth,
+  checkDateInOpenMonth,
+} from '../financeiro/accountantStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import type { ThemeKit } from '../kits_galeria/types';
 import { computeTieredCancellation } from './advanced/advancedCalculations';
@@ -422,6 +426,20 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       throw new Error(dateError);
     }
 
+    if (input.status !== 'cancelada') {
+      const creationDate = options?.todayIso ?? todayLocal();
+      assertDateInOpenMonth(creationDate, 'criar locação nesta competência');
+      if (input.saldoCents > 0 && input.vencimentoSaldo) {
+        assertDateInOpenMonth(
+          input.vencimentoSaldo,
+          'lançar locação com vencimento do saldo em mês fechado'
+        );
+      }
+      for (const pg of input.pagamentos) {
+        assertDateInOpenMonth(pg.data, 'registrar pagamento inicial em mês fechado');
+      }
+    }
+
     // 1. Validação da permissão sensível maxDescontoPercent
     const baseSubtotalCents =
       input.itens.reduce((sum, item) => sum + item.valorUnitarioCents * item.quantidade, 0) ||
@@ -599,6 +617,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   },
 
   duplicateRental: (id, actorName) => {
+    assertDateInOpenMonth(todayLocal(), 'duplicar locação no mês atual');
     const orig = get().rentals.find((r) => r.id === id);
     if (!orig) return null;
     const now = new Date().toISOString();
@@ -677,6 +696,9 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
 
   recordPayment: (rentalId, entries, actorName) => {
     if (!entries.length) return;
+    for (const entry of entries) {
+      assertDateInOpenMonth(entry.data, 'registrar pagamento de locação');
+    }
     set((state) => {
       const rentals = state.rentals.map((r) => {
         if (r.id !== rentalId || r.status === 'cancelada') return r;
@@ -902,6 +924,20 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       };
     }
 
+    if (totalDamagesCents > 0 && !shouldWaiveDamages) {
+      const damageMonthCheck = checkDateInOpenMonth(
+        rental.dataDevolucaoPrevista || todayLocal(),
+        'lançar cobrança de avarias em competência fechada'
+      );
+      if (!damageMonthCheck.ok) {
+        return {
+          ok: false,
+          error: damageMonthCheck.error,
+          totalDamagesCents: 0,
+        };
+      }
+    }
+
     // Fase 2: aplica efeitos em manutenção, catálogo e notas somente após autorização confirmada
     for (const effect of pendingEffects) {
       if (effect.broken > 0) {
@@ -1083,6 +1119,14 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   },
 
   applyAddendumUpdate: (input) => {
+    const targetRental = get().rentals.find((r) => r.id === input.rentalId);
+    if (targetRental && targetRental.status !== 'cancelada' && input.diferencaCents !== 0) {
+      assertDateInOpenMonth(
+        targetRental.vencimentoSaldo,
+        'alterar valores de locação em competência fechada'
+      );
+      assertDateInOpenMonth(todayLocal(), 'registrar ajuste financeiro de aditivo');
+    }
     set((state) => {
       const rentals = state.rentals.map((r) => {
         if (r.id !== input.rentalId || r.status === 'cancelada') return r;
@@ -1191,7 +1235,46 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     }
 
     const rules = options?.rules ?? useAccessStore.getState().rentalRules;
-    const summary = computeRentalCancellationSummary(rental, rules, options?.todayIso);
+    const cancelTodayIso = options?.todayIso ?? todayLocal();
+    const summary = computeRentalCancellationSummary(rental, rules, cancelTodayIso);
+
+    for (const pg of rental.pagamentos) {
+      const pgMonthCheck = checkDateInOpenMonth(
+        pg.data,
+        'cancelar locação com pagamentos em competência fechada'
+      );
+      if (!pgMonthCheck.ok) {
+        return { ok: false, error: pgMonthCheck.error };
+      }
+    }
+    if (rental.totalCents > 0) {
+      const vencCheck = checkDateInOpenMonth(
+        rental.vencimentoSaldo,
+        'cancelar locação com título em competência fechada'
+      );
+      if (!vencCheck.ok) {
+        return { ok: false, error: vencCheck.error };
+      }
+      if (rental.sinalSugeridoCents > 0) {
+        const createdCheck = checkDateInOpenMonth(
+          rental.criadoEm,
+          'cancelar locação com lançamento em competência fechada'
+        );
+        if (!createdCheck.ok) {
+          return { ok: false, error: createdCheck.error };
+        }
+      }
+    }
+    if (summary.reembolsoTotalCents > 0 || rental.caucaoCents > 0) {
+      const refundDateCheck = checkDateInOpenMonth(
+        cancelTodayIso,
+        'lançar reembolso ou liberação de caução em competência fechada'
+      );
+      if (!refundDateCheck.ok) {
+        return { ok: false, error: refundDateCheck.error };
+      }
+    }
+
     const fmt = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`;
     const detailParts = [
       `Motivo: ${reason}`,

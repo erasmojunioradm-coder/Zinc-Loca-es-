@@ -1,10 +1,84 @@
 import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
+import { normalizeToLocalDate } from '../../shared/utils/dates';
 import type { Cents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
+import {
+  hasModuleAction,
+  hasSensitivePermission,
+  logPermissionDenial,
+} from '../acesso/permissions';
 
 export const ACCOUNTANT_STORAGE_KEY = 'zinc_contador_v1';
+
+export class ClosedMonthError extends Error {
+  readonly monthPrefix: string;
+
+  constructor(monthPrefix: string, message: string) {
+    super(message);
+    this.name = 'ClosedMonthError';
+    this.monthPrefix = monthPrefix;
+  }
+}
+
+export function extractMonthPrefix(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const ymMatch = trimmed.match(/^(\d{4})-(0[1-9]|1[0-2])(?:$|[-T])/);
+  if (ymMatch) {
+    return `${ymMatch[1]}-${ymMatch[2]}`;
+  }
+  const brMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (brMatch) {
+    const monthNum = Number(brMatch[2]);
+    if (monthNum >= 1 && monthNum <= 12) {
+      return `${brMatch[3]}-${String(monthNum).padStart(2, '0')}`;
+    }
+  }
+  const norm = normalizeToLocalDate(trimmed);
+  if (/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(norm)) {
+    return norm.slice(0, 7);
+  }
+  return null;
+}
+
+export function formatMonthPrefixBR(monthPrefix: string): string {
+  const [year, month] = monthPrefix.split('-');
+  if (!year || !month) return monthPrefix;
+  return `${month}/${year}`;
+}
+
+export function canManageClosedMonths(): boolean {
+  return hasSensitivePermission('verFinanceiro') && hasModuleAction('financeiro', 'editar');
+}
+
+export function checkDateInOpenMonth(
+  dateLike: string | undefined | null,
+  actionDescription: string
+): { ok: true } | { ok: false; monthPrefix: string; error: string } {
+  const monthPrefix = extractMonthPrefix(dateLike);
+  if (!monthPrefix) return { ok: true };
+  if (!useAccountantStore.getState().isMonthClosed(monthPrefix)) {
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    monthPrefix,
+    error: `Competência ${formatMonthPrefixBR(monthPrefix)} está fechada na contabilidade. Não é possível ${actionDescription}. Solicite a reabertura em Financeiro → Pacote do Contador (com permissão e justificativa) para alterar lançamentos.`,
+  };
+}
+
+export function assertDateInOpenMonth(
+  dateLike: string | undefined | null,
+  actionDescription: string
+): void {
+  const res = checkDateInOpenMonth(dateLike, actionDescription);
+  if (!res.ok) {
+    throw new ClosedMonthError(res.monthPrefix, res.error);
+  }
+}
 
 export interface AccountChartEntry {
   id: string;
@@ -116,7 +190,7 @@ export interface AccountantStoreState extends PersistedAccountantState {
     receitaBrutaCents: Cents;
     despesasTotaisCents: Cents;
     resultadoLiquidoCents: Cents;
-  }) => void;
+  }) => { ok: boolean; error?: string };
   reopenMonth: (input: {
     monthPrefix: string;
     actorName: string;
@@ -192,6 +266,18 @@ export const useAccountantStore = create<AccountantStoreState>((set, get) => ({
   },
 
   closeMonth: (input) => {
+    if (!canManageClosedMonths()) {
+      logPermissionDenial(
+        'Fechar mês contábil',
+        `Tentativa de fechamento da competência ${input.monthPrefix} por ${input.actorName}`
+      );
+      return {
+        ok: false,
+        error:
+          'Permissão negada: seu perfil não possui autorização para fechar competências contábeis.',
+      };
+    }
+
     const closedAtIso = new Date().toISOString();
     const record: ClosedMonthRecord = {
       monthPrefix: input.monthPrefix,
@@ -226,9 +312,23 @@ export const useAccountantStore = create<AccountantStoreState>((set, get) => ({
     } catch {
       // Ignora fora do contexto completo
     }
+
+    return { ok: true };
   },
 
   reopenMonth: (input) => {
+    if (!canManageClosedMonths()) {
+      logPermissionDenial(
+        'Reabrir mês contábil',
+        `Tentativa de reabertura da competência ${input.monthPrefix} por ${input.actorName}`
+      );
+      return {
+        ok: false,
+        error:
+          'Permissão negada: seu perfil não possui autorização para reabrir competências fechadas.',
+      };
+    }
+
     const justification = input.justification.trim();
     if (justification.length < 5) {
       return {
