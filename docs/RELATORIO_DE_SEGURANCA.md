@@ -123,7 +123,7 @@ Conforme a navegação principal (`src/design/tokens.ts` e `src/App.tsx`):
 
 Itens identificados no estado atual que exigem etapas próprias de engenharia:
 1. **Migração integral do armazenamento para SQLite**: Transferir os stores de negócio atualmente persistidos em `localStorage` para uso primário de leitura e escrita transacional em SQLite (`electron/sqliteBridge.ts`).
-2. **Auditoria de dependências (`npm audit`)**: Avaliar e atualizar pacotes de desenvolvimento/runtime compatíveis sem quebrar a compilação.
+2. **Auditoria de dependências (`npm audit`)**: Atualizações compatíveis já aplicadas (`vite@8.4.5`, `@vitejs/plugin-react@6.4.0`, `zustand@5.1.1`, `electron-builder@26.18.1` e `electron-updater@6.8.12`, sem `--force`). Permanecem **11 alertas transitivos** (5 altos e 6 moderados) originados em `tar@7.5.24`, `plist@3.1.0`, `minimatch@9/10` e `semver@7.7.4` dentro de `electron-builder` (empacotamento em desenvolvimento) e `electron-updater` (`semver ~7.7.3`), aguardando liberação estável do ramo `v27`/`v7` pelos mantenedores.
 3. **Assinatura digital dos instaladores**: Configurar certificado Authenticode (`.exe`) e assinatura GPG (`.deb`) na esteira de release.
 4. **Recursos ainda não implementados no produto**: Sincronização multiusuário/multicaixa em rede local, editor 2D interativo de layout de salão e assinatura eletrônica remota via link externo.
 

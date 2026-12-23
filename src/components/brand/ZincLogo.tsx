@@ -47,7 +47,6 @@ export const ZincLogo: React.FC<ZincLogoProps> = ({
           <img
             src={src}
             alt="ZiNC Decor & Festas"
-            referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className={`w-full aspect-[4/3] object-contain block mx-auto transition-transform duration-200 ${
               isCustomLogo ? '' : 'scale-[1.54]'
