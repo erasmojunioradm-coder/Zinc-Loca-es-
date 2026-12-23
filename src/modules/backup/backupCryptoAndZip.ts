@@ -183,13 +183,24 @@ export async function decodeAndVerifyBackupEnvelope(input: {
   }
 }
 
+export interface ZipContractAttachmentEntry {
+  storageKey: string;
+  fileName: string;
+  mimeType: string;
+  savedAtIso: string;
+  sha256: string;
+  bytes: Uint8Array;
+}
+
 export function buildBackupZipBytes(input: {
   fileNameBase: string;
   envelopeJson: string;
   zincVersion: string;
   schemaVersion: number;
   createdAtIso: string;
+  attachments?: ZipContractAttachmentEntry[];
 }): Uint8Array {
+  const attachments = input.attachments ?? [];
   const manifest = JSON.stringify(
     {
       produto: 'ZiNC Decor & Festas',
@@ -197,23 +208,38 @@ export function buildBackupZipBytes(input: {
       migracaoBanco: input.schemaVersion,
       criadoEm: input.createdAtIso,
       arquivoBanco: 'zinc-database-snapshot.json',
+      anexosContratos: attachments.map((a) => ({
+        storageKey: a.storageKey,
+        fileName: a.fileName,
+        mimeType: a.mimeType,
+        sizeBytes: a.bytes.byteLength,
+        sha256: a.sha256,
+        savedAtIso: a.savedAtIso,
+      })),
     },
     null,
     2
   );
-  const readme = `Backup ZiNC Decor & Festas\nGerado em: ${input.createdAtIso}\nVersão: v${input.zincVersion}\nPara restaurar, abra Administração > Backup e escolha Importar backup.\n`;
-  return createStoredZip([
+  const readme = `Backup ZiNC Decor & Festas\nGerado em: ${input.createdAtIso}\nVersão: v${input.zincVersion}\nAnexos de contratos incluídos: ${attachments.length}\nPara restaurar, abra Administração > Backup e escolha Importar backup.\n`;
+  const zipEntries: Array<{ name: string; content: string | Uint8Array }> = [
     { name: 'manifest.json', content: manifest },
     { name: 'zinc-database-snapshot.json', content: input.envelopeJson },
     { name: 'LEIAME.txt', content: readme },
-  ]);
+    ...attachments.map((a) => ({
+      name: `anexos-contratos/${a.storageKey}`,
+      content: a.bytes,
+    })),
+  ];
+  return createStoredZip(zipEntries);
 }
 
 /**
- * Extrai `zinc-database-snapshot.json` de arquivos `.zip` gerados pelo ZiNC
- * (método STORE 0, compatível offline com navegador e Node).
+ * Extrai entradas de arquivo `.zip` gerado pelo ZiNC (método STORE 0).
  */
-export function extractSnapshotJsonFromStoredZip(zipBytes: Uint8Array): string | null {
+function iterStoredZipEntries(
+  zipBytes: Uint8Array,
+  visitor: (fileName: string, contentBytes: Uint8Array) => boolean | void
+): void {
   const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
   let offset = 0;
   while (offset + 30 <= zipBytes.length) {
@@ -229,15 +255,75 @@ export function extractSnapshotJsonFromStoredZip(zipBytes: Uint8Array): string |
     const dataStart = nameStart + nameLen + extraLen;
     if (dataStart + compSize > zipBytes.length) break;
     const fileName = new TextDecoder().decode(zipBytes.subarray(nameStart, nameStart + nameLen));
-    if (
-      fileName === 'zinc-database-snapshot.json' &&
-      compression === 0 &&
-      (flags & 0x0008) === 0 &&
-      compSize === uncompSize
-    ) {
-      return new TextDecoder().decode(zipBytes.subarray(dataStart, dataStart + compSize));
+    if (compression === 0 && (flags & 0x0008) === 0 && compSize === uncompSize) {
+      const shouldStop = visitor(fileName, zipBytes.subarray(dataStart, dataStart + compSize));
+      if (shouldStop) return;
     }
     offset = dataStart + compSize;
   }
-  return null;
+}
+
+/**
+ * Extrai `zinc-database-snapshot.json` de arquivos `.zip` gerados pelo ZiNC
+ * (método STORE 0, compatível offline com navegador e Node).
+ */
+export function extractSnapshotJsonFromStoredZip(zipBytes: Uint8Array): string | null {
+  let result: string | null = null;
+  iterStoredZipEntries(zipBytes, (fileName, contentBytes) => {
+    if (fileName === 'zinc-database-snapshot.json') {
+      result = new TextDecoder().decode(contentBytes);
+      return true;
+    }
+  });
+  return result;
+}
+
+/**
+ * Extrai anexos de contratos (`anexos-contratos/*`) e metadados do `manifest.json` de um `.zip` do ZiNC.
+ */
+export function extractAttachmentsFromStoredZip(
+  zipBytes: Uint8Array
+): ZipContractAttachmentEntry[] {
+  const rawFiles = new Map<string, Uint8Array>();
+  let manifestMeta: Array<{
+    storageKey?: string;
+    fileName?: string;
+    mimeType?: string;
+    savedAtIso?: string;
+    sha256?: string;
+  }> = [];
+
+  iterStoredZipEntries(zipBytes, (fileName, contentBytes) => {
+    if (fileName === 'manifest.json') {
+      try {
+        const parsed = JSON.parse(new TextDecoder().decode(contentBytes)) as {
+          anexosContratos?: typeof manifestMeta;
+        };
+        if (Array.isArray(parsed.anexosContratos)) {
+          manifestMeta = parsed.anexosContratos;
+        }
+      } catch {}
+      return;
+    }
+    if (fileName.startsWith('anexos-contratos/') && fileName.length > 'anexos-contratos/'.length) {
+      const key = fileName.slice('anexos-contratos/'.length);
+      if (!key.includes('/') && !key.includes('\\') && !key.includes('..')) {
+        rawFiles.set(key, new Uint8Array(contentBytes));
+      }
+    }
+  });
+
+  const entries: ZipContractAttachmentEntry[] = [];
+  for (const [storageKey, bytes] of rawFiles.entries()) {
+    const meta = manifestMeta.find((m) => m.storageKey === storageKey);
+    entries.push({
+      storageKey,
+      fileName: meta?.fileName || storageKey,
+      mimeType: meta?.mimeType || 'application/octet-stream',
+      savedAtIso: meta?.savedAtIso || new Date().toISOString(),
+      sha256: meta?.sha256 || '',
+      bytes,
+    });
+  }
+  return entries;
 }

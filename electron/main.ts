@@ -18,6 +18,8 @@ import {
   UpdateInstallPayloadSchema,
   ExtraFolderBackupSchema,
   ReadBackupFileSchema,
+  ContractAttachmentKeySchema,
+  ContractAttachmentSaveSchema,
   WhatsAppSendPayloadSchema,
   RepoCreatePayloadSchema,
   RepoGetByIdPayloadSchema,
@@ -401,6 +403,173 @@ function registerIpcHandlers(): void {
     }
   });
 
+  const getSignedAttachmentsDir = (): string => {
+    const dir = path.join(app.getPath('userData'), 'contratos-assinados');
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    return dir;
+  };
+
+  const resolveAttachmentPathSafe = (storageKey: string): string | null => {
+    const dir = path.resolve(getSignedAttachmentsDir());
+    const safeName = path.basename(storageKey);
+    const resolved = path.resolve(path.join(dir, safeName));
+    if (!resolved.startsWith(`${dir}${path.sep}`)) return null;
+    return resolved;
+  };
+
+  ipcMain.handle('zinc:contract:saveAttachment', async (event, rawPayload: unknown) => {
+    if (event.sender !== mainWindow?.webContents) {
+      throw new Error('Acesso negado: origem IPC não autorizada.');
+    }
+    const payload = ContractAttachmentSaveSchema.parse(rawPayload);
+    const filePath = resolveAttachmentPathSafe(payload.storageKey);
+    if (!filePath) {
+      return { ok: false, error: 'Caminho de destino inválido.' };
+    }
+    const buffer = Buffer.from(payload.contentBase64, 'base64');
+    if (buffer.byteLength <= 0 || buffer.byteLength > 15 * 1024 * 1024) {
+      return { ok: false, error: 'Tamanho de arquivo inválido (limite máximo: 15 MB).' };
+    }
+    const tempPath = `${filePath}.${Date.now()}.tmp`;
+    try {
+      fs.writeFileSync(tempPath, buffer);
+      fs.renameSync(tempPath, filePath);
+      const metaPath = `${filePath}.meta.json`;
+      fs.writeFileSync(
+        metaPath,
+        JSON.stringify({
+          storageKey: path.basename(filePath),
+          fileName: path.basename(payload.fileName),
+          mimeType: payload.mimeType,
+          sizeBytes: buffer.byteLength,
+          savedAtIso: new Date().toISOString(),
+        }),
+        'utf-8'
+      );
+      return { ok: true, storageKey: path.basename(filePath) };
+    } catch (err) {
+      if (fs.existsSync(tempPath)) {
+        try {
+          fs.unlinkSync(tempPath);
+        } catch {}
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      return { ok: false, error: `Falha ao salvar anexo em disco: ${message}` };
+    }
+  });
+
+  ipcMain.handle('zinc:contract:readAttachment', async (event, rawPayload: unknown) => {
+    if (event.sender !== mainWindow?.webContents) {
+      throw new Error('Acesso negado: origem IPC não autorizada.');
+    }
+    const payload = ContractAttachmentKeySchema.parse(rawPayload);
+    const filePath = resolveAttachmentPathSafe(payload.storageKey);
+    if (!filePath || !fs.existsSync(filePath)) {
+      return { ok: false, error: 'Arquivo assinado não encontrado em disco.' };
+    }
+    try {
+      const stat = fs.statSync(filePath);
+      if (!stat.isFile() || stat.size > 15 * 1024 * 1024) {
+        return { ok: false, error: 'Arquivo assinado inválido ou acima do limite.' };
+      }
+      const buf = fs.readFileSync(filePath);
+      let fileName = path.basename(filePath);
+      let mimeType = 'application/octet-stream';
+      const metaPath = `${filePath}.meta.json`;
+      if (fs.existsSync(metaPath)) {
+        try {
+          const meta = JSON.parse(fs.readFileSync(metaPath, 'utf-8')) as {
+            fileName?: string;
+            mimeType?: string;
+          };
+          if (meta.fileName) fileName = meta.fileName;
+          if (meta.mimeType) mimeType = meta.mimeType;
+        } catch {}
+      }
+      return {
+        ok: true,
+        fileName,
+        mimeType,
+        contentBase64: buf.toString('base64'),
+      };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { ok: false, error: `Falha ao ler anexo em disco: ${message}` };
+    }
+  });
+
+  ipcMain.handle('zinc:contract:listAttachments', async (event) => {
+    if (event.sender !== mainWindow?.webContents) {
+      throw new Error('Acesso negado: origem IPC não autorizada.');
+    }
+    try {
+      const dir = getSignedAttachmentsDir();
+      const files = fs
+        .readdirSync(dir)
+        .filter((f) => !f.endsWith('.meta.json') && !f.endsWith('.tmp'));
+      const items: Array<{
+        storageKey: string;
+        fileName: string;
+        mimeType: string;
+        savedAtIso: string;
+        contentBase64: string;
+      }> = [];
+      for (const name of files) {
+        const parsed = ContractAttachmentKeySchema.safeParse({ storageKey: name });
+        if (!parsed.success) continue;
+        const filePath = resolveAttachmentPathSafe(name);
+        if (!filePath || !fs.existsSync(filePath)) continue;
+        const stat = fs.statSync(filePath);
+        if (!stat.isFile() || stat.size > 15 * 1024 * 1024) continue;
+        let fileName = name;
+        let mimeType = 'application/octet-stream';
+        let savedAtIso = stat.mtime.toISOString();
+        const metaPath = `${filePath}.meta.json`;
+        if (fs.existsSync(metaPath)) {
+          try {
+            const meta = JSON.parse(fs.readFileSync(metaPath, 'utf-8')) as {
+              fileName?: string;
+              mimeType?: string;
+              savedAtIso?: string;
+            };
+            if (meta.fileName) fileName = meta.fileName;
+            if (meta.mimeType) mimeType = meta.mimeType;
+            if (meta.savedAtIso) savedAtIso = meta.savedAtIso;
+          } catch {}
+        }
+        items.push({
+          storageKey: name,
+          fileName,
+          mimeType,
+          savedAtIso,
+          contentBase64: fs.readFileSync(filePath).toString('base64'),
+        });
+      }
+      return { ok: true, items };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { ok: false, error: `Falha ao listar anexos em disco: ${message}` };
+    }
+  });
+
+  ipcMain.handle('zinc:contract:openAttachment', async (event, rawPayload: unknown) => {
+    if (event.sender !== mainWindow?.webContents) {
+      throw new Error('Acesso negado: origem IPC não autorizada.');
+    }
+    const payload = ContractAttachmentKeySchema.parse(rawPayload);
+    const filePath = resolveAttachmentPathSafe(payload.storageKey);
+    if (!filePath || !fs.existsSync(filePath)) {
+      return { ok: false, error: 'Arquivo assinado não encontrado em disco.' };
+    }
+    const openErr = await shell.openPath(filePath);
+    if (openErr) {
+      return { ok: false, error: `Não foi possível abrir o arquivo: ${openErr}` };
+    }
+    return { ok: true };
+  });
+
   ipcMain.handle('zinc:whatsapp:status', (event) => {
     if (event.sender !== mainWindow?.webContents) {
       throw new Error('Acesso negado: origem IPC não autorizada.');
@@ -442,7 +611,7 @@ function registerIpcHandlers(): void {
     }
 
     const digits = parsed.phone.replace(/\D/g, '');
-    const to = digits.startsWith('55') ? digits : `55${digits}`;
+    const to = digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
     if (to.length < 12 || to.length > 15) {
       return {
         ok: false,

@@ -24,7 +24,11 @@ import {
 } from '../../shared/ui';
 import { useAccessStore } from '../acesso/accessStore';
 import { triggerFileDownload } from '../relatorios/exportHelpers';
-import { extractSnapshotJsonFromStoredZip } from './backupCryptoAndZip';
+import {
+  extractAttachmentsFromStoredZip,
+  extractSnapshotJsonFromStoredZip,
+  type ZipContractAttachmentEntry,
+} from './backupCryptoAndZip';
 import { useBackupStore } from './backupStore';
 import { formatBytesReadable, isRemoteVersionNewer } from './githubUpdateService';
 import type { BackupReason, UpdateCheckFrequency } from './types';
@@ -207,6 +211,7 @@ export const BackupAndUpdatePanel: React.FC<{
     let restoredKeys: number | undefined;
     try {
       let envelopeText = '';
+      let zipAttachments: ZipContractAttachmentEntry[] = [];
       if (file.name.toLowerCase().endsWith('.zip')) {
         const buf = new Uint8Array(await file.arrayBuffer());
         const extracted = extractSnapshotJsonFromStoredZip(buf);
@@ -216,6 +221,7 @@ export const BackupAndUpdatePanel: React.FC<{
           return;
         }
         envelopeText = extracted;
+        zipAttachments = extractAttachmentsFromStoredZip(buf);
       } else {
         envelopeText = await file.text();
       }
@@ -223,6 +229,7 @@ export const BackupAndUpdatePanel: React.FC<{
         envelopeJson: envelopeText,
         password: importPassword || undefined,
         actorName,
+        zipAttachments,
       });
       if (!res.ok) {
         onNotify(res.error || 'Arquivo inválido para importação.', 'warning');
@@ -329,17 +336,19 @@ export const BackupAndUpdatePanel: React.FC<{
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <ZincButton
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                const rel = simulateTestUpdate('1.0.1');
-                setWizardOpen(true);
-                onNotify(`Modo de teste ativado: simulando ${rel.tagName}.`, 'info');
-              }}
-            >
-              <Sparkles className="w-3.5 h-3.5" /> Simular 1.0.1
-            </ZincButton>
+            {import.meta.env.DEV && (
+              <ZincButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const rel = simulateTestUpdate('1.0.1');
+                  setWizardOpen(true);
+                  onNotify(`Modo de teste ativado: simulando ${rel.tagName}.`, 'info');
+                }}
+              >
+                <Sparkles className="w-3.5 h-3.5" /> Simular 1.0.1
+              </ZincButton>
+            )}
             {hasValidUpdate && (
               <ZincButton size="sm" onClick={() => setWizardOpen(true)}>
                 Atualizar

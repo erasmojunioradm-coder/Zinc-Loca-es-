@@ -15,6 +15,7 @@ import { useStockStore } from '../estoque/stockStore';
 import { formatBRL } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import type { CatalogItem } from '../catalogo/types';
+import { isSha256Hex, sha256HexSync } from '../contratos/contractHash';
 import { validateCouponForRental } from '../fidelizacao/loyaltyEngine';
 import { useLoyaltyStore } from '../fidelizacao/loyaltyStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
@@ -270,7 +271,8 @@ export interface RentalsStoreState {
     rentalId: string,
     assinaturaCliente: string,
     assinaturaEmpresa: string,
-    actorName: string
+    actorName: string,
+    options?: { hashSha256?: string }
   ) => void;
 
   applyAddendumUpdate: (input: {
@@ -1025,32 +1027,56 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     return { ok: true, totalDamagesCents: appliedDamagesCents };
   },
 
-  signRentalContract: (rentalId, assinaturaCliente, assinaturaEmpresa, actorName) => {
-    const hash = Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10);
+  signRentalContract: (rentalId, assinaturaCliente, assinaturaEmpresa, actorName, options) => {
+    const signedAt = new Date().toISOString();
+    const providedHash = options?.hashSha256?.trim().toLowerCase();
+    const useProvidedHash = isSha256Hex(providedHash);
+
     set((state) => {
-      const rentals = state.rentals.map((r) =>
-        r.id !== rentalId || r.status === 'cancelada'
-          ? r
-          : {
-              ...r,
-              contratoAssinado: true,
-              assinaturaCliente,
-              assinaturaEmpresa,
-              dataAssinatura: new Date().toISOString(),
-              hashContrato: hash,
-              historico: [
-                {
-                  id: `rh-${generateId().slice(0, 6)}`,
-                  dataHora: nowStamp(),
-                  usuario: actorName,
-                  acao: 'Contrato assinado eletronicamente',
-                  detalhe: `Hash de integridade: ${hash}`,
-                },
-                ...r.historico,
-              ],
-              atualizadoEm: new Date().toISOString(),
-            }
-      );
+      const rentals = state.rentals.map((r) => {
+        if (r.id !== rentalId || r.status === 'cancelada') return r;
+        const hash = useProvidedHash
+          ? (providedHash as string)
+          : sha256HexSync(
+              JSON.stringify({
+                rentalId: r.id,
+                numero: r.numero,
+                clienteId: r.clienteId,
+                clienteNome: r.clienteNome,
+                totalCents: r.totalCents,
+                dataRetirada: r.dataRetirada,
+                dataEvento: r.dataEvento,
+                dataDevolucaoPrevista: r.dataDevolucaoPrevista,
+                itens: r.itens.map((i) => ({
+                  id: i.productId,
+                  q: i.quantidade,
+                  v: i.valorUnitarioCents,
+                })),
+                assinaturaCliente,
+                assinaturaEmpresa,
+                dataAssinatura: signedAt,
+              })
+            );
+        return {
+          ...r,
+          contratoAssinado: true,
+          assinaturaCliente,
+          assinaturaEmpresa,
+          dataAssinatura: signedAt,
+          hashContrato: hash,
+          historico: [
+            {
+              id: `rh-${generateId().slice(0, 6)}`,
+              dataHora: nowStamp(),
+              usuario: actorName,
+              acao: 'Contrato assinado eletronicamente',
+              detalhe: `Hash SHA-256: ${hash}`,
+            },
+            ...r.historico,
+          ],
+          atualizadoEm: signedAt,
+        };
+      });
       saveRentals(rentals);
       return { rentals };
     });

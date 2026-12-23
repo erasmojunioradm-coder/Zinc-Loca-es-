@@ -122,7 +122,8 @@ export interface ContractsStoreState extends PersistedContractsState {
     method: Exclude<SignatureMethod, 'tela'>,
     fileName: string,
     fileSizeBytes: number,
-    actorName: string
+    actorName: string,
+    attachmentMeta?: { storageKey?: string; mimeType?: string; fileSha256?: string }
   ) => { ok: boolean; hashSha256?: string; codigoVerificacao?: string };
 
   updateContractDirect: (
@@ -363,15 +364,24 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
       return next;
     });
 
-    // Sincroniza flag de contrato assinado na locação (Prompt 9)
+    // Sincroniza flag e hash SHA-256 exato na locação (Prompt 9 + Tarefa 26)
     useRentalsStore
       .getState()
-      .signRentalContract(doc.rentalId, payload.clienteNome, payload.empresaNome, actorName);
+      .signRentalContract(doc.rentalId, payload.clienteNome, payload.empresaNome, actorName, {
+        hashSha256,
+      });
 
     return { ok: true, hashSha256, codigoVerificacao };
   },
 
-  attachSignedExternalFile: (contractId, method, fileName, fileSizeBytes, actorName) => {
+  attachSignedExternalFile: (
+    contractId,
+    method,
+    fileName,
+    fileSizeBytes,
+    actorName,
+    attachmentMeta
+  ) => {
     const doc = get().contracts.find((c) => c.id === contractId);
     if (!doc || doc.status === 'cancelado') return { ok: false };
     const rental = useRentalsStore.getState().rentals.find((r) => r.id === doc.rentalId);
@@ -392,6 +402,9 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
               metodoAssinatura: method,
               arquivoExternoNome: fileName,
               arquivoExternoTamanhoBytes: fileSizeBytes,
+              arquivoExternoStorageKey: attachmentMeta?.storageKey,
+              arquivoExternoMimeType: attachmentMeta?.mimeType,
+              arquivoExternoSha256: attachmentMeta?.fileSha256,
               assinadoEm: signedAt,
               assinadoPorUsuario: actorName,
               hashSha256,
@@ -407,7 +420,7 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
                     method === 'externa_govbr'
                       ? 'PDF assinado externamente anexado (gov.br)'
                       : 'Contrato assinado em papel anexado',
-                  detalhe: `${fileName} (${Math.max(1, Math.round(fileSizeBytes / 1024))} KB) · ${codigoVerificacao}`,
+                  detalhe: `${fileName} (${Math.max(1, Math.round(fileSizeBytes / 1024))} KB)${attachmentMeta?.storageKey ? ' · salvo em disco' : ''} · ${codigoVerificacao}`,
                 },
                 ...c.historico,
               ],
@@ -421,7 +434,9 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
 
     useRentalsStore
       .getState()
-      .signRentalContract(doc.rentalId, doc.clienteNome, `Arquivo: ${fileName}`, actorName);
+      .signRentalContract(doc.rentalId, doc.clienteNome, `Arquivo: ${fileName}`, actorName, {
+        hashSha256,
+      });
 
     return { ok: true, hashSha256, codigoVerificacao };
   },
@@ -467,6 +482,7 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
   },
 
   simulateExternalTamper: (contractId) => {
+    if (import.meta.env.PROD) return;
     set((state) => {
       const contracts = state.contracts.map((c) =>
         c.id !== contractId

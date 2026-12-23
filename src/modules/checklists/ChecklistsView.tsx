@@ -23,6 +23,7 @@ import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
+import { normalizeBrPhoneForWa } from '../whatsapp/whatsappProvider';
 import {
   CHECKLIST_PHASE_META,
   buildChecklistWhatsAppMessage,
@@ -190,7 +191,7 @@ export const ChecklistsView: React.FC<{
       includePix: portalOptions.incluirPix,
     });
     const digits = (selectedRental.clienteTelefone || '').replace(/\D/g, '');
-    const waPhone = digits.length >= 10 ? (digits.startsWith('55') ? digits : `55${digits}`) : '';
+    const waPhone = digits.length >= 10 ? normalizeBrPhoneForWa(digits) : '';
     const link = document.createElement('a');
     link.href = `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
     link.target = '_blank';

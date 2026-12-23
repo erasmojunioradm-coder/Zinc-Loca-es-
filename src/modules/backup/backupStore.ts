@@ -13,10 +13,19 @@ import {
   safeWriteJson,
 } from '../../shared/storage/safeLocalStorage';
 import {
+  listAllSignedAttachments,
+  restoreSerializedSignedAttachments,
+  saveSignedAttachment,
+  serializeSignedAttachments,
+  type SerializedSignedAttachment,
+} from '../contratos/signedAttachmentStorage';
+import {
   buildBackupZipBytes,
   decodeAndVerifyBackupEnvelope,
   encodeBackupEnvelope,
+  extractAttachmentsFromStoredZip,
   extractSnapshotJsonFromStoredZip,
+  type ZipContractAttachmentEntry,
 } from './backupCryptoAndZip';
 import {
   createSimulatedTestRelease,
@@ -153,7 +162,12 @@ function base64ToBytes(base64: string): Uint8Array {
 
 async function resolveBackupEnvelopeJson(
   record: BackupRecord
-): Promise<{ ok: boolean; envelopeJson?: string; error?: string }> {
+): Promise<{
+  ok: boolean;
+  envelopeJson?: string;
+  zipAttachments?: ZipContractAttachmentEntry[];
+  error?: string;
+}> {
   if (record.payloadRaw) {
     return { ok: true, envelopeJson: record.payloadRaw };
   }
@@ -173,14 +187,16 @@ async function resolveBackupEnvelopeJson(
           error: readRes.error || 'Arquivo de backup não encontrado na pasta configurada.',
         };
       }
-      const extracted = extractSnapshotJsonFromStoredZip(base64ToBytes(readRes.zipBase64));
+      const zipBytes = base64ToBytes(readRes.zipBase64);
+      const extracted = extractSnapshotJsonFromStoredZip(zipBytes);
       if (!extracted) {
         return {
           ok: false,
           error: 'O arquivo .zip na pasta de backup está corrompido ou não pertence ao ZiNC.',
         };
       }
-      return { ok: true, envelopeJson: extracted };
+      const zipAttachments = extractAttachmentsFromStoredZip(zipBytes);
+      return { ok: true, envelopeJson: extracted, zipAttachments };
     } catch {
       return { ok: false, error: 'Não foi possível ler o arquivo de backup da pasta configurada.' };
     }
@@ -342,6 +358,7 @@ export interface BackupStoreState extends PersistedBackupState {
     envelopeJson: string;
     password?: string;
     actorName?: string;
+    zipAttachments?: ZipContractAttachmentEntry[];
   }) => Promise<{ ok: boolean; restoredKeys?: number; error?: string }>;
 
   deleteBackup: (backupId: string) => void;
@@ -399,6 +416,12 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       const createdAtIso = now.toISOString();
       const { fileStamp, label } = formatBackupFileStamp(now);
       const data = collectAllZincStoresSnapshot();
+      const storedAttachments = await listAllSignedAttachments();
+      const hasPassword = Boolean(input?.password && input.password.trim().length > 0);
+      if (hasPassword && storedAttachments.length > 0) {
+        // Quando protegido por senha AES-256, cifra os anexos junto com o snapshot
+        data.__zincContractAttachments = serializeSignedAttachments(storedAttachments);
+      }
 
       const { envelopeJson, encrypted, checksum } = await encodeBackupEnvelope({
         zincVersion: ZINC_VERSION,
@@ -425,6 +448,8 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         zincVersion: ZINC_VERSION,
         schemaVersion: ZINC_SCHEMA_VERSION,
         createdAtIso,
+        // Em backups sem senha, grava os arquivos reais dentro do .zip em anexos-contratos/
+        attachments: encrypted ? [] : storedAttachments,
       });
 
       let extraFolderSynced = false;
@@ -618,6 +643,22 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           error: 'Nenhum dado pôde ser restaurado. Os dados atuais foram mantidos.',
         };
       }
+      if (Array.isArray(verified.data.__zincContractAttachments)) {
+        await restoreSerializedSignedAttachments(
+          verified.data.__zincContractAttachments as SerializedSignedAttachment[]
+        );
+      }
+      if (envelopeRes.zipAttachments && envelopeRes.zipAttachments.length > 0) {
+        for (const att of envelopeRes.zipAttachments) {
+          await saveSignedAttachment({
+            storageKey: att.storageKey,
+            fileName: att.fileName,
+            mimeType: att.mimeType,
+            bytes: att.bytes,
+            savedAtIso: att.savedAtIso,
+          });
+        }
+      }
       // Não chama logAudit após gravar o snapshot: o accessStore ainda tem dados antigos
       // em memória e regravaria zinc_acesso_v1 por cima do backup restaurado.
       // A trava permanece ativa até a recarga imediata do aplicativo.
@@ -687,6 +728,22 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           ok: false,
           error: 'Nenhum dado pôde ser importado. Os dados atuais foram mantidos.',
         };
+      }
+      if (Array.isArray(verified.data.__zincContractAttachments)) {
+        await restoreSerializedSignedAttachments(
+          verified.data.__zincContractAttachments as SerializedSignedAttachment[]
+        );
+      }
+      if (input.zipAttachments && input.zipAttachments.length > 0) {
+        for (const att of input.zipAttachments) {
+          await saveSignedAttachment({
+            storageKey: att.storageKey,
+            fileName: att.fileName,
+            mimeType: att.mimeType,
+            bytes: att.bytes,
+            savedAtIso: att.savedAtIso,
+          });
+        }
       }
       // Mantém a trava ativa até a recarga imediata do aplicativo para evitar sobrescrita.
       return { ok: true, restoredKeys };

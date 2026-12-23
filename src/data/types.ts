@@ -130,6 +130,35 @@ export interface ZincDesktopBridge {
   readBackupFile?: (payload: {
     filePath: string;
   }) => Promise<{ ok: boolean; zipBase64?: string; error?: string }>;
+  saveSignedContractAttachment?: (payload: {
+    storageKey: string;
+    fileName: string;
+    mimeType: string;
+    contentBase64: string;
+  }) => Promise<{ ok: boolean; storageKey?: string; error?: string }>;
+  readSignedContractAttachment?: (payload: {
+    storageKey: string;
+  }) => Promise<{
+    ok: boolean;
+    fileName?: string;
+    mimeType?: string;
+    contentBase64?: string;
+    error?: string;
+  }>;
+  listSignedContractAttachments?: () => Promise<{
+    ok: boolean;
+    items?: Array<{
+      storageKey: string;
+      fileName: string;
+      mimeType: string;
+      savedAtIso: string;
+      contentBase64: string;
+    }>;
+    error?: string;
+  }>;
+  openSignedContractAttachment?: (payload: {
+    storageKey: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
   getWhatsAppStatus?: () => Promise<{
     configured: boolean;
     apiVersion: string;

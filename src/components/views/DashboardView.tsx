@@ -641,16 +641,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         >
                           Fazer Backup Agora
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            simulateTestUpdate('1.0.1');
-                            setWizardOpen(true);
-                          }}
-                          className="px-2.5 py-1.5 rounded-lg border border-white/60 hover:bg-white/12 text-white text-[0.72rem] font-semibold transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          Simular 1.0.1
-                        </button>
+                        {import.meta.env.DEV && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              simulateTestUpdate('1.0.1');
+                              setWizardOpen(true);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-white/60 hover:bg-white/12 text-white text-[0.72rem] font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            Simular 1.0.1
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {

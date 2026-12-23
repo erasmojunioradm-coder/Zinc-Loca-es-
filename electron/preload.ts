@@ -40,6 +40,17 @@ contextBridge.exposeInMainWorld('zincDesktop', {
   selectBackupFolder: () => ipcRenderer.invoke('zinc:backup:selectFolder'),
   readBackupFile: (payload: { filePath: string }) =>
     ipcRenderer.invoke('zinc:backup:readFile', payload),
+  saveSignedContractAttachment: (payload: {
+    storageKey: string;
+    fileName: string;
+    mimeType: string;
+    contentBase64: string;
+  }) => ipcRenderer.invoke('zinc:contract:saveAttachment', payload),
+  readSignedContractAttachment: (payload: { storageKey: string }) =>
+    ipcRenderer.invoke('zinc:contract:readAttachment', payload),
+  listSignedContractAttachments: () => ipcRenderer.invoke('zinc:contract:listAttachments'),
+  openSignedContractAttachment: (payload: { storageKey: string }) =>
+    ipcRenderer.invoke('zinc:contract:openAttachment', payload),
   getWhatsAppStatus: () => ipcRenderer.invoke('zinc:whatsapp:status'),
   sendWhatsAppMessage: (payload: {
     phone: string;

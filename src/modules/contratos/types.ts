@@ -113,6 +113,9 @@ export interface RentalContractDocument {
   testemunha2?: string;
   arquivoExternoNome?: string;
   arquivoExternoTamanhoBytes?: number;
+  arquivoExternoStorageKey?: string;
+  arquivoExternoMimeType?: string;
+  arquivoExternoSha256?: string;
   assinadoEm?: string;
   assinadoPorUsuario?: string;
 

@@ -5,6 +5,7 @@ import {
   evaluateDispatchPolicy,
   getWhatsAppProvider,
   isWithinAllowedHours,
+  normalizeBrPhoneForWa,
   officialWhatsAppProvider,
 } from '../src/modules/whatsapp/whatsappProvider';
 import { countDispatchesOnDate, useWhatsAppStore } from '../src/modules/whatsapp/whatsappStore';
@@ -25,6 +26,20 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
     expect(url).toContain('Ol%C3%A1');
     expect(defaultWhatsAppProvider.kind).toBe('wa_me_link');
     expect(getWhatsAppProvider('official_api').kind).toBe('official_api');
+  });
+
+  it('normaliza corretamente telefones com DDD 55, com +55 e com outros DDDs', () => {
+    expect(normalizeBrPhoneForWa('(55) 99999-8888')).toBe('5555999998888');
+    expect(normalizeBrPhoneForWa('(55) 3222-1111')).toBe('555532221111');
+    expect(normalizeBrPhoneForWa('+55 (55) 99999-8888')).toBe('5555999998888');
+    expect(normalizeBrPhoneForWa('+55 11 99999-0000')).toBe('5511999990000');
+    expect(normalizeBrPhoneForWa('+55 11 3333-4444')).toBe('551133334444');
+    expect(normalizeBrPhoneForWa('(11) 99999-0000')).toBe('5511999990000');
+    expect(normalizeBrPhoneForWa('(21) 3333-4444')).toBe('552133334444');
+    expect(normalizeBrPhoneForWa('')).toBe('');
+    expect(defaultWhatsAppProvider.buildSendUrl('(55) 99999-8888', 'Oi')).toContain(
+      'https://wa.me/5555999998888?text='
+    );
   });
 
   it('exige cliente e itens na conversão do funil, converte em locação real e exporta respostas rápidas', () => {

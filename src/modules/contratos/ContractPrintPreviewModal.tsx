@@ -18,9 +18,16 @@ import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import type { RentalContract } from '../locacao/types';
 import { buildContractWhatsAppText } from './contractGenerator';
+import { isLegacyContractHash } from './contractHash';
 import { isContractLocked, useContractsStore } from './contractsStore';
 import { CONTRACT_LEGAL_WARNING, CONTRACT_STATUS_META } from './defaults';
 import { SignaturePadCanvas } from './SignaturePadCanvas';
+import {
+  buildSignedAttachmentStorageKey,
+  openOrDownloadSignedAttachment,
+  saveSignedAttachment,
+  validateSignedAttachmentFile,
+} from './signedAttachmentStorage';
 import type { ContractTemplateKind, SignatureMethod } from './types';
 
 const TEMPLATE_OPTIONS: Array<{ value: ContractTemplateKind; label: string }> = [
@@ -124,22 +131,65 @@ export const ContractPrintPreviewModal: React.FC<{
     }
   };
 
-  const handleFileAttach = (e: React.ChangeEvent<HTMLInputElement>, method: Exclude<SignatureMethod, 'tela'>) => {
+  const handleFileAttach = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    method: Exclude<SignatureMethod, 'tela'>
+  ) => {
     if (isCanceled) {
       onNotify('Locação cancelada: anexo bloqueado.', 'warning');
       return;
     }
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    const fileCheck = validateSignedAttachmentFile(file.name, file.size);
+    if (!fileCheck.ok) {
+      onNotify(fileCheck.error || 'Arquivo inválido.', 'warning');
+      return;
+    }
     const active = doc ?? ensureGenerated();
     if (!active) return;
-    const res = attachSignedExternalFile(active.id, method, file.name, file.size, actorName);
-    if (res.ok) {
-      onNotify(
-        `Arquivo "${file.name}" anexado e selado com SHA-256!`,
-        'success'
-      );
-      setRightTab('trava');
+
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const storageKey = buildSignedAttachmentStorageKey(active.id, file.name);
+      const saved = await saveSignedAttachment({
+        storageKey,
+        fileName: file.name,
+        mimeType: file.type,
+        bytes,
+      });
+      if (!saved.ok || !saved.storageKey) {
+        onNotify(saved.error || 'Não foi possível salvar o arquivo assinado.', 'warning');
+        return;
+      }
+      const res = attachSignedExternalFile(active.id, method, file.name, file.size, actorName, {
+        storageKey: saved.storageKey,
+        mimeType: file.type || undefined,
+        fileSha256: saved.sha256,
+      });
+      if (res.ok) {
+        onNotify(
+          `Arquivo "${file.name}" salvo em disco e selado com SHA-256!`,
+          'success'
+        );
+        setRightTab('trava');
+      }
+    } catch {
+      onNotify('Falha ao ler o arquivo selecionado. Tente novamente.', 'warning');
+    }
+  };
+
+  const handleOpenAttachment = async () => {
+    if (!doc?.arquivoExternoStorageKey) return;
+    const res = await openOrDownloadSignedAttachment(doc.arquivoExternoStorageKey, {
+      fileName: doc.arquivoExternoNome,
+      mimeType: doc.arquivoExternoMimeType,
+    });
+    if (!res.ok) {
+      onNotify(res.error || 'Não foi possível abrir o arquivo anexado.', 'warning');
+    } else if (res.mode === 'download') {
+      onNotify(`Download iniciado: ${doc.arquivoExternoNome ?? 'contrato assinado'}.`, 'success');
     }
   };
 
@@ -632,7 +682,41 @@ export const ContractPrintPreviewModal: React.FC<{
                       {doc.hashSha256}
                     </p>
                   )}
+                  {!doc?.hashSha256 && isLegacyContractHash(rental.hashContrato) && (
+                    <div className="mt-2 rounded-lg bg-[#FEF3C7] border border-[#FCD34D] p-2 text-[0.68rem] text-[#92400E]">
+                      <strong>Hash legado (não SHA-256):</strong> registro antigo preservado sem alteração.
+                      <p className="font-mono text-[0.62rem] break-all mt-0.5">{rental.hashContrato}</p>
+                    </div>
+                  )}
                 </div>
+
+                {doc?.arquivoExternoNome && (
+                  <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 space-y-2">
+                    <p className="font-bold text-[#0E1A3B]">Arquivo assinado anexado</p>
+                    <p className="text-[0.72rem] text-[#2E3D66] break-all">
+                      {doc.arquivoExternoNome}
+                      {doc.arquivoExternoTamanhoBytes
+                        ? ` (${Math.max(1, Math.round(doc.arquivoExternoTamanhoBytes / 1024))} KB)`
+                        : ''}
+                    </p>
+                    {doc.arquivoExternoStorageKey ? (
+                      <>
+                        {doc.arquivoExternoSha256 && (
+                          <p className="font-mono text-[0.6rem] text-[#526082] break-all">
+                            SHA-256 do arquivo: {doc.arquivoExternoSha256}
+                          </p>
+                        )}
+                        <ZincButton size="sm" variant="secondary" onClick={() => void handleOpenAttachment()}>
+                          Abrir / baixar arquivo anexado
+                        </ZincButton>
+                      </>
+                    ) : (
+                      <p className="text-[0.68rem] text-[#92400E] bg-[#FEF3C7] border border-[#FCD34D] rounded-lg p-2">
+                        Registro antigo: apenas o nome e o tamanho foram guardados antes desta atualização.
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="rounded-xl border border-[#DCE3F2] p-3 space-y-2">
                   <p className="font-bold text-[#0E1A3B]">Testar trava de edição pós-assinatura</p>
@@ -653,7 +737,7 @@ export const ContractPrintPreviewModal: React.FC<{
                   )}
                 </div>
 
-                {doc?.hashSha256 && (
+                {import.meta.env.DEV && doc?.hashSha256 && (
                   <ZincButton
                     size="sm"
                     variant="secondary"

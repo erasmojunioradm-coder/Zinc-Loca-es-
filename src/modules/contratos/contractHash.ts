@@ -22,8 +22,7 @@ function utf8ToBytes(str: string): Uint8Array {
   return new TextEncoder().encode(str);
 }
 
-export function sha256HexSync(input: string): string {
-  const bytes = utf8ToBytes(input);
+export function sha256HexBytesSync(bytes: Uint8Array): string {
   const bitLen = bytes.length * 8;
   const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
   const padded = new Uint8Array(paddedLen);
@@ -97,6 +96,19 @@ export function sha256HexSync(input: string): string {
   return [h0, h1, h2, h3, h4, h5, h6, h7]
     .map((v) => v.toString(16).padStart(8, '0'))
     .join('');
+}
+
+export function sha256HexSync(input: string): string {
+  return sha256HexBytesSync(utf8ToBytes(input));
+}
+
+export function isSha256Hex(value: string | undefined | null): boolean {
+  return typeof value === 'string' && /^[a-fA-F0-9]{64}$/.test(value.trim());
+}
+
+/** Identifica hashes antigos gerados antes da adoção do SHA-256 de 64 caracteres. */
+export function isLegacyContractHash(value: string | undefined | null): boolean {
+  return typeof value === 'string' && value.trim().length > 0 && !isSha256Hex(value);
 }
 
 export function generateVerificationCode(hashSha256: string): string {

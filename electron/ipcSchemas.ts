@@ -60,6 +60,18 @@ export const ReadBackupFileSchema = z.object({
     .refine((p) => p.toLowerCase().endsWith('.zip'), 'Somente arquivos .zip podem ser lidos.'),
 });
 
+export const ContractAttachmentKeySchema = z.object({
+  storageKey: z
+    .string()
+    .regex(/^[a-zA-Z0-9._-]{3,140}\.(pdf|png|jpg|jpeg|webp)$/i, 'Identificador de anexo inválido.'),
+});
+
+export const ContractAttachmentSaveSchema = ContractAttachmentKeySchema.extend({
+  fileName: z.string().min(1).max(260),
+  mimeType: z.string().min(3).max(100),
+  contentBase64: z.string().min(1).max(22_000_000),
+});
+
 export const WhatsAppSendPayloadSchema = z.object({
   phone: z.string().min(8).max(24),
   message: z.string().min(1).max(4096),

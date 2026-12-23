@@ -28,6 +28,7 @@ import { useMaxDiscountPercent } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useStockStore } from '../estoque/stockStore';
+import { normalizeBrPhoneForWa } from '../whatsapp/whatsappProvider';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -266,7 +267,7 @@ export const CalculatorView: React.FC<{
     const text = buildCalculatorWhatsAppText(result, company.nomeFantasia);
     const cli = customers.find((c) => c.id === selectedCustomerId);
     const phoneDigits = (cli?.telefone || '').replace(/\D/g, '');
-    const waPhone = phoneDigits.length >= 10 ? (phoneDigits.startsWith('55') ? phoneDigits : `55${phoneDigits}`) : '';
+    const waPhone = phoneDigits.length >= 10 ? normalizeBrPhoneForWa(phoneDigits) : '';
     const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
     const link = document.createElement('a');
     link.href = url;
