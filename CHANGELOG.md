@@ -1,5 +1,15 @@
 # Changelog — ZiNC Decor & Festas
 
+## [1.30.8] — 2026-12-23 (Travas Contábeis, Travas de Saída na Locação & Revisão Documental)
+### Adicionado e Corrigido
+- **Trava de saída na Locação (`src/modules/locacao/rentalsStore.ts` e `RentalOperationsModal.tsx`):** exige contrato assinado e sinal mínimo conforme regras vigentes antes de confirmar retirada/entrega; exceções exigem usuário Administrador, justificativa obrigatória e gravação na auditoria e no histórico (`tests/checkoutLocks.test.ts`).
+- **Fechamento mensal protegido em toda a operação (`src/modules/financeiro/`, `pdvStore.ts`, `rentalsStore.ts`, `quotesStore.ts` e `purchaseStore.ts`):** competências encerradas no **Pacote do Contador** passam a bloquear inclusões, baixas, edições e estornos até reabertura auditada (`tests/closedMonthLock.test.ts`).
+- **Auditoria real e atualização documental (`docs/MEMORIA_DO_PROJETO.md`, `docs/RELATORIO_DE_SEGURANCA.md` e `RELEASE_NOTES.md`):** suíte ampliada para **54 arquivos / 309 testes**, registro transparente dos gaps de IPC, `safeStorage`, `localStorage` vs SQLite e separação entre os Prompts 0–31 do Guia Mestre e módulos adicionais.
+
+## [1.30.7] — 2026-12-22 (Endurecimento de Travas de Competência & Controles Financeiros)
+### Corrigido
+- Validações centrais de competência fechada (`assertCompetenciaAberta`) integradas aos fluxos financeiros e operacionais com bloqueios na interface e nos stores.
+
 ## [1.30.6] — 2026-12-20 (Nova Identidade Visual do Logotipo ZiNC)
 ### Alterado
 - **Novo logotipo de luxo (`src/components/brand/ZincLogo.tsx`):** substituída a coroa anterior por uma tiara geométrica minimalista em ouro champagne escovado com tipografia serifada refinada e divisor com diamante nas versões clara e escura (menu lateral, tela de login e assistente inicial), preservando integralmente as configurações de atualização automática e empacotamento GitHub Actions.

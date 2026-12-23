@@ -25,7 +25,7 @@ O **ZiNC Decor & Festas** opera sob arquitetura **Local-First** (Desktop Electro
 - **Content Security Policy (CSP) (`applySecurityPolicies`)**:
   - `default-src 'self'`
   - `script-src 'self'`
-  - `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`
+  - `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` *(pendente remover domínio externo após embutir fontes locais)*
   - `font-src 'self' https://fonts.gstatic.com data:`
   - `img-src 'self' data: blob:` (nenhum domínio externo `http:`/`https:` permitido para imagens)
   - `connect-src 'self' https://api.github.com https://viacep.com.br`
@@ -37,7 +37,9 @@ O **ZiNC Decor & Festas** opera sob arquitetura **Local-First** (Desktop Electro
 - **Logs rotativos locais**: Erros não tratados e falhas do renderer são registrados em `userData/logs/zinc-errors-AAAA-MM-DD.log`, com retenção de **30 dias** e teto total de **20 MB**.
 
 ### B. Barramento IPC e Validação (`electron/ipcSchemas.ts` e `electron/main.ts`)
-- **Verificação de remetente**: Todos os handlers `ipcMain.handle` validam `event.sender === mainWindow?.webContents` antes de processar a chamada.
+- **Verificação de remetente e autorização (estado real):**
+  - Validam explicitamente `event.sender === mainWindow?.webContents`: todos os canais `zinc:backup:*`, `zinc:contract:*` e `zinc:whatsapp:*`. Os canais de janela (`zinc:window:*`) resolvem a janela alvo via `resolveTargetWindow(event.sender)`.
+  - **Lacuna aberta identificada na auditoria:** `zinc:app:info`, `zinc:update:check`, `zinc:update:install` e os 11 canais `zinc:db:*` (`ALLOWED_REPO_CHANNELS`) ainda **não** verificam `event.sender === mainWindow?.webContents` nem validam autorização por papel do usuário ativo dentro do processo principal.
 - **Validação de entrada com Zod**: Payloads são validados via schemas Zod (`WindowActionSchema`, `UpdateCheckPayloadSchema`, `UpdateInstallPayloadSchema`, `ExtraFolderBackupSchema`, `ReadBackupFileSchema`, `ContractAttachmentKeySchema`, `ContractAttachmentSaveSchema`, `WhatsAppSendPayloadSchema`, `RepoCreatePayloadSchema`, `RepoGetByIdPayloadSchema`, `RepoListPayloadSchema`, `RepoUpdatePayloadSchema`, `RepoSoftDeletePayloadSchema`, `RepoNextNumberPayloadSchema`).
 - **Canais mapeados**:
   - Repositório (`ALLOWED_REPO_CHANNELS`): `zinc:db:init`, `zinc:db:schemaVersion`, `zinc:db:create`, `zinc:db:getById`, `zinc:db:list`, `zinc:db:update`, `zinc:db:softDelete`, `zinc:db:hardDeleteForTest`, `zinc:db:nextNumber`, `zinc:db:clearDemo`, `zinc:db:selfTest`.
@@ -87,6 +89,8 @@ O **ZiNC Decor & Festas** opera sob arquitetura **Local-First** (Desktop Electro
 | **VULN-05** | Código EAN-13 | Exceção para entradas com tamanho diferente de 12 dígitos | Normalização segura em `src/shared/utils/codes.ts:computeEan13CheckDigit` |
 | **VULN-06** | Dados de exemplo | Dificuldade de limpar registros demo antes do uso em produção | Motor `src/modules/acesso/demoCleanup.ts` com backup prévio obrigatório |
 | **VULN-07** | Integridade e ativos offline | Hash aleatório em `signRentalContract`, anexo apenas em metadado e emblema de login sob caminho excluído do build | SHA-256 unificado, gravação real em disco/IndexedDB + backup e ativo local empacotado no bundle |
+| **VULN-08** | Fechamento contábil mensal | Lançamentos e edições podiam alterar meses já encerrados no Pacote do Contador | `assertCompetenciaAberta` aplicado em Financeiro, PDV, Locação, Orçamentos e Compras (`tests/closedMonthLock.test.ts`) |
+| **VULN-09** | Liberação de saída na Locação | Saída física podia ocorrer sem contrato assinado nem sinal mínimo pago | Trava obrigatória em `rentalsStore.ts` e `RentalOperationsModal.tsx` exigindo contrato assinado e sinal mínimo, com exceção exclusiva de Administrador registrada na auditoria (`tests/checkoutLocks.test.ts`) |
 
 ---
 
@@ -102,8 +106,8 @@ A rotina oficial está disponível em **Administração → Aba "Importar/Export
 
 ## 5. Verificação Automatizada Atual
 
-- **Suíte Vitest (`npm test` / `npx vitest run`)**: **52 arquivos de teste** e **300 testes aprovados** cobrindo autenticação/PBKDF2, permissões, limpeza de demonstração, backups cifrados e pasta extra, integridade SHA-256 e anexos de contratos, CSRF/cookie no servidor Express WhatsApp, normalização de telefones, datas, centavos, planilhas e migrações SQLite.
-- **Observação de escopo**: Ainda não há suíte automatizada de benchmark de carga com dezenas de milhares de registros nem auditoria contínua de assinaturas binárias de sistema operacional.
+- **Suíte Vitest (`npm test` / `npx vitest run`)**: **54 arquivos de teste** e **309 testes aprovados** cobrindo autenticação/PBKDF2, permissões, limpeza de demonstração, backups cifrados e pasta extra, integridade SHA-256 e anexos de contratos, travas de mês fechado (`tests/closedMonthLock.test.ts`), travas de saída na locação (`tests/checkoutLocks.test.ts`), CSRF/cookie no servidor Express WhatsApp, normalização de telefones, datas, centavos, planilhas e migrações SQLite.
+- **Observação de escopo**: Ainda não há suíte automatizada de benchmark de carga (10.000 produtos / 50.000 locações / 20.000 clientes) nem auditoria contínua de assinaturas binárias de sistema operacional.
 
 ---
 
@@ -122,10 +126,12 @@ Conforme a navegação principal (`src/design/tokens.ts` e `src/App.tsx`):
 ## 7. Limitações Conhecidas e Evoluções Pendentes
 
 Itens identificados no estado atual que exigem etapas próprias de engenharia:
-1. **Migração integral do armazenamento para SQLite**: Transferir os stores de negócio atualmente persistidos em `localStorage` para uso primário de leitura e escrita transacional em SQLite (`electron/sqliteBridge.ts`).
-2. **Auditoria de dependências (`npm audit`)**: Atualizações compatíveis já aplicadas (`vite@8.4.5`, `@vitejs/plugin-react@6.4.0`, `zustand@5.1.1`, `electron-builder@26.18.1` e `electron-updater@6.8.12`, sem `--force`). Permanecem **11 alertas transitivos** (5 altos e 6 moderados) originados em `tar@7.5.24`, `plist@3.1.0`, `minimatch@9/10` e `semver@7.7.4` dentro de `electron-builder` (empacotamento em desenvolvimento) e `electron-updater` (`semver ~7.7.3`), aguardando liberação estável do ramo `v27`/`v7` pelos mantenedores.
-3. **Assinatura digital dos instaladores**: Configurar certificado Authenticode (`.exe`) e assinatura GPG (`.deb`) na esteira de release.
-4. **Recursos ainda não implementados no produto**: Sincronização multiusuário/multicaixa em rede local, editor 2D interativo de layout de salão e assinatura eletrônica remota via link externo.
+1. **Migração integral do armazenamento para SQLite**: Transferir os stores de negócio atualmente persistidos em `localStorage` para uso primário de leitura e escrita transacional em SQLite (`electron/sqliteBridge.ts`), reduzindo exposição em texto local e eliminando limite de quota de `localStorage`.
+2. **Endurecimento completo de IPC e `safeStorage` no Electron**: Adicionar verificação de `event.sender === mainWindow?.webContents` e autorização por papel nos canais `zinc:db:*`, `zinc:update:*` e `zinc:app:info`, além de implementar o cofre nativo `safeStorage` (atualmente o token de repositório privado em `backupStore.ts` fica apenas em memória RAM).
+3. **Fontes 100% embutidas (offline-first):** Remover o carregamento externo de Google Fonts em `index.html` e fechar `style-src`/`font-src` da CSP em `electron/main.ts`.
+4. **Auditoria de dependências (`npm audit`)**: Atualizações compatíveis já aplicadas (`vite@8.4.5`, `@vitejs/plugin-react@6.4.0`, `zustand@5.1.1`, `electron-builder@26.18.1` e `electron-updater@6.8.12`, sem `--force`). Permanecem **11 alertas transitivos** (5 altos e 6 moderados) originados em `tar@7.5.24`, `plist@3.1.0`, `minimatch@9/10` e `semver@7.7.4` dentro de `electron-builder` (empacotamento em desenvolvimento) e `electron-updater` (`semver ~7.7.3`), aguardando liberação estável do ramo `v27`/`v7` pelos mantenedores.
+5. **Assinatura digital dos instaladores**: Configurar certificado Authenticode (`.exe`) e assinatura GPG (`.deb`) na esteira de release.
+6. **Recursos do Guia Mestre ainda não implementados ou parciais**: Layout do salão 2D (Prompt 25), Assistente inteligente offline (Prompt 27), Central de ajuda offline + Modo treinamento isolado (Prompt 29), Dossiê técnico e Roteiro de revisão (Prompt 30), WhatsApp API Etapa B com webhook/inbox e guia de configuração (Prompt 31), publicação direta automática da Vitrine em GitHub/Cloudflare (Prompt 20) e testes de carga 10k/50k (Prompt 23).
 
 ---
 
