@@ -4,7 +4,7 @@ import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
-import { hasSensitivePermission } from '../acesso/permissions';
+import { useSensitivePermission } from '../acesso/permissions';
 import {
   getReturnConferenceLines,
   getReturnLineLimit,
@@ -33,8 +33,8 @@ export const RentalOperationsModal: React.FC<{
     Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>
   >([]);
 
-  const canReleaseWithoutSignal = hasSensitivePermission('liberarRetiradaSemSinal');
-  const canWaiveDamages = hasSensitivePermission('perdoarAtrasoOuDano');
+  const canReleaseWithoutSignal = useSensitivePermission('liberarRetiradaSemSinal');
+  const canWaiveDamages = useSensitivePermission('perdoarAtrasoOuDano');
 
   const returnLines = useMemo(
     () => (mode === 'devolucao' && rental ? getReturnConferenceLines(rental, kits, catalog) : []),
@@ -113,7 +113,7 @@ export const RentalOperationsModal: React.FC<{
                 </>
               ) : (
                 <p className="mt-1 font-semibold text-[#B91C1C]">
-                  Seu perfil de acesso não possui permissão para liberar saídas sem sinal ou contrato assinado (liberarRetiradaSemSinal).
+                  Seu perfil de acesso não possui permissão para liberar saídas sem sinal ou contrato assinado.
                 </p>
               )}
             </div>

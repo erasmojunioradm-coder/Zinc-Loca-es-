@@ -95,6 +95,7 @@ export interface RentalContract {
 
   subtotalCents: Cents;
   descontoCents: Cents;
+  cupomCodigo?: string;
   freteCents: Cents;
   montagemCents: Cents;
   taxaUrgenciaCents: Cents;

@@ -3,6 +3,7 @@ import { AlertTriangle, Ban, Lock, ShieldAlert } from 'lucide-react';
 import { ZincButton, ZincModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
+import { useSensitivePermission } from '../acesso/permissions';
 import {
   computeRentalCancellationSummary,
   type RentalCancellationSummary,
@@ -19,9 +20,6 @@ export const CancelRentalModal: React.FC<{
   onConfirm: (motivo: string, summary: RentalCancellationSummary) => void;
 }> = ({ rental, onClose, onConfirm }) => {
   const rentalRules = useAccessStore((s) => s.rentalRules);
-  const currentUserId = useAccessStore((s) => s.currentUserId);
-  const users = useAccessStore((s) => s.users);
-  const roles = useAccessStore((s) => s.roles);
 
   const [motivo, setMotivo] = useState('');
   const [confirmado, setConfirmado] = useState(false);
@@ -31,12 +29,7 @@ export const CancelRentalModal: React.FC<{
     setConfirmado(false);
   }, [rental?.id]);
 
-  const canCancelSigned = useMemo(() => {
-    const user = users.find((u) => u.id === currentUserId);
-    if (!user) return false;
-    const role = roles.find((r) => r.id === user.papelId);
-    return Boolean(role?.sensitive.cancelarContratoAssinado);
-  }, [users, roles, currentUserId]);
+  const canCancelSigned = useSensitivePermission('cancelarContratoAssinado');
 
   const summary = useMemo(() => {
     if (!rental) return null;

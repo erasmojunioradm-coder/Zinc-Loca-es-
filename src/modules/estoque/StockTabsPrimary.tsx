@@ -13,6 +13,7 @@ import {
   ZincStatusTag,
 } from '../../shared/ui';
 import { formatBRL, multiplyCents } from '../../shared/utils/money';
+import { useSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import {
   buildMonthlyAvailabilityMap,
@@ -25,6 +26,7 @@ const TODAY_DEMO = '2026-12-19';
 
 /* ---------- 1) VISÃO GERAL ---------- */
 export const StockOverviewTab: React.FC = () => {
+  const canViewCosts = useSensitivePermission('verCustosELucro');
   const categories = useCatalogStore((s) => s.categories);
   const catalogItems = useCatalogStore((s) => s.items);
   const { allocations, maintenanceOrders, onStreet, thirdPartyItems } = useStockStore();
@@ -89,7 +91,7 @@ export const StockOverviewTab: React.FC = () => {
         <ZincCard className="px-4 py-2.5">
           <p className="text-[0.68rem] font-semibold text-[#526082]">Patrimônio (a custo)</p>
           <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] zinc-tabular">
-            {formatBRL(totals.costCents)}
+            {canViewCosts ? formatBRL(totals.costCents) : 'Acesso restrito'}
           </p>
         </ZincCard>
         <ZincCard className="px-4 py-2.5">

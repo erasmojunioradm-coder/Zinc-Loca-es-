@@ -139,7 +139,8 @@ export const usePurchaseStore = create<PurchaseStoreState>((set, get) => ({
               toEnter,
               `Recebimento ${target.numero} (${target.supplierNome})`,
               'entrada',
-              input.actorName
+              input.actorName,
+              { systemSource: 'compra' }
             );
         } catch {
           // Ambiente de teste sem catálogo

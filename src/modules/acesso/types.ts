@@ -77,7 +77,6 @@ export interface RentalRules {
   folgaHigienizacaoLoucaHoras: number;
   folgaHigienizacaoTextilHoras: number;
   sinalPercentPadrao: number;
-  permitirRetiradaSemSinal: boolean;
   vencimentoSaldo: 'retirada' | 'evento' | 'data_fixa';
   caucaoAtiva: boolean;
   caucaoPercent: number;

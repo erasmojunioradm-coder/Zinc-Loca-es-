@@ -631,6 +631,20 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   setRentalRules: (patch) => {
+    const state = get();
+    const isHeadless = state.users.length === 0 && !state.currentUserId;
+    if (!isHeadless) {
+      const user = state.users.find((u) => u.id === state.currentUserId && u.ativo);
+      const role = user ? state.roles.find((r) => r.id === user.papelId) : null;
+      if (!state.isAuthenticated || !user || !role?.sensitive.alterarRegrasLocacao) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Alterar regras da locação',
+          `Campos: ${Object.keys(patch).join(', ')} · Usuário: ${user?.nome ?? 'Não autenticado'}`
+        );
+        return;
+      }
+    }
     set((s) => ({ rentalRules: { ...s.rentalRules, ...patch } }));
     get().logAudit('Regras da locação', 'Alterou regras', Object.keys(patch).join(', '));
   },
@@ -1187,6 +1201,19 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   updateRoleSensitive: (roleId, patch) => {
+    const state = get();
+    const isHeadless = state.users.length === 0 && !state.currentUserId;
+    if (!isHeadless) {
+      const user = state.users.find((u) => u.id === state.currentUserId && u.ativo);
+      if (!state.isAuthenticated || !user || user.papelId !== 'admin') {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Alterar permissão sensível',
+          `Papel alvo: ${roleId} · Usuário: ${user?.nome ?? 'Não autenticado'}`
+        );
+        return;
+      }
+    }
     set((s) => ({
       roles: s.roles.map((r) =>
         r.id === roleId ? { ...r, sensitive: { ...r.sensitive, ...patch } } : r

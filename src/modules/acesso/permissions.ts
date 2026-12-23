@@ -1,12 +1,41 @@
+import { useSyncExternalStore } from 'react';
 import type { NavRouteId } from '../../design/tokens';
+import { addDaysLocal } from '../../shared/utils/dates';
 import { useAccessStore } from './accessStore';
-import type { CrudAction, RoleDefinition, SensitivePermissions, TeamUser } from './types';
+import type {
+  CrudAction,
+  RentalRules,
+  RoleDefinition,
+  SensitivePermissions,
+  TeamUser,
+} from './types';
 
 export interface ActivePermissionContext {
   user: TeamUser | null;
   role: RoleDefinition | null;
   isAuthenticated: boolean;
   isHeadlessTest: boolean;
+}
+
+/**
+ * Calcula a data de devolução sugerida de acordo com as regras da locação.
+ * Trata os 3 modos: evento_mais_dias, dia_seguinte e retirada_mais_dias.
+ */
+export function computeSuggestedReturnDate(
+  dataRetirada: string,
+  dataEvento: string,
+  rentalRules: Pick<RentalRules, 'devolucaoModo' | 'devolucaoDiasPadrao'>
+): string {
+  if (rentalRules.devolucaoModo === 'dia_seguinte') {
+    const base = dataEvento || dataRetirada;
+    return base ? addDaysLocal(base, 1) : '';
+  }
+  if (rentalRules.devolucaoModo === 'retirada_mais_dias') {
+    const base = dataRetirada || dataEvento;
+    return base ? addDaysLocal(base, Math.max(0, rentalRules.devolucaoDiasPadrao || 0)) : '';
+  }
+  const base = dataEvento || dataRetirada;
+  return base ? addDaysLocal(base, Math.max(0, rentalRules.devolucaoDiasPadrao || 0)) : '';
 }
 
 /**
@@ -43,6 +72,16 @@ export function hasSensitivePermission(
 }
 
 /**
+ * Hook reativo para componentes React acompanharem mudanças de usuário/papel em tempo real.
+ */
+export function useSensitivePermission(
+  key: keyof Omit<SensitivePermissions, 'maxDescontoPercent'>
+): boolean {
+  const read = () => hasSensitivePermission(key);
+  return useSyncExternalStore(useAccessStore.subscribe, read, read);
+}
+
+/**
  * Retorna o percentual máximo de desconto autorizado para o usuário atual (0 a 100%).
  */
 export function getMaxDiscountPercent(): number {
@@ -51,6 +90,17 @@ export function getMaxDiscountPercent(): number {
   if (!ctx.isAuthenticated || !ctx.role) return 0;
   const val = Number(ctx.role.sensitive.maxDescontoPercent);
   return Number.isFinite(val) ? Math.max(0, Math.min(100, val)) : 0;
+}
+
+/**
+ * Hook reativo para obter o limite máximo de desconto do usuário autenticado.
+ */
+export function useMaxDiscountPercent(): number {
+  return useSyncExternalStore(
+    useAccessStore.subscribe,
+    getMaxDiscountPercent,
+    getMaxDiscountPercent
+  );
 }
 
 export interface DiscountValidationResult {

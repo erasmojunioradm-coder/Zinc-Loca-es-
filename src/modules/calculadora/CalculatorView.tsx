@@ -24,7 +24,7 @@ import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
-import { getMaxDiscountPercent } from '../acesso/permissions';
+import { useMaxDiscountPercent } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useStockStore } from '../estoque/stockStore';
@@ -80,6 +80,7 @@ export const CalculatorView: React.FC<{
   onOpenQuotes?: () => void;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onOpenQuotes, onNotify }) => {
+  const maxDiscountPercent = useMaxDiscountPercent();
   const ratios = useCalculatorStore((s) => s.ratios);
   const saved = useCalculatorStore((s) => s.saved);
   const saveSimulation = useCalculatorStore((s) => s.saveSimulation);
@@ -528,21 +529,20 @@ export const CalculatorView: React.FC<{
                     label="Desconto (%)"
                     type="number"
                     min={0}
-                    max={getMaxDiscountPercent()}
+                    max={maxDiscountPercent}
                     value={String(input.descontoPercent)}
                     onChange={(e) => {
-                      const maxAllowed = getMaxDiscountPercent();
                       setInput((prev) => ({
                         ...prev,
                         descontoPercent: Math.max(
                           0,
-                          Math.min(maxAllowed, parseFloat(e.target.value || '0') || 0)
+                          Math.min(maxDiscountPercent, parseFloat(e.target.value || '0') || 0)
                         ),
                       }));
                     }}
                   />
                   <p className="mt-1 text-[0.67rem] text-[#7C88A8]">
-                    Máx. permitido: {getMaxDiscountPercent()}%
+                    Máx. permitido: {maxDiscountPercent}%
                   </p>
                 </div>
               </div>

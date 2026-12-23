@@ -18,7 +18,9 @@ import {
   ZincTabs,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
+import { useAccessStore } from '../acesso/accessStore';
 import { PAYMENT_STATUS_META, RENTAL_STATUS_META } from './defaults';
+import { computeQuantityLockInfo } from './rentalPricing';
 import { CANCELABLE_RENTAL_STATUSES, useRentalsStore } from './rentalsStore';
 import { NewRentalWizard } from './NewRentalWizard';
 import { PaymentPanelModal } from './PaymentPanelModal';
@@ -36,6 +38,7 @@ export const RentalsView: React.FC<{
   actorName: string;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onNotify }) => {
+  const rentalRules = useAccessStore((s) => s.rentalRules);
   const rentals = useRentalsStore((s) => s.rentals);
   const duplicateRental = useRentalsStore((s) => s.duplicateRental);
   const recordPayment = useRentalsStore((s) => s.recordPayment);
@@ -161,8 +164,30 @@ export const RentalsView: React.FC<{
                         </p>
                       </td>
                       <td className="py-2.5 px-2 text-[0.73rem] zinc-tabular text-[#2E3D66]">
-                        {r.dataRetirada.split('-').reverse().join('/')} →{' '}
-                        {r.dataDevolucaoPrevista.split('-').reverse().join('/')}
+                        <p>
+                          {r.dataRetirada.split('-').reverse().join('/')} →{' '}
+                          {r.dataDevolucaoPrevista.split('-').reverse().join('/')}
+                        </p>
+                        {['rascunho', 'orcamento', 'aguardando_sinal', 'confirmada', 'em_separacao'].includes(r.status) && (() => {
+                          const lockInfo = computeQuantityLockInfo(
+                            r.dataEvento,
+                            rentalRules.fechamentoQuantidadesDias
+                          );
+                          if (!lockInfo) return null;
+                          const shortDate = lockInfo.deadlineIso.slice(5).split('-').reverse().join('/');
+                          const cls =
+                            lockInfo.state === 'vencida'
+                              ? 'text-[#B91C1C] font-semibold'
+                              : lockInfo.state === 'urgente'
+                                ? 'text-[#B45309] font-semibold'
+                                : 'text-[#7C88A8]';
+                          return (
+                            <p className={`text-[0.65rem] ${cls}`}>
+                              Fech. qtd: {shortDate}
+                              {lockInfo.state === 'vencida' ? ' (vencido)' : lockInfo.state === 'urgente' ? ' (próximo)' : ''}
+                            </p>
+                          );
+                        })()}
                       </td>
                       <td className="py-2.5 px-2 text-right zinc-tabular">
                         <p className="font-bold text-[#0E1A3B]">{formatBRL(r.totalCents)}</p>
@@ -298,8 +323,15 @@ export const RentalsView: React.FC<{
         }}
         onCheckout={(recebedor, excecao) => {
           if (!opTarget) return;
-          performCheckout(opTarget.id, recebedor, excecao, actorName);
-          onNotify(`Saída liberada! ${opTarget.numero} agora está NA RUA.`, 'success');
+          try {
+            performCheckout(opTarget.id, recebedor, excecao, actorName);
+            onNotify(`Saída liberada! ${opTarget.numero} agora está NA RUA.`, 'success');
+          } catch (err) {
+            onNotify(
+              err instanceof Error ? err.message : 'Não foi possível liberar a saída.',
+              'warning'
+            );
+          }
         }}
         onReturn={(conference, justificativa, options) => {
           if (!opTarget) return;

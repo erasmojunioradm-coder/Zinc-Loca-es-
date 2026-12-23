@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  Lock,
   RotateCcw,
   Save,
   Trash2,
@@ -27,6 +28,7 @@ import {
 } from '../../shared/ui';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents, percentageOfCents } from '../../shared/utils/money';
+import { useSensitivePermission } from '../acesso/permissions';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { useQuotesStore } from '../orcamentos/quotesStore';
 import {
@@ -57,6 +59,7 @@ function centsToInput(cents: number): string {
 export const PricingSimulatorView: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ onNotify }) => {
+  const canViewCostsAndProfit = useSensitivePermission('verCustosELucro');
   const defaults = usePricingStore((s) => s.defaults);
   const scenarios = usePricingStore((s) => s.scenarios);
   const saveScenario = usePricingStore((s) => s.saveScenario);
@@ -225,6 +228,22 @@ export const PricingSimulatorView: React.FC<{
     color: b.color,
     percent: b.percentReceita,
   }));
+
+  if (!canViewCostsAndProfit) {
+    return (
+      <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
+        <ZincCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#FEE2E2] text-[#B91C1C] flex items-center justify-center">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h2 className="text-[1.05rem] font-bold text-[#0E1A3B]">Acesso restrito a custos e lucro</h2>
+          <p className="text-[0.8rem] text-[#526082]">
+            Seu perfil atual não possui permissão para visualizar custos, margens e lucro estimado. Solicite ao Administrador em Equipe Usuários.
+          </p>
+        </ZincCard>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F1F5FC]">

@@ -26,16 +26,25 @@ import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { QuickCustomerModal } from '../clientes/QuickCustomerModal';
+import { validateCouponForRental } from '../fidelizacao/loyaltyEngine';
+import { useLoyaltyStore } from '../fidelizacao/loyaltyStore';
 import { useAdvancedRentalsStore } from './advanced/advancedStore';
 import {
   checkItemAvailabilityForRental,
   computeRentalBlockWindow,
   expandRentalDemandByProduct,
+  rentalHasTextileItem,
+  resolveRentalHygieneHours,
 } from './rentalAvailabilityEngine';
-import { computeRentalFinancials } from './rentalPricing';
 import {
-  getMaxDiscountPercent,
-  hasSensitivePermission,
+  computeQuantityLockInfo,
+  computeRentalFinancials,
+  computeSuggestedDepositCents,
+} from './rentalPricing';
+import {
+  computeSuggestedReturnDate,
+  useMaxDiscountPercent,
+  useSensitivePermission,
   validateDiscount,
 } from '../acesso/permissions';
 import { isCurrentUserAdmin, useRentalsStore, validateRentalDates } from './rentalsStore';
@@ -117,13 +126,21 @@ export const NewRentalWizard: React.FC<{
   const today = todayLocal();
   const [eventoTipo, setEventoTipo] = useState(quickCounterMode ? 'Balcão rápido' : 'Casamento / Festa');
   const [convidados, setConvidados] = useState(80);
+  const canAlterReturnDate = useSensitivePermission('alterarDevolucaoSugerida');
+  const canReleaseWithoutSignal = useSensitivePermission('liberarRetiradaSemSinal');
+  const canViewCostsAndProfit = useSensitivePermission('verCustosELucro');
+  const maxDiscountPercent = useMaxDiscountPercent();
+
   const [dataRetirada, setDataRetirada] = useState(today);
-  const [dataEvento, setDataEvento] = useState(quickCounterMode ? today : addDaysLocal(today, 1));
-  const [dataDevolucao, setDataDevolucao] = useState(
-    quickCounterMode
-      ? addDaysLocal(today, 1)
-      : addDaysLocal(today, 1 + rentalRules.devolucaoDiasPadrao)
-  );
+  const initialEventDate = quickCounterMode ? today : addDaysLocal(today, 1);
+  const [dataEvento, setDataEvento] = useState(initialEventDate);
+  const [dataDevolucao, setDataDevolucao] = useState(() => {
+    const suggested = computeSuggestedReturnDate(today, initialEventDate, rentalRules);
+    if (!canAlterReturnDate && suggested) return suggested;
+    return quickCounterMode
+      ? suggested || addDaysLocal(today, 1)
+      : suggested || addDaysLocal(today, 1 + rentalRules.devolucaoDiasPadrao);
+  });
   const [janelaEntrega, setJanelaEntrega] = useState('09:00 às 12:00');
   const [localEvento, setLocalEvento] = useState('');
   const [enderecoEntrega, setEnderecoEntrega] = useState('');
@@ -140,6 +157,13 @@ export const NewRentalWizard: React.FC<{
   const [montagemText, setMontagemText] = useState('');
   const [urgenciaText, setUrgenciaText] = useState('');
   const [caucaoText, setCaucaoText] = useState('');
+  const [caucaoManuallyEdited, setCaucaoManuallyEdited] = useState(false);
+  const coupons = useLoyaltyStore((s) => s.coupons);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null);
+  const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; message: string } | null>(
+    null
+  );
 
   // Step 5: Pagamentos iniciais
   const [pendingPayments, setPendingPayments] = useState<Array<Omit<PaymentEntry, 'id'>>>([]);
@@ -160,12 +184,17 @@ export const NewRentalWizard: React.FC<{
   const urgenciaParsed = useMemo(() => parseNonNegativeAmount(urgenciaText), [urgenciaText]);
   const caucaoParsed = useMemo(() => parseNonNegativeAmount(caucaoText), [caucaoText]);
 
-  const canAlterReturnDate = hasSensitivePermission('alterarDevolucaoSugerida');
-  const canReleaseWithoutSignal = hasSensitivePermission('liberarRetiradaSemSinal');
-  const canViewCostsAndProfit = hasSensitivePermission('verCustosELucro');
-  const maxDiscountPercent = getMaxDiscountPercent();
 
 
+  const hasTextileItems = useMemo(
+    () => rentalHasTextileItem(lines, catalogItems, kits),
+    [lines, catalogItems, kits]
+  );
+
+  const effectiveHygieneHours = useMemo(
+    () => resolveRentalHygieneHours(lines, catalogItems, kits, rentalRules),
+    [lines, catalogItems, kits, rentalRules]
+  );
 
   const blockWindow = useMemo(
     () =>
@@ -173,9 +202,9 @@ export const NewRentalWizard: React.FC<{
         dataRetirada,
         dataDevolucao,
         rentalRules.folgaPreparoHoras,
-        rentalRules.folgaHigienizacaoLoucaHoras
+        effectiveHygieneHours
       ),
-    [dataRetirada, dataDevolucao, rentalRules]
+    [dataRetirada, dataDevolucao, rentalRules.folgaPreparoHoras, effectiveHygieneHours]
   );
 
   const valorPagoCents = useMemo(
@@ -206,6 +235,109 @@ export const NewRentalWizard: React.FC<{
       valorPagoCents,
     ]
   );
+
+  const suggestedDepositCents = useMemo(
+    () => computeSuggestedDepositCents(financials.totalCents, rentalRules),
+    [financials.totalCents, rentalRules.caucaoAtiva, rentalRules.caucaoPercent]
+  );
+
+  React.useEffect(() => {
+    if (caucaoManuallyEdited) return;
+    if (!rentalRules.caucaoAtiva || suggestedDepositCents <= 0) {
+      setCaucaoText('');
+      return;
+    }
+    setCaucaoText((suggestedDepositCents / 100).toFixed(2).replace('.', ','));
+  }, [caucaoManuallyEdited, rentalRules.caucaoAtiva, suggestedDepositCents]);
+
+  React.useEffect(() => {
+    if (!appliedCouponCode) return;
+    const coupon = coupons.find((c) => c.codigo.trim().toUpperCase() === appliedCouponCode);
+    if (!coupon) {
+      setAppliedCouponCode(null);
+      setDescontoText('');
+      setCouponFeedback({ ok: false, message: 'Cupom removido (não encontrado).' });
+      return;
+    }
+    const res = validateCouponForRental({
+      coupon,
+      rentalSubtotalCents: financials.subtotalCents,
+      todayIso: todayLocal(),
+    });
+    if (!res.valid) {
+      setAppliedCouponCode(null);
+      setDescontoText('');
+      setCouponFeedback({
+        ok: false,
+        message: `Cupom ${appliedCouponCode} removido: ${res.reason ?? 'inválido.'}`,
+      });
+      return;
+    }
+    const limitCheck = validateDiscount(res.discountCents, financials.subtotalCents);
+    if (!limitCheck.ok) {
+      setAppliedCouponCode(null);
+      setDescontoText('');
+      setCouponFeedback({
+        ok: false,
+        message: limitCheck.error ?? 'Cupom excede o limite de desconto do seu perfil.',
+      });
+      return;
+    }
+    const formatted = (res.discountCents / 100).toFixed(2).replace('.', ',');
+    if (descontoText !== formatted) {
+      setDescontoText(formatted);
+    }
+  }, [appliedCouponCode, coupons, financials.subtotalCents, descontoText]);
+
+  const handleApplyCoupon = () => {
+    const normalized = couponInput.trim().toUpperCase().replace(/\s+/g, '');
+    if (!normalized) {
+      setCouponFeedback({ ok: false, message: 'Digite um código de cupom.' });
+      return;
+    }
+    if (financials.subtotalCents <= 0) {
+      setCouponFeedback({ ok: false, message: 'Adicione itens antes de aplicar um cupom.' });
+      return;
+    }
+    const coupon = coupons.find((c) => c.codigo.trim().toUpperCase() === normalized);
+    if (!coupon) {
+      setAppliedCouponCode(null);
+      setCouponFeedback({ ok: false, message: `Cupom "${normalized}" não encontrado.` });
+      return;
+    }
+    const res = validateCouponForRental({
+      coupon,
+      rentalSubtotalCents: financials.subtotalCents,
+      todayIso: todayLocal(),
+    });
+    if (!res.valid) {
+      setAppliedCouponCode(null);
+      setCouponFeedback({ ok: false, message: res.reason ?? 'Cupom inválido.' });
+      return;
+    }
+    const limitCheck = validateDiscount(res.discountCents, financials.subtotalCents);
+    if (!limitCheck.ok) {
+      setAppliedCouponCode(null);
+      setCouponFeedback({
+        ok: false,
+        message: limitCheck.error ?? 'Cupom excede o limite de desconto do seu perfil.',
+      });
+      return;
+    }
+    setAppliedCouponCode(coupon.codigo.trim().toUpperCase());
+    setDescontoText((res.discountCents / 100).toFixed(2).replace('.', ','));
+    setCouponFeedback({
+      ok: true,
+      message: `Cupom ${coupon.codigo.trim().toUpperCase()} aplicado: -${formatBRL(res.discountCents)}.`,
+    });
+  };
+
+  const handleClearCoupon = () => {
+    setAppliedCouponCode(null);
+    setCouponInput('');
+    setDescontoText('');
+    setCouponFeedback(null);
+  };
 
   const discountCheck = useMemo(
     () => validateDiscount(descontoParsed.cents, financials.subtotalCents),
@@ -255,7 +387,12 @@ export const NewRentalWizard: React.FC<{
             rentals,
             maintenanceOrders,
             thirdPartyItems,
-            { folgaPreparoHoras: rentalRules.folgaPreparoHoras, kits, optionHolds }
+            {
+              folgaPreparoHoras: rentalRules.folgaPreparoHoras,
+              folgaHigienizacaoTextilHoras: rentalRules.folgaHigienizacaoTextilHoras,
+              kits,
+              optionHolds,
+            }
           )
         );
         continue;
@@ -283,7 +420,12 @@ export const NewRentalWizard: React.FC<{
             rentals,
             maintenanceOrders,
             thirdPartyItems,
-            { folgaPreparoHoras: rentalRules.folgaPreparoHoras, kits, optionHolds }
+            {
+              folgaPreparoHoras: rentalRules.folgaPreparoHoras,
+              folgaHigienizacaoTextilHoras: rentalRules.folgaHigienizacaoTextilHoras,
+              kits,
+              optionHolds,
+            }
           );
           if (
             !worstReport ||
@@ -303,7 +445,7 @@ export const NewRentalWizard: React.FC<{
       }
     }
     return { lineChecks: map, kitConflictComponentNames: compNames };
-  }, [lines, kits, catalogItems, dataRetirada, dataDevolucao, rentals, maintenanceOrders, thirdPartyItems, rentalRules.folgaPreparoHoras, optionHolds]);
+  }, [lines, kits, catalogItems, dataRetirada, dataDevolucao, rentals, maintenanceOrders, thirdPartyItems, rentalRules.folgaPreparoHoras, rentalRules.folgaHigienizacaoTextilHoras, optionHolds]);
 
   const hasConflict = Array.from(lineChecks.values()).some((c) => c.status !== 'disponivel');
   const blockedByStockConflict = hasConflict && (!isAdmin || !allowConflictOverride);
@@ -471,6 +613,7 @@ export const NewRentalWizard: React.FC<{
           itens: lines,
           subtotalCents: financials.subtotalCents,
           descontoCents: descontoParsed.cents,
+          cupomCodigo: appliedCouponCode ?? undefined,
           freteCents: freteParsed.cents,
           montagemCents: montagemParsed.cents,
           taxaUrgenciaCents: urgenciaParsed.cents,
@@ -581,7 +724,18 @@ export const NewRentalWizard: React.FC<{
                 label="Retirada / entrega"
                 type="date"
                 value={dataRetirada}
-                onChange={(e) => setDataRetirada(e.target.value)}
+                onChange={(e) => {
+                  const nextPickup = e.target.value;
+                  setDataRetirada(nextPickup);
+                  if (!canAlterReturnDate && nextPickup) {
+                    const suggested = computeSuggestedReturnDate(
+                      nextPickup,
+                      dataEvento,
+                      rentalRules
+                    );
+                    if (suggested) setDataDevolucao(suggested);
+                  }
+                }}
               />
               <ZincInput
                 label="Data do evento"
@@ -589,9 +743,15 @@ export const NewRentalWizard: React.FC<{
                 min={dataRetirada || undefined}
                 value={dataEvento}
                 onChange={(e) => {
-                  setDataEvento(e.target.value);
-                  if (e.target.value) {
-                    setDataDevolucao(addDaysLocal(e.target.value, rentalRules.devolucaoDiasPadrao));
+                  const nextEvent = e.target.value;
+                  setDataEvento(nextEvent);
+                  if (nextEvent) {
+                    const suggested = computeSuggestedReturnDate(
+                      dataRetirada,
+                      nextEvent,
+                      rentalRules
+                    );
+                    if (suggested) setDataDevolucao(suggested);
                   }
                 }}
               />
@@ -605,7 +765,7 @@ export const NewRentalWizard: React.FC<{
               />
               {!canAlterReturnDate && (
                 <p className="col-span-3 text-[0.68rem] text-[#526082] italic">
-                  Data de devolução calculada automaticamente pelas regras da empresa (+{rentalRules.devolucaoDiasPadrao}d). Apenas Gerente ou Admin podem alterar.
+                  Data de devolução calculada automaticamente pelas regras da empresa. Apenas Gerente ou Admin podem alterar.
                 </p>
               )}
 
@@ -618,10 +778,41 @@ export const NewRentalWizard: React.FC<{
                   <span>{dateError}</span>
                 </div>
               ) : (
-                <div className="col-span-3 p-2.5 rounded-xl bg-[#E8EEFC]/60 border border-[#CFDCF8] text-[0.75rem] text-[#3F1F9E]">
-                  O estoque ficará bloqueado por <strong>{blockWindow.blockedDays} dia(s)</strong> (de{' '}
-                  {blockWindow.blockStart.split('-').reverse().join('/')} até{' '}
-                  {blockWindow.blockEnd.split('-').reverse().join('/')}, incluindo folgas de preparo e higienização).
+                <div className="col-span-3 space-y-1.5">
+                  <div className="p-2.5 rounded-xl bg-[#E8EEFC]/60 border border-[#CFDCF8] text-[0.75rem] text-[#3F1F9E]">
+                    O estoque ficará bloqueado por <strong>{blockWindow.blockedDays} dia(s)</strong> (de{' '}
+                    {blockWindow.blockStart.split('-').reverse().join('/')} até{' '}
+                    {blockWindow.blockEnd.split('-').reverse().join('/')}, incluindo folgas de preparo e{' '}
+                    {hasTextileItems
+                      ? `higienização têxtil de ${effectiveHygieneHours}h`
+                      : `higienização de ${effectiveHygieneHours}h`}
+                    ).
+                  </div>
+                  {(() => {
+                    const lockInfo = computeQuantityLockInfo(
+                      dataEvento,
+                      rentalRules.fechamentoQuantidadesDias
+                    );
+                    if (!lockInfo) return null;
+                    const deadlineBr = lockInfo.deadlineIso.split('-').reverse().join('/');
+                    const toneClass =
+                      lockInfo.state === 'vencida'
+                        ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                        : lockInfo.state === 'urgente'
+                          ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]'
+                          : 'bg-[#F5F8FE] border-[#DCE3F2] text-[#2E3D66]';
+                    const statusText =
+                      lockInfo.state === 'vencida'
+                        ? 'Prazo já ultrapassado (aviso apenas).'
+                        : lockInfo.state === 'urgente'
+                          ? `Atenção: falta(m) ${lockInfo.daysRemaining} dia(s).`
+                          : `Faltam ${lockInfo.daysRemaining} dia(s).`;
+                    return (
+                      <div className={`px-2.5 py-1.5 rounded-xl border text-[0.72rem] ${toneClass}`}>
+                        Fechamento de quantidades sugerido até <strong>{deadlineBr}</strong> ({rentalRules.fechamentoQuantidadesDias}d antes do evento) · {statusText}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -800,7 +991,18 @@ export const NewRentalWizard: React.FC<{
           {step === 3 && (
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <ZincInput label="Desconto (R$)" placeholder="0,00" value={descontoText} onChange={(e) => setDescontoText(e.target.value)} />
+                <ZincInput
+                  label="Desconto (R$)"
+                  placeholder="0,00"
+                  value={descontoText}
+                  onChange={(e) => {
+                    if (appliedCouponCode) {
+                      setAppliedCouponCode(null);
+                      setCouponFeedback(null);
+                    }
+                    setDescontoText(e.target.value);
+                  }}
+                />
                 <p className="text-[0.66rem] text-[#526082] mt-0.5">
                   Máx. permitido: {maxDiscountPercent}% ({formatBRL(Math.round((financials.subtotalCents * maxDiscountPercent) / 100))})
                 </p>
@@ -820,7 +1022,38 @@ export const NewRentalWizard: React.FC<{
                 {urgenciaParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{urgenciaParsed.error}</p>}
               </div>
               <div>
-                <ZincInput label="Caução / garantia (R$)" placeholder="0,00" value={caucaoText} onChange={(e) => setCaucaoText(e.target.value)} />
+                <ZincInput
+                  label="Caução / garantia (R$)"
+                  placeholder="0,00"
+                  value={caucaoText}
+                  onChange={(e) => {
+                    setCaucaoManuallyEdited(true);
+                    setCaucaoText(e.target.value);
+                  }}
+                />
+                {rentalRules.caucaoAtiva ? (
+                  <p className="text-[0.66rem] text-[#526082] mt-0.5 flex items-center justify-between gap-2">
+                    <span>
+                      Sugestão ({rentalRules.caucaoPercent}%): {formatBRL(suggestedDepositCents)}
+                    </span>
+                    {caucaoManuallyEdited && suggestedDepositCents > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCaucaoManuallyEdited(false);
+                          setCaucaoText((suggestedDepositCents / 100).toFixed(2).replace('.', ','));
+                        }}
+                        className="text-[#163BB8] font-semibold hover:underline cursor-pointer"
+                      >
+                        Aplicar
+                      </button>
+                    )}
+                  </p>
+                ) : (
+                  <p className="text-[0.66rem] text-[#7C88A8] mt-0.5">
+                    Caução automática desativada nas regras (opcional).
+                  </p>
+                )}
                 {caucaoParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{caucaoParsed.error}</p>}
               </div>
               {canViewCostsAndProfit ? (
@@ -836,6 +1069,50 @@ export const NewRentalWizard: React.FC<{
                   <p className="text-[0.85rem] font-bold text-[#7C88A8]">Acesso restrito</p>
                 </div>
               )}
+
+              <div className="col-span-3 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] flex flex-col gap-2">
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="flex-1 min-w-[200px]">
+                    <ZincInput
+                      label="Cupom promocional (opcional)"
+                      placeholder="Ex.: RETORNO50"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleApplyCoupon();
+                        }
+                      }}
+                    />
+                  </div>
+                  <ZincButton
+                    size="sm"
+                    variant="secondary"
+                    onClick={handleApplyCoupon}
+                  >
+                    Aplicar cupom
+                  </ZincButton>
+                  {appliedCouponCode && (
+                    <ZincButton
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleClearCoupon}
+                    >
+                      Remover
+                    </ZincButton>
+                  )}
+                </div>
+                {couponFeedback && (
+                  <p
+                    className={`text-[0.72rem] font-semibold ${
+                      couponFeedback.ok ? 'text-[#15803D]' : 'text-[#B91C1C]'
+                    }`}
+                  >
+                    {couponFeedback.message}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

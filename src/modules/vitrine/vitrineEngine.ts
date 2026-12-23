@@ -5,7 +5,10 @@ import type { CatalogCategory, CatalogItem } from '../catalogo/types';
 import type { MaintenanceOrder, ThirdPartyRentalStock } from '../estoque/types';
 import { computeKitEconomics } from '../kits_galeria/kitCalculations';
 import type { GalleryAlbum, GalleryPhoto, ThemeKit } from '../kits_galeria/types';
-import { computeRentalBlockWindow } from '../locacao/rentalAvailabilityEngine';
+import {
+  computeRentalBlockWindow,
+  resolveProductHygieneHours,
+} from '../locacao/rentalAvailabilityEngine';
 import type { RentalContract, RentalStatus } from '../locacao/types';
 import { createStoredZip } from '../relatorios/exportHelpers';
 import { defaultWhatsAppProvider } from '../whatsapp/whatsappProvider';
@@ -121,7 +124,7 @@ export function buildPublicAvailability12Months(input: {
         r.dataRetirada,
         effectiveEnd,
         input.rentalRules.folgaPreparoHoras,
-        raw?.folgaHigienizacaoHoras ?? input.rentalRules.folgaHigienizacaoLoucaHoras
+        resolveProductHygieneHours(raw, input.rentalRules)
       );
       if (blockEnd < input.todayIso || blockStart > endHorizonIso) continue;
       const list = intervalsByProd.get(line.productId) ?? [];

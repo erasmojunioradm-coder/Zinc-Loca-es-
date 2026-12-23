@@ -244,7 +244,6 @@ export const DEFAULT_RENTAL_RULES: RentalRules = {
   folgaHigienizacaoLoucaHoras: 24,
   folgaHigienizacaoTextilHoras: 48,
   sinalPercentPadrao: 50,
-  permitirRetiradaSemSinal: false,
   vencimentoSaldo: 'retirada',
   caucaoAtiva: true,
   caucaoPercent: 20,

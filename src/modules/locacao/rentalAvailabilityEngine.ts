@@ -1,3 +1,4 @@
+import type { RentalRules } from '../acesso/types';
 import type { CatalogItem } from '../catalogo/types';
 import type { MaintenanceOrder, ThirdPartyRentalStock } from '../estoque/types';
 import type { ThemeKit } from '../kits_galeria/types';
@@ -84,6 +85,49 @@ export function expandRentalDemandByProduct(
   return demand;
 }
 
+/** Indica se a lista de itens (incluindo componentes de kits) contém algum item têxtil. */
+export function rentalHasTextileItem(
+  itens: Pick<RentalItemLine, 'productId' | 'tipo' | 'quantidade'>[],
+  catalog: Pick<CatalogItem, 'id' | 'naturezaItem'>[],
+  kits: ThemeKit[] = []
+): boolean {
+  const demand = expandRentalDemandByProduct(itens, kits);
+  for (const productId of demand.keys()) {
+    const product = catalog.find((c) => c.id === productId);
+    if (product?.naturezaItem === 'textil') return true;
+  }
+  return false;
+}
+
+/** Resolve as horas de higienização de um produto respeitando a regra têxtil da empresa. */
+export function resolveProductHygieneHours(
+  product: Pick<CatalogItem, 'tipo' | 'naturezaItem' | 'folgaHigienizacaoHoras'> | undefined,
+  rules: Pick<RentalRules, 'folgaHigienizacaoLoucaHoras' | 'folgaHigienizacaoTextilHoras'>
+): number {
+  const loucaHours = Math.max(0, Number(rules.folgaHigienizacaoLoucaHoras) || 0);
+  const textilHours = Math.max(0, Number(rules.folgaHigienizacaoTextilHoras) || 0);
+  if (!product) return loucaHours;
+  if (product.tipo === 'servico' || product.tipo === 'consumivel') return 0;
+  if (product.naturezaItem === 'textil') return textilHours;
+  return Number.isFinite(product.folgaHigienizacaoHoras)
+    ? Math.max(0, product.folgaHigienizacaoHoras)
+    : loucaHours;
+}
+
+/** Resolve as horas de higienização efetivas para a janela de bloqueio geral da locação. */
+export function resolveRentalHygieneHours(
+  itens: Pick<RentalItemLine, 'productId' | 'tipo' | 'quantidade'>[],
+  catalog: Pick<CatalogItem, 'id' | 'naturezaItem'>[],
+  kits: ThemeKit[],
+  rules: Pick<RentalRules, 'folgaHigienizacaoLoucaHoras' | 'folgaHigienizacaoTextilHoras'>
+): number {
+  const loucaHours = Math.max(0, Number(rules.folgaHigienizacaoLoucaHoras) || 0);
+  const textilHours = Math.max(0, Number(rules.folgaHigienizacaoTextilHoras) || 0);
+  return rentalHasTextileItem(itens, catalog, kits)
+    ? Math.max(loucaHours, textilHours)
+    : loucaHours;
+}
+
 /**
  * Calcula janela real de bloqueio no estoque considerando folgas de preparo e higienização.
  */
@@ -133,6 +177,7 @@ export function checkItemAvailabilityForRental(
   options?: {
     folgaPreparoHoras?: number;
     folgaHigienizacaoHoras?: number;
+    folgaHigienizacaoTextilHoras?: number;
     ignoreRentalId?: string;
     ignoreQuoteId?: string;
     ignoreHoldIds?: string[];
@@ -142,11 +187,18 @@ export function checkItemAvailabilityForRental(
     optionHolds?: OptionHold[];
   }
 ): ItemAvailabilityReport {
+  const effectiveHygieneHours =
+    options?.folgaHigienizacaoHoras !== undefined
+      ? options.folgaHigienizacaoHoras
+      : product.naturezaItem === 'textil' && options?.folgaHigienizacaoTextilHoras !== undefined
+        ? Math.max(0, options.folgaHigienizacaoTextilHoras)
+        : product.folgaHigienizacaoHoras;
+
   const { blockStart, blockEnd, blockedDays } = computeRentalBlockWindow(
     dataRetirada,
     dataDevolucaoPrevista,
     options?.folgaPreparoHoras ?? 0,
-    options?.folgaHigienizacaoHoras ?? product.folgaHigienizacaoHoras
+    effectiveHygieneHours
   );
 
   if (product.tipo === 'servico') {
@@ -290,6 +342,7 @@ export function validateRentalStockAvailability(params: {
   thirdPartyItems: ThirdPartyRentalStock[];
   optionHolds: OptionHold[];
   folgaPreparoHoras?: number;
+  folgaHigienizacaoTextilHoras?: number;
   ignoreRentalId?: string;
   ignoreQuoteId?: string;
   ignoreHoldIds?: string[];
@@ -313,6 +366,7 @@ export function validateRentalStockAvailability(params: {
       params.thirdPartyItems,
       {
         folgaPreparoHoras: params.folgaPreparoHoras,
+        folgaHigienizacaoTextilHoras: params.folgaHigienizacaoTextilHoras,
         ignoreRentalId: params.ignoreRentalId,
         ignoreQuoteId: params.ignoreQuoteId,
         ignoreHoldIds: params.ignoreHoldIds,

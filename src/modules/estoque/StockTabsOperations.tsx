@@ -19,6 +19,7 @@ import {
 } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { useSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useFinanceStore } from '../financeiro/financeStore';
 import { useStockStore } from './stockStore';
@@ -38,6 +39,7 @@ export const StockInventoryTab: React.FC<{
     addCyclicSchedule,
   } = useStockStore();
 
+  const canAdjustStock = useSensitivePermission('ajustarEstoque');
   const [sessionName, setSessionName] = useState('Contagem Dezembro');
   const [scanCode, setScanCode] = useState('');
   const [reason, setReason] = useState('Divergência apurada em conferência física');
@@ -226,13 +228,24 @@ export const StockInventoryTab: React.FC<{
               <input
                 type="text"
                 value={reason}
+                disabled={!canAdjustStock}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Motivo obrigatório para ajuste..."
-                className="flex-1 rounded-lg border border-[#CED8EC] px-3 py-1.5 text-[0.76rem]"
+                className="flex-1 rounded-lg border border-[#CED8EC] px-3 py-1.5 text-[0.76rem] disabled:bg-[#F1F5FC] disabled:text-[#7C88A8]"
               />
               <ZincButton
                 size="sm"
+                disabled={!canAdjustStock}
+                title={
+                  canAdjustStock
+                    ? 'Aprovar e aplicar os ajustes no estoque'
+                    : 'Seu perfil não possui permissão para ajustar estoque.'
+                }
                 onClick={() => {
+                  if (!canAdjustStock) {
+                    onNotify('Seu perfil não possui permissão para ajustar estoque.', 'warning');
+                    return;
+                  }
                   if (!reason.trim()) {
                     onNotify('Informe o motivo antes de aprovar o ajuste.', 'warning');
                     return;
@@ -262,6 +275,11 @@ export const StockInventoryTab: React.FC<{
                 Aprovar ajustes
               </ZincButton>
             </div>
+            {!canAdjustStock && (
+              <p className="text-[0.68rem] font-semibold text-[#92400E]">
+                Seu perfil não possui permissão para aprovar ajustes manuais de estoque.
+              </p>
+            )}
           </div>
         )}
       </ZincCard>

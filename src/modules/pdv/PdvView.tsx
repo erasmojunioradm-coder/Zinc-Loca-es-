@@ -23,9 +23,9 @@ import {
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import {
-  getMaxDiscountPercent,
-  hasSensitivePermission,
   logPermissionDenial,
+  useMaxDiscountPercent,
+  useSensitivePermission,
   validateDiscount,
 } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -42,6 +42,9 @@ export const PdvView: React.FC<{
 }> = ({ actorName, onNotify }) => {
   const company = useAccessStore((s) => s.company);
   const currentUserId = useAccessStore((s) => s.currentUserId);
+  const usersCount = useAccessStore((s) => s.users.length);
+  const verifyUserPin = useAccessStore((s) => s.verifyUserPin);
+  const requiresPin = usersCount > 0;
   const catalog = useCatalogStore((s) => s.items).filter((i) => !i.excluidoEm);
   const rentals = useRentalsStore((s) => s.rentals);
   const rentalsOpen = rentals.filter((r) => r.saldoCents > 0);
@@ -70,8 +73,8 @@ export const PdvView: React.FC<{
   const [descontoReais, setDescontoReais] = useState('0');
   const [notaExterna, setNotaExterna] = useState('');
 
-  const canCloseRegister = hasSensitivePermission('fecharCaixa');
-  const maxDiscountPercent = getMaxDiscountPercent();
+  const canCloseRegister = useSensitivePermission('fecharCaixa');
+  const maxDiscountPercent = useMaxDiscountPercent();
 
   // Modais
   const [cashModal, setCashModal] = useState<'abrir' | 'fechar' | 'mov' | null>(null);
@@ -336,6 +339,7 @@ export const PdvView: React.FC<{
                 variant="secondary"
                 onClick={() => {
                   setCashAmountReais('');
+                  setCashPin('');
                   setMovReason('');
                   setCashModal('mov');
                 }}
@@ -345,7 +349,19 @@ export const PdvView: React.FC<{
               <ZincButton
                 size="sm"
                 variant="secondary"
+                disabled={!canCloseRegister}
+                title={
+                  canCloseRegister
+                    ? 'Fechar o caixa do turno atual'
+                    : 'Seu perfil não possui permissão para fechar o caixa.'
+                }
                 onClick={() => {
+                  if (!canCloseRegister) {
+                    logPermissionDenial('Fechar caixa', `Tentativa no PDV por ${actorName}`);
+                    onNotify('Seu perfil não possui permissão para fechar o caixa.', 'warning');
+                    return;
+                  }
+                  setCashPin('');
                   setCashAmountReais('');
                   setCashModal('fechar');
                 }}
@@ -359,6 +375,7 @@ export const PdvView: React.FC<{
               variant="gold"
               onClick={() => {
                 setCashAmountReais('');
+                setCashPin('');
                 setCashModal('abrir');
               }}
             >
@@ -543,8 +560,17 @@ export const PdvView: React.FC<{
           <div className="shrink-0 space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <ZincInput label="Cliente" value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} />
-              <ZincInput label="Desconto (R$)" value={descontoReais} onChange={(e) => setDescontoReais(e.target.value)} />
+              <ZincInput
+                label={`Desconto (R$) · máx. ${maxDiscountPercent}%`}
+                value={descontoReais}
+                onChange={(e) => setDescontoReais(e.target.value)}
+              />
             </div>
+            {!cartDiscountCheck.ok && (
+              <p className="text-[0.68rem] font-semibold text-[#B91C1C]">
+                {cartDiscountCheck.error}
+              </p>
+            )}
             <div className="rounded-xl p-3 bg-[#0E1A3B] text-white flex items-center justify-between">
               <span className="text-[0.76rem] opacity-80">TOTAL A PAGAR</span>
               <span className="text-[1.45rem] font-extrabold text-[#F3DC9F] zinc-tabular">{formatBRL(totalCents)}</span>
@@ -574,7 +600,10 @@ export const PdvView: React.FC<{
       <ZincModal
         open={Boolean(cashModal)}
         title={cashModal === 'abrir' ? 'Abrir caixa' : cashModal === 'fechar' ? 'Fechar caixa' : 'Sangria / Suprimento'}
-        onClose={() => setCashModal(null)}
+        onClose={() => {
+          setCashPin('');
+          setCashModal(null);
+        }}
       >
         <div className="space-y-3">
           {cashModal === 'mov' && (
@@ -651,11 +680,40 @@ export const PdvView: React.FC<{
             value={cashAmountReais}
             onChange={(e) => setCashAmountReais(e.target.value)}
           />
+          {requiresPin && (
+            <ZincInput
+              label="PIN do operador (4 dígitos)"
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="Digite seu PIN"
+              value={cashPin}
+              onChange={(e) => setCashPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            />
+          )}
           <div className="flex justify-end gap-2">
-            <ZincButton variant="secondary" onClick={() => setCashModal(null)}>Cancelar</ZincButton>
+            <ZincButton
+              variant="secondary"
+              onClick={() => {
+                setCashPin('');
+                setCashModal(null);
+              }}
+            >
+              Cancelar
+            </ZincButton>
             <ZincButton
               variant="gold"
               onClick={() => {
+                if (requiresPin) {
+                  if (!currentUserId || !verifyUserPin(currentUserId, cashPin)) {
+                    logPermissionDenial(
+                      `Operação de caixa (${cashModal ?? 'caixa'})`,
+                      `PIN inválido ou ausente por ${actorName}`
+                    );
+                    onNotify('PIN do operador inválido. Informe seu PIN de 4 dígitos.', 'warning');
+                    return;
+                  }
+                }
                 const parsed = parseBRLToCents(cashAmountReais);
                 if (cashModal === 'abrir') {
                   const cents = cashAmountReais.trim() === '' ? 0 : parsed;
@@ -673,6 +731,11 @@ export const PdvView: React.FC<{
                   addCashMovement(movKind, parsed, movReason, actorName);
                   onNotify(`${movKind === 'sangria' ? 'Sangria' : 'Suprimento'} registrada!`, 'info');
                 } else {
+                  if (!canCloseRegister) {
+                    logPermissionDenial('Fechar caixa', `Tentativa no modal por ${actorName}`);
+                    onNotify('Seu perfil não possui permissão para fechar o caixa.', 'warning');
+                    return;
+                  }
                   if (cashAmountReais.trim() === '' || parsed === null || parsed < 0) {
                     onNotify('Informe o valor contado em dinheiro antes de fechar o caixa.', 'warning');
                     return;
@@ -683,9 +746,13 @@ export const PdvView: React.FC<{
                       `Caixa fechado! Esperado: ${formatBRL(res.expectedCents)} · Diferença: ${formatBRL(res.diffCents)}.`,
                       res.diffCents === 0 ? 'success' : 'warning'
                     );
+                  } else {
+                    onNotify('Não foi possível fechar o caixa. Verifique sua permissão.', 'warning');
+                    return;
                   }
                 }
                 setCashAmountReais('');
+                setCashPin('');
                 setCashModal(null);
               }}
             >
@@ -806,8 +873,8 @@ export const PdvView: React.FC<{
                   size="sm"
                   variant="secondary"
                   onClick={() => {
-                    refundSale(s.id, 'Estorno no balcão', actorName);
-                    onNotify(`Venda ${s.numero} estornada e estoque devolvido!`, 'warning');
+                    setRefundPin('');
+                    setRefundSaleTarget(s);
                   }}
                 >
                   Estornar
@@ -817,6 +884,68 @@ export const PdvView: React.FC<{
           ))}
           {sales.length === 0 && <p className="py-6 text-center text-[#7C88A8] text-[0.78rem]">Nenhuma venda registrada neste turno.</p>}
         </div>
+      </ZincModal>
+
+      {/* Modal Confirmação de Estorno com PIN */}
+      <ZincModal
+        open={Boolean(refundSaleTarget)}
+        title={refundSaleTarget ? `Confirmar estorno · ${refundSaleTarget.numero}` : 'Confirmar estorno'}
+        subtitle={refundSaleTarget ? `${refundSaleTarget.clienteNome} · ${formatBRL(refundSaleTarget.totalCents)}` : ''}
+        onClose={() => {
+          setRefundPin('');
+          setRefundSaleTarget(null);
+        }}
+      >
+        {refundSaleTarget && (
+          <div className="space-y-3">
+            <p className="text-[0.78rem] text-[#526082]">
+              Ao confirmar, a venda será estornada e os produtos retornarão ao estoque.
+            </p>
+            {requiresPin && (
+              <ZincInput
+                label="PIN do operador (4 dígitos)"
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="Digite seu PIN"
+                value={refundPin}
+                onChange={(e) => setRefundPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              />
+            )}
+            <div className="flex justify-end gap-2">
+              <ZincButton
+                variant="secondary"
+                onClick={() => {
+                  setRefundPin('');
+                  setRefundSaleTarget(null);
+                }}
+              >
+                Cancelar
+              </ZincButton>
+              <ZincButton
+                variant="gold"
+                onClick={() => {
+                  if (requiresPin) {
+                    if (!currentUserId || !verifyUserPin(currentUserId, refundPin)) {
+                      logPermissionDenial(
+                        'Estorno de venda PDV',
+                        `Venda ${refundSaleTarget.numero} · PIN inválido por ${actorName}`
+                      );
+                      onNotify('PIN inválido. Confirme com seu PIN de 4 dígitos.', 'warning');
+                      return;
+                    }
+                  }
+                  refundSale(refundSaleTarget.id, 'Estorno no balcão', actorName);
+                  onNotify(`Venda ${refundSaleTarget.numero} estornada e estoque devolvido!`, 'warning');
+                  setRefundPin('');
+                  setRefundSaleTarget(null);
+                }}
+              >
+                Confirmar estorno
+              </ZincButton>
+            </div>
+          </div>
+        )}
       </ZincModal>
 
       {/* Modal Receber Saldo de Locação no PDV */}

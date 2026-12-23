@@ -215,7 +215,7 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       );
       set({
         lastAddendumError:
-          'Permissão negada: seu perfil não possui autorização para emitir ou aprovar termos aditivos (aprovarAditivo).',
+          'Permissão negada: seu perfil não possui autorização para emitir ou aprovar termos aditivos.',
       });
       return null;
     }

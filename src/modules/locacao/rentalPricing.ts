@@ -1,3 +1,4 @@
+import { addDaysLocal, diffDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { multiplyCents, percentageOfCents, type Cents } from '../../shared/utils/money';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
 import type { RentalRules } from '../acesso/types';
@@ -9,6 +10,39 @@ export interface RentalFinancialSummary {
   sinalSugeridoCents: Cents;
   saldoCents: Cents;
   estimatedProfitCents: Cents;
+}
+
+/** Calcula a caução sugerida pelas regras da locação (0 quando desativada). */
+export function computeSuggestedDepositCents(
+  baseTotalCents: Cents,
+  rules: Pick<RentalRules, 'caucaoAtiva' | 'caucaoPercent'>
+): Cents {
+  if (!rules.caucaoAtiva || baseTotalCents <= 0) return 0;
+  const pct = Number(rules.caucaoPercent);
+  if (!Number.isFinite(pct) || pct <= 0) return 0;
+  return percentageOfCents(baseTotalCents, Math.min(100, pct));
+}
+
+export interface QuantityLockInfo {
+  deadlineIso: string;
+  daysRemaining: number;
+  state: 'aberta' | 'urgente' | 'vencida';
+}
+
+/** Calcula o prazo visual para fechamento de quantidades antes do evento (não bloqueia operação). */
+export function computeQuantityLockInfo(
+  dataEvento: string,
+  fechamentoQuantidadesDias: number,
+  todayIso: string = todayLocal()
+): QuantityLockInfo | null {
+  if (!dataEvento) return null;
+  const leadDays = Math.max(0, Math.floor(Number(fechamentoQuantidadesDias) || 0));
+  if (leadDays <= 0) return null;
+  const deadlineIso = addDaysLocal(dataEvento, -leadDays);
+  const daysRemaining = diffDaysLocal(todayIso, deadlineIso);
+  const state: QuantityLockInfo['state'] =
+    daysRemaining < 0 ? 'vencida' : daysRemaining <= 2 ? 'urgente' : 'aberta';
+  return { deadlineIso, daysRemaining, state };
 }
 
 /** Calcula totais no modelo oficial de valor único por locação (sem diária). */

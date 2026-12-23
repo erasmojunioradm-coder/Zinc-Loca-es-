@@ -24,6 +24,7 @@ import {
   ZincStatusTag,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
+import { useSensitivePermission } from '../acesso/permissions';
 import {
   computeCatalogMetrics,
   useCatalogStore,
@@ -44,6 +45,7 @@ export const CatalogView: React.FC<{
   actorName: string;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onNotify }) => {
+  const canViewCosts = useSensitivePermission('verCustosELucro');
   const categories = useCatalogStore((s) => s.categories);
   const items = useCatalogStore((s) => s.items);
   const duplicateItem = useCatalogStore((s) => s.duplicateItem);
@@ -215,8 +217,8 @@ export const CatalogView: React.FC<{
           },
           {
             label: 'Patrimônio (custo)',
-            value: formatBRL(metrics.patrimonyCents),
-            sub: 'Soma de custo × estoque próprio',
+            value: canViewCosts ? formatBRL(metrics.patrimonyCents) : 'Acesso restrito',
+            sub: canViewCosts ? 'Soma de custo × estoque próprio' : 'Visível apenas para perfis autorizados',
             icon: Wallet,
             bg: '#E7F8EE',
             color: '#15803D',

@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   CheckCircle2,
   FileJson,
+  Lock,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -23,6 +24,7 @@ import {
   ZincTabs,
 } from '../../shared/ui';
 import { useAccessStore } from './accessStore';
+import { useSensitivePermission } from './permissions';
 import { ContractTemplatesManager } from '../contratos/ContractTemplatesManager';
 import { BackupAndUpdatePanel } from '../backup/BackupAndUpdatePanel';
 import {
@@ -89,6 +91,7 @@ export const AdministrationView: React.FC<{
     logAudit,
     persistNow,
   } = useAccessStore();
+  const canEditRentalRules = useSensitivePermission('alterarRegrasLocacao');
 
   const [templateSection, setTemplateSection] = useState<'contratos' | 'outros'>('contratos');
 
@@ -621,12 +624,24 @@ export const AdministrationView: React.FC<{
             <p className="text-[0.8rem] text-[#526082]">
               Modelo oficial: <strong className="text-[#0E1A3B]">valor único por locação</strong> (sem cobrança por diária). Valores iniciais sugeridos — <span className="text-[#163BB8] font-semibold">ajuste ao seu negócio</span>.
             </p>
-            <ZincStatusTag label="Editável por contrato" />
+            <ZincStatusTag
+              label={canEditRentalRules ? 'Editável por contrato' : 'Somente leitura'}
+              bg={canEditRentalRules ? undefined : '#FEF3C7'}
+              color={canEditRentalRules ? undefined : '#92400E'}
+            />
           </div>
+
+          {!canEditRentalRules && (
+            <div className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-[0.74rem] text-[#92400E] flex items-center gap-2 shrink-0">
+              <Lock className="w-4 h-4 shrink-0" />
+              <span>Seu perfil possui acesso somente leitura. Apenas perfis autorizados podem alterar as regras da locação.</span>
+            </div>
+          )}
 
           <div className="grid grid-cols-4 gap-3 flex-1 min-h-0 content-start">
             <ZincSelect
               label="Devolução sugerida"
+              disabled={!canEditRentalRules}
               value={rentalRules.devolucaoModo}
               onChange={(e) =>
                 setRentalRules({
@@ -642,18 +657,21 @@ export const AdministrationView: React.FC<{
             <ZincInput
               label="Dias após evento (padrão)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.devolucaoDiasPadrao}
               onChange={(e) => setRentalRules({ devolucaoDiasPadrao: Number(e.target.value) })}
             />
             <ZincInput
               label="Folga preparo (horas)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.folgaPreparoHoras}
               onChange={(e) => setRentalRules({ folgaPreparoHoras: Number(e.target.value) })}
             />
             <ZincInput
               label="Higienização louça (h)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.folgaHigienizacaoLoucaHoras}
               onChange={(e) =>
                 setRentalRules({ folgaHigienizacaoLoucaHoras: Number(e.target.value) })
@@ -662,6 +680,7 @@ export const AdministrationView: React.FC<{
             <ZincInput
               label="Higienização têxtil (h)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.folgaHigienizacaoTextilHoras}
               onChange={(e) =>
                 setRentalRules({ folgaHigienizacaoTextilHoras: Number(e.target.value) })
@@ -670,11 +689,13 @@ export const AdministrationView: React.FC<{
             <ZincInput
               label="Sinal para confirmar (%)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.sinalPercentPadrao}
               onChange={(e) => setRentalRules({ sinalPercentPadrao: Number(e.target.value) })}
             />
             <ZincSelect
               label="Vencimento do saldo"
+              disabled={!canEditRentalRules}
               value={rentalRules.vencimentoSaldo}
               onChange={(e) =>
                 setRentalRules({
@@ -689,6 +710,7 @@ export const AdministrationView: React.FC<{
             />
             <ZincSelect
               label="Regra de atraso (sem diária)"
+              disabled={!canEditRentalRules}
               value={rentalRules.atrasoTipo}
               onChange={(e) =>
                 setRentalRules({
@@ -704,24 +726,28 @@ export const AdministrationView: React.FC<{
             <ZincInput
               label="Carência de atraso (horas)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.atrasoCarenciaHoras}
               onChange={(e) => setRentalRules({ atrasoCarenciaHoras: Number(e.target.value) })}
             />
             <ZincInput
               label="Teto de atraso (%)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.atrasoTetoPercent}
               onChange={(e) => setRentalRules({ atrasoTetoPercent: Number(e.target.value) })}
             />
             <ZincInput
               label="Dias até não devolvida"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.diasNaoDevolvida}
               onChange={(e) => setRentalRules({ diasNaoDevolvida: Number(e.target.value) })}
             />
             <ZincInput
               label="Tolerância quebra louça (%)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.toleranciaQuebraLoucaPercent}
               onChange={(e) =>
                 setRentalRules({ toleranciaQuebraLoucaPercent: Number(e.target.value) })
@@ -730,6 +756,7 @@ export const AdministrationView: React.FC<{
             <ZincInput
               label="Fechamento quantidades (dias)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.fechamentoQuantidadesDias}
               onChange={(e) =>
                 setRentalRules({ fechamentoQuantidadesDias: Number(e.target.value) })
@@ -738,20 +765,46 @@ export const AdministrationView: React.FC<{
             <ZincInput
               label="Validade orçamento (dias)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.validadeOrcamentoDias}
               onChange={(e) => setRentalRules({ validadeOrcamentoDias: Number(e.target.value) })}
             />
             <ZincInput
               label="Validade opção (horas)"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.validadeOpcaoHoras}
               onChange={(e) => setRentalRules({ validadeOpcaoHoras: Number(e.target.value) })}
             />
             <ZincInput
               label="Remarcações grátis"
               type="number"
+              disabled={!canEditRentalRules}
               value={rentalRules.remarcacoesGratis}
               onChange={(e) => setRentalRules({ remarcacoesGratis: Number(e.target.value) })}
+            />
+            <ZincSelect
+              label="Caução automática"
+              disabled={!canEditRentalRules}
+              value={rentalRules.caucaoAtiva ? 'sim' : 'nao'}
+              onChange={(e) => setRentalRules({ caucaoAtiva: e.target.value === 'sim' })}
+              options={[
+                { value: 'sim', label: 'Ativa (sugerir na locação)' },
+                { value: 'nao', label: 'Desativada (opcional)' },
+              ]}
+            />
+            <ZincInput
+              label="Caução sugerida (%)"
+              type="number"
+              min={0}
+              max={100}
+              disabled={!canEditRentalRules || !rentalRules.caucaoAtiva}
+              value={rentalRules.caucaoPercent}
+              onChange={(e) =>
+                setRentalRules({
+                  caucaoPercent: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                })
+              }
             />
           </div>
 
@@ -763,7 +816,12 @@ export const AdministrationView: React.FC<{
             </span>
             <ZincButton
               size="sm"
+              disabled={!canEditRentalRules}
               onClick={() => {
+                if (!canEditRentalRules) {
+                  onNotify('Seu perfil não possui permissão para alterar as regras da locação.', 'warning');
+                  return;
+                }
                 persistNow();
                 logAudit(
                   'Regras da locação',

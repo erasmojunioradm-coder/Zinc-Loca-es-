@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
+import { hasSensitivePermission, logPermissionDenial } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import {
   DEFAULT_ALLOCATIONS,
@@ -307,6 +308,14 @@ export const useStockStore = create<StockStoreState>((set, get) => ({
     const session = get().inventorySessions.find((s) => s.id === sessionId);
     if (!session || session.status === 'aprovada') return 0;
 
+    if (!hasSensitivePermission('ajustarEstoque')) {
+      logPermissionDenial(
+        'Aprovar ajuste de inventário',
+        `Sessão ${session.nome} por ${actorName}`
+      );
+      return 0;
+    }
+
     const confirmUncounted = options?.confirmUncounted === true;
     const hasCountedLine = session.linhas.some((l) => l.contado !== null);
     if (!hasCountedLine && !confirmUncounted) return 0;
@@ -403,7 +412,14 @@ export const useStockStore = create<StockStoreState>((set, get) => ({
 
     useCatalogStore
       .getState()
-      .adjustStock(rep.productId, rep.quantidadeSugerida, `Compra reposição (${rep.fornecedor})`, 'entrada', actorName);
+      .adjustStock(
+        rep.productId,
+        rep.quantidadeSugerida,
+        `Compra reposição (${rep.fornecedor})`,
+        'entrada',
+        actorName,
+        { systemSource: 'compra' }
+      );
 
     const mv: StockMovementRecord = {
       id: `smv-${generateId().slice(0, 8)}`,

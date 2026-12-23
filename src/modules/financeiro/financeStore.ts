@@ -4,6 +4,7 @@ import { generateId } from '../../shared/utils/codes';
 import { diffDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { percentageOfCents, type Cents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
+import { hasSensitivePermission, logPermissionDenial } from '../acesso/permissions';
 import type { RentalRules, TeamUser } from '../acesso/types';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
 import type { RentalAddendum } from '../locacao/advanced/types';
@@ -500,6 +501,7 @@ export interface FinanceStoreState extends PersistedFinanceState {
     dataPagamento: string;
     comprovanteNome?: string;
     actorName: string;
+    waiveLateFees?: boolean;
   }) => void;
 
   refundReceivable: (id: string, motivo: string, actorName: string) => void;
@@ -590,8 +592,33 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   ...initial,
 
   receiveReceivable: (input) => {
-    const { receivable, valorCents, metodo, contaId, dataPagamento, comprovanteNome, actorName } = input;
+    const {
+      receivable,
+      valorCents,
+      metodo,
+      contaId,
+      dataPagamento,
+      comprovanteNome,
+      actorName,
+      waiveLateFees,
+    } = input;
     if (valorCents <= 0) return;
+
+    const lateFeesCents = Math.max(0, receivable.multaCents + receivable.jurosCents);
+    const shouldWaiveLateFees = Boolean(waiveLateFees && lateFeesCents > 0);
+    if (shouldWaiveLateFees && !hasSensitivePermission('perdoarAtrasoOuDano')) {
+      logPermissionDenial(
+        'Perdoar multa ou juros no recebimento',
+        `Título ${receivable.codigo} (${lateFeesCents} centavos) por ${actorName}`
+      );
+      throw new Error(
+        'Seu perfil não possui permissão para perdoar multa ou juros de atraso.'
+      );
+    }
+
+    const effectiveSettlementTarget = shouldWaiveLateFees
+      ? Math.max(0, receivable.valorOriginalCents - receivable.valorPagoCents)
+      : receivable.saldoAbertoCents;
 
     // Se for sinal/saldo/dano de locação, sincroniza diretamente no contrato da Locação
     if (
@@ -610,7 +637,11 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
             metodo: mapFinanceToRentalMethod(metodo),
             valorCents,
             liquidoCents: valorCents,
-            referencia: comprovanteNome || 'Baixa pelo Financeiro',
+            referencia:
+              comprovanteNome ||
+              (shouldWaiveLateFees
+                ? 'Baixa pelo Financeiro (multa/juros perdoados)'
+                : 'Baixa pelo Financeiro'),
           },
         ],
         actorName
@@ -623,7 +654,9 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
         const manualReceivables = state.manualReceivables.map((m) => {
           if (m.id !== receivable.id) return m;
           const totalPaid = m.valorPagoCents + valorCents;
-          const fullyPaid = totalPaid >= receivable.valorAtualizadoCents;
+          const fullyPaid = shouldWaiveLateFees
+            ? totalPaid >= m.valorOriginalCents
+            : totalPaid >= receivable.valorAtualizadoCents;
           return {
             ...m,
             valorPagoCents: Math.min(m.valorOriginalCents, totalPaid),
@@ -643,7 +676,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
           receivable.origem === 'locacao_dano';
         const extra = isDirectRental ? 0 : (prevMeta.valorPagoExtraCents ?? 0) + valorCents;
         const fullyPaid = isDirectRental
-          ? valorCents >= receivable.saldoAbertoCents
+          ? valorCents >= effectiveSettlementTarget
           : extra >= receivable.valorOriginalCents;
         next = {
           ...state,

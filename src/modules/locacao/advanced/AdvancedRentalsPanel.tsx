@@ -19,7 +19,7 @@ import {
 } from '../../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../../shared/utils/money';
 import { useAccessStore } from '../../acesso/accessStore';
-import { hasSensitivePermission } from '../../acesso/permissions';
+import { useSensitivePermission } from '../../acesso/permissions';
 import { useCatalogStore } from '../../catalogo/catalogStore';
 import { useContractsStore } from '../../contratos/contractsStore';
 import { isOptionHoldActiveAndValid } from '../rentalAvailabilityEngine';
@@ -65,7 +65,7 @@ export const AdvancedRentalsPanel: React.FC<{
     addVenue,
   } = useAdvancedRentalsStore();
 
-  const canApproveAddendum = hasSensitivePermission('aprovarAditivo');
+  const canApproveAddendum = useSensitivePermission('aprovarAditivo');
 
   const [section, setSection] = useState<'aditivos' | 'espera' | 'locais' | 'danos'>('aditivos');
 
@@ -311,7 +311,7 @@ export const AdvancedRentalsPanel: React.FC<{
             />
             {!canApproveAddendum && (
               <div className="p-2.5 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[0.72rem] text-[#991B1B] font-semibold">
-                Seu perfil não possui autorização para emitir ou aprovar termos aditivos (aprovarAditivo).
+                Seu perfil não possui autorização para emitir ou aprovar termos aditivos.
               </div>
             )}
             <ZincButton variant="gold" disabled={!canApproveAddendum} onClick={handleCreateAddendum}>

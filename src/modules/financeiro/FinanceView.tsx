@@ -3,6 +3,7 @@ import { Archive, CircleDollarSign, Lock } from 'lucide-react';
 import { ZincButton, ZincCard, ZincTabs } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
+import { useSensitivePermission } from '../acesso/permissions';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { usePdvStore } from '../pdv/pdvStore';
@@ -47,12 +48,9 @@ export const FinanceView: React.FC<{
   const todayIso = todayLocal();
 
   const { users, roles, currentUserId, rentalRules } = useAccessStore();
-  const currentUser = users.find((u) => u.id === currentUserId) ?? users[0];
-  const currentRole = roles.find((r) => r.id === currentUser?.papelId);
-  const canAccessFinance = Boolean(
-    currentRole?.sensitive.verFinanceiro ||
-      (currentRole?.modules.financeiro && currentRole.modules.financeiro.includes('ver'))
-  );
+  const currentUser = users.find((u) => u.id === currentUserId && u.ativo) ?? null;
+  const currentRole = currentUser ? roles.find((r) => r.id === currentUser.papelId) : null;
+  const canAccessFinance = useSensitivePermission('verFinanceiro');
 
   const rentals = useRentalsStore((s) => s.rentals);
   const addendums = useAdvancedRentalsStore((s) => s.addendums);

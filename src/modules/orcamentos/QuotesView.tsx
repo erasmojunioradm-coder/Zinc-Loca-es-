@@ -21,7 +21,7 @@ import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { generateId } from '../../shared/utils/codes';
 import { useAccessStore } from '../acesso/accessStore';
-import { hasSensitivePermission } from '../acesso/permissions';
+import { computeSuggestedReturnDate, useSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { validateRentalDates } from '../locacao/rentalsStore';
@@ -52,24 +52,25 @@ export const QuotesView: React.FC<{
   const [conflictModal, setConflictModal] = useState<{ quote: QuoteRecord; error: string } | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
 
-  const canAlterReturnDate = hasSensitivePermission('alterarDevolucaoSugerida');
+  const canAlterReturnDate = useSensitivePermission('alterarDevolucaoSugerida');
 
   const [clienteId, setClienteId] = useState(customers[0]?.id ?? '');
   const [eventoTipo, setEventoTipo] = useState('Casamento');
   const [localEvento, setLocalEvento] = useState('Salão Jardim');
   const [dataRetirada, setDataRetirada] = useState('2027-01-15');
   const [dataEvento, setDataEvento] = useState('2027-01-16');
-  const [dataDevolucao, setDataDevolucao] = useState('2027-01-18');
+  const [dataDevolucao, setDataDevolucao] = useState(() =>
+    computeSuggestedReturnDate('2027-01-15', '2027-01-16', rentalRules) || '2027-01-18'
+  );
   const [productId, setProductId] = useState(catalog[0]?.id ?? '');
   const [qty, setQty] = useState(30);
   const [freteReais, setFreteReais] = useState('150');
   const [hold24h, setHold24h] = useState(true);
 
   React.useEffect(() => {
-    if (!canAlterReturnDate && dataEvento) {
-      const baseDate = rentalRules.devolucaoModo === 'retirada_mais_dias' ? dataRetirada : dataEvento;
-      const expected = addDaysLocal(baseDate, rentalRules.devolucaoDiasPadrao);
-      setDataDevolucao(expected);
+    if (!canAlterReturnDate && (dataEvento || dataRetirada)) {
+      const expected = computeSuggestedReturnDate(dataRetirada, dataEvento, rentalRules);
+      if (expected) setDataDevolucao(expected);
     }
   }, [canAlterReturnDate, dataEvento, dataRetirada, rentalRules]);
 
@@ -100,37 +101,46 @@ export const QuotesView: React.FC<{
     }
 
     const validadeDias = Math.max(1, rentalRules.validadeOrcamentoDias || 7);
-    const q = createQuote({
-      clienteId: cli.id,
-      clienteNome: cli.nome,
-      clienteTelefone: cli.telefone,
-      eventoTipo,
-      convidados: Math.max(10, qty),
-      localEvento,
-      dataRetirada,
-      dataEvento,
-      dataDevolucaoPrevista: dataDevolucao,
-      validadeAte: addDaysLocal(todayLocal(), validadeDias),
-      atendente: actorName,
-      itens: [
-        {
-          id: `qi-${generateId().slice(0, 6)}`,
-          productId: prod.id,
-          codigo: prod.codigo,
-          nome: prod.nome,
-          tipo: 'produto',
-          quantidade: qty,
-          valorUnitarioCents: prod.valorLocacaoCents,
-          valorReposicaoCents: prod.valorReposicaoCents,
-        },
-      ],
-      freteCents: Math.round((Number(freteReais.replace(',', '.')) || 0) * 100),
-      descontoCents: 0,
-      sinalPercent: 50,
-      mostrarValorUnitario: true,
-      observacoes: hold24h ? 'Opção reservada por 24h.' : '',
-      holdOption24h: hold24h,
-    });
+    let q;
+    try {
+      q = createQuote({
+        clienteId: cli.id,
+        clienteNome: cli.nome,
+        clienteTelefone: cli.telefone,
+        eventoTipo,
+        convidados: Math.max(10, qty),
+        localEvento,
+        dataRetirada,
+        dataEvento,
+        dataDevolucaoPrevista: dataDevolucao,
+        validadeAte: addDaysLocal(todayLocal(), validadeDias),
+        atendente: actorName,
+        itens: [
+          {
+            id: `qi-${generateId().slice(0, 6)}`,
+            productId: prod.id,
+            codigo: prod.codigo,
+            nome: prod.nome,
+            tipo: 'produto',
+            quantidade: qty,
+            valorUnitarioCents: prod.valorLocacaoCents,
+            valorReposicaoCents: prod.valorReposicaoCents,
+          },
+        ],
+        freteCents: Math.round((Number(freteReais.replace(',', '.')) || 0) * 100),
+        descontoCents: 0,
+        sinalPercent: 50,
+        mostrarValorUnitario: true,
+        observacoes: hold24h ? 'Opção reservada por 24h.' : '',
+        holdOption24h: hold24h,
+      });
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Não foi possível criar o orçamento.',
+        'warning'
+      );
+      return;
+    }
     onNotify(
       `Orçamento ${q.numero} criado${hold24h ? ' com opção de 24h!' : '!'}`,
       'success'
@@ -186,11 +196,13 @@ export const QuotesView: React.FC<{
             <ZincInput label="Tipo de evento" value={eventoTipo} onChange={(e) => setEventoTipo(e.target.value)} />
             <ZincInput label="Local" value={localEvento} onChange={(e) => setLocalEvento(e.target.value)} />
             <ZincInput label="Retirada / Entrega" type="date" value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} />
+            <ZincInput label="Data do evento" type="date" min={dataRetirada || undefined} value={dataEvento} onChange={(e) => setDataEvento(e.target.value)} />
             <div className="space-y-1">
               <ZincInput
                 label="Devolução prevista"
                 type="date"
                 value={dataDevolucao}
+                min={(dataEvento && dataEvento >= dataRetirada ? dataEvento : dataRetirada) || undefined}
                 disabled={!canAlterReturnDate}
                 onChange={(e) => setDataDevolucao(e.target.value)}
               />

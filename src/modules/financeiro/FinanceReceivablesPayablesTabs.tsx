@@ -21,6 +21,7 @@ import {
 } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { useSensitivePermission } from '../acesso/permissions';
 import { defaultWhatsAppProvider } from '../whatsapp/whatsappProvider';
 import { useFinanceStore } from './financeStore';
 import type {
@@ -72,7 +73,9 @@ export const FinanceReceivablesTab: React.FC<{
   const [payValueText, setPayValueText] = useState('');
   const [payMethod, setPayMethod] = useState<FinancePaymentMethod>('pix');
   const [payAccountId, setPayAccountId] = useState(accounts[1]?.id ?? accounts[0]?.id ?? 'acc-banco');
+  const canForgiveLateFees = useSensitivePermission('perdoarAtrasoOuDano');
   const [payProof, setPayProof] = useState('');
+  const [waiveLateFees, setWaiveLateFees] = useState(false);
 
   // Modal nova conta manual
   const [newOpen, setNewOpen] = useState(false);
@@ -297,7 +300,10 @@ export const FinanceReceivablesTab: React.FC<{
         open={Boolean(payingTarget)}
         title="Receber pagamento"
         subtitle={payingTarget ? `${payingTarget.codigo} · ${payingTarget.clienteNome}` : ''}
-        onClose={() => setPayingTarget(null)}
+        onClose={() => {
+          setWaiveLateFees(false);
+          setPayingTarget(null);
+        }}
       >
         {payingTarget && (
           <form
@@ -308,17 +314,26 @@ export const FinanceReceivablesTab: React.FC<{
                 onNotify('Informe um valor válido maior que zero.', 'warning');
                 return;
               }
-              receiveReceivable({
-                receivable: payingTarget,
-                valorCents: cents,
-                metodo: payMethod,
-                contaId: payAccountId,
-                dataPagamento: todayLocal(),
-                comprovanteNome: payProof || undefined,
-                actorName,
-              });
-              setPayingTarget(null);
-              onNotify(`Recebimento de ${formatBRL(cents)} registrado com sucesso!`, 'success');
+              try {
+                receiveReceivable({
+                  receivable: payingTarget,
+                  valorCents: cents,
+                  metodo: payMethod,
+                  contaId: payAccountId,
+                  dataPagamento: todayLocal(),
+                  comprovanteNome: payProof || undefined,
+                  actorName,
+                  waiveLateFees,
+                });
+                setWaiveLateFees(false);
+                setPayingTarget(null);
+                onNotify(`Recebimento de ${formatBRL(cents)} registrado com sucesso!`, 'success');
+              } catch (err) {
+                onNotify(
+                  err instanceof Error ? err.message : 'Não foi possível registrar o recebimento.',
+                  'warning'
+                );
+              }
             }}
             className="flex flex-col gap-3"
           >
@@ -326,6 +341,44 @@ export const FinanceReceivablesTab: React.FC<{
               <span>Saldo atualizado (c/ multa e juros se aplicável):</span>
               <strong className="text-[#163BB8] zinc-tabular">{formatBRL(payingTarget.saldoAbertoCents)}</strong>
             </div>
+
+            {payingTarget.multaCents + payingTarget.jurosCents > 0 && (
+              <div className="rounded-xl bg-[#FEF3C7] border border-[#FDE68A] px-3 py-2 space-y-1 text-[0.74rem]">
+                <label
+                  className={`flex items-center gap-2 font-semibold text-[#92400E] ${
+                    canForgiveLateFees ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={waiveLateFees && canForgiveLateFees}
+                    disabled={!canForgiveLateFees}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setWaiveLateFees(checked);
+                      const principalRemaining = Math.max(
+                        0,
+                        payingTarget.valorOriginalCents - payingTarget.valorPagoCents
+                      );
+                      setPayValueText(
+                        ((checked ? principalRemaining : payingTarget.saldoAbertoCents) / 100)
+                          .toFixed(2)
+                          .replace('.', ',')
+                      );
+                    }}
+                    className="accent-[#B45309]"
+                  />
+                  <span>
+                    Perdoar multa/juros ({formatBRL(payingTarget.multaCents + payingTarget.jurosCents)})
+                  </span>
+                </label>
+                {!canForgiveLateFees && (
+                  <p className="text-[0.68rem] text-[#92400E]">
+                    Seu perfil não possui autorização para perdoar multa ou juros de atraso.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <ZincInput

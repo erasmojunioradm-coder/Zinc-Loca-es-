@@ -4,10 +4,19 @@ import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
 import { diffDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
+import {
+  computeSuggestedReturnDate,
+  hasSensitivePermission,
+  logPermissionDenial,
+  validateDiscount,
+} from '../acesso/permissions';
 import type { RentalRules } from '../acesso/types';
 import { useStockStore } from '../estoque/stockStore';
+import { formatBRL } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import type { CatalogItem } from '../catalogo/types';
+import { validateCouponForRental } from '../fidelizacao/loyaltyEngine';
+import { useLoyaltyStore } from '../fidelizacao/loyaltyStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import type { ThemeKit } from '../kits_galeria/types';
 import { computeTieredCancellation } from './advanced/advancedCalculations';
@@ -371,13 +380,6 @@ export interface CreateRentalOptions {
   nowIso?: string;
 }
 
-import {
-  hasSensitivePermission,
-  logPermissionDenial,
-  validateDiscount,
-} from '../acesso/permissions';
-import { addDaysLocal } from '../../shared/utils/dates';
-
 export function canCurrentUserCancelSignedContract(): boolean {
   return hasSensitivePermission('cancelarContratoAssinado');
 }
@@ -431,6 +433,39 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       throw new Error(discountCheck.error);
     }
 
+    // 1b. Validação real de cupom de fidelização quando informado
+    const normalizedCouponCode = input.cupomCodigo
+      ? input.cupomCodigo.trim().toUpperCase().replace(/\s+/g, '')
+      : '';
+    let validatedCouponId: string | null = null;
+    let validatedCouponDiscountCents = 0;
+    if (normalizedCouponCode) {
+      const coupon = useLoyaltyStore
+        .getState()
+        .coupons.find((c) => c.codigo.trim().toUpperCase() === normalizedCouponCode);
+      if (!coupon) {
+        throw new Error(`Cupom "${normalizedCouponCode}" não encontrado.`);
+      }
+      const couponResult = validateCouponForRental({
+        coupon,
+        rentalSubtotalCents: baseSubtotalCents,
+        todayIso: options?.todayIso ?? todayLocal(),
+      });
+      if (!couponResult.valid) {
+        throw new Error(couponResult.reason ?? 'Cupom inválido.');
+      }
+      const couponLimitCheck = validateDiscount(couponResult.discountCents, baseSubtotalCents);
+      if (!couponLimitCheck.ok) {
+        logPermissionDenial(
+          'Desconto em locação (cupom)',
+          couponLimitCheck.error ?? 'Cupom excede limite de desconto do perfil'
+        );
+        throw new Error(couponLimitCheck.error);
+      }
+      validatedCouponId = coupon.id;
+      validatedCouponDiscountCents = couponResult.discountCents;
+    }
+
     // 2. Validação da permissão sensível alterarDevolucaoSugerida
     if (
       input.dataEvento &&
@@ -438,11 +473,12 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       !hasSensitivePermission('alterarDevolucaoSugerida')
     ) {
       const rentalRules = useAccessStore.getState().rentalRules;
-      const expectedReturn = addDaysLocal(
-        rentalRules.devolucaoModo === 'retirada_mais_dias' ? input.dataRetirada : input.dataEvento,
-        rentalRules.devolucaoDiasPadrao
+      const expectedReturn = computeSuggestedReturnDate(
+        input.dataRetirada,
+        input.dataEvento,
+        rentalRules
       );
-      if (input.dataDevolucaoPrevista !== expectedReturn) {
+      if (expectedReturn && input.dataDevolucaoPrevista !== expectedReturn) {
         logPermissionDenial(
           'Alteração de devolução sugerida',
           `Informado: ${input.dataDevolucaoPrevista} · Regra sugeria: ${expectedReturn}`
@@ -472,6 +508,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
         thirdPartyItems,
         optionHolds,
         folgaPreparoHoras: rentalRules.folgaPreparoHoras,
+        folgaHigienizacaoTextilHoras: rentalRules.folgaHigienizacaoTextilHoras,
         ignoreQuoteId: options?.ignoreQuoteId,
         ignoreHoldIds: options?.ignoreHoldIds,
         todayIso: options?.todayIso,
@@ -515,8 +552,19 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       });
     }
 
+    if (validatedCouponId && normalizedCouponCode) {
+      baseHistory.push({
+        id: `h-${generateId().slice(0, 6)}`,
+        dataHora: now,
+        usuario: actorName,
+        acao: 'Cupom aplicado',
+        detalhe: `${normalizedCouponCode} · desconto de ${formatBRL(validatedCouponDiscountCents)}`,
+      });
+    }
+
     const created: RentalContract = {
       ...input,
+      cupomCodigo: normalizedCouponCode || undefined,
       id: `loc-${generateId().slice(0, 8)}`,
       numero,
       historico: baseHistory,
@@ -530,6 +578,10 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       saveRentals(rentals);
       return { rentals };
     });
+
+    if (validatedCouponId) {
+      useLoyaltyStore.getState().incrementCouponUse(validatedCouponId);
+    }
 
     if (adminOverrideAuditDetail) {
       useAccessStore
@@ -560,6 +612,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       saldoCents: totalWithoutDamages,
       cobrancaDanosCents: 0,
       aditivosCents: undefined,
+      cupomCodigo: undefined,
       contratoAssinado: false,
       assinaturaCliente: undefined,
       assinaturaEmpresa: undefined,
@@ -744,54 +797,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     let totalDamagesCents = 0;
     const damageNotes: string[] = [];
 
-    const applyPieceEffects = (
-      productId: string,
-      produtoNome: string,
-      broken: number,
-      lost: number,
-      replacementCents: number
-    ) => {
-      totalDamagesCents += (broken + lost) * replacementCents;
-      if (broken > 0) {
-        useStockStore.getState().sendToMaintenance(
-          {
-            productId,
-            produtoNome,
-            quantidade: broken,
-            tipo: 'conserto',
-            responsavel: 'Oficina pós-devolução',
-            prazo: rental.dataDevolucaoPrevista,
-            custoCents: 0,
-            observacao: `Avaria na devolução de ${rental.numero}`,
-          },
-          actorName
-        );
-      }
-      if (lost > 0) {
-        useCatalogStore
-          .getState()
-          .adjustStock(
-            productId,
-            -lost,
-            `Perda na locação ${rental.numero}`,
-            'perda',
-            actorName,
-            { systemSource: 'devolucao' }
-          );
-      }
-      if (broken > 0 || lost > 0) {
-        damageNotes.push(
-          `${produtoNome}: ${[
-            broken > 0 ? `${broken} quebrada(s)` : '',
-            lost > 0 ? `${lost} perdida(s)` : '',
-          ]
-            .filter(Boolean)
-            .join(', ')}`
-        );
-      }
-    };
-
-    // Processa entradas expandidas de kits agrupadas pela linha pai
+    // Agrupa entradas expandidas de kits pela linha pai
     const kitComponentEntriesByParent = new Map<string, ReturnConferenceEntry[]>();
     for (const conf of conference) {
       const sepIdx = conf.lineId.indexOf(KIT_RETURN_LINE_SEP);
@@ -803,37 +809,39 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       }
     }
 
-    const updatedItems = rental.itens.map((line) => {
+    // Fase 1 (pura, sem efeitos colaterais): apura danos/perdas antes de qualquer alteração em estoque/manutenção
+    interface PendingPieceEffect {
+      productId: string;
+      produtoNome: string;
+      broken: number;
+      lost: number;
+      replacementCents: number;
+    }
+    const pendingEffects: PendingPieceEffect[] = [];
+
+    for (const line of rental.itens) {
       if (line.tipo === 'kit') {
         const compEntries = kitComponentEntriesByParent.get(line.id);
         if (compEntries && compEntries.length > 0) {
-          let allComponentsOk = true;
           for (const conf of compEntries) {
             const expanded = expandedById.get(conf.lineId);
-            if (!expanded) continue;
-            if (conf.brokenQty > 0 || conf.lostQty > 0) allComponentsOk = false;
-            if (expanded.tipo === 'produto') {
-              applyPieceEffects(
-                expanded.productId,
-                expanded.nome,
-                conf.brokenQty,
-                conf.lostQty,
-                expanded.valorReposicaoCents
-              );
+            if (!expanded || expanded.tipo !== 'produto') continue;
+            if (conf.brokenQty > 0 || conf.lostQty > 0) {
+              totalDamagesCents += (conf.brokenQty + conf.lostQty) * expanded.valorReposicaoCents;
+              pendingEffects.push({
+                productId: expanded.productId,
+                produtoNome: expanded.nome,
+                broken: conf.brokenQty,
+                lost: conf.lostQty,
+                replacementCents: expanded.valorReposicaoCents,
+              });
             }
           }
-          const kitMaxQty = getReturnLineLimit(line);
-          return {
-            ...line,
-            returnedOkQty: allComponentsOk ? kitMaxQty : 0,
-            returnedBrokenQty: 0,
-            returnedLostQty: 0,
-          };
+          continue;
         }
 
-        // Fallback: conferência informada diretamente na linha do kit inteiro
         const directConf = conference.find((c) => c.lineId === line.id);
-        if (!directConf) return line;
+        if (!directConf) continue;
         const kit = kits.find((k) => k.id === line.productId);
         if (kit && (directConf.brokenQty > 0 || directConf.lostQty > 0)) {
           const aggregated = new Map<string, number>();
@@ -847,15 +855,109 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
           for (const [productId, qtyPerKit] of aggregated.entries()) {
             const prod = catalog.find((p) => p.id === productId);
             if (prod && prod.tipo === 'servico') continue;
-            applyPieceEffects(
+            const broken = directConf.brokenQty * qtyPerKit;
+            const lost = directConf.lostQty * qtyPerKit;
+            const replacementCents = prod?.valorReposicaoCents ?? 0;
+            totalDamagesCents += (broken + lost) * replacementCents;
+            pendingEffects.push({
               productId,
-              `${prod?.nome ?? productId} (do kit ${line.nome})`,
-              directConf.brokenQty * qtyPerKit,
-              directConf.lostQty * qtyPerKit,
-              prod?.valorReposicaoCents ?? 0
-            );
+              produtoNome: `${prod?.nome ?? productId} (do kit ${line.nome})`,
+              broken,
+              lost,
+              replacementCents,
+            });
           }
         }
+        continue;
+      }
+
+      const conf = conference.find((c) => c.lineId === line.id);
+      if (!conf || line.tipo !== 'produto') continue;
+      if (conf.brokenQty > 0 || conf.lostQty > 0) {
+        totalDamagesCents += (conf.brokenQty + conf.lostQty) * line.valorReposicaoCents;
+        pendingEffects.push({
+          productId: line.productId,
+          produtoNome: line.nome,
+          broken: conf.brokenQty,
+          lost: conf.lostQty,
+          replacementCents: line.valorReposicaoCents,
+        });
+      }
+    }
+
+    // Validação da permissão sensível perdoarAtrasoOuDano ANTES de mutar manutenção ou estoque
+    const shouldWaiveDamages = Boolean(options?.waiveDamages && totalDamagesCents > 0);
+    if (shouldWaiveDamages && !hasSensitivePermission('perdoarAtrasoOuDano')) {
+      logPermissionDenial(
+        'Perdoar reposição de danos',
+        `Locação ${rental.numero} (${totalDamagesCents} centavos) por ${actorName}`
+      );
+      return {
+        ok: false,
+        error:
+          'Permissão negada: seu perfil não possui autorização para perdoar cobrança de danos ou avarias.',
+        totalDamagesCents: 0,
+      };
+    }
+
+    // Fase 2: aplica efeitos em manutenção, catálogo e notas somente após autorização confirmada
+    for (const effect of pendingEffects) {
+      if (effect.broken > 0) {
+        useStockStore.getState().sendToMaintenance(
+          {
+            productId: effect.productId,
+            produtoNome: effect.produtoNome,
+            quantidade: effect.broken,
+            tipo: 'conserto',
+            responsavel: 'Oficina pós-devolução',
+            prazo: rental.dataDevolucaoPrevista,
+            custoCents: 0,
+            observacao: `Avaria na devolução de ${rental.numero}`,
+          },
+          actorName
+        );
+      }
+      if (effect.lost > 0) {
+        useCatalogStore
+          .getState()
+          .adjustStock(
+            effect.productId,
+            -effect.lost,
+            `Perda na locação ${rental.numero}`,
+            'perda',
+            actorName,
+            { systemSource: 'devolucao' }
+          );
+      }
+      damageNotes.push(
+        `${effect.produtoNome}: ${[
+          effect.broken > 0 ? `${effect.broken} quebrada(s)` : '',
+          effect.lost > 0 ? `${effect.lost} perdida(s)` : '',
+        ]
+          .filter(Boolean)
+          .join(', ')}`
+      );
+    }
+
+    const updatedItems = rental.itens.map((line) => {
+      if (line.tipo === 'kit') {
+        const compEntries = kitComponentEntriesByParent.get(line.id);
+        if (compEntries && compEntries.length > 0) {
+          let allComponentsOk = true;
+          for (const conf of compEntries) {
+            if (conf.brokenQty > 0 || conf.lostQty > 0) allComponentsOk = false;
+          }
+          const kitMaxQty = getReturnLineLimit(line);
+          return {
+            ...line,
+            returnedOkQty: allComponentsOk ? kitMaxQty : 0,
+            returnedBrokenQty: 0,
+            returnedLostQty: 0,
+          };
+        }
+
+        const directConf = conference.find((c) => c.lineId === line.id);
+        if (!directConf) return line;
         return {
           ...line,
           returnedOkQty: directConf.okQty,
@@ -867,16 +969,6 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
       const conf = conference.find((c) => c.lineId === line.id);
       if (!conf) return line;
 
-      if (line.tipo === 'produto') {
-        applyPieceEffects(
-          line.productId,
-          line.nome,
-          conf.brokenQty,
-          conf.lostQty,
-          line.valorReposicaoCents
-        );
-      }
-
       return {
         ...line,
         returnedOkQty: conf.okQty,
@@ -884,23 +976,6 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
         returnedLostQty: conf.lostQty,
       };
     });
-
-    // Validação da permissão sensível perdoarAtrasoOuDano
-    const shouldWaiveDamages = Boolean(options?.waiveDamages && totalDamagesCents > 0);
-    if (shouldWaiveDamages) {
-      if (!hasSensitivePermission('perdoarAtrasoOuDano')) {
-        logPermissionDenial(
-          'Perdoar reposição de danos',
-          `Locação ${rental.numero} (${totalDamagesCents} centavos) por ${actorName}`
-        );
-        return {
-          ok: false,
-          error:
-            'Permissão negada: seu perfil não possui autorização para perdoar cobrança de danos ou avarias.',
-          totalDamagesCents: 0,
-        };
-      }
-    }
 
     // Preserva o total já consolidado (incluindo termos aditivos positivos/negativos e registros antigos)
     // e acrescenta apenas eventuais cobranças de danos/perdas apuradas nesta devolução (se não perdoadas).

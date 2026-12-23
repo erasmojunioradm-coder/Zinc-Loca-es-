@@ -22,6 +22,7 @@ import {
 } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { generateId } from '../../shared/utils/codes';
+import { useSensitivePermission } from '../acesso/permissions';
 import { suggestNextProductCode, useCatalogStore } from './catalogStore';
 import {
   COLOR_OPTIONS,
@@ -119,6 +120,9 @@ export const ProductModal: React.FC<{
       initialType
     )
   );
+
+  const canViewCosts = useSensitivePermission('verCustosELucro');
+  const canAdjustStock = useSensitivePermission('ajustarEstoque');
 
   // Money text fields kept smoothly editable
   const [locacaoText, setLocacaoText] = useState('');
@@ -313,7 +317,9 @@ export const ProductModal: React.FC<{
     const valorLocacaoCents = parseBRLToCents(locacaoText) ?? 0;
     const precoVendaCents = parseBRLToCents(vendaText) ?? 0;
     const valorReposicaoCents = parseBRLToCents(reposicaoText) ?? 0;
-    const custoCompraCents = parseBRLToCents(custoText) ?? 0;
+    const custoCompraCents = canViewCosts
+      ? (parseBRLToCents(custoText) ?? 0)
+      : (editingItem?.custoCompraCents ?? 0);
     const valorPorKmCents = parseBRLToCents(kmText) ?? 0;
     const tags = tagsText
       .split(',')
@@ -344,18 +350,29 @@ export const ProductModal: React.FC<{
 
   const handleApplyInlineAdjust = () => {
     if (!editingItem || adjustDelta === 0) return;
-    adjustStock(editingItem.id, adjustDelta, adjustMotivo, adjustTipo, actorName);
-    const refreshed = useCatalogStore.getState().items.find((i) => i.id === editingItem.id);
-    if (refreshed) {
-      setDraft((prev) => ({
-        ...prev,
-        estoqueTotal: refreshed.estoqueTotal,
-        movimentacoes: refreshed.movimentacoes,
-      }));
+    if (!canAdjustStock) {
+      onNotify('Seu perfil não possui permissão para ajustar estoque manualmente.', 'warning');
+      return;
     }
-    setAdjustDelta(0);
-    setAdjustMotivo('');
-    onNotify('Estoque ajustado e registrado no histórico!', 'success');
+    try {
+      adjustStock(editingItem.id, adjustDelta, adjustMotivo, adjustTipo, actorName);
+      const refreshed = useCatalogStore.getState().items.find((i) => i.id === editingItem.id);
+      if (refreshed) {
+        setDraft((prev) => ({
+          ...prev,
+          estoqueTotal: refreshed.estoqueTotal,
+          movimentacoes: refreshed.movimentacoes,
+        }));
+      }
+      setAdjustDelta(0);
+      setAdjustMotivo('');
+      onNotify('Estoque ajustado e registrado no histórico!', 'success');
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Não foi possível ajustar o estoque.',
+        'warning'
+      );
+    }
   };
 
   const handleGenerateUnits = () => {
@@ -764,12 +781,21 @@ export const ProductModal: React.FC<{
                   </>
                 )}
 
-                <ZincInput
-                  label="Custo de compra / base (R$)"
-                  placeholder="Para cálculo de patrimônio"
-                  value={custoText}
-                  onChange={(e) => setCustoText(e.target.value)}
-                />
+                {canViewCosts ? (
+                  <ZincInput
+                    label="Custo de compra / base (R$)"
+                    placeholder="Para cálculo de patrimônio"
+                    value={custoText}
+                    onChange={(e) => setCustoText(e.target.value)}
+                  />
+                ) : (
+                  <ZincInput
+                    label="Custo de compra / base (R$)"
+                    value="Acesso restrito"
+                    disabled
+                    onChange={() => {}}
+                  />
+                )}
                 <ZincInput
                   label="Data da compra"
                   type="date"
@@ -1127,36 +1153,42 @@ export const ProductModal: React.FC<{
           {tab === 'Histórico' && (
             <div className="flex flex-col gap-3">
               {editingItem && !isService && (
-                <div className="grid grid-cols-5 gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
-                  <ZincSelect
-                    label="Tipo"
-                    value={adjustTipo}
-                    onChange={(e) => setAdjustTipo(e.target.value as typeof adjustTipo)}
-                    options={[
-                      { value: 'entrada', label: 'Entrada' },
-                      { value: 'ajuste', label: 'Ajuste' },
-                      { value: 'saida', label: 'Saída' },
-                      { value: 'perda', label: 'Perda' },
-                    ]}
-                  />
-                  <ZincInput
-                    label="Qtd (+/-)"
-                    type="number"
-                    value={adjustDelta}
-                    onChange={(e) => setAdjustDelta(Number(e.target.value))}
-                  />
-                  <div className="col-span-2">
-                    <ZincInput
-                      label="Motivo"
-                      placeholder="Ex.: Quebra em evento / reposição"
-                      value={adjustMotivo}
-                      onChange={(e) => setAdjustMotivo(e.target.value)}
+                canAdjustStock ? (
+                  <div className="grid grid-cols-5 gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
+                    <ZincSelect
+                      label="Tipo"
+                      value={adjustTipo}
+                      onChange={(e) => setAdjustTipo(e.target.value as typeof adjustTipo)}
+                      options={[
+                        { value: 'entrada', label: 'Entrada' },
+                        { value: 'ajuste', label: 'Ajuste' },
+                        { value: 'saida', label: 'Saída' },
+                        { value: 'perda', label: 'Perda' },
+                      ]}
                     />
+                    <ZincInput
+                      label="Qtd (+/-)"
+                      type="number"
+                      value={adjustDelta}
+                      onChange={(e) => setAdjustDelta(Number(e.target.value))}
+                    />
+                    <div className="col-span-2">
+                      <ZincInput
+                        label="Motivo"
+                        placeholder="Ex.: Quebra em evento / reposição"
+                        value={adjustMotivo}
+                        onChange={(e) => setAdjustMotivo(e.target.value)}
+                      />
+                    </div>
+                    <ZincButton size="sm" onClick={handleApplyInlineAdjust}>
+                      Registrar
+                    </ZincButton>
                   </div>
-                  <ZincButton size="sm" onClick={handleApplyInlineAdjust}>
-                    Registrar
-                  </ZincButton>
-                </div>
+                ) : (
+                  <div className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-[0.74rem] text-[#92400E]">
+                    Seu perfil não possui permissão para realizar ajustes manuais de estoque.
+                  </div>
+                )
               )}
 
               <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">

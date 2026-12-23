@@ -5,6 +5,7 @@ import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { useAccessStore } from '../acesso/accessStore';
 import {
+  computeSuggestedReturnDate,
   hasSensitivePermission,
   logPermissionDenial,
   validateDiscount,
@@ -236,11 +237,12 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
       !hasSensitivePermission('alterarDevolucaoSugerida')
     ) {
       const rentalRules = useAccessStore.getState().rentalRules;
-      const expectedReturn = addDaysLocal(
-        rentalRules.devolucaoModo === 'retirada_mais_dias' ? input.dataRetirada : input.dataEvento,
-        rentalRules.devolucaoDiasPadrao
+      const expectedReturn = computeSuggestedReturnDate(
+        input.dataRetirada,
+        input.dataEvento,
+        rentalRules
       );
-      if (input.dataDevolucaoPrevista !== expectedReturn) {
+      if (expectedReturn && input.dataDevolucaoPrevista !== expectedReturn) {
         logPermissionDenial(
           'Alteração de devolução sugerida em orçamento',
           `Informado: ${input.dataDevolucaoPrevista} · Regra sugeria: ${expectedReturn}`
