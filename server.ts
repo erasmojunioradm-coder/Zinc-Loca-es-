@@ -9,6 +9,24 @@ import { z } from 'zod';
 
 const INTERNAL_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 const CSRF_TOKEN = crypto.randomBytes(32).toString('hex');
+const MAX_INBOX_EVENTS = 500;
+
+export interface ServerInboundMessage {
+  id: string;
+  externalMessageId: string;
+  fromPhone: string;
+  contactName: string;
+  text: string;
+  type: 'text' | 'image' | 'document' | 'audio' | 'interactive' | 'other';
+  timestampIso: string;
+}
+
+export interface ServerStatusUpdate {
+  externalMessageId: string;
+  recipientId: string;
+  status: 'sent' | 'delivered' | 'read' | 'failed';
+  timestampIso: string;
+}
 
 function parseCookies(cookieHeader?: string): Record<string, string> {
   const map: Record<string, string> = {};
@@ -30,6 +48,64 @@ const SendWhatsAppSchema = z.object({
   templateParams: z.array(z.string().max(512)).max(10).optional(),
 });
 
+const MetaWebhookPayloadSchema = z.object({
+  object: z.string().optional(),
+  entry: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        changes: z
+          .array(
+            z.object({
+              field: z.string().optional(),
+              value: z
+                .object({
+                  contacts: z
+                    .array(
+                      z.object({
+                        wa_id: z.string().optional(),
+                        profile: z.object({ name: z.string().optional() }).optional(),
+                      })
+                    )
+                    .optional(),
+                  messages: z
+                    .array(
+                      z.object({
+                        id: z.string(),
+                        from: z.string(),
+                        timestamp: z.string().optional(),
+                        type: z.string().optional(),
+                        text: z.object({ body: z.string().optional() }).optional(),
+                        button: z.object({ text: z.string().optional() }).optional(),
+                        interactive: z
+                          .object({
+                            button_reply: z.object({ title: z.string().optional() }).optional(),
+                            list_reply: z.object({ title: z.string().optional() }).optional(),
+                          })
+                          .optional(),
+                      })
+                    )
+                    .optional(),
+                  statuses: z
+                    .array(
+                      z.object({
+                        id: z.string(),
+                        recipient_id: z.string().optional(),
+                        status: z.enum(['sent', 'delivered', 'read', 'failed']),
+                        timestamp: z.string().optional(),
+                      })
+                    )
+                    .optional(),
+                })
+                .optional(),
+            })
+          )
+          .optional(),
+      })
+    )
+    .optional(),
+});
+
 function normalizeBrPhoneForApi(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   if (!digits) return '';
@@ -43,7 +119,10 @@ function getWhatsAppServerConfig() {
   const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
   const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
+  const webhookVerifyToken = (process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || '').trim();
+  const appSecret = (process.env.WHATSAPP_APP_SECRET || '').trim();
   const configured = Boolean(phoneNumberId && accessToken);
+  const webhookConfigured = Boolean(webhookVerifyToken && appSecret);
   const phoneNumberIdMasked =
     phoneNumberId.length >= 4
       ? `${'*'.repeat(Math.max(0, phoneNumberId.length - 4))}${phoneNumberId.slice(-4)}`
@@ -55,13 +134,226 @@ function getWhatsAppServerConfig() {
     apiVersion,
     phoneNumberId,
     accessToken,
+    webhookVerifyToken,
+    appSecret,
     configured,
+    webhookConfigured,
     phoneNumberIdMasked,
   };
 }
 
+function assertInternalAuth(req: Request, res: Response): boolean {
+  const origin = req.headers.origin;
+  const host = req.headers.host;
+  if (origin) {
+    try {
+      const parsedOrigin = new URL(origin);
+      if (
+        host &&
+        parsedOrigin.host !== host &&
+        !['localhost:3000', '127.0.0.1:3000'].includes(parsedOrigin.host)
+      ) {
+        res.status(403).json({
+          ok: false,
+          error: 'Acesso negado: origem da requisição não autorizada (proteção anti-CSRF).',
+        });
+        return false;
+      }
+    } catch {
+      res.status(403).json({
+        ok: false,
+        error: 'Acesso negado: formato de cabeçalho Origin inválido.',
+      });
+      return false;
+    }
+  }
+
+  const cookies = parseCookies(req.headers.cookie);
+  const sessionCookie = cookies['zinc_session'];
+  const csrfHeader = req.headers['x-zinc-csrf-token'];
+
+  const cookieValid =
+    typeof sessionCookie === 'string' &&
+    sessionCookie.length === INTERNAL_SESSION_SECRET.length &&
+    crypto.timingSafeEqual(Buffer.from(sessionCookie), Buffer.from(INTERNAL_SESSION_SECRET));
+
+  const csrfValid =
+    typeof csrfHeader === 'string' &&
+    csrfHeader.length === CSRF_TOKEN.length &&
+    crypto.timingSafeEqual(Buffer.from(csrfHeader), Buffer.from(CSRF_TOKEN));
+
+  if (!cookieValid && !csrfValid) {
+    res.status(401).json({
+      ok: false,
+      error: 'Acesso não autorizado: sessão interna ausente ou inválida.',
+    });
+    return false;
+  }
+  return true;
+}
+
+function verifyMetaSignature(rawBody: Buffer, signatureHeader: string | undefined, appSecret: string): boolean {
+  if (!signatureHeader || !signatureHeader.startsWith('sha256=') || !appSecret) {
+    return false;
+  }
+  const providedHex = signatureHeader.slice(7).trim();
+  const expectedHex = crypto.createHmac('sha256', appSecret).update(rawBody).digest('hex');
+  if (providedHex.length !== expectedHex.length) {
+    return false;
+  }
+  try {
+    return crypto.timingSafeEqual(Buffer.from(providedHex, 'hex'), Buffer.from(expectedHex, 'hex'));
+  } catch {
+    return false;
+  }
+}
+
 export function createWhatsAppRouter(): express.Router {
   const router = express.Router();
+  const inboundMessages: ServerInboundMessage[] = [];
+  const statusUpdates: ServerStatusUpdate[] = [];
+  const seenExternalIds = new Set<string>();
+
+  // Webhook POST precisa dos bytes crus antes do parser JSON para validar assinatura HMAC SHA-256
+  router.post(
+    '/webhook',
+    express.raw({ type: 'application/json', limit: '128kb' }),
+    (req: Request, res: Response) => {
+      const cfg = getWhatsAppServerConfig();
+      if (!cfg.appSecret) {
+        res.status(503).json({
+          ok: false,
+          error: 'WHATSAPP_APP_SECRET não configurado no servidor (modo fail-closed).',
+        });
+        return;
+      }
+
+      const rawBuffer = Buffer.isBuffer(req.body)
+        ? req.body
+        : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}), 'utf8');
+      const sigHeader =
+        typeof req.headers['x-hub-signature-256'] === 'string'
+          ? req.headers['x-hub-signature-256']
+          : undefined;
+
+      if (!verifyMetaSignature(rawBuffer, sigHeader, cfg.appSecret)) {
+        res.status(403).json({
+          ok: false,
+          error: 'Assinatura HMAC X-Hub-Signature-256 inválida ou ausente.',
+        });
+        return;
+      }
+
+      let rawJson: unknown;
+      try {
+        rawJson = JSON.parse(rawBuffer.toString('utf8'));
+      } catch {
+        res.status(400).json({ ok: false, error: 'JSON inválido no webhook.' });
+        return;
+      }
+
+      const parsed = MetaWebhookPayloadSchema.safeParse(rawJson);
+      if (!parsed.success) {
+        res.status(400).json({ ok: false, error: 'Payload de webhook incompatível.' });
+        return;
+      }
+
+      for (const entry of parsed.data.entry ?? []) {
+        for (const change of entry.changes ?? []) {
+          const val = change.value;
+          if (!val) continue;
+
+          const contactByWaId = new Map<string, string>();
+          for (const c of val.contacts ?? []) {
+            if (c.wa_id && c.profile?.name) {
+              contactByWaId.set(c.wa_id, c.profile.name);
+            }
+          }
+
+          for (const msg of val.messages ?? []) {
+            if (seenExternalIds.has(msg.id)) continue;
+            seenExternalIds.add(msg.id);
+            const rawSec = Number(msg.timestamp);
+            const timestampIso =
+              Number.isFinite(rawSec) && rawSec > 0
+                ? new Date(rawSec * 1000).toISOString()
+                : new Date().toISOString();
+            const textBody =
+              msg.text?.body ||
+              msg.button?.text ||
+              msg.interactive?.button_reply?.title ||
+              msg.interactive?.list_reply?.title ||
+              `[Mensagem ${msg.type || 'recebida'}]`;
+            const msgType =
+              msg.type === 'text' ||
+              msg.type === 'image' ||
+              msg.type === 'document' ||
+              msg.type === 'audio' ||
+              msg.type === 'interactive'
+                ? msg.type
+                : 'other';
+
+            inboundMessages.unshift({
+              id: `wa-in-${msg.id}`,
+              externalMessageId: msg.id,
+              fromPhone: msg.from,
+              contactName: contactByWaId.get(msg.from) || msg.from,
+              text: textBody.slice(0, 2000),
+              type: msgType,
+              timestampIso,
+            });
+            if (inboundMessages.length > MAX_INBOX_EVENTS) {
+              const dropped = inboundMessages.pop();
+              if (dropped) seenExternalIds.delete(dropped.externalMessageId);
+            }
+          }
+
+          for (const st of val.statuses ?? []) {
+            const rawSec = Number(st.timestamp);
+            const timestampIso =
+              Number.isFinite(rawSec) && rawSec > 0
+                ? new Date(rawSec * 1000).toISOString()
+                : new Date().toISOString();
+            statusUpdates.unshift({
+              externalMessageId: st.id,
+              recipientId: st.recipient_id || '',
+              status: st.status,
+              timestampIso,
+            });
+            if (statusUpdates.length > MAX_INBOX_EVENTS) {
+              statusUpdates.pop();
+            }
+          }
+        }
+      }
+
+      res.status(200).json({ ok: true });
+    }
+  );
+
+  // Verificação inicial do Webhook na plataforma Meta for Developers
+  router.get('/webhook', (req: Request, res: Response) => {
+    const cfg = getWhatsAppServerConfig();
+    if (!cfg.webhookVerifyToken) {
+      res.status(503).send('Webhook verify token not configured');
+      return;
+    }
+
+    const mode = typeof req.query['hub.mode'] === 'string' ? req.query['hub.mode'] : '';
+    const token = typeof req.query['hub.verify_token'] === 'string' ? req.query['hub.verify_token'] : '';
+    const challenge = typeof req.query['hub.challenge'] === 'string' ? req.query['hub.challenge'] : '';
+
+    const tokenMatches =
+      token.length === cfg.webhookVerifyToken.length &&
+      crypto.timingSafeEqual(Buffer.from(token), Buffer.from(cfg.webhookVerifyToken));
+
+    if (mode === 'subscribe' && tokenMatches && challenge) {
+      res.status(200).type('text/plain').send(challenge);
+      return;
+    }
+    res.status(403).send('Forbidden');
+  });
+
   router.use(express.json({ limit: '64kb' }));
 
   router.get('/status', (_req: Request, res: Response) => {
@@ -72,61 +364,26 @@ export function createWhatsAppRouter(): express.Router {
     );
     res.json({
       configured: cfg.configured,
+      webhookConfigured: cfg.webhookConfigured,
       apiVersion: cfg.apiVersion,
       phoneNumberIdMasked: cfg.phoneNumberIdMasked,
       csrfToken: CSRF_TOKEN,
     });
   });
 
+  router.get('/inbox', (req: Request, res: Response) => {
+    if (!assertInternalAuth(req, res)) return;
+    const cfg = getWhatsAppServerConfig();
+    res.json({
+      ok: true,
+      webhookConfigured: cfg.webhookConfigured,
+      messages: inboundMessages,
+      statusUpdates,
+    });
+  });
+
   router.post('/send', async (req: Request, res: Response) => {
-    // 1. Validação Anti-CSRF de Origem
-    const origin = req.headers.origin;
-    const host = req.headers.host;
-    if (origin) {
-      try {
-        const parsedOrigin = new URL(origin);
-        if (
-          host &&
-          parsedOrigin.host !== host &&
-          !['localhost:3000', '127.0.0.1:3000'].includes(parsedOrigin.host)
-        ) {
-          res.status(403).json({
-            ok: false,
-            error: 'Acesso negado: origem da requisição não autorizada (proteção anti-CSRF).',
-          });
-          return;
-        }
-      } catch {
-        res.status(403).json({
-          ok: false,
-          error: 'Acesso negado: formato de cabeçalho Origin inválido.',
-        });
-        return;
-      }
-    }
-
-    // 2. Validação de Sessão Interna Autorizada (Cookie HttpOnly ou Token Anti-CSRF)
-    const cookies = parseCookies(req.headers.cookie);
-    const sessionCookie = cookies['zinc_session'];
-    const csrfHeader = req.headers['x-zinc-csrf-token'];
-
-    const cookieValid =
-      typeof sessionCookie === 'string' &&
-      sessionCookie.length === INTERNAL_SESSION_SECRET.length &&
-      crypto.timingSafeEqual(Buffer.from(sessionCookie), Buffer.from(INTERNAL_SESSION_SECRET));
-
-    const csrfValid =
-      typeof csrfHeader === 'string' &&
-      csrfHeader.length === CSRF_TOKEN.length &&
-      crypto.timingSafeEqual(Buffer.from(csrfHeader), Buffer.from(CSRF_TOKEN));
-
-    if (!cookieValid && !csrfValid) {
-      res.status(401).json({
-        ok: false,
-        error: 'Acesso não autorizado: sessão interna ausente ou inválida.',
-      });
-      return;
-    }
+    if (!assertInternalAuth(req, res)) return;
 
     const parsed = SendWhatsAppSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -136,7 +393,6 @@ export function createWhatsAppRouter(): express.Router {
       });
       return;
     }
-
 
     const cfg = getWhatsAppServerConfig();
     if (!cfg.configured) {
@@ -286,4 +542,3 @@ if (isEntrypoint && !process.env.VITEST) {
     });
   });
 }
-

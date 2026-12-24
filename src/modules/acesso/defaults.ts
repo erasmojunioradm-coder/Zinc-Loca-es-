@@ -9,10 +9,12 @@ import type {
 
 const ALL_ROUTES: NavRouteId[] = [
   'painel',
+  'assistente',
   'agenda',
   'locacao',
   'orcamentos',
   'calculadora',
+  'salao2d',
   'pdv',
   'clientes',
   'fidelizacao',
@@ -68,10 +70,12 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
     description: 'Gestão diária da locadora, equipe operacional e relatórios.',
     modules: {
       painel: ['ver'],
+      assistente: ['ver', 'exportar'],
       agenda: ['ver', 'criar', 'editar'],
       locacao: ['ver', 'criar', 'editar', 'exportar'],
       orcamentos: ['ver', 'criar', 'editar', 'exportar'],
       calculadora: ['ver', 'criar', 'editar', 'exportar'],
+      salao2d: ['ver', 'criar', 'editar', 'excluir', 'exportar'],
       pdv: ['ver', 'criar', 'editar'],
       clientes: ['ver', 'criar', 'editar', 'exportar'],
       fidelizacao: ['ver', 'criar', 'editar', 'exportar'],
@@ -112,10 +116,12 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
     description: 'Foco em orçamentos, locações, clientes, WhatsApp e PDV.',
     modules: {
       painel: ['ver'],
+      assistente: ['ver'],
       agenda: ['ver'],
       locacao: ['ver', 'criar', 'editar'],
       orcamentos: ['ver', 'criar', 'editar'],
       calculadora: ['ver', 'criar', 'editar', 'exportar'],
+      salao2d: ['ver', 'criar', 'editar', 'exportar'],
       pdv: ['ver', 'criar'],
       clientes: ['ver', 'criar', 'editar'],
       fidelizacao: ['ver', 'criar', 'editar', 'exportar'],
@@ -146,6 +152,7 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
     modules: {
       painel: ['ver'],
       agenda: ['ver'],
+      salao2d: ['ver', 'exportar'],
       etapas: ['ver', 'editar'],
       checklists: ['ver', 'editar'],
       logistica: ['ver', 'criar', 'editar', 'exportar'],
@@ -200,6 +207,7 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
     description: 'Contas a receber/pagar, fluxo de caixa, fechamentos e relatórios.',
     modules: {
       painel: ['ver'],
+      assistente: ['ver', 'exportar'],
       locacao: ['ver'],
       pdv: ['ver', 'exportar'],
       clientes: ['ver'],

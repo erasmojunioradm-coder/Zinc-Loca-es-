@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { diffDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { percentageOfCents, type Cents } from '../../shared/utils/money';
@@ -1367,3 +1372,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
 export function getReceivableOverdueDays(vencimento: string, todayIso: string): number {
   return Math.max(0, diffDaysLocal(normalizeLocalDate(vencimento, todayIso), normalizeLocalDate(todayIso)));
 }
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useFinanceStore.setState(loadFinance());
+});

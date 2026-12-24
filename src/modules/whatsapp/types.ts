@@ -68,6 +68,7 @@ export interface WhatsAppDispatchPolicyResult {
 
 export interface OfficialServerStatus {
   configured: boolean;
+  webhookConfigured?: boolean;
   apiVersion: string;
   phoneNumberIdMasked: string | null;
 }
@@ -78,6 +79,27 @@ export interface OfficialSendResponse {
   messageId?: string;
   fallbackUrl?: string;
   error?: string;
+}
+
+export interface WhatsAppInboxMessage {
+  id: string;
+  externalMessageId: string;
+  fromPhone: string;
+  contactName: string;
+  text: string;
+  type: 'text' | 'image' | 'document' | 'audio' | 'interactive' | 'other';
+  timestampIso: string;
+  read: boolean;
+  replied?: boolean;
+  replyText?: string;
+  linkedLeadId?: string;
+}
+
+export interface WhatsAppStatusUpdate {
+  externalMessageId: string;
+  recipientId: string;
+  status: 'sent' | 'delivered' | 'read' | 'failed';
+  timestampIso: string;
 }
 
 export interface WhatsAppTemplate {

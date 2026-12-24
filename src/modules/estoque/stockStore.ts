@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { hasSensitivePermission, logPermissionDenial } from '../acesso/permissions';
@@ -486,3 +491,7 @@ export const useStockStore = create<StockStoreState>((set, get) => ({
     set(fresh);
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useStockStore.setState(loadState());
+});

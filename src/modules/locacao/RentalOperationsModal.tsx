@@ -1,5 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardCheck, PackageCheck, Printer } from 'lucide-react';
+import {
+  Camera,
+  CheckCircle2,
+  ClipboardCheck,
+  Image as ImageIcon,
+  PackageCheck,
+  Printer,
+  Trash2,
+} from 'lucide-react';
 import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -11,7 +19,41 @@ import {
   getReturnLineLimit,
   validateReturnConference,
 } from './rentalsStore';
-import type { RentalContract } from './types';
+import type { RentalContract, ReturnDamagePhoto } from './types';
+
+function readImageAsCompactDataUrl(file: File, callback: (dataUrl: string) => void): void {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+    if (!rawUrl.startsWith('data:image/')) return;
+    if (typeof Image === 'undefined' || typeof document === 'undefined') {
+      callback(rawUrl);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxSide = 720;
+        const scale = Math.min(1, maxSide / Math.max(img.width || maxSide, img.height || maxSide));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          callback(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        callback(canvas.toDataURL('image/jpeg', 0.82));
+      } catch {
+        callback(rawUrl);
+      }
+    };
+    img.onerror = () => callback(rawUrl);
+    img.src = rawUrl;
+  };
+  reader.readAsDataURL(file);
+}
 
 export const RentalOperationsModal: React.FC<{
   mode: 'saida' | 'devolucao' | null;
@@ -21,7 +63,7 @@ export const RentalOperationsModal: React.FC<{
   onReturn: (
     conference: Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>,
     justificativa: string,
-    options?: { waiveDamages?: boolean }
+    options?: { waiveDamages?: boolean; damagePhotos?: ReturnDamagePhoto[] }
   ) => void;
 }> = ({ mode, rental, onClose, onCheckout, onReturn }) => {
   const kits = useKitsGalleryStore((s) => s.kits);
@@ -33,6 +75,7 @@ export const RentalOperationsModal: React.FC<{
   const [rows, setRows] = useState<
     Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>
   >([]);
+  const [damagePhotos, setDamagePhotos] = useState<Record<string, string>>({});
 
   const canReleaseWithoutSignal = useSensitivePermission('liberarRetiradaSemSinal');
   const canWaiveDamages = useSensitivePermission('perdoarAtrasoOuDano');
@@ -46,6 +89,7 @@ export const RentalOperationsModal: React.FC<{
     if (!rental) return;
     setRecebedor(rental.autorizadosResumo || rental.clienteNome);
     setExcecao(false);
+    setDamagePhotos({});
     setRows(
       (mode === 'devolucao' ? returnLines : rental.itens).map((i) => ({
         lineId: i.id,
@@ -55,6 +99,19 @@ export const RentalOperationsModal: React.FC<{
       }))
     );
   }, [rental, mode, returnLines]);
+
+  const checkoutEligibility = useMemo(
+    () => (mode === 'saida' && rental ? evaluateCheckoutEligibility(rental) : null),
+    [mode, rental]
+  );
+
+  const needsException = Boolean(mode === 'saida' && checkoutEligibility?.requiresException);
+
+  useEffect(() => {
+    if (!canReleaseWithoutSignal || !needsException) {
+      setExcecao(false);
+    }
+  }, [canReleaseWithoutSignal, needsException]);
 
   if (!mode || !rental) return null;
 
@@ -70,19 +127,6 @@ export const RentalOperationsModal: React.FC<{
     const lost = Number.isFinite(r.lostQty) && r.lostQty > 0 ? Math.floor(r.lostQty) : 0;
     return sum + (broken + lost) * line.valorReposicaoCents;
   }, 0);
-
-  const checkoutEligibility = useMemo(
-    () => (mode === 'saida' && rental ? evaluateCheckoutEligibility(rental) : null),
-    [mode, rental]
-  );
-
-  const needsException = Boolean(mode === 'saida' && checkoutEligibility?.requiresException);
-
-  useEffect(() => {
-    if (!canReleaseWithoutSignal || !needsException) {
-      setExcecao(false);
-    }
-  }, [canReleaseWithoutSignal, needsException]);
 
   const effectiveException = needsException && canReleaseWithoutSignal && excecao;
 
@@ -355,6 +399,130 @@ export const RentalOperationsModal: React.FC<{
             </div>
           )}
 
+          {returnLines.some((line) => {
+            const row = rows.find((x) => x.lineId === line.id);
+            return line.tipo === 'produto' && row && (row.brokenQty > 0 || row.lostQty > 0);
+          }) && (
+            <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[0.76rem] font-bold text-[#0E1A3B]">
+                    Comparativo Visual · Catálogo × Avaria na Devolução
+                  </p>
+                  <p className="text-[0.68rem] text-[#526082]">
+                    Anexe a foto do dano para registro permanente junto à foto original do catálogo.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 max-h-[16rem] overflow-y-auto pr-1">
+                {returnLines.map((line) => {
+                  const row = rows.find((x) => x.lineId === line.id);
+                  if (!row || line.tipo !== 'produto' || (row.brokenQty <= 0 && row.lostQty <= 0)) {
+                    return null;
+                  }
+                  const catalogItem = catalog.find((p) => p.id === line.productId);
+                  const catalogPhotoUrl = catalogItem?.fotos?.[0]?.dataUrl;
+                  const damageUrl = damagePhotos[line.id];
+                  const inputId = `damage-photo-${line.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+
+                  return (
+                    <div
+                      key={line.id}
+                      className="rounded-xl bg-white border border-[#DCE3F2] p-2.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between text-[0.74rem]">
+                        <strong className="text-[#0E1A3B]">{line.nome}</strong>
+                        <span className="text-[#B91C1C] font-semibold zinc-tabular">
+                          {row.brokenQty > 0 ? `${row.brokenQty} quebrada(s)` : ''}
+                          {row.brokenQty > 0 && row.lostQty > 0 ? ' · ' : ''}
+                          {row.lostQty > 0 ? `${row.lostQty} perdida(s)` : ''}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="rounded-lg border border-[#DCE3F2] bg-[#F8FAFC] p-2 flex flex-col gap-1.5">
+                          <span className="text-[0.66rem] font-bold uppercase text-[#526082]">
+                            Referência do Catálogo
+                          </span>
+                          {catalogPhotoUrl ? (
+                            <img
+                              src={catalogPhotoUrl}
+                              alt={line.nome}
+                              className="w-full h-28 object-cover rounded-md border border-[#E2E8F0]"
+                            />
+                          ) : (
+                            <div className="w-full h-28 rounded-md border border-dashed border-[#CBD5E1] flex flex-col items-center justify-center text-[#7C88A8] text-[0.68rem] text-center px-2">
+                              <ImageIcon className="w-5 h-5 mb-1 opacity-70" />
+                              <span>Sem foto cadastrada ({line.codigo})</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="rounded-lg border border-[#DCE3F2] bg-[#F8FAFC] p-2 flex flex-col gap-1.5">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[0.66rem] font-bold uppercase text-[#526082]">
+                              Evidência na Devolução
+                            </span>
+                            {damageUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDamagePhotos((prev) => {
+                                    const next = { ...prev };
+                                    delete next[line.id];
+                                    return next;
+                                  })
+                                }
+                                className="inline-flex items-center gap-0.5 text-[0.65rem] text-[#B91C1C] hover:underline cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                Remover
+                              </button>
+                            )}
+                          </div>
+                          {damageUrl ? (
+                            <img
+                              src={damageUrl}
+                              alt={`Avaria em ${line.nome}`}
+                              className="w-full h-28 object-cover rounded-md border border-[#FCA5A5]"
+                            />
+                          ) : (
+                            <label
+                              htmlFor={inputId}
+                              className="w-full h-28 rounded-md border border-dashed border-[#93C5FD] bg-white hover:bg-[#EFF6FF] flex flex-col items-center justify-center text-[#163BB8] text-[0.7rem] font-semibold text-center px-2 cursor-pointer transition-colors"
+                            >
+                              <Camera className="w-5 h-5 mb-1" />
+                              <span>Anexar foto da avaria</span>
+                              <input
+                                id={inputId}
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  readImageAsCompactDataUrl(file, (dataUrl) => {
+                                    setDamagePhotos((prev) => ({
+                                      ...prev,
+                                      [line.id]: dataUrl,
+                                    }));
+                                  });
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="flex justify-end gap-2 pt-2 border-t border-[#DCE3F2]">
             <ZincButton variant="secondary" size="sm" onClick={onClose}>
               Cancelar
@@ -364,7 +532,25 @@ export const RentalOperationsModal: React.FC<{
               disabled={!returnValidation.ok}
               onClick={() => {
                 if (!returnValidation.ok) return;
-                onReturn(rows, justificativa, { waiveDamages });
+                const recordedAtIso = new Date().toISOString();
+                const attachedPhotos: ReturnDamagePhoto[] = returnLines
+                  .map((line) => {
+                    const url = damagePhotos[line.id];
+                    if (!url) return null;
+                    return {
+                      lineId: line.id,
+                      produtoId: line.productId,
+                      produtoNome: line.nome,
+                      photoDataUrl: url,
+                      recordedAtIso,
+                    };
+                  })
+                  .filter((x): x is ReturnDamagePhoto => Boolean(x));
+
+                onReturn(rows, justificativa, {
+                  waiveDamages,
+                  damagePhotos: attachedPhotos,
+                });
                 onClose();
               }}
             >

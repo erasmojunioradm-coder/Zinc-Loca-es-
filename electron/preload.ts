@@ -15,10 +15,18 @@ contextBridge.exposeInMainWorld('zincDesktop', {
   windowAction: (action: 'minimize' | 'maximize' | 'close') =>
     ipcRenderer.invoke('zinc:window:action', action),
   getAppInfo: () => ipcRenderer.invoke('zinc:app:info'),
-  checkDesktopUpdate: (payload: { owner: string; repo: string }) =>
+  checkDesktopUpdate: (payload: { owner: string; repo: string; useStoredToken?: boolean }) =>
     ipcRenderer.invoke('zinc:update:check', payload),
-  installDesktopUpdate: (payload: { downloadUrl: string; fileName: string; version: string }) =>
-    ipcRenderer.invoke('zinc:update:install', payload),
+  installDesktopUpdate: (payload: {
+    owner?: string;
+    repo?: string;
+    downloadUrl: string;
+    fileName: string;
+    version: string;
+    expectedSha256?: string;
+    expectedSha512?: string;
+    useStoredToken?: boolean;
+  }) => ipcRenderer.invoke('zinc:update:install', payload),
   onUpdateProgress: (
     handler: (progress: { stage: string; percent?: number; message: string }) => void
   ) => {
@@ -29,6 +37,12 @@ contextBridge.exposeInMainWorld('zincDesktop', {
     ipcRenderer.on('zinc:update:status', listener);
     return () => ipcRenderer.removeListener('zinc:update:status', listener);
   },
+  setSecretToken: (payload: { key: 'github_update_token'; value: string }) =>
+    ipcRenderer.invoke('zinc:secrets:set', payload),
+  getSecretTokenStatus: (payload: { key: 'github_update_token' }) =>
+    ipcRenderer.invoke('zinc:secrets:status', payload),
+  deleteSecretToken: (payload: { key: 'github_update_token' }) =>
+    ipcRenderer.invoke('zinc:secrets:delete', payload),
   repoInvoke: (channel: string, payload: unknown) => {
     if (!allowedSet.has(channel)) {
       return Promise.reject(new Error(`Canal IPC não autorizado: ${channel}`));

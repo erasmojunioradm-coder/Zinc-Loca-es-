@@ -17,8 +17,8 @@ export const ZincButton: React.FC<ZincButtonProps> = ({
   const base =
     'inline-flex items-center justify-center gap-2 font-semibold rounded-[0.65rem] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]';
   const sizes = {
-    sm: 'text-[0.76rem] px-3 py-1.5',
-    md: 'text-[0.82rem] px-4 py-2',
+    sm: 'text-[0.78rem] px-3 py-1.5',
+    md: 'text-[0.84rem] px-4 py-2',
   };
   const variants = {
     primary: 'bg-[#163BB8] hover:bg-[#102D94] text-white shadow-sm',
@@ -55,7 +55,7 @@ export const ZincStatusTag: React.FC<{
   color?: string;
 }> = ({ label, bg = '#E8EEFC', color = '#163BB8' }) => (
   <span
-    className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[0.72rem] font-semibold whitespace-nowrap shrink-0"
+    className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[0.74rem] font-semibold whitespace-nowrap shrink-0"
     style={{ backgroundColor: bg, color }}
   >
     {label}
@@ -81,7 +81,7 @@ export const ZincTabs: React.FC<{
           role="tab"
           aria-selected={isActive}
           onClick={() => onChange(tab)}
-          className={`px-3.5 py-1.5 rounded-lg text-[0.78rem] font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8] ${
+          className={`px-3.5 py-1.5 rounded-lg text-[0.8rem] font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8] ${
             isActive
               ? 'bg-white text-[#163BB8] shadow-sm'
               : 'text-[#526082] hover:text-[#0E1A3B]'
@@ -101,10 +101,10 @@ interface ZincInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 
 export const ZincInput: React.FC<ZincInputProps> = ({ label, className = '', id, ...props }) => (
   <label className="flex flex-col gap-1 w-full">
-    {label && <span className="text-[0.76rem] font-semibold text-[#2E3D66]">{label}</span>}
+    {label && <span className="text-[0.78rem] font-semibold text-[#2E3D66]">{label}</span>}
     <input
       id={id}
-      className={`w-full rounded-[0.65rem] border border-[#CED8EC] bg-white px-3 py-2 text-[0.82rem] text-[#0E1A3B] placeholder:text-[#7C88A8] focus:border-[#163BB8] focus:outline-none focus:ring-2 focus:ring-[#163BB8]/15 transition-all ${className}`}
+      className={`w-full rounded-[0.65rem] border border-[#CED8EC] bg-white px-3 py-2 text-[0.84rem] text-[#0E1A3B] placeholder:text-[#7C88A8] focus:border-[#163BB8] focus:outline-none focus:ring-2 focus:ring-[#163BB8]/15 transition-all ${className}`}
       {...props}
     />
   </label>
@@ -122,9 +122,9 @@ export const ZincSelect: React.FC<ZincSelectProps> = ({
   ...props
 }) => (
   <label className="flex flex-col gap-1 w-full">
-    {label && <span className="text-[0.76rem] font-semibold text-[#2E3D66]">{label}</span>}
+    {label && <span className="text-[0.78rem] font-semibold text-[#2E3D66]">{label}</span>}
     <select
-      className={`w-full rounded-[0.65rem] border border-[#CED8EC] bg-white px-3 py-2 text-[0.82rem] text-[#0E1A3B] focus:border-[#163BB8] focus:outline-none focus:ring-2 focus:ring-[#163BB8]/15 transition-all ${className}`}
+      className={`w-full rounded-[0.65rem] border border-[#CED8EC] bg-white px-3 py-2 text-[0.84rem] text-[#0E1A3B] focus:border-[#163BB8] focus:outline-none focus:ring-2 focus:ring-[#163BB8]/15 transition-all ${className}`}
       {...props}
     >
       {options.map((opt) => (
@@ -208,7 +208,7 @@ export const ZincPagination: React.FC<{
   totalItems: number;
   onChange: (page: number) => void;
 }> = ({ page, totalPages, totalItems, onChange }) => (
-  <div className="flex items-center justify-between text-[0.76rem] text-[#526082]">
+  <div className="flex items-center justify-between text-[0.78rem] text-[#526082]">
     <span className="zinc-tabular">{totalItems} registros</span>
     <div className="flex items-center gap-1.5">
       <button
@@ -267,7 +267,7 @@ export const ZincToastContainer: React.FC<{
         return (
           <div
             key={toast.id}
-            className="zinc-animate-in pointer-events-auto flex items-center gap-2.5 bg-white border border-[#DCE3F2] shadow-lg rounded-xl px-3.5 py-2.5 text-[0.8rem] text-[#0E1A3B]"
+            className="zinc-animate-in pointer-events-auto flex items-center gap-2.5 bg-white border border-[#DCE3F2] shadow-lg rounded-xl px-3.5 py-2.5 text-[0.82rem] text-[#0E1A3B]"
           >
             <Icon className={`w-4 h-4 shrink-0 ${accent}`} />
             <span className="flex-1 leading-snug">{toast.message}</span>

@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { buildPixBrCodeResult, crc16Ccitt } from '../../shared/utils/pix';
@@ -25,7 +30,9 @@ import { useRentalsStore } from '../locacao/rentalsStore';
 import type {
   CashRegisterSession,
   PdvCartItem,
+  PdvExchangeRecord,
   PdvPaymentLine,
+  PdvPaymentMethod,
   PdvSale,
   SuspendedSale,
 } from './types';
@@ -264,6 +271,15 @@ export interface PdvStoreState extends PersistedPdvState {
   }) => { ok: boolean; sale?: PdvSale; error?: string };
 
   refundSale: (saleId: string, motivo: string, operador: string) => { ok: boolean; error?: string };
+  exchangeSaleItem: (input: {
+    saleId: string;
+    oldProductId: string;
+    newProductId: string;
+    quantidade: number;
+    metodoDiferenca: PdvPaymentMethod;
+    motivo: string;
+    operador: string;
+  }) => { ok: boolean; error?: string; diferencaCents?: number; sale?: PdvSale };
   suspendSale: (label: string, itens: PdvCartItem[], clienteNome: string, descontoGeralCents: number) => void;
   removeSuspended: (id: string) => SuspendedSale | null;
   receiveRentalBalance: (rentalId: string, metodo: 'pix' | 'dinheiro' | 'debito' | 'credito', operador: string) => { ok: boolean; error?: string };
@@ -611,6 +627,228 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
     return { ok: true };
   },
 
+  exchangeSaleItem: (input) => {
+    const sale = get().sales.find((s) => s.id === input.saleId);
+    if (!sale) return { ok: false, error: 'Venda não encontrada.' };
+    if (sale.status !== 'concluida') {
+      return { ok: false, error: 'Vendas estornadas não permitem troca de itens.' };
+    }
+
+    const saleMonthCheck = checkDateInOpenMonth(
+      resolveSaleMonthDate(sale),
+      'trocar item de venda em competência fechada'
+    );
+    if (!saleMonthCheck.ok) {
+      return { ok: false, error: saleMonthCheck.error };
+    }
+    const todayCheck = checkDateInOpenMonth(todayLocal(), 'registrar troca de item no caixa atual');
+    if (!todayCheck.ok) {
+      return { ok: false, error: todayCheck.error };
+    }
+
+    const qty = Math.floor(input.quantidade);
+    if (!Number.isFinite(input.quantidade) || qty <= 0 || qty !== input.quantidade) {
+      return { ok: false, error: 'Informe uma quantidade inteira válida para troca.' };
+    }
+
+    const oldLine = sale.itens.find((i) => i.productId === input.oldProductId);
+    if (!oldLine) {
+      return { ok: false, error: 'Item original não localizado nesta venda.' };
+    }
+    if (qty > oldLine.quantidade) {
+      return {
+        ok: false,
+        error: `Quantidade de troca (${qty}) excede o total vendido deste item (${oldLine.quantidade}).`,
+      };
+    }
+    if (input.oldProductId === input.newProductId) {
+      return { ok: false, error: 'Selecione um produto diferente para efetuar a troca.' };
+    }
+
+    const catalogItems = useCatalogStore.getState().items;
+    const oldProd = catalogItems.find((p) => p.id === input.oldProductId);
+    const newProd = catalogItems.find((p) => p.id === input.newProductId && !p.excluidoEm);
+    if (!newProd) {
+      return { ok: false, error: 'Produto substituto não encontrado ou excluído.' };
+    }
+    if (newProd.tipo !== 'servico') {
+      const avail = getPdvAvailableStock(newProd);
+      if (qty > avail) {
+        return {
+          ok: false,
+          error: `Estoque insuficiente para ${newProd.nome}: disponível ${avail} un, solicitado ${qty} un.`,
+        };
+      }
+    }
+
+    const oldUnitPriceCents = oldLine.valorUnitarioCents;
+    const newUnitPriceCents =
+      newProd.precoVendaCents > 0 ? newProd.precoVendaCents : newProd.valorLocacaoCents;
+    const diferencaCents = (newUnitPriceCents - oldUnitPriceCents) * qty;
+
+    const activeReg = get().register;
+    if (diferencaCents !== 0 && (!activeReg || activeReg.status !== 'aberto')) {
+      return {
+        ok: false,
+        error: 'Abra o caixa para registrar a diferença financeira desta troca.',
+      };
+    }
+
+    // 1. Devolve ao estoque o item antigo (limitado ao máximo baixado) e baixa o novo item
+    const shouldRestoreOld =
+      oldProd &&
+      oldProd.tipo !== 'servico' &&
+      (typeof oldLine.estoqueBaixado !== 'number' || oldLine.estoqueBaixado > 0);
+    if (shouldRestoreOld) {
+      const maxOldRestore =
+        typeof oldLine.estoqueBaixado === 'number'
+          ? Math.min(qty, Math.max(0, oldLine.estoqueBaixado))
+          : qty;
+      if (maxOldRestore > 0) {
+        useCatalogStore
+          .getState()
+          .adjustStock(
+            oldLine.productId,
+            maxOldRestore,
+            `Troca ${sale.numero}: retorno ${oldLine.nome}`,
+            'entrada',
+            input.operador,
+            { systemSource: 'pdv' }
+          );
+      }
+    }
+
+    let newDeducted = 0;
+    if (newProd.tipo !== 'servico') {
+      const beforeNew = Math.max(0, newProd.estoqueTotal);
+      useCatalogStore
+        .getState()
+        .adjustStock(
+          newProd.id,
+          -qty,
+          `Troca ${sale.numero}: saída ${newProd.nome}`,
+          'saida',
+          input.operador,
+          { systemSource: 'pdv' }
+        );
+      const afterNew = Math.max(
+        0,
+        useCatalogStore.getState().items.find((p) => p.id === newProd.id)?.estoqueTotal ?? beforeNew
+      );
+      newDeducted = Math.max(0, beforeNew - afterNew);
+    }
+
+    // 2. Atualiza linhas da venda e trilha de trocas
+    const nextItens: PdvCartItem[] = [];
+    for (const item of sale.itens) {
+      if (item.productId !== oldLine.productId) {
+        nextItens.push(item);
+        continue;
+      }
+      const remQty = item.quantidade - qty;
+      if (remQty > 0) {
+        const remDeducted =
+          typeof item.estoqueBaixado === 'number'
+            ? Math.max(0, item.estoqueBaixado - qty)
+            : undefined;
+        nextItens.push({
+          ...item,
+          quantidade: remQty,
+          ...(remDeducted !== undefined ? { estoqueBaixado: remDeducted } : {}),
+        });
+      }
+    }
+
+    const existingNewIdx = nextItens.findIndex((i) => i.productId === newProd.id);
+    if (existingNewIdx >= 0) {
+      const curr = nextItens[existingNewIdx];
+      nextItens[existingNewIdx] = {
+        ...curr,
+        quantidade: curr.quantidade + qty,
+        estoqueBaixado: (curr.estoqueBaixado ?? 0) + newDeducted,
+      };
+    } else {
+      nextItens.push({
+        productId: newProd.id,
+        codigo: newProd.codigo,
+        nome: newProd.nome,
+        quantidade: qty,
+        valorUnitarioCents: newUnitPriceCents,
+        descontoCents: 0,
+        estoqueBaixado: newDeducted,
+      });
+    }
+
+    const newSubtotalCents = nextItens.reduce(
+      (s, i) => s + Math.max(0, i.valorUnitarioCents * i.quantidade - i.descontoCents),
+      0
+    );
+    const newTotalCents = Math.max(0, newSubtotalCents - Math.max(0, sale.descontoGeralCents));
+
+    const trocaRecord: PdvExchangeRecord = {
+      id: `trc-${generateId().slice(0, 6)}`,
+      dataHora: nowLabel(),
+      operador: input.operador,
+      oldProductId: oldLine.productId,
+      oldNome: oldLine.nome,
+      newProductId: newProd.id,
+      newNome: newProd.nome,
+      quantidade: qty,
+      diferencaCents,
+      metodoDiferenca: input.metodoDiferenca,
+      motivo: input.motivo.trim() || 'Troca balcão',
+    };
+
+    let updatedSale: PdvSale | undefined;
+    set((state) => {
+      const sales = state.sales.map((s) => {
+        if (s.id !== sale.id) return s;
+        updatedSale = {
+          ...s,
+          itens: nextItens,
+          subtotalCents: newSubtotalCents,
+          totalCents: newTotalCents,
+          trocas: [trocaRecord, ...(s.trocas ?? [])],
+        };
+        return updatedSale;
+      });
+
+      // Mantém pagamentos originais como retrato do checkout inicial e registra diferença em dinheiro
+      // via suprimento/sangria no caixa aberto, evitando contagem dupla no fechamento.
+      let register = state.register;
+      if (
+        register &&
+        register.status === 'aberto' &&
+        diferencaCents !== 0 &&
+        input.metodoDiferenca === 'dinheiro'
+      ) {
+        const isInflow = diferencaCents > 0;
+        register = {
+          ...register,
+          movimentos: [
+            {
+              id: `cm-${generateId().slice(0, 6)}`,
+              dataHora: nowLabel(),
+              tipo: isInflow ? 'suprimento' : 'sangria',
+              valorCents: Math.abs(diferencaCents),
+              motivo: `Troca ${sale.numero} (${oldLine.nome} → ${newProd.nome})`,
+              operador: input.operador,
+              origem: isInflow ? 'manual' : 'estorno',
+              referenciaId: sale.id,
+            },
+            ...register.movimentos,
+          ],
+        };
+      }
+
+      const next = { ...state, sales, register };
+      savePdv(next);
+      return next;
+    });
+
+    return { ok: true, diferencaCents, sale: updatedSale };
+  },
+
   suspendSale: (label, itens, clienteNome, descontoGeralCents) => {
     if (!itens.length) return;
     set((state) => {
@@ -709,3 +947,7 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
     set(fresh);
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  usePdvStore.setState(loadPdv());
+});

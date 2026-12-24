@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isArrayValue,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId, generateInternalCode } from '../../shared/utils/codes';
 import { DEFAULT_CUSTOMERS } from './defaults';
 import { mergeCustomerRecords } from './customerUtils';
@@ -186,3 +191,7 @@ export const useCustomersStore = create<CustomersStoreState>((set, get) => ({
     set({ customers: DEFAULT_CUSTOMERS });
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useCustomersStore.setState({ customers: loadCustomers() });
+});

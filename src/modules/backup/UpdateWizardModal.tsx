@@ -149,10 +149,14 @@ export const UpdateWizardModal: React.FC<{
           : undefined;
 
       try {
+        const updateSettings = useBackupStore.getState().settings;
         const res = await desktopBridge.installDesktopUpdate({
+          owner: updateSettings.githubOwner,
+          repo: updateSettings.githubRepo,
           downloadUrl: matchingAsset.downloadUrl,
           fileName: matchingAsset.name,
           version: availableRelease.version,
+          useStoredToken: updateSettings.isPrivateRepo,
         });
 
         if (!res.ok) {

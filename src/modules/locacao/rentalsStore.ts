@@ -1,8 +1,13 @@
 import { create } from 'zustand';
 import { generateId } from '../../shared/utils/codes';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
-import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
-import { diffDaysLocal, todayLocal } from '../../shared/utils/dates';
+import {
+  isArrayValue,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
+import { addDaysLocal, diffDaysLocal, todayLocal, type LocalDate } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
 import {
   computeSuggestedReturnDate,
@@ -31,7 +36,13 @@ import {
   getRegisteredOptionHolds,
   validateRentalStockAvailability,
 } from './rentalAvailabilityEngine';
-import type { PaymentEntry, RentalContract, RentalItemLine, RentalStatus } from './types';
+import type {
+  PaymentEntry,
+  RentalContract,
+  RentalItemLine,
+  RentalStatus,
+  ReturnDamagePhoto,
+} from './types';
 
 const STORAGE_KEY = 'zinc_locacoes_v1';
 
@@ -310,8 +321,19 @@ export interface RentalsStoreState {
     conference: ReturnConferenceEntry[],
     justificativaDanos: string,
     actorName: string,
-    options?: { kits?: ThemeKit[]; catalog?: CatalogItem[]; waiveDamages?: boolean }
+    options?: {
+      kits?: ThemeKit[];
+      catalog?: CatalogItem[];
+      waiveDamages?: boolean;
+      damagePhotos?: ReturnDamagePhoto[];
+    }
   ) => { ok: boolean; error?: string; totalDamagesCents: number };
+
+  rescheduleRentalFromAgenda: (
+    rentalId: string,
+    newEventDate: LocalDate,
+    actorName: string
+  ) => { ok: boolean; error?: string; rental?: RentalContract };
 
   signRentalContract: (
     rentalId: string,
@@ -1101,9 +1123,18 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     const nextTotalCents = Math.max(0, rental.totalCents + appliedDamagesCents);
     const nextSaldoCents = Math.max(0, nextTotalCents - rental.valorPagoCents);
 
+    const validDamagePhotos = (options?.damagePhotos ?? []).filter(
+      (p) => typeof p.photoDataUrl === 'string' && p.photoDataUrl.startsWith('data:image/')
+    );
+
     const nextStatus: RentalStatus = nextSaldoCents === 0 ? 'finalizada' : 'devolvida';
     const nextStatusPagamento: RentalContract['statusPagamento'] =
       nextSaldoCents === 0 ? 'pago' : rental.valorPagoCents > 0 ? 'parcial' : 'pendente';
+
+    const photoSuffix =
+      validDamagePhotos.length > 0
+        ? ` · ${validDamagePhotos.length} foto(s) de avaria anexada(s)`
+        : '';
 
     set((state) => {
       const rentals = state.rentals.map((r) =>
@@ -1117,6 +1148,10 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
               saldoCents: nextSaldoCents,
               status: nextStatus,
               statusPagamento: nextStatusPagamento,
+              avariaFotos:
+                validDamagePhotos.length > 0
+                  ? [...(r.avariaFotos ?? []), ...validDamagePhotos]
+                  : r.avariaFotos,
               historico: [
                 {
                   id: `rh-${generateId().slice(0, 6)}`,
@@ -1124,11 +1159,11 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
                   usuario: actorName,
                   acao: 'Devolução conferida',
                   detalhe:
-                    shouldWaiveDamages
+                    (shouldWaiveDamages
                       ? `Cobrança de reposição de R$ ${(totalDamagesCents / 100).toFixed(2).replace('.', ',')} ISENTADA/PERDOADA por ${actorName}. Motivo: ${justificativaDanos || 'Isenção autorizada'}.`
                       : totalDamagesCents > 0 || damageNotes.length > 0
                       ? `Cobrança de reposição: R$ ${(totalDamagesCents / 100).toFixed(2).replace('.', ',')} (${damageNotes.join('; ') || justificativaDanos || 'item danificado/perdido'})`
-                      : 'Todos os itens devolvidos em perfeito estado.',
+                      : 'Todos os itens devolvidos em perfeito estado.') + photoSuffix,
                 },
                 ...r.historico,
               ],
@@ -1140,6 +1175,121 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     });
 
     return { ok: true, totalDamagesCents: appliedDamagesCents };
+  },
+
+  rescheduleRentalFromAgenda: (rentalId, newEventDate, actorName) => {
+    const rental = get().rentals.find((r) => r.id === rentalId);
+    if (!rental) {
+      return { ok: false, error: 'Locação não encontrada.' };
+    }
+    if (
+      rental.status === 'cancelada' ||
+      rental.status === 'finalizada' ||
+      rental.status === 'devolvida' ||
+      rental.status === 'na_rua' ||
+      rental.status === 'em_evento' ||
+      rental.status === 'aguardando_devolucao'
+    ) {
+      return {
+        ok: false,
+        error: 'Esta locação já saiu ou foi encerrada e não pode ser remarcada pela agenda.',
+      };
+    }
+    if (rental.contratoAssinado) {
+      return {
+        ok: false,
+        error: 'Contrato já assinado. Para remarcar a data do evento, emita um Termo Aditivo em Locações.',
+      };
+    }
+    if (rental.dataEvento === newEventDate) {
+      return { ok: true, rental };
+    }
+
+    const oldMonthCheck = checkDateInOpenMonth(
+      rental.dataEvento,
+      'remarcar locação de competência fechada'
+    );
+    if (!oldMonthCheck.ok) {
+      return { ok: false, error: oldMonthCheck.error };
+    }
+    const newMonthCheck = checkDateInOpenMonth(
+      newEventDate,
+      'remarcar locação para competência fechada'
+    );
+    if (!newMonthCheck.ok) {
+      return { ok: false, error: newMonthCheck.error };
+    }
+
+    const deltaDays = diffDaysLocal(rental.dataEvento, newEventDate);
+    const nextRetirada = addDaysLocal(rental.dataRetirada, deltaDays);
+    const nextDevolucao = addDaysLocal(rental.dataDevolucaoPrevista, deltaDays);
+    const dateError = validateRentalDates(nextRetirada, newEventDate, nextDevolucao);
+    if (dateError) {
+      return { ok: false, error: dateError };
+    }
+
+    if (rental.itens.length > 0) {
+      const catalog = useCatalogStore.getState().items;
+      const kits = useKitsGalleryStore.getState().kits;
+      const { maintenanceOrders, thirdPartyItems } = useStockStore.getState();
+      const rentalRules = useAccessStore.getState().rentalRules;
+      const optionHolds = getRegisteredOptionHolds();
+
+      const stockCheck = validateRentalStockAvailability({
+        itens: rental.itens,
+        dataRetirada: nextRetirada,
+        dataDevolucaoPrevista: nextDevolucao,
+        catalog,
+        kits,
+        rentals: get().rentals.filter((r) => r.id !== rentalId),
+        maintenanceOrders,
+        thirdPartyItems,
+        optionHolds,
+        folgaPreparoHoras: rentalRules.folgaPreparoHoras,
+        folgaHigienizacaoTextilHoras: rentalRules.folgaHigienizacaoTextilHoras,
+      });
+
+      if (!stockCheck.ok) {
+        return {
+          ok: false,
+          error:
+            stockCheck.message ||
+            'Conflito de estoque na nova data selecionada. Verifique a disponibilidade.',
+        };
+      }
+    }
+
+    const oldBr = rental.dataEvento.split('-').reverse().join('/');
+    const newBr = newEventDate.split('-').reverse().join('/');
+    let updatedRental: RentalContract | undefined;
+
+    set((state) => {
+      const rentals = state.rentals.map((r) => {
+        if (r.id !== rentalId) return r;
+        updatedRental = {
+          ...r,
+          dataRetirada: nextRetirada,
+          dataEvento: newEventDate,
+          dataDevolucaoPrevista: nextDevolucao,
+          historico: [
+            {
+              id: `rh-${generateId().slice(0, 6)}`,
+              dataHora: nowStamp(),
+              usuario: actorName,
+              acao: 'Remarcada via Agenda',
+              detalhe: `Evento movido de ${oldBr} para ${newBr} (retirada ${nextRetirada.split('-').reverse().join('/')} · devolução ${nextDevolucao.split('-').reverse().join('/')}).`,
+            },
+            ...r.historico,
+          ],
+          atualizadoEm: new Date().toISOString(),
+        };
+        return updatedRental;
+      });
+      saveRentals(rentals);
+      return { rentals };
+    });
+
+    return { ok: true, rental: updatedRental };
   },
 
   signRentalContract: (rentalId, assinaturaCliente, assinaturaEmpresa, actorName, options) => {
@@ -1413,3 +1563,7 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     set({ rentals: DEFAULT_RENTALS });
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useRentalsStore.setState({ rentals: loadRentals() });
+});

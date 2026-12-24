@@ -33,7 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`zinc-no-print h-screen w-[clamp(220px,14.5vw,300px)] shrink-0 flex flex-col select-none transition-colors duration-200 ${
+      className={`zinc-no-print h-screen w-[clamp(228px,15.2vw,308px)] shrink-0 flex flex-col select-none transition-colors duration-200 ${
         isLight ? 'zinc-sidebar-light' : 'zinc-sidebar-dark'
       }`}
       aria-label="Menu principal"
@@ -61,7 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <React.Fragment key={item.id}>
                 {showSection && (
                   <div
-                    className={`zinc-compact-section px-5 pt-1.5 pb-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.09em] shrink-0 ${
+                    className={`zinc-compact-section px-5 pt-1.5 pb-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] shrink-0 ${
                       isLight ? 'text-[#7C88A8]' : 'text-[#A7B5DC]'
                     }`}
                   >
@@ -98,7 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           : undefined
                       }
                     />
-                    <span className="text-[0.82rem] leading-none truncate">
+                    <span className="text-[0.84rem] leading-none truncate">
                       {item.label}
                     </span>
                   </span>
@@ -111,7 +111,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     if (typeof count !== 'number' || count <= 0) return null;
                     return (
                       <span
-                        className="w-[1.18rem] h-[1.18rem] rounded-full text-white text-[0.66rem] font-bold flex items-center justify-center shrink-0 zinc-tabular"
+                        className="w-[1.22rem] h-[1.22rem] rounded-full text-white text-[0.68rem] font-bold flex items-center justify-center shrink-0 zinc-tabular"
                         style={{
                           backgroundColor:
                             item.badgeTone === 'green' ? '#22C55E' : '#B0185A',
@@ -130,7 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Subtle footer version (fixed at bottom) */}
       <div
-        className={`px-4 py-1.5 text-center text-[0.64rem] shrink-0 ${
+        className={`px-4 py-1.5 text-center text-[0.68rem] shrink-0 ${
           isLight ? 'text-[#7C88A8]' : 'text-[#DFBC72]/65'
         }`}
       >

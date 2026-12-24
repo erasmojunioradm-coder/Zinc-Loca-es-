@@ -8,12 +8,14 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
-import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { z } from 'zod';
 import {
   ALLOWED_REPO_CHANNELS,
   WindowActionSchema,
+  SecretSetPayloadSchema,
+  SecretKeyPayloadSchema,
   UpdateCheckPayloadSchema,
   UpdateInstallPayloadSchema,
   ExtraFolderBackupSchema,
@@ -27,11 +29,22 @@ import {
   RepoNextNumberPayloadSchema,
   RepoSoftDeletePayloadSchema,
   RepoUpdatePayloadSchema,
+  ModuleStorageKeyPayloadSchema,
+  SaveModuleStatePayloadSchema,
+  CreateSafetySnapshotPayloadSchema,
+  RestoreSafetySnapshotPayloadSchema,
+  RecordMigrationAuditPayloadSchema,
 } from './ipcSchemas';
 
+import { SecretsVaultManager } from './secretsVault';
 import { SqliteDatabaseManager } from './sqliteBridge';
+import { APP_UPDATE_CONFIG } from '../src/config/app.config';
 import { buildInitialSqliteDdl, ZINC_TABLES } from '../src/data/schema';
-import { isRemoteVersionNewer, normalizeVersion } from '../src/shared/utils/semver';
+import {
+  extractSha512FromBuilderYml,
+  isRemoteVersionNewer,
+  normalizeVersion,
+} from '../src/shared/utils/semver';
 import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
 
 function getInstalledDesktopVersion(): string {
@@ -63,6 +76,8 @@ if (!hasSingleInstanceLock) {
   });
 }
 
+let secretsVault: SecretsVaultManager | null = null;
+
 function getDbFilePath(): string {
   const userDataDir = app.getPath('userData');
   const dbDir = path.join(userDataDir, 'data');
@@ -77,6 +92,18 @@ function getDbManager(): SqliteDatabaseManager {
     dbManager = new SqliteDatabaseManager(getDbFilePath());
   }
   return dbManager;
+}
+
+function getSecretsVault(): SecretsVaultManager {
+  if (!secretsVault) {
+    const vaultPath = path.join(app.getPath('userData'), 'data', 'secrets.enc.json');
+    secretsVault = new SecretsVaultManager(vaultPath, {
+      isEncryptionAvailable: () => safeStorage.isEncryptionAvailable(),
+      encryptString: (plain) => safeStorage.encryptString(plain),
+      decryptString: (buf) => safeStorage.decryptString(buf),
+    });
+  }
+  return secretsVault;
 }
 
 function resolveWindowIcon(): string | undefined {
@@ -107,8 +134,8 @@ function applySecurityPolicies(): void {
     const csp = [
       "default-src 'self'",
       "script-src 'self'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com data:",
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self' data:",
       "img-src 'self' data: blob:",
       "connect-src 'self' https://api.github.com https://viacep.com.br",
       "object-src 'none'",
@@ -280,11 +307,19 @@ const HardDeletePayloadSchema = z.object({
   id: RepoGetByIdPayloadSchema.shape.id,
 });
 
+function assertAuthorizedSender(
+  event: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent
+): void {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
+    throw new Error('Acesso negado: origem IPC não autorizada.');
+  }
+}
+
 function resolveTargetWindow(sender?: Electron.WebContents): BrowserWindow | null {
-  const fromSender = sender ? BrowserWindow.fromWebContents(sender) : null;
-  const win = fromSender ?? mainWindow;
-  if (!win || win.isDestroyed()) return null;
-  return win;
+  if (!mainWindow || mainWindow.isDestroyed() || (sender && sender !== mainWindow.webContents)) {
+    return null;
+  }
+  return mainWindow;
 }
 
 function registerIpcHandlers(): void {
@@ -307,6 +342,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('zinc:window:action', (event, rawAction: unknown) => {
+    assertAuthorizedSender(event);
     const action = WindowActionSchema.parse(rawAction);
     const win = resolveTargetWindow(event.sender);
     if (!win) return;
@@ -318,20 +354,39 @@ function registerIpcHandlers(): void {
     if (action === 'close') win.close();
   });
 
-  ipcMain.handle('zinc:app:info', () => ({
-    version: getInstalledDesktopVersion(),
-    platform: process.platform,
-    userDataPath: app.getPath('userData'),
-    dbPath: getDbFilePath(),
-    schemaVersion: ZINC_SCHEMA_VERSION,
-    tables: ZINC_TABLES.length,
-    ddlReady: buildInitialSqliteDdl().length > 0,
-  }));
+  ipcMain.handle('zinc:app:info', (event) => {
+    assertAuthorizedSender(event);
+    return {
+      version: getInstalledDesktopVersion(),
+      platform: process.platform,
+      userDataPath: app.getPath('userData'),
+      dbPath: getDbFilePath(),
+      schemaVersion: ZINC_SCHEMA_VERSION,
+      tables: ZINC_TABLES.length,
+      ddlReady: buildInitialSqliteDdl().length > 0,
+    };
+  });
+
+  ipcMain.handle('zinc:secrets:set', (event, rawPayload: unknown) => {
+    assertAuthorizedSender(event);
+    const parsed = SecretSetPayloadSchema.parse(rawPayload);
+    return getSecretsVault().setSecret(parsed.key, parsed.value);
+  });
+
+  ipcMain.handle('zinc:secrets:status', (event, rawPayload: unknown) => {
+    assertAuthorizedSender(event);
+    const parsed = SecretKeyPayloadSchema.parse(rawPayload);
+    return getSecretsVault().getStatus(parsed.key);
+  });
+
+  ipcMain.handle('zinc:secrets:delete', (event, rawPayload: unknown) => {
+    assertAuthorizedSender(event);
+    const parsed = SecretKeyPayloadSchema.parse(rawPayload);
+    return getSecretsVault().deleteSecret(parsed.key);
+  });
 
   ipcMain.handle('zinc:backup:saveExtraFolder', async (event, rawPayload: unknown) => {
-    if (event.sender !== mainWindow?.webContents) {
-      throw new Error('Acesso negado: origem IPC não autorizada.');
-    }
+    assertAuthorizedSender(event);
     const payload = ExtraFolderBackupSchema.parse(rawPayload);
     const targetDir = path.normalize(payload.targetDirectory.trim());
     if (!fs.existsSync(targetDir) || !fs.statSync(targetDir).isDirectory()) {
@@ -357,9 +412,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('zinc:backup:selectFolder', async (event) => {
-    if (event.sender !== mainWindow?.webContents) {
-      throw new Error('Acesso negado: origem IPC não autorizada.');
-    }
+    assertAuthorizedSender(event);
     try {
       if (!mainWindow || mainWindow.isDestroyed()) {
         return { ok: false, error: 'Janela principal indisponível para abrir o seletor de pastas.' };
@@ -379,9 +432,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('zinc:backup:readFile', async (event, rawPayload: unknown) => {
-    if (event.sender !== mainWindow?.webContents) {
-      throw new Error('Acesso negado: origem IPC não autorizada.');
-    }
+    assertAuthorizedSender(event);
     const payload = ReadBackupFileSchema.parse(rawPayload);
     const resolved = path.resolve(payload.filePath.trim());
     try {
@@ -420,9 +471,7 @@ function registerIpcHandlers(): void {
   };
 
   ipcMain.handle('zinc:contract:saveAttachment', async (event, rawPayload: unknown) => {
-    if (event.sender !== mainWindow?.webContents) {
-      throw new Error('Acesso negado: origem IPC não autorizada.');
-    }
+    assertAuthorizedSender(event);
     const payload = ContractAttachmentSaveSchema.parse(rawPayload);
     const filePath = resolveAttachmentPathSafe(payload.storageKey);
     if (!filePath) {
@@ -461,9 +510,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('zinc:contract:readAttachment', async (event, rawPayload: unknown) => {
-    if (event.sender !== mainWindow?.webContents) {
-      throw new Error('Acesso negado: origem IPC não autorizada.');
-    }
+    assertAuthorizedSender(event);
     const payload = ContractAttachmentKeySchema.parse(rawPayload);
     const filePath = resolveAttachmentPathSafe(payload.storageKey);
     if (!filePath || !fs.existsSync(filePath)) {
@@ -501,9 +548,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('zinc:contract:listAttachments', async (event) => {
-    if (event.sender !== mainWindow?.webContents) {
-      throw new Error('Acesso negado: origem IPC não autorizada.');
-    }
+    assertAuthorizedSender(event);
     try {
       const dir = getSignedAttachmentsDir();
       const files = fs
@@ -555,9 +600,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('zinc:contract:openAttachment', async (event, rawPayload: unknown) => {
-    if (event.sender !== mainWindow?.webContents) {
-      throw new Error('Acesso negado: origem IPC não autorizada.');
-    }
+    assertAuthorizedSender(event);
     const payload = ContractAttachmentKeySchema.parse(rawPayload);
     const filePath = resolveAttachmentPathSafe(payload.storageKey);
     if (!filePath || !fs.existsSync(filePath)) {
@@ -571,9 +614,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('zinc:whatsapp:status', (event) => {
-    if (event.sender !== mainWindow?.webContents) {
-      throw new Error('Acesso negado: origem IPC não autorizada.');
-    }
+    assertAuthorizedSender(event);
     const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
     const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
     const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
@@ -593,9 +634,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('zinc:whatsapp:send', async (event, rawPayload: unknown) => {
-    if (event.sender !== mainWindow?.webContents) {
-      throw new Error('Acesso negado: origem IPC não autorizada.');
-    }
+    assertAuthorizedSender(event);
     const parsed = WhatsAppSendPayloadSchema.parse(rawPayload);
     const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
     const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
@@ -691,19 +730,24 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('zinc:update:check', async (_event, rawPayload: unknown) => {
-
+  ipcMain.handle('zinc:update:check', async (event, rawPayload: unknown) => {
+    assertAuthorizedSender(event);
     const payload = UpdateCheckPayloadSchema.parse(rawPayload);
     const currentVersion = getInstalledDesktopVersion();
+    const storedToken = payload.useStoredToken
+      ? getSecretsVault().getSecretForMainProcess('github_update_token')
+      : null;
     try {
+      const headers: Record<string, string> = {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+      };
+      if (storedToken) {
+        headers.Authorization = `Bearer ${storedToken}`;
+      }
       const response = await fetch(
         `https://api.github.com/repos/${encodeURIComponent(payload.owner)}/${encodeURIComponent(payload.repo)}/releases/latest`,
-        {
-          headers: {
-            Accept: 'application/vnd.github+json',
-            'User-Agent': `ZiNC-Desktop/${currentVersion}`,
-          },
-        }
+        { headers }
       );
       if (!response.ok) {
         return {
@@ -715,14 +759,47 @@ function registerIpcHandlers(): void {
               : `O GitHub respondeu com código ${response.status}.`,
         };
       }
-      const raw = (await response.json()) as { tag_name?: string };
+      const raw = (await response.json()) as {
+        tag_name?: string;
+        published_at?: string;
+        body?: string;
+        html_url?: string;
+        assets?: Array<{
+          name: string;
+          size?: number;
+          browser_download_url: string;
+        }>;
+      };
       const remoteVersion = normalizeVersion(raw.tag_name ?? '');
       if (isRemoteVersionNewer(remoteVersion, currentVersion)) {
+        const assets = (raw.assets ?? []).map((a) => ({
+          name: a.name,
+          sizeBytes: a.size ?? 0,
+          downloadUrl: a.browser_download_url,
+          platform: a.name.endsWith('.exe')
+            ? ('windows' as const)
+            : a.name.endsWith('.deb')
+            ? ('linux' as const)
+            : ('other' as const),
+        }));
         return {
           status: 'update_available' as const,
           currentVersion,
           remoteVersion,
           message: `Nova versão v${remoteVersion} disponível!`,
+          release: {
+            tagName: (raw.tag_name ?? '').trim() || `v${remoteVersion}`,
+            version: remoteVersion,
+            publishedAtIso: raw.published_at ?? new Date().toISOString(),
+            publishedAtLabel: raw.published_at
+              ? new Date(raw.published_at).toLocaleDateString('pt-BR')
+              : 'Recente',
+            totalSizeBytes: assets.reduce((sum, a) => sum + a.sizeBytes, 0),
+            releaseNotes: raw.body?.trim() || 'Melhorias de estabilidade e correções.',
+            htmlUrl:
+              raw.html_url ?? `https://github.com/${payload.owner}/${payload.repo}/releases`,
+            assets,
+          },
         };
       }
       return {
@@ -740,9 +817,13 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('zinc:update:install', async (_event, rawPayload: unknown) => {
+  ipcMain.handle('zinc:update:install', async (event, rawPayload: unknown) => {
+    assertAuthorizedSender(event);
     const payload = UpdateInstallPayloadSchema.parse(rawPayload);
     const currentVersion = getInstalledDesktopVersion();
+    const storedToken = payload.useStoredToken
+      ? getSecretsVault().getSecretForMainProcess('github_update_token')
+      : null;
     const sendStatus = (stage: string, message: string, percent?: number) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('zinc:update:status', { stage, message, percent });
@@ -759,49 +840,81 @@ function registerIpcHandlers(): void {
       };
     }
 
-    // Busca os metadados da Release mais recente na API do GitHub para obter digest e latest.yml
-    let releaseAssets: Array<{ name: string; browser_download_url: string; digest?: string }> = [];
+    const repoOwner = payload.owner || APP_UPDATE_CONFIG.githubOwner;
+    const repoName = payload.repo || APP_UPDATE_CONFIG.githubRepo;
+
+    type GithubReleaseAsset = {
+      name: string;
+      url?: string;
+      browser_download_url: string;
+      digest?: string;
+    };
+
+    // Busca os metadados da Release mais recente na API do GitHub para obter digest, latest.yml e latest-linux.yml
+    let releaseAssets: GithubReleaseAsset[] = [];
     let latestYmlSha512: string | undefined = undefined;
+    let latestLinuxYmlSha512: string | undefined = undefined;
+
+    const fetchReleaseYmlText = async (asset: GithubReleaseAsset | undefined): Promise<string | null> => {
+      if (!asset) return null;
+      const useApiUrl = Boolean(storedToken && asset.url?.startsWith('https://api.github.com/'));
+      const targetUrl = useApiUrl ? asset.url! : asset.browser_download_url;
+      if (!targetUrl) return null;
+      const ymlHeaders: Record<string, string> = {
+        'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+      };
+      if (useApiUrl && storedToken) {
+        ymlHeaders.Accept = 'application/octet-stream';
+        ymlHeaders.Authorization = `Bearer ${storedToken}`;
+      }
+      const ymlRes = await fetch(targetUrl, { headers: ymlHeaders });
+      return ymlRes.ok ? ymlRes.text() : null;
+    };
 
     try {
+      const apiHeaders: Record<string, string> = {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+      };
+      if (storedToken) {
+        apiHeaders.Authorization = `Bearer ${storedToken}`;
+      }
       const apiRes = await fetch(
-        'https://api.github.com/repos/erasmojunioradm-coder/Zinc-Loca-es-/releases/latest',
-        {
-          headers: {
-            Accept: 'application/vnd.github+json',
-            'User-Agent': `ZiNC-Desktop/${currentVersion}`,
-          },
-        }
+        `https://api.github.com/repos/${encodeURIComponent(repoOwner)}/${encodeURIComponent(repoName)}/releases/latest`,
+        { headers: apiHeaders }
       );
       if (apiRes.ok) {
         const relJson = (await apiRes.json()) as {
           tag_name?: string;
-          assets?: Array<{ name: string; browser_download_url: string; digest?: string }>;
+          assets?: GithubReleaseAsset[];
         };
         releaseAssets = relJson.assets ?? [];
 
-        const ymlAsset = releaseAssets.find((a) => a.name.toLowerCase() === 'latest.yml');
-        if (ymlAsset?.browser_download_url) {
-          try {
-            const ymlRes = await fetch(ymlAsset.browser_download_url, {
-              headers: { 'User-Agent': `ZiNC-Desktop/${currentVersion}` },
-            });
-            if (ymlRes.ok) {
-              const ymlText = await ymlRes.text();
-              const match = /sha512:\s*([A-Za-z0-9+/=]+)/.exec(ymlText);
-              if (match?.[1]) {
-                latestYmlSha512 = match[1].trim();
-              }
-            }
-          } catch {}
-        }
+        try {
+          const ymlText = await fetchReleaseYmlText(
+            releaseAssets.find((a) => a.name.toLowerCase() === 'latest.yml')
+          );
+          if (ymlText) {
+            latestYmlSha512 = extractSha512FromBuilderYml(ymlText);
+          }
+        } catch {}
+
+        try {
+          const linuxYmlText = await fetchReleaseYmlText(
+            releaseAssets.find((a) => a.name.toLowerCase() === 'latest-linux.yml')
+          );
+          if (linuxYmlText) {
+            latestLinuxYmlSha512 = extractSha512FromBuilderYml(linuxYmlText, payload.fileName);
+          }
+        } catch {}
       }
     } catch {}
 
     const downloadAndVerifyInstaller = async (
       urlToDownload: string,
       targetFileName: string,
-      expectedHash?: { value: string; type: 'sha256' | 'sha512' }
+      expectedHash?: { value: string; type: 'sha256' | 'sha512' },
+      apiAssetUrl?: string
     ): Promise<string> => {
       const downloadsDir = app.getPath('downloads');
       if (!fs.existsSync(downloadsDir)) {
@@ -819,8 +932,17 @@ function registerIpcHandlers(): void {
       }
 
       sendStatus('downloading', `Baixando ${safeName} do GitHub Releases...`, 10);
-      const response = await fetch(urlToDownload, {
-        headers: { 'User-Agent': `ZiNC-Desktop/${currentVersion}` },
+      const useApiDownload = Boolean(storedToken && apiAssetUrl?.startsWith('https://api.github.com/'));
+      const effectiveDownloadUrl = useApiDownload ? apiAssetUrl! : urlToDownload;
+      const downloadHeaders: Record<string, string> = {
+        'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+      };
+      if (useApiDownload && storedToken) {
+        downloadHeaders.Accept = 'application/octet-stream';
+        downloadHeaders.Authorization = `Bearer ${storedToken}`;
+      }
+      const response = await fetch(effectiveDownloadUrl, {
+        headers: downloadHeaders,
       });
       if (!response.ok || !response.body) {
         throw new Error(`Falha ao baixar instalador (HTTP ${response.status}).`);
@@ -854,17 +976,15 @@ function registerIpcHandlers(): void {
 
       // 2. Validação Criptográfica do Hash
       let match = false;
-      let calculatedHash = '';
       const expectedClean = expectedHash.value.trim();
 
       if (expectedHash.type === 'sha256') {
-        calculatedHash = crypto.createHash('sha256').update(buffer).digest('hex').toLowerCase();
+        const calculatedHash = crypto.createHash('sha256').update(buffer).digest('hex').toLowerCase();
         match = calculatedHash === expectedClean.toLowerCase();
       } else {
         const calculatedBase64 = crypto.createHash('sha512').update(buffer).digest('base64');
         const calculatedHex = crypto.createHash('sha512').update(buffer).digest('hex').toLowerCase();
         match = calculatedBase64 === expectedClean || calculatedHex === expectedClean.toLowerCase();
-        calculatedHash = calculatedBase64;
       }
 
       if (!match) {
@@ -899,11 +1019,20 @@ function registerIpcHandlers(): void {
         let expectedHash: { value: string; type: 'sha256' | 'sha512' } | undefined;
         if (debAsset?.digest?.startsWith('sha256:')) {
           expectedHash = { value: debAsset.digest.replace(/^sha256:/i, ''), type: 'sha256' };
+        } else if (latestLinuxYmlSha512) {
+          expectedHash = { value: latestLinuxYmlSha512, type: 'sha512' };
+        } else if (payload.expectedSha512) {
+          expectedHash = { value: payload.expectedSha512, type: 'sha512' };
         } else if (payload.expectedSha256) {
           expectedHash = { value: payload.expectedSha256, type: 'sha256' };
         }
 
-        const destPath = await downloadAndVerifyInstaller(downloadUrl, targetFileName, expectedHash);
+        const destPath = await downloadAndVerifyInstaller(
+          downloadUrl,
+          targetFileName,
+          expectedHash,
+          debAsset?.url
+        );
         sendStatus('opening', 'Solicitando senha do administrador (pkexec) para instalar pacote .deb...', 97);
 
         const installOutcome = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
@@ -982,6 +1111,9 @@ function registerIpcHandlers(): void {
     if (process.platform === 'win32') {
       if (app.isPackaged) {
         try {
+          autoUpdater.requestHeaders = storedToken
+            ? { Authorization: `Bearer ${storedToken}` }
+            : {};
           autoUpdater.autoDownload = true;
           autoUpdater.autoInstallOnAppQuit = true;
           autoUpdater.removeAllListeners('download-progress');
@@ -1055,7 +1187,12 @@ function registerIpcHandlers(): void {
           expectedHash = { value: payload.expectedSha256, type: 'sha256' };
         }
 
-        const destPath = await downloadAndVerifyInstaller(exeUrl, exeName, expectedHash);
+        const destPath = await downloadAndVerifyInstaller(
+          exeUrl,
+          exeName,
+          expectedHash,
+          exeAsset?.url
+        );
         sendStatus('opening', 'Executando instalador silencioso (/S) no Windows...', 99);
 
         await new Promise<void>((resolve, reject) => {
@@ -1107,7 +1244,8 @@ function registerIpcHandlers(): void {
   });
 
   for (const channel of ALLOWED_REPO_CHANNELS) {
-    ipcMain.handle(channel, (_event, payload: unknown) => {
+    ipcMain.handle(channel, async (event, payload: unknown) => {
+      assertAuthorizedSender(event);
       const db = getDbManager();
       switch (channel) {
         case 'zinc:db:init':
@@ -1153,6 +1291,33 @@ function registerIpcHandlers(): void {
           return db.clearDemoRecords();
         case 'zinc:db:selfTest':
           return db.runSelfTest();
+        case 'zinc:db:saveModuleState': {
+          const parsed = SaveModuleStatePayloadSchema.parse(payload);
+          return db.saveModuleState(parsed);
+        }
+        case 'zinc:db:getModuleState': {
+          const parsed = ModuleStorageKeyPayloadSchema.parse(payload);
+          return db.getModuleState(parsed.storageKey);
+        }
+        case 'zinc:db:listModuleStates':
+          return db.listModuleStates();
+        case 'zinc:db:deleteModuleState': {
+          const parsed = ModuleStorageKeyPayloadSchema.parse(payload);
+          return db.deleteModuleState(parsed.storageKey);
+        }
+        case 'zinc:db:createSafetySnapshotFile': {
+          const parsed = CreateSafetySnapshotPayloadSchema.parse(payload ?? {});
+          return db.createSafetySnapshotFile(parsed.label);
+        }
+        case 'zinc:db:restoreSafetySnapshotFile': {
+          const parsed = RestoreSafetySnapshotPayloadSchema.parse(payload);
+          return db.restoreSafetySnapshotFile(parsed.filePath);
+        }
+        case 'zinc:db:recordMigrationAudit': {
+          const parsed = RecordMigrationAuditPayloadSchema.parse(payload);
+          db.recordMigrationAudit(parsed);
+          return true;
+        }
         default:
           throw new Error(`Canal não suportado: ${channel}`);
       }

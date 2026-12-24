@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import type {
   CatalogCategory,
   CatalogItem,
@@ -460,3 +465,7 @@ export const useCatalogStore = create<CatalogStoreState>((set, get) => ({
     set(fresh);
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useCatalogStore.setState(loadPersisted());
+});

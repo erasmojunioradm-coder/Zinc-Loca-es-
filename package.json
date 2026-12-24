@@ -120,6 +120,10 @@
     "dist:dir": "npm run build && electron-builder --dir --publish never"
   },
   "dependencies": {
+    "@fontsource/great-vibes": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/qrcode": "^1.5.6",

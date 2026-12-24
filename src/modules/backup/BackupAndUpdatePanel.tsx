@@ -424,7 +424,11 @@ export const BackupAndUpdatePanel: React.FC<{
                 label={`Token somente-leitura (${settings.tokenVaultHint || 'não salvo'})`}
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
-                placeholder="Cole o token aqui (salvo no safeStorage)"
+                placeholder={
+                  typeof window !== 'undefined' && window.zincDesktop?.setSecretToken
+                    ? 'Cole o token aqui (salvo no safeStorage)'
+                    : 'Cole o token aqui (mantido apenas nesta sessão)'
+                }
               />
             )}
 

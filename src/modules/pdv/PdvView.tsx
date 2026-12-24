@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   Banknote,
   Minus,
   PauseCircle,
@@ -61,6 +62,7 @@ export const PdvView: React.FC<{
     closeRegister,
     completeSale,
     refundSale,
+    exchangeSaleItem,
     suspendSale,
     removeSuspended,
     receiveRentalBalance,
@@ -85,6 +87,14 @@ export const PdvView: React.FC<{
 
   const [refundSaleTarget, setRefundSaleTarget] = useState<PdvSale | null>(null);
   const [refundPin, setRefundPin] = useState('');
+
+  const [exchangeTarget, setExchangeTarget] = useState<PdvSale | null>(null);
+  const [exchangeOldProductId, setExchangeOldProductId] = useState('');
+  const [exchangeNewProductId, setExchangeNewProductId] = useState('');
+  const [exchangeQty, setExchangeQty] = useState(1);
+  const [exchangeMethod, setExchangeMethod] = useState<PdvPaymentMethod>('pix');
+  const [exchangeReason, setExchangeReason] = useState('');
+  const [exchangePin, setExchangePin] = useState('');
 
   const [payOpen, setPayOpen] = useState(false);
   const [payMethod1, setPayMethod1] = useState<PdvPaymentMethod>('pix');
@@ -220,15 +230,66 @@ export const PdvView: React.FC<{
     setPayOpen(true);
   };
 
+  const handleResumeFirstSuspended = () => {
+    if (!suspended.length) return;
+    const s = removeSuspended(suspended[0].id);
+    if (!s) return;
+    const adjustedItems: PdvCartItem[] = [];
+    let hadAdjustment = false;
+    for (const item of s.itens) {
+      const prod = catalog.find((p) => p.id === item.productId);
+      if (!prod) {
+        hadAdjustment = true;
+        continue;
+      }
+      const avail = availableByProductId.get(prod.id) ?? getPdvAvailableStock(prod);
+      if (prod.tipo !== 'servico' && item.quantidade > avail) {
+        hadAdjustment = true;
+        if (avail > 0) adjustedItems.push({ ...item, quantidade: avail });
+      } else {
+        adjustedItems.push(item);
+      }
+    }
+    setCart(adjustedItems);
+    setClienteNome(s.clienteNome);
+    setDescontoReais((s.descontoGeralCents / 100).toFixed(2));
+    onNotify(
+      hadAdjustment
+        ? 'Venda retomada com quantidades ajustadas ao estoque atual.'
+        : 'Venda retomada!',
+      hadAdjustment ? 'warning' : 'info'
+    );
+  };
+
+  const openRentalBalanceModal = () => {
+    if (!rentalsOpen.some((r) => r.id === selectedRentalId)) {
+      setSelectedRentalId(rentalsOpen[0]?.id ?? '');
+    }
+    setRentalPayMethod('pix');
+    setRentalBalanceOpen(true);
+  };
+
   // Atalhos de teclado do balcão
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'F2') {
         e.preventDefault();
         searchRef.current?.focus();
+      } else if (e.key === 'F3') {
+        e.preventDefault();
+        if (cart.length > 0) {
+          suspendSale(`Venda ${clienteNome}`, cart, clienteNome, descontoCents);
+          setCart([]);
+          onNotify('Venda suspensa com sucesso!', 'info');
+        } else if (suspended.length > 0) {
+          handleResumeFirstSuspended();
+        }
       } else if (e.key === 'F4' && cart.length > 0) {
         e.preventDefault();
         openPaymentModal();
+      } else if (e.key === 'F6') {
+        e.preventDefault();
+        openRentalBalanceModal();
       } else if (e.key === 'F8') {
         e.preventDefault();
         setCart([]);
@@ -237,11 +298,49 @@ export const PdvView: React.FC<{
         suspendSale(`Venda ${clienteNome}`, cart, clienteNome, descontoCents);
         setCart([]);
         onNotify('Venda suspensa com sucesso!', 'info');
+      } else if (e.key === 'Escape') {
+        if (exchangeTarget) {
+          setExchangePin('');
+          setExchangeTarget(null);
+        } else if (refundSaleTarget) {
+          setRefundPin('');
+          setRefundSaleTarget(null);
+        } else if (cashModal) {
+          setCashPin('');
+          setCashModal(null);
+        } else if (payOpen) {
+          setPayOpen(false);
+        } else if (receiptSale) {
+          setReceiptSale(null);
+        } else if (rentalBalanceOpen) {
+          setRentalBalanceOpen(false);
+        } else if (historyOpen) {
+          setHistoryOpen(false);
+        } else if (query) {
+          setQuery('');
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cart, clienteNome, descontoCents, onNotify, suspendSale, totalCents, catalog]);
+  }, [
+    cart,
+    clienteNome,
+    descontoCents,
+    onNotify,
+    suspendSale,
+    suspended,
+    totalCents,
+    catalog,
+    exchangeTarget,
+    refundSaleTarget,
+    cashModal,
+    payOpen,
+    receiptSale,
+    rentalBalanceOpen,
+    historyOpen,
+    query,
+  ]);
 
   const pixResult = buildPixBrCodeResult({
     chavePix: company.chavePix,
@@ -317,16 +416,10 @@ export const PdvView: React.FC<{
           <ZincButton
             size="sm"
             variant="secondary"
-            onClick={() => {
-              if (!rentalsOpen.some((r) => r.id === selectedRentalId)) {
-                setSelectedRentalId(rentalsOpen[0]?.id ?? '');
-              }
-              setRentalPayMethod('pix');
-              setRentalBalanceOpen(true);
-            }}
+            onClick={openRentalBalanceModal}
           >
             <Banknote className="w-3.5 h-3.5" />
-            Receber locação
+            Receber locação (F6)
           </ZincButton>
           <ZincButton size="sm" variant="secondary" onClick={() => setHistoryOpen(true)}>
             <RotateCcw className="w-3.5 h-3.5" />
@@ -412,36 +505,7 @@ export const PdvView: React.FC<{
               <ZincButton
                 size="sm"
                 variant="secondary"
-                onClick={() => {
-                  const s = removeSuspended(suspended[0].id);
-                  if (s) {
-                    const adjustedItems: PdvCartItem[] = [];
-                    let hadAdjustment = false;
-                    for (const item of s.itens) {
-                      const prod = catalog.find((p) => p.id === item.productId);
-                      if (!prod) {
-                        hadAdjustment = true;
-                        continue;
-                      }
-                      const avail = availableByProductId.get(prod.id) ?? getPdvAvailableStock(prod);
-                      if (prod.tipo !== 'servico' && item.quantidade > avail) {
-                        hadAdjustment = true;
-                        if (avail > 0) adjustedItems.push({ ...item, quantidade: avail });
-                      } else {
-                        adjustedItems.push(item);
-                      }
-                    }
-                    setCart(adjustedItems);
-                    setClienteNome(s.clienteNome);
-                    setDescontoReais((s.descontoGeralCents / 100).toFixed(2));
-                    onNotify(
-                      hadAdjustment
-                        ? 'Venda retomada com quantidades ajustadas ao estoque atual.'
-                        : 'Venda retomada!',
-                      hadAdjustment ? 'warning' : 'info'
-                    );
-                  }
-                }}
+                onClick={handleResumeFirstSuspended}
               >
                 <PlayCircle className="w-3.5 h-3.5" />
                 Retomar ({suspended.length})
@@ -588,11 +652,13 @@ export const PdvView: React.FC<{
       </div>
 
       {/* Barra de atalhos */}
-      <div className="shrink-0 flex items-center justify-center gap-4 text-[0.69rem] text-[#526082] bg-white rounded-xl border border-[#DCE3F2] py-1.5">
+      <div className="shrink-0 flex flex-wrap items-center justify-center gap-4 text-[0.69rem] text-[#526082] bg-white rounded-xl border border-[#DCE3F2] py-1.5 px-3">
         <span><strong>F2</strong> Buscar</span>
+        <span><strong>F3</strong> Suspender/Retomar</span>
         <span><strong>F4</strong> Finalizar</span>
+        <span><strong>F6</strong> Receber locação</span>
         <span><strong>F8</strong> Limpar</span>
-        <span><strong>F9</strong> Suspender</span>
+        <span><strong>Esc</strong> Fechar/Limpar</span>
         <span><strong>Enter</strong> Adicionar 1º item</span>
       </div>
 
@@ -870,30 +936,231 @@ export const PdvView: React.FC<{
       </ZincModal>
 
       {/* Modal Histórico e Estorno */}
-      <ZincModal open={historyOpen} title="Histórico de vendas e estornos" onClose={() => setHistoryOpen(false)}>
+      <ZincModal open={historyOpen} title="Histórico de vendas, trocas e estornos" onClose={() => setHistoryOpen(false)}>
         <div className="divide-y divide-[#F1F5FC] max-h-[22rem] overflow-auto">
           {sales.map((s) => (
-            <div key={s.id} className="py-2.5 flex items-center justify-between text-[0.76rem]">
-              <div>
-                <p className="font-bold text-[#0E1A3B]">{s.numero} · {s.clienteNome}</p>
-                <p className="text-[0.68rem] text-[#526082]">{s.dataHora} · {formatBRL(s.totalCents)} · {s.status}</p>
+            <div key={s.id} className="py-2.5 flex items-center justify-between gap-2 text-[0.76rem]">
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-[#0E1A3B]">
+                  {s.numero} · {s.clienteNome}
+                </p>
+                <p className="text-[0.68rem] text-[#526082]">
+                  {s.dataHora} · {formatBRL(s.totalCents)} · {s.status}
+                  {s.trocas && s.trocas.length > 0 ? ` · ${s.trocas.length} troca(s)` : ''}
+                </p>
               </div>
               {s.status === 'concluida' && (
-                <ZincButton
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setRefundPin('');
-                    setRefundSaleTarget(s);
-                  }}
-                >
-                  Estornar
-                </ZincButton>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <ZincButton
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      const firstLine = s.itens[0];
+                      const firstReplacement = catalog.find(
+                        (p) => p.id !== firstLine?.productId && (p.tipo === 'servico' || (availableByProductId.get(p.id) ?? 0) > 0)
+                      );
+                      setExchangeOldProductId(firstLine?.productId ?? '');
+                      setExchangeNewProductId(firstReplacement?.id ?? '');
+                      setExchangeQty(1);
+                      setExchangeMethod('pix');
+                      setExchangeReason('');
+                      setExchangePin('');
+                      setExchangeTarget(s);
+                    }}
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" />
+                    Trocar item
+                  </ZincButton>
+                  <ZincButton
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setRefundPin('');
+                      setRefundSaleTarget(s);
+                    }}
+                  >
+                    Estornar
+                  </ZincButton>
+                </div>
               )}
             </div>
           ))}
           {sales.length === 0 && <p className="py-6 text-center text-[#7C88A8] text-[0.78rem]">Nenhuma venda registrada neste turno.</p>}
         </div>
+      </ZincModal>
+
+      {/* Modal Troca Dedicada de Item */}
+      <ZincModal
+        open={Boolean(exchangeTarget)}
+        title={exchangeTarget ? `Trocar item · ${exchangeTarget.numero}` : 'Trocar item'}
+        subtitle={exchangeTarget ? `${exchangeTarget.clienteNome} · Ajuste automático de estoque e diferença em centavos` : ''}
+        onClose={() => {
+          setExchangePin('');
+          setExchangeTarget(null);
+        }}
+      >
+        {exchangeTarget && (() => {
+          const oldLine = exchangeTarget.itens.find((i) => i.productId === exchangeOldProductId) ?? exchangeTarget.itens[0];
+          const newCandidates = catalog.filter((p) => {
+            if (!oldLine || p.id === oldLine.productId) return false;
+            return p.tipo === 'servico' || (availableByProductId.get(p.id) ?? 0) > 0;
+          });
+          const newProd = newCandidates.find((p) => p.id === exchangeNewProductId) ?? newCandidates[0];
+          const maxQty = oldLine?.quantidade ?? 1;
+          const clampedQty = Math.max(1, Math.min(maxQty, Math.floor(exchangeQty || 1)));
+          const newUnitPriceCents = newProd
+            ? newProd.precoVendaCents > 0
+              ? newProd.precoVendaCents
+              : newProd.valorLocacaoCents
+            : 0;
+          const diffCents = oldLine && newProd ? (newUnitPriceCents - oldLine.valorUnitarioCents) * clampedQty : 0;
+
+          return (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_7rem] gap-2">
+                <ZincSelect
+                  label="Item devolvido pelo cliente"
+                  value={oldLine?.productId ?? ''}
+                  onChange={(e) => {
+                    setExchangeOldProductId(e.target.value);
+                    setExchangeQty(1);
+                  }}
+                  options={exchangeTarget.itens.map((i) => ({
+                    value: i.productId,
+                    label: `${i.nome} (${i.quantidade} un · ${formatBRL(i.valorUnitarioCents)})`,
+                  }))}
+                />
+                <ZincInput
+                  label={`Qtd (máx ${maxQty})`}
+                  type="number"
+                  min={1}
+                  max={maxQty}
+                  value={String(clampedQty)}
+                  onChange={(e) => setExchangeQty(Math.max(1, Math.min(maxQty, Number(e.target.value) || 1)))}
+                />
+              </div>
+
+              <ZincSelect
+                label="Novo item entregue na troca"
+                value={newProd?.id ?? ''}
+                onChange={(e) => setExchangeNewProductId(e.target.value)}
+                options={
+                  newCandidates.length > 0
+                    ? newCandidates.map((p) => {
+                        const price = p.precoVendaCents > 0 ? p.precoVendaCents : p.valorLocacaoCents;
+                        const avail = availableByProductId.get(p.id) ?? 0;
+                        return {
+                          value: p.id,
+                          label: `${p.codigo} · ${p.nome} (${formatBRL(price)}${p.tipo === 'servico' ? '' : ` · Disp.: ${avail}`})`,
+                        };
+                      })
+                    : [{ value: '', label: 'Nenhum produto disponível com estoque' }]
+                }
+              />
+
+              <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-3 flex items-center justify-between text-[0.78rem]">
+                <span className="text-[#526082] font-semibold">
+                  {diffCents > 0
+                    ? 'Diferença a cobrar do cliente'
+                    : diffCents < 0
+                    ? 'Diferença a devolver ao cliente'
+                    : 'Mesmo valor (sem diferença financeira)'}
+                </span>
+                <strong
+                  className={`text-[0.95rem] zinc-tabular ${
+                    diffCents > 0 ? 'text-[#163BB8]' : diffCents < 0 ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                  }`}
+                >
+                  {diffCents === 0 ? 'R$ 0,00' : `${diffCents > 0 ? '+' : '-'} ${formatBRL(Math.abs(diffCents))}`}
+                </strong>
+              </div>
+
+              {diffCents !== 0 && (
+                <ZincSelect
+                  label={diffCents > 0 ? 'Forma de recebimento da diferença' : 'Forma de devolução da diferença'}
+                  value={exchangeMethod}
+                  onChange={(e) => setExchangeMethod(e.target.value as PdvPaymentMethod)}
+                  options={[
+                    { value: 'pix', label: 'Pix' },
+                    { value: 'dinheiro', label: 'Dinheiro (movimenta caixa aberto)' },
+                    { value: 'debito', label: 'Cartão Débito' },
+                    { value: 'credito', label: 'Cartão Crédito' },
+                    { value: 'vale_cliente', label: 'Crédito / Vale do cliente' },
+                  ]}
+                />
+              )}
+
+              <ZincInput
+                label="Motivo da troca"
+                placeholder="Ex.: cliente preferiu outra cor ou tamanho"
+                value={exchangeReason}
+                onChange={(e) => setExchangeReason(e.target.value)}
+              />
+
+              {requiresPin && (
+                <ZincInput
+                  label="PIN do operador (4 dígitos)"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  placeholder="Digite seu PIN"
+                  value={exchangePin}
+                  onChange={(e) => setExchangePin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                />
+              )}
+
+              <div className="flex justify-end gap-2">
+                <ZincButton
+                  variant="secondary"
+                  onClick={() => {
+                    setExchangePin('');
+                    setExchangeTarget(null);
+                  }}
+                >
+                  Cancelar
+                </ZincButton>
+                <ZincButton
+                  variant="gold"
+                  disabled={!oldLine || !newProd}
+                  onClick={() => {
+                    if (!oldLine || !newProd) return;
+                    if (requiresPin) {
+                      if (!currentUserId || !verifyUserPin(currentUserId, exchangePin)) {
+                        logPermissionDenial(
+                          'Troca de item no PDV',
+                          `Venda ${exchangeTarget.numero} · PIN inválido por ${actorName}`
+                        );
+                        onNotify('PIN inválido. Confirme com seu PIN de 4 dígitos.', 'warning');
+                        return;
+                      }
+                    }
+                    const res = exchangeSaleItem({
+                      saleId: exchangeTarget.id,
+                      oldProductId: oldLine.productId,
+                      newProductId: newProd.id,
+                      quantidade: clampedQty,
+                      metodoDiferenca: exchangeMethod,
+                      motivo: exchangeReason,
+                      operador: actorName,
+                    });
+                    if (!res.ok) {
+                      onNotify(res.error || 'Não foi possível concluir a troca.', 'warning');
+                      return;
+                    }
+                    onNotify(
+                      `Troca concluída na ${exchangeTarget.numero}! Estoque atualizado automaticamente.`,
+                      'success'
+                    );
+                    setExchangePin('');
+                    setExchangeTarget(null);
+                  }}
+                >
+                  Confirmar troca
+                </ZincButton>
+              </div>
+            </div>
+          );
+        })()}
       </ZincModal>
 
       {/* Modal Confirmação de Estorno com PIN */}

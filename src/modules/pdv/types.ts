@@ -26,6 +26,20 @@ export interface PdvCartItem {
   estoqueBaixado?: number;
 }
 
+export interface PdvExchangeRecord {
+  id: string;
+  dataHora: string;
+  operador: string;
+  oldProductId: string;
+  oldNome: string;
+  newProductId: string;
+  newNome: string;
+  quantidade: number;
+  diferencaCents: Cents;
+  metodoDiferenca: PdvPaymentMethod;
+  motivo: string;
+}
+
 export interface PdvSale {
   id: string;
   numero: string; // PDV-2026-0001
@@ -43,6 +57,7 @@ export interface PdvSale {
   observacao?: string;
   status: 'concluida' | 'estornada';
   motivoEstorno?: string;
+  trocas?: PdvExchangeRecord[];
   registerId?: string;
   criadoEmIso?: string;
 }

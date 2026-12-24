@@ -2,7 +2,9 @@ import type {
   OfficialSendResponse,
   OfficialServerStatus,
   WhatsAppDispatchPolicyResult,
+  WhatsAppInboxMessage,
   WhatsAppProviderMode,
+  WhatsAppStatusUpdate,
 } from './types';
 
 /**
@@ -165,11 +167,54 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
       }
       return {
         configured: Boolean(data.configured),
+        webhookConfigured: Boolean(data.webhookConfigured),
         apiVersion: data.apiVersion || 'v21.0',
         phoneNumberIdMasked: data.phoneNumberIdMasked ?? null,
       };
     } catch {
-      return { configured: false, apiVersion: 'v21.0', phoneNumberIdMasked: null };
+      return { configured: false, webhookConfigured: false, apiVersion: 'v21.0', phoneNumberIdMasked: null };
+    }
+  }
+
+  async fetchInbox(): Promise<{
+    ok: boolean;
+    webhookConfigured: boolean;
+    messages: Array<Omit<WhatsAppInboxMessage, 'read'>>;
+    statusUpdates: WhatsAppStatusUpdate[];
+  }> {
+    if (typeof fetch !== 'function') {
+      return { ok: false, webhookConfigured: false, messages: [], statusUpdates: [] };
+    }
+    try {
+      if (!this.hasCheckedStatus && !this.cachedCsrfToken) {
+        await this.checkServerStatus();
+      }
+      const headers: Record<string, string> = {};
+      if (this.cachedCsrfToken) {
+        headers['X-Zinc-CSRF-Token'] = this.cachedCsrfToken;
+      }
+      const res = await fetch('/api/whatsapp/inbox', {
+        method: 'GET',
+        headers,
+        credentials: 'same-origin',
+      });
+      if (!res.ok) {
+        return { ok: false, webhookConfigured: false, messages: [], statusUpdates: [] };
+      }
+      const data = (await res.json()) as {
+        ok?: boolean;
+        webhookConfigured?: boolean;
+        messages?: Array<Omit<WhatsAppInboxMessage, 'read'>>;
+        statusUpdates?: WhatsAppStatusUpdate[];
+      };
+      return {
+        ok: Boolean(data.ok),
+        webhookConfigured: Boolean(data.webhookConfigured),
+        messages: Array.isArray(data.messages) ? data.messages : [],
+        statusUpdates: Array.isArray(data.statusUpdates) ? data.statusUpdates : [],
+      };
+    } catch {
+      return { ok: false, webhookConfigured: false, messages: [], statusUpdates: [] };
     }
   }
 

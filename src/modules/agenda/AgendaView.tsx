@@ -20,7 +20,7 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../shared/ui';
-import { addDaysLocal, getWeekdayBR, todayLocal } from '../../shared/utils/dates';
+import { addDaysLocal, getWeekdayBR, todayLocal, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -49,12 +49,14 @@ export const AgendaView: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ onOpenRentals, onNotify }) => {
   const rentals = useRentalsStore((s) => s.rentals);
+  const rescheduleRentalFromAgenda = useRentalsStore((s) => s.rescheduleRentalFromAgenda);
   const quotes = useQuotesStore((s) => s.quotes);
   const maintenance = useStockStore((s) => s.maintenanceOrders);
 
   const customEntries = useAgendaStore((s) => s.customEntries);
   const dailyCapacityLimit = useAgendaStore((s) => s.dailyCapacityLimit);
   const addCustomEntry = useAgendaStore((s) => s.addCustomEntry);
+  const updateCustomEntryDate = useAgendaStore((s) => s.updateCustomEntryDate);
 
   const todayIso = todayLocal();
   const [mode, setMode] = useState<AgendaViewMode>('Mês');
@@ -65,11 +67,50 @@ export const AgendaView: React.FC<{
   const [filterKind, setFilterKind] = useState('todos');
   const [selectedItem, setSelectedItem] = useState<AgendaItem | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  const [draggedAgendaItem, setDraggedAgendaItem] = useState<AgendaItem | null>(null);
+  const [dragOverDateIso, setDragOverDateIso] = useState<LocalDate | null>(null);
 
   const [newTitle, setNewTitle] = useState('');
   const [newTime, setNewTime] = useState('09:00');
   const [newKind, setNewKind] = useState<'compromisso' | 'bloqueio'>('compromisso');
   const [newResp, setNewResp] = useState('Equipe ZiNC');
+
+  const canDragAgendaItem = (ev: AgendaItem): boolean =>
+    ev.kind === 'compromisso' ||
+    ev.kind === 'bloqueio' ||
+    (ev.kind === 'evento' && Boolean(ev.rentalId));
+
+  const handleDropOnDate = (targetDateIso: LocalDate) => {
+    const dragging = draggedAgendaItem;
+    setDraggedAgendaItem(null);
+    setDragOverDateIso(null);
+    if (!dragging || dragging.date === targetDateIso) return;
+
+    if (dragging.kind === 'compromisso' || dragging.kind === 'bloqueio') {
+      const ok = updateCustomEntryDate(dragging.id, targetDateIso);
+      if (ok) {
+        setSelectedDate(targetDateIso);
+        onNotify(
+          `"${dragging.title}" reagendado para ${targetDateIso.split('-').reverse().join('/')}.`,
+          'success'
+        );
+      }
+      return;
+    }
+
+    if (dragging.rentalId) {
+      const res = rescheduleRentalFromAgenda(dragging.rentalId, targetDateIso, 'Agenda');
+      if (!res.ok) {
+        onNotify(res.error || 'Não foi possível remarcar para esta data.', 'warning');
+        return;
+      }
+      setSelectedDate(targetDateIso);
+      onNotify(
+        `${dragging.rentalNumero ?? 'Locação'} remarcada para ${targetDateIso.split('-').reverse().join('/')} com disponibilidade validada!`,
+        'success'
+      );
+    }
+  };
 
   const monthGrid = useMemo(
     () => buildMonthCalendarGrid(displayedMonth.year, displayedMonth.monthIndex0),
@@ -286,17 +327,32 @@ export const AgendaView: React.FC<{
                   const load = computeDailyLoad(allItems, dateIso, dailyCapacityLimit);
                   const isToday = dateIso === todayIso;
                   const isSelected = dateIso === selectedDate;
+                  const isDropTarget = dragOverDateIso === dateIso && Boolean(draggedAgendaItem);
                   return (
                     <div
                       key={dateIso}
+                      onDragOver={(e) => {
+                        if (!draggedAgendaItem) return;
+                        e.preventDefault();
+                        if (dragOverDateIso !== dateIso) setDragOverDateIso(dateIso);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverDateIso === dateIso) setDragOverDateIso(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        handleDropOnDate(dateIso);
+                      }}
                       onClick={() => {
                         setSelectedDate(dateIso);
                         if (!cell.inMonth) {
                           setDisplayedMonth(getYearMonthFromLocalDate(dateIso));
                         }
                       }}
-                      className={`rounded-xl border p-1.5 flex flex-col gap-0.5 overflow-hidden cursor-pointer ${
-                        isSelected
+                      className={`rounded-xl border p-1.5 flex flex-col gap-0.5 overflow-hidden cursor-pointer transition-colors ${
+                        isDropTarget
+                          ? 'border-[#163BB8] border-dashed bg-[#E8EEFC]/60 ring-2 ring-[#163BB8]/30'
+                          : isSelected
                           ? 'border-[#163BB8] bg-[#E8EEFC]/35'
                           : isToday
                           ? 'border-[#DFBC72] bg-[#FFFBEB]'
@@ -317,29 +373,52 @@ export const AgendaView: React.FC<{
                         >
                           {cell.dayNumber}
                         </span>
-                        {load.overloaded && <span className="text-[0.58rem] text-[#B91C1C]">● cheio</span>}
+                        {load.overloaded && <span className="text-[0.66rem] text-[#B91C1C]">● cheio</span>}
                       </div>
                       <div className="space-y-0.5 overflow-hidden">
-                        {items.slice(0, 3).map((ev) => (
-                          <button
-                            key={ev.id}
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedDate(dateIso);
-                              if (!cell.inMonth) {
-                                setDisplayedMonth(getYearMonthFromLocalDate(dateIso));
+                        {items.slice(0, 3).map((ev) => {
+                          const draggableItem = canDragAgendaItem(ev);
+                          return (
+                            <button
+                              key={ev.id}
+                              type="button"
+                              draggable={draggableItem}
+                              title={
+                                draggableItem
+                                  ? 'Arraste para outro dia para remarcar com validação de estoque'
+                                  : undefined
                               }
-                              setSelectedItem(ev);
-                            }}
-                            className="w-full text-left px-1 py-0.5 rounded text-[0.58rem] font-semibold truncate cursor-pointer"
-                            style={{ backgroundColor: ev.colorBg, color: ev.colorText }}
-                          >
-                            {ev.title}
-                          </button>
-                        ))}
+                              onDragStart={(e) => {
+                                if (!draggableItem) {
+                                  e.preventDefault();
+                                  return;
+                                }
+                                e.dataTransfer.setData('text/plain', ev.id);
+                                setDraggedAgendaItem(ev);
+                              }}
+                              onDragEnd={() => {
+                                setDraggedAgendaItem(null);
+                                setDragOverDateIso(null);
+                              }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedDate(dateIso);
+                                if (!cell.inMonth) {
+                                  setDisplayedMonth(getYearMonthFromLocalDate(dateIso));
+                                }
+                                setSelectedItem(ev);
+                              }}
+                              className={`w-full text-left px-1 py-0.5 rounded text-[0.66rem] font-semibold truncate ${
+                                draggableItem ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                              }`}
+                              style={{ backgroundColor: ev.colorBg, color: ev.colorText }}
+                            >
+                              {ev.title}
+                            </button>
+                          );
+                        })}
                         {items.length > 3 && (
-                          <p className="text-[0.56rem] text-[#526082] pl-1">+{items.length - 3} mais</p>
+                          <p className="text-[0.66rem] text-[#526082] pl-1">+{items.length - 3} mais</p>
                         )}
                       </div>
                     </div>
@@ -356,12 +435,27 @@ export const AgendaView: React.FC<{
                 const items = filtered.filter((i) => i.date === dateIso);
                 const isToday = dateIso === todayIso;
                 const isSelected = dateIso === selectedDate;
+                const isDropTarget = dragOverDateIso === dateIso && Boolean(draggedAgendaItem);
                 return (
                   <div
                     key={dateIso}
+                    onDragOver={(e) => {
+                      if (!draggedAgendaItem) return;
+                      e.preventDefault();
+                      if (dragOverDateIso !== dateIso) setDragOverDateIso(dateIso);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverDateIso === dateIso) setDragOverDateIso(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleDropOnDate(dateIso);
+                    }}
                     onClick={() => setSelectedDate(dateIso)}
-                    className={`rounded-xl border p-2 flex flex-col gap-1.5 overflow-auto cursor-pointer ${
-                      isSelected
+                    className={`rounded-xl border p-2 flex flex-col gap-1.5 overflow-auto cursor-pointer transition-colors ${
+                      isDropTarget
+                        ? 'border-[#163BB8] border-dashed bg-[#E8EEFC]/60 ring-2 ring-[#163BB8]/30'
+                        : isSelected
                         ? 'border-[#163BB8] bg-[#E8EEFC]/35'
                         : isToday
                         ? 'border-[#DFBC72] bg-[#FFFBEB]'
@@ -375,22 +469,40 @@ export const AgendaView: React.FC<{
                     >
                       {getWeekdayBR(dateIso, true)} {dateIso.slice(8, 10)}/{dateIso.slice(5, 7)}
                     </p>
-                    {items.map((ev) => (
-                      <button
-                        key={ev.id}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedDate(dateIso);
-                          setSelectedItem(ev);
-                        }}
-                        className="text-left p-2 rounded-lg text-[0.66rem] font-semibold cursor-pointer"
-                        style={{ backgroundColor: ev.colorBg, color: ev.colorText }}
-                      >
-                        <p className="opacity-80">{ev.time}</p>
-                        <p className="leading-tight">{ev.title}</p>
-                      </button>
-                    ))}
+                    {items.map((ev) => {
+                      const draggableItem = canDragAgendaItem(ev);
+                      return (
+                        <button
+                          key={ev.id}
+                          type="button"
+                          draggable={draggableItem}
+                          onDragStart={(e) => {
+                            if (!draggableItem) {
+                              e.preventDefault();
+                              return;
+                            }
+                            e.dataTransfer.setData('text/plain', ev.id);
+                            setDraggedAgendaItem(ev);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedAgendaItem(null);
+                            setDragOverDateIso(null);
+                          }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedDate(dateIso);
+                            setSelectedItem(ev);
+                          }}
+                          className={`text-left p-2 rounded-lg text-[0.66rem] font-semibold ${
+                            draggableItem ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                          }`}
+                          style={{ backgroundColor: ev.colorBg, color: ev.colorText }}
+                        >
+                          <p className="opacity-80">{ev.time}</p>
+                          <p className="leading-tight">{ev.title}</p>
+                        </button>
+                      );
+                    })}
                   </div>
                 );
               })}

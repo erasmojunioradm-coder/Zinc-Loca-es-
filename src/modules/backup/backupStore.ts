@@ -6,11 +6,19 @@ import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
 import { useAlertsStore } from '../painel/dashboardEngine';
 import {
+  canUseAnyPersistentStorage,
   clearCorruptedKeyFlag,
+  enqueueDatabaseWrite,
+  flushDatabaseWrites,
+  getDatabaseCacheEntry,
+  getDatabaseCacheSnapshot,
+  isDatabaseRuntimeActive,
   isKeyCorrupted,
   isPlainObject,
+  registerStoreRehydrator,
   safeReadJson,
   safeWriteJson,
+  setDatabaseCacheEntry,
 } from '../../shared/storage/safeLocalStorage';
 import {
   listAllSignedAttachments,
@@ -55,7 +63,7 @@ interface PersistedBackupState {
 }
 
 function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
+  return canUseAnyPersistentStorage();
 }
 
 const DEFAULT_SETTINGS: BackupSettings = {
@@ -210,7 +218,9 @@ async function resolveBackupEnvelopeJson(
 function isBackupPersistedInStorage(backupId: string): boolean {
   if (!canUseStorage()) return true;
   try {
-    const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+    const raw = isDatabaseRuntimeActive()
+      ? getDatabaseCacheEntry(STORAGE_KEY)
+      : globalThis.localStorage.getItem(STORAGE_KEY);
     if (!raw) return false;
     const parsed = JSON.parse(raw) as { backups?: Array<{ id?: string }> };
     return Array.isArray(parsed.backups) && parsed.backups.some((b) => b.id === backupId);
@@ -223,6 +233,18 @@ export function collectAllZincStoresSnapshot(): Record<string, unknown> {
   const snapshot: Record<string, unknown> = {};
   if (!canUseStorage()) {
     snapshot.__memoryOnly = true;
+    return snapshot;
+  }
+  if (isDatabaseRuntimeActive()) {
+    const dbSnap = getDatabaseCacheSnapshot();
+    for (const [key, raw] of Object.entries(dbSnap)) {
+      if (!key.startsWith('zinc_') || EXCLUDED_KEYS.has(key)) continue;
+      try {
+        snapshot[key] = JSON.parse(raw);
+      } catch {
+        snapshot[key] = raw;
+      }
+    }
     return snapshot;
   }
   for (let i = 0; i < globalThis.localStorage.length; i += 1) {
@@ -263,6 +285,15 @@ export function applySnapshotToStorage(data: Record<string, unknown>): number {
   if (!canUseStorage()) return Object.keys(data).length;
   const entries = extractRestorableEntries(data);
   if (entries.length === 0) return 0;
+
+  if (isDatabaseRuntimeActive()) {
+    for (const [key, str] of entries) {
+      setDatabaseCacheEntry(key, str);
+      void enqueueDatabaseWrite(key, str);
+      clearCorruptedKeyFlag(key);
+    }
+    return entries.length;
+  }
 
   const previous = new Map<string, string | null>();
   for (const [key] of entries) {
@@ -337,6 +368,7 @@ export interface BackupStoreState extends PersistedBackupState {
 
   updateSettings: (patch: Partial<BackupSettings>) => void;
   setPrivateToken: (token: string) => void;
+  syncSecretVaultStatus: () => Promise<void>;
   setWizardOpen: (open: boolean) => void;
 
   createFullBackup: (input?: {
@@ -397,14 +429,74 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
     }),
 
   setPrivateToken: (token) => {
-    volatilePrivateToken = token.trim();
+    const trimmed = token.trim();
+    volatilePrivateToken = trimmed;
     const masked =
-      volatilePrivateToken.length > 8
-        ? `${volatilePrivateToken.slice(0, 4)}••••••••${volatilePrivateToken.slice(-4)}`
-        : volatilePrivateToken
+      trimmed.length > 8
+        ? `${trimmed.slice(0, 4)}••••••••${trimmed.slice(-4)}`
+        : trimmed
         ? '•••••••• (cofre)'
         : '';
+
+    if (typeof window !== 'undefined' && window.zincDesktop) {
+      if (!trimmed && window.zincDesktop.deleteSecretToken) {
+        void window.zincDesktop
+          .deleteSecretToken({ key: 'github_update_token' })
+          .then((status) => {
+            get().updateSettings({ tokenVaultHint: status?.maskedHint ?? '' });
+          })
+          .catch(() => {
+            get().updateSettings({ tokenVaultHint: '' });
+          });
+        return;
+      }
+      if (trimmed && window.zincDesktop.setSecretToken) {
+        void window.zincDesktop
+          .setSecretToken({ key: 'github_update_token', value: trimmed })
+          .then((res) => {
+            if (res?.ok) {
+              volatilePrivateToken = '';
+              get().updateSettings({ tokenVaultHint: res.maskedHint || masked });
+            } else {
+              get().updateSettings({ tokenVaultHint: '' });
+              set({
+                checkState: 'error',
+                checkMessage:
+                  res?.error ||
+                  'Cofre criptografado do sistema indisponível. O token não foi gravado.',
+              });
+            }
+          })
+          .catch(() => {
+            get().updateSettings({ tokenVaultHint: '' });
+          });
+        return;
+      }
+    }
+
     get().updateSettings({ tokenVaultHint: masked });
+  },
+
+  syncSecretVaultStatus: async () => {
+    const resolvedVersion = await resolveInstalledVersion();
+    if (resolvedVersion !== get().installedVersion) {
+      set({ installedVersion: resolvedVersion });
+    }
+    if (typeof window === 'undefined' || !window.zincDesktop?.getSecretTokenStatus) {
+      return;
+    }
+    try {
+      const status = await window.zincDesktop.getSecretTokenStatus({
+        key: 'github_update_token',
+      });
+      if (status?.hasSecret && status.maskedHint) {
+        get().updateSettings({ tokenVaultHint: status.maskedHint });
+      } else if (!status?.hasSecret && get().settings.tokenVaultHint) {
+        get().updateSettings({ tokenVaultHint: '' });
+      }
+    } catch {
+      // Ignora erro ao consultar status do cofre
+    }
   },
 
   setWizardOpen: (open) => set({ wizardOpen: open }),
@@ -659,6 +751,9 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           });
         }
       }
+      if (isDatabaseRuntimeActive()) {
+        await flushDatabaseWrites();
+      }
       // Não chama logAudit após gravar o snapshot: o accessStore ainda tem dados antigos
       // em memória e regravaria zinc_acesso_v1 por cima do backup restaurado.
       // A trava permanece ativa até a recarga imediata do aplicativo.
@@ -745,6 +840,9 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           });
         }
       }
+      if (isDatabaseRuntimeActive()) {
+        await flushDatabaseWrites();
+      }
       // Mantém a trava ativa até a recarga imediata do aplicativo para evitar sobrescrita.
       return { ok: true, restoredKeys };
     } catch {
@@ -776,12 +874,32 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
     set({ checkState: 'checking', checkMessage: 'Consultando releases no GitHub...' });
     const installedVersion = await resolveInstalledVersion();
     const { settings, skippedVersion } = get();
-    const res = await fetchLatestGithubRelease({
-      owner: settings.githubOwner,
-      repo: settings.githubRepo,
-      currentVersion: installedVersion,
-      token: settings.isPrivateRepo ? volatilePrivateToken : undefined,
-    });
+
+    let res: Awaited<ReturnType<typeof fetchLatestGithubRelease>>;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      res = {
+        status: 'offline',
+        message: 'Sem conexão com a internet no momento. O sistema continua funcionando normalmente.',
+      };
+    } else if (typeof window !== 'undefined' && window.zincDesktop?.checkDesktopUpdate) {
+      const ipcRes = await window.zincDesktop.checkDesktopUpdate({
+        owner: settings.githubOwner,
+        repo: settings.githubRepo,
+        useStoredToken: settings.isPrivateRepo,
+      });
+      res = {
+        status: ipcRes.status,
+        message: ipcRes.message,
+        release: ipcRes.release,
+      };
+    } else {
+      res = await fetchLatestGithubRelease({
+        owner: settings.githubOwner,
+        repo: settings.githubRepo,
+        currentVersion: installedVersion,
+        token: settings.isPrivateRepo ? volatilePrivateToken : undefined,
+      });
+    }
 
     if (
       res.status === 'update_available' &&
@@ -866,3 +984,8 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       };
     }),
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  const reloaded = loadState();
+  useBackupStore.setState(reloaded);
+});

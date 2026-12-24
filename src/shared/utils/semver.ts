@@ -46,3 +46,35 @@ export function isRemoteVersionNewer(remoteRaw: string, currentRaw: string): boo
   if (!remote || !current) return false;
   return compareSemver(remoteRaw, currentRaw) > 0;
 }
+
+/**
+ * Extrai o hash SHA-512 publicado pelo electron-builder em latest.yml / latest-linux.yml.
+ * Prioriza o arquivo correspondente ao targetFileName quando informado e usa o sha512 raiz como fallback.
+ */
+export function extractSha512FromBuilderYml(
+  ymlText: string,
+  targetFileName?: string
+): string | undefined {
+  if (!ymlText || !ymlText.trim()) return undefined;
+  const cleanTarget = targetFileName?.trim();
+  if (cleanTarget) {
+    const lines = ymlText.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i += 1) {
+      const urlMatch = /^\s*-?\s*(?:url|path):\s*['"]?(.+?)['"]?\s*$/.exec(lines[i]);
+      if (urlMatch && urlMatch[1].trim() === cleanTarget) {
+        for (let j = i + 1; j < Math.min(lines.length, i + 6); j += 1) {
+          if (/^\s*-\s/.test(lines[j])) break;
+          const shaMatch = /^\s*sha512:\s*['"]?([A-Za-z0-9+/=]{32,})['"]?\s*$/.exec(lines[j]);
+          if (shaMatch?.[1]) {
+            return shaMatch[1].trim();
+          }
+        }
+      }
+    }
+  }
+  const rootMatch = /^sha512:\s*['"]?([A-Za-z0-9+/=]{32,})['"]?\s*$/m.exec(ymlText);
+  if (rootMatch?.[1]) return rootMatch[1].trim();
+  const anyMatch = /^\s*sha512:\s*['"]?([A-Za-z0-9+/=]{32,})['"]?\s*$/m.exec(ymlText);
+  return anyMatch?.[1]?.trim();
+}
+

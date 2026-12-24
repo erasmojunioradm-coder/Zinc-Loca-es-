@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { generateId } from '../../shared/utils';
 import {
   isPlainObject,
+  registerStoreRehydrator,
   safeReadJson,
   safeWriteJson,
 } from '../../shared/storage/safeLocalStorage';
@@ -114,7 +115,10 @@ interface PersistedAccessState {
   alertLeadHours: number;
 }
 
+let suppressAccessAutoSave = false;
+
 function saveAccessState(state: AccessStoreState): void {
+  if (suppressAccessAutoSave) return;
   const payload: PersistedAccessState = {
     users: state.users,
     roles: state.roles,
@@ -1382,4 +1386,117 @@ if (migratedPinOnHydration) {
 // Persiste automaticamente qualquer alteração de acesso, empresa, regras, modelos e auditoria
 useAccessStore.subscribe((state) => {
   saveAccessState(state);
+});
+
+registerStoreRehydrator(ACCESS_STORAGE_KEY, () => {
+  const nextLoad = loadAccessState();
+  const nextPersisted = nextLoad.data;
+  const rawUsers: TeamUser[] =
+    !nextLoad.corrupted && Array.isArray(nextPersisted?.users) ? nextPersisted.users : [];
+  const nextAdminCfg = Boolean(nextPersisted?.adminConfigured);
+  const nonDemo = rawUsers.filter((u) => !isFactoryNonAdminDemo(u));
+  const hasCustomAdmin = nonDemo.some(
+    (u) => u.papelId === 'admin' && u.ativo && !isLegacyUnclaimedAdmin(u, nextAdminCfg)
+  );
+  const filteredUsers: TeamUser[] = hasCustomAdmin
+    ? nonDemo.filter((u) => !isLegacyUnclaimedAdmin(u, nextAdminCfg))
+    : nonDemo;
+  const nextUsers: TeamUser[] = filteredUsers.map((u) =>
+    isPlaintextPin(u.pinPdv) ? { ...u, pinPdv: hashPin(u.pinPdv) } : u
+  );
+  const rawCompany: CompanyInfo =
+    nextPersisted?.company &&
+    typeof nextPersisted.company === 'object' &&
+    !Array.isArray(nextPersisted.company)
+      ? { ...DEFAULT_COMPANY_INFO, ...nextPersisted.company }
+      : DEFAULT_COMPANY_INFO;
+  const rawChave = (rawCompany.chavePix || '').trim();
+  const rawVal = rawChave ? validateAndNormalizePixKey(rawChave) : null;
+  const pixList: PixKeyEntry[] =
+    Array.isArray(rawCompany.chavesPix) && rawCompany.chavesPix.length > 0
+      ? rawCompany.chavesPix
+      : rawVal && rawVal.valid
+      ? [
+          {
+            id: 'pix-migrated-default',
+            tipo: rawVal.type,
+            chave: rawVal.normalized,
+            descricao: 'Chave Principal',
+            principal: true,
+            criadaEm: new Date().toISOString(),
+          },
+        ]
+      : [];
+  const principalPix = pixList.find((k) => k.principal) ?? pixList[0];
+
+  suppressAccessAutoSave = true;
+  try {
+    useAccessStore.setState({
+      users: nextUsers,
+      roles:
+        Array.isArray(nextPersisted?.roles) && nextPersisted.roles.length > 0
+          ? nextPersisted.roles.map((savedRole) => {
+              const def = DEFAULT_ROLES.find((d) => d.id === savedRole.id);
+              return def
+                ? { ...savedRole, modules: { ...def.modules, ...(savedRole.modules || {}) } }
+                : savedRole;
+            })
+          : DEFAULT_ROLES,
+      accessCorrupted: nextLoad.corrupted,
+      adminConfigured: nextAdminCfg || hasCustomAdmin,
+      recoveryKeyHash:
+        typeof nextPersisted?.recoveryKeyHash === 'string' && nextPersisted.recoveryKeyHash.trim()
+          ? nextPersisted.recoveryKeyHash
+          : null,
+      company: {
+        ...rawCompany,
+        chavePix: principalPix ? principalPix.chave : rawCompany.chavePix,
+        chavesPix: pixList,
+      },
+      rentalRules:
+        nextPersisted?.rentalRules &&
+        typeof nextPersisted.rentalRules === 'object' &&
+        !Array.isArray(nextPersisted.rentalRules)
+          ? { ...DEFAULT_RENTAL_RULES, ...nextPersisted.rentalRules }
+          : DEFAULT_RENTAL_RULES,
+      templates: nextLoad.corrupted
+        ? []
+        : Array.isArray(nextPersisted?.templates) && nextPersisted.templates.length > 0
+        ? nextPersisted.templates
+        : DEFAULT_TEMPLATES,
+      auditLogs: nextLoad.corrupted
+        ? []
+        : Array.isArray(nextPersisted?.auditLogs)
+        ? nextPersisted.auditLogs
+        : [],
+      trashItems: nextLoad.corrupted
+        ? []
+        : Array.isArray(nextPersisted?.trashItems)
+        ? nextPersisted.trashItems
+        : [],
+      inactivityMinutes: normalizeInactivityMinutes(
+        typeof nextPersisted?.inactivityMinutes === 'number'
+          ? nextPersisted.inactivityMinutes
+          : DEFAULT_INACTIVITY_MINUTES
+      ),
+      maskCpfDefault:
+        typeof nextPersisted?.maskCpfDefault === 'boolean' ? nextPersisted.maskCpfDefault : true,
+      printFormat:
+        nextPersisted?.printFormat === '80mm' || nextPersisted?.printFormat === 'a4'
+          ? nextPersisted.printFormat
+          : 'a4',
+      printHeader:
+        typeof nextPersisted?.printHeader === 'string'
+          ? nextPersisted.printHeader
+          : 'ZiNC Decor & Festas · Excelência para o seu evento',
+      printFooter:
+        typeof nextPersisted?.printFooter === 'string'
+          ? nextPersisted.printFooter
+          : 'Agradecemos a preferência! Siga @zincdecorfestas',
+      alertLeadHours:
+        typeof nextPersisted?.alertLeadHours === 'number' ? nextPersisted.alertLeadHours : 24,
+    });
+  } finally {
+    suppressAccessAutoSave = false;
+  }
 });

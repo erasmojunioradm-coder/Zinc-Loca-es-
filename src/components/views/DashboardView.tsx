@@ -210,7 +210,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }
 
   return (
-    <div className="w-full h-full flex flex-col gap-[0.85rem] p-[1.1rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
+    <div className="w-full h-full flex flex-col gap-[0.75rem] 2xl:gap-[0.85rem] p-[0.9rem] 2xl:p-[1.1rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
       {/* 1. Banner (~24%) */}
       <div className="flex-[24] min-h-[7.5rem]">
         <HeroBannerArt activeTab={tab} onTabChange={setTab} />
@@ -439,7 +439,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* 5. Financial Strip (~20%): ratio 2 : 1 : 2 */}
           <div className="flex-[20] min-h-[7.2rem] grid grid-cols-[2fr_1fr_2fr] gap-[0.9rem]">
             {/* Financeiro do Mês (real totals) */}
-            <ZincCard className="p-4 flex items-center justify-between gap-3">
+            <ZincCard className="p-3.5 2xl:p-4 flex items-center justify-between gap-3">
               <div className="flex flex-col justify-between h-full min-w-0 flex-1">
                 <h2 className="flex items-center gap-2 text-[0.9rem] font-bold text-[#0E1A3B]">
                   <Wallet className="w-4 h-4 text-[#16A34A]" />
@@ -454,19 +454,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-lg bg-[#F0FDF4] border border-[#DCFCE7] px-2.5 py-1.5 flex items-center justify-between gap-1">
+                  <div className="rounded-lg bg-[#F0FDF4] border border-[#DCFCE7] px-2.5 py-1 flex items-center justify-between gap-1">
                     <div className="min-w-0">
-                      <p className="text-[0.66rem] text-[#15803D] font-semibold">Receitas</p>
-                      <p className="text-[0.76rem] font-bold text-[#14532D] zinc-tabular truncate">
+                      <p className="text-[0.68rem] text-[#15803D] font-semibold leading-tight">Receitas</p>
+                      <p className="text-[0.78rem] font-bold text-[#14532D] zinc-tabular truncate leading-tight">
                         {formatBRL(snapshot.monthlySalesCents)}
                       </p>
                     </div>
                     <ArrowUpRight className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
                   </div>
-                  <div className="rounded-lg bg-[#FEF2F2] border border-[#FEE2E2] px-2.5 py-1.5 flex items-center justify-between gap-1">
+                  <div className="rounded-lg bg-[#FEF2F2] border border-[#FEE2E2] px-2.5 py-1 flex items-center justify-between gap-1">
                     <div className="min-w-0">
-                      <p className="text-[0.66rem] text-[#B91C1C] font-semibold">Despesas</p>
-                      <p className="text-[0.76rem] font-bold text-[#7F1D1D] zinc-tabular truncate">
+                      <p className="text-[0.68rem] text-[#B91C1C] font-semibold leading-tight">Despesas</p>
+                      <p className="text-[0.78rem] font-bold text-[#7F1D1D] zinc-tabular truncate leading-tight">
                         {formatBRL(snapshot.monthlyExpensesCents)}
                       </p>
                     </div>
@@ -555,7 +555,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 >
                   {snapshot.operationHealth.headline}
                 </span>
-                <span className="text-[0.65rem] text-[#526082] line-clamp-2">
+                <span className="text-[0.68rem] text-[#526082] line-clamp-2">
                   {snapshot.operationHealth.issues.length > 0
                     ? snapshot.operationHealth.issues.join(' · ')
                     : 'Clique para rodar autoteste'}
@@ -566,7 +566,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {/* Atualização do Sistema */}
             {showUpdateCard ? (
               <div
-                className="relative rounded-[1rem] p-4 text-white overflow-hidden flex items-center justify-between gap-3 shadow-[0_8px_22px_rgba(10,30,110,0.28)] border border-[#DFBC72]/40"
+                className="relative rounded-[1rem] p-3.5 2xl:p-4 text-white overflow-hidden flex items-center justify-between gap-3 shadow-[0_8px_22px_rgba(10,30,110,0.28)] border border-[#DFBC72]/40"
                 style={{ background: 'linear-gradient(135deg, #081A63 0%, #163BB8 62%, #2450E0 100%)' }}
               >
                 <div className="relative z-10 flex flex-col justify-between h-full min-w-0 flex-1">
@@ -580,7 +580,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </span>
                     </h2>
                     {backupOverdueDays >= 7 && !hasValidUpdate && (
-                      <span className="px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[0.65rem] font-bold shrink-0">
+                      <span className="px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[0.68rem] font-bold shrink-0">
                         Sem backup há +7d
                       </span>
                     )}

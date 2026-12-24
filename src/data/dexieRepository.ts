@@ -1,10 +1,14 @@
 import Dexie, { type Table } from 'dexie';
+import { FACTORY_DEMO_RELATIONAL_IDS } from './relationalExtractor';
 import { ZINC_TABLES, type ZincTableName } from './schema';
 import {
   CreateInputSchema,
   type BaseRecord,
   type CreateInput,
   type ListOptions,
+  type MigrationAuditRecord,
+  type ModuleSnapshotInput,
+  type ModuleSnapshotRecord,
   type SelfTestResult,
   type ZincRepository,
 } from './types';
@@ -29,6 +33,8 @@ interface MigrationRow {
 class ZincDexieDB extends Dexie {
   sequencias!: Table<SequenceRow, string>;
   schema_migrations!: Table<MigrationRow, string>;
+  module_snapshots!: Table<ModuleSnapshotRecord, string>;
+  zinc_migrations_audit!: Table<MigrationAuditRecord, string>;
 
   constructor() {
     super('zinc_decor_festas_db');
@@ -36,6 +42,8 @@ class ZincDexieDB extends Dexie {
     const schemaMap: Record<string, string> = {
       sequencias: 'id, prefixo, ano',
       schema_migrations: 'id, &version',
+      module_snapshots: 'storageKey, atualizado_em',
+      zinc_migrations_audit: 'id, migration_key, executed_em',
     };
 
     for (const name of ZINC_TABLES) {
@@ -55,6 +63,7 @@ export class DexieRepository implements ZincRepository {
   readonly engineLabel = 'IndexedDB (Dexie · Preview no Navegador)';
   private db: ZincDexieDB;
   private initialized = false;
+  private initPromise: Promise<void> | null = null;
 
   constructor() {
     this.db = new ZincDexieDB();
@@ -62,9 +71,16 @@ export class DexieRepository implements ZincRepository {
 
   async init(): Promise<void> {
     if (this.initialized) return;
-    await this.db.open();
-    await this.runMigrations();
-    this.initialized = true;
+    if (!this.initPromise) {
+      this.initPromise = (async () => {
+        await this.db.open();
+        await this.runMigrations();
+        this.initialized = true;
+      })().finally(() => {
+        this.initPromise = null;
+      });
+    }
+    return this.initPromise;
   }
 
   private async runMigrations(): Promise<void> {
@@ -290,7 +306,10 @@ export class DexieRepository implements ZincRepository {
     let removed = 0;
     for (const table of ZINC_TABLES) {
       const bizTable = this.db.getBusinessTable(table);
-      const demoRows = (await bizTable.toArray()).filter((r) => r.demonstracao);
+      const legacyDemoSet = new Set(FACTORY_DEMO_RELATIONAL_IDS[table] ?? []);
+      const demoRows = (await bizTable.toArray()).filter(
+        (r) => r.demonstracao || legacyDemoSet.has(r.id)
+      );
       if (demoRows.length > 0) {
         await bizTable.bulkDelete(demoRows.map((r) => r.id));
         removed += demoRows.length;
@@ -347,5 +366,78 @@ export class DexieRepository implements ZincRepository {
         error: err instanceof Error ? err.message : 'Erro desconhecido no autoteste.',
       };
     }
+  }
+
+  async saveModuleState(input: ModuleSnapshotInput): Promise<ModuleSnapshotRecord> {
+    await this.init();
+    const now = new Date().toISOString();
+    const record: ModuleSnapshotRecord = {
+      storageKey: input.storageKey,
+      moduleLabel: input.moduleLabel,
+      payloadJson: input.payloadJson,
+      recordCount: input.recordCount,
+      checksumSha256: input.checksumSha256,
+      schemaVersion: input.schemaVersion,
+      migratedFrom: input.migratedFrom,
+      atualizado_em: now,
+    };
+
+    const tablesToLock: Table[] = [this.db.module_snapshots];
+    if (input.relationalSync) {
+      for (const batch of input.relationalSync) {
+        tablesToLock.push(this.db.getBusinessTable(batch.table));
+      }
+    }
+
+    await this.db.transaction('rw', tablesToLock, async () => {
+      await this.db.module_snapshots.put(record);
+      if (input.relationalSync) {
+        for (const batch of input.relationalSync) {
+          const tbl = this.db.getBusinessTable(batch.table);
+          const rowsToPut: BaseRecord[] = batch.rows.map((row) => ({
+            id: row.id,
+            numero: row.numero ?? null,
+            criado_em: row.criado_em ?? now,
+            atualizado_em: row.atualizado_em ?? now,
+            criado_por: row.criado_por ?? 'sistema',
+            excluido_em: row.excluido_em ?? null,
+            demonstracao: Boolean(row.demonstracao),
+            dados: row.dados ?? {},
+          }));
+          if (rowsToPut.length > 0) {
+            await tbl.bulkPut(rowsToPut);
+          }
+        }
+      }
+    });
+
+    return record;
+  }
+
+  async getModuleState(storageKey: string): Promise<ModuleSnapshotRecord | null> {
+    await this.init();
+    return (await this.db.module_snapshots.get(storageKey)) ?? null;
+  }
+
+  async listModuleStates(): Promise<ModuleSnapshotRecord[]> {
+    await this.init();
+    return this.db.module_snapshots.orderBy('storageKey').toArray();
+  }
+
+  async deleteModuleState(storageKey: string): Promise<boolean> {
+    await this.init();
+    const existing = await this.db.module_snapshots.get(storageKey);
+    if (!existing) return false;
+    await this.db.module_snapshots.delete(storageKey);
+    return true;
+  }
+
+  async recordMigrationAudit(entry: Omit<MigrationAuditRecord, 'id' | 'executed_em'>): Promise<void> {
+    await this.init();
+    await this.db.zinc_migrations_audit.put({
+      ...entry,
+      id: generateId(),
+      executed_em: new Date().toISOString(),
+    });
   }
 }

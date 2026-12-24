@@ -69,6 +69,14 @@ export interface RentalHistoryEntry {
   detalhe: string;
 }
 
+export interface ReturnDamagePhoto {
+  lineId: string;
+  produtoId: string;
+  produtoNome: string;
+  photoDataUrl: string;
+  recordedAtIso: string;
+}
+
 export interface RentalContract {
   id: string;
   numero: string;
@@ -120,6 +128,7 @@ export interface RentalContract {
   hashContrato?: string;
 
   pagamentos: PaymentEntry[];
+  avariaFotos?: ReturnDamagePhoto[];
   historico: RentalHistoryEntry[];
 
   criadoEm: string;

@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
@@ -593,3 +598,7 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
     set(fresh);
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useContractsStore.setState(loadState());
+});

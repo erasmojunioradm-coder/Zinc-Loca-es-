@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { normalizeToLocalDate } from '../../shared/utils/dates';
 import type { Cents } from '../../shared/utils/money';
@@ -397,3 +402,7 @@ export const useAccountantStore = create<AccountantStoreState>((set, get) => ({
     set(fresh);
   },
 }));
+
+registerStoreRehydrator(ACCOUNTANT_STORAGE_KEY, () => {
+  useAccountantStore.setState(loadState());
+});

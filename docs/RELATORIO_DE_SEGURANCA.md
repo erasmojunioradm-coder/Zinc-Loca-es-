@@ -1,7 +1,7 @@
 # RELATÓRIO TÉCNICO DE SEGURANÇA E ARQUITETURA — ZiNC Decor & Festas
 
-> **Data da Revisão:** 23 de Dezembro de 2026  
-> **Versão do Sistema:** ZiNC v1.30.8 (`ZINC_SCHEMA_VERSION = 2`)  
+> **Data da Revisão:** 24 de Dezembro de 2026  
+> **Versão do Sistema:** ZiNC v1.30.8 (`ZINC_SCHEMA_VERSION = 3`)  
 > **Escopo:** Estado real verificado diretamente no código-fonte (`src/`, `electron/`, `server.ts`, `tests/`)
 
 ---
@@ -10,10 +10,10 @@
 
 O **ZiNC Decor & Festas** opera sob arquitetura **Local-First** (Desktop Electron com Vite/React/TypeScript e modo navegador/servidor web Express opcional):
 
-1. **Persistência atual dos módulos de negócio**: Os stores Zustand da aplicação (`src/modules/*Store.ts`) persistem os registros operacionais (clientes, catálogo, locações, contratos, financeiro, PDV, estoque, agenda, backups, histórico e acesso) em **`localStorage`** sob chaves `zinc_*` (`src/shared/storage/safeLocalStorage.ts`), com leitura/escrita protegida contra quota cheia e travamento durante restauração (`restoreLock.ts`).
-2. **Camada SQLite / Dexie preparada**: Existe um repositório unificado (`src/data/repository.ts`) que seleciona **`SqliteIpcRepository`** (`better-sqlite3` em `electron/sqliteBridge.ts`) no Electron ou **`DexieRepository`** (IndexedDB via `dexie`) no navegador. Essa camada é acionada hoje no arranque/autoteste (`init`, `runSelfTest`, `clearDemoRecords`), enquanto a migração completa de leitura/gravação de todos os módulos de negócio para o SQLite permanece pendente como evolução futura.
-3. **Anexos binários de contratos assinados**: Arquivos anexados (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.webp`, até **15 MB**) são gravados fora do `localStorage`: em disco no diretório **`userData/contratos-assinados/`** no Electron (via IPC) ou no **IndexedDB (`zinc_signed_attachments_v1`)** no navegador (`src/modules/contratos/signedAttachmentStorage.ts`).
-4. **Ativos locais e compatibilidade offline**: O emblema da tela de login (`src/assets/images/zinc_crown_emblem.png`) e o favicon (`public/favicon.png`) são empacotados localmente no bundle final (`dist/`), funcionando sob `file://` sem liberar imagens remotas na CSP.
+1. **Persistência atual dos módulos de negócio (SQLite / IndexedDB com migração segura)**: Na inicialização (`runSafeLocalStorageToDatabaseMigration` em `src/data/sqliteMigrationEngine.ts`), o sistema executa backup preventivo automático, migra chaves legadas `zinc_*` de `localStorage` para o repositório unificado (`SqliteIpcRepository` via `better-sqlite3` no Electron ou `DexieRepository` via IndexedDB no navegador), sincroniza snapshots em `module_snapshots` + **49 tabelas relacionais** (`ZINC_TABLES`) via `src/data/relationalExtractor.ts` e valida **100% de paridade** (contagens, totais em centavos e checksums SHA-256) com *rollback* automático em caso de divergência. Após verificado, os stores Zustand passam a operar sobre o runtime de banco (`activateDatabaseRuntime`), removendo as chaves operacionais antigas do `localStorage`.
+2. **Proteção de escrita e backup**: Leituras/escritas em `src/shared/storage/safeLocalStorage.ts` mantêm compatibilidade em testes/fallback e trava contra sobrescrita durante restauração (`restoreLock.ts`).
+3. **Anexos binários de contratos assinados**: Arquivos anexados (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.webp`, até **15 MB**) são gravados fora do JSON dos módulos: em disco no diretório **`userData/contratos-assinados/`** no Electron (via IPC) ou no **IndexedDB (`zinc_signed_attachments_v1`)** no navegador (`src/modules/contratos/signedAttachmentStorage.ts`), com **verificação automática de integridade SHA-256 na leitura e antes de abrir/baixar**.
+4. **Ativos e fontes 100% locais (offline-first)**: O emblema da tela de login (`src/assets/images/zinc_crown_emblem.png`), o favicon (`public/favicon.png`) e as famílias tipográficas (`@fontsource/plus-jakarta-sans`, `@fontsource/playfair-display`, `@fontsource/jetbrains-mono` e `@fontsource/great-vibes` em `src/main.tsx`) são empacotados localmente no bundle final (`dist/`), operando sem CDN externa.
 
 ---
 
@@ -25,8 +25,8 @@ O **ZiNC Decor & Festas** opera sob arquitetura **Local-First** (Desktop Electro
 - **Content Security Policy (CSP) (`applySecurityPolicies`)**:
   - `default-src 'self'`
   - `script-src 'self'`
-  - `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` *(pendente remover domínio externo após embutir fontes locais)*
-  - `font-src 'self' https://fonts.gstatic.com data:`
+  - `style-src 'self' 'unsafe-inline'` *(sem domínios externos de fontes)*
+  - `font-src 'self' data:` *(100% offline via `@fontsource/*`)*
   - `img-src 'self' data: blob:` (nenhum domínio externo `http:`/`https:` permitido para imagens)
   - `connect-src 'self' https://api.github.com https://viacep.com.br`
   - `object-src 'none'; base-uri 'self'; frame-ancestors 'none'`
@@ -36,22 +36,22 @@ O **ZiNC Decor & Festas** opera sob arquitetura **Local-First** (Desktop Electro
 - **Permissões do sistema**: `session.defaultSession.setPermissionRequestHandler` nega todas as requisições de permissão (`callback(false)`).
 - **Logs rotativos locais**: Erros não tratados e falhas do renderer são registrados em `userData/logs/zinc-errors-AAAA-MM-DD.log`, com retenção de **30 dias** e teto total de **20 MB**.
 
-### B. Barramento IPC e Validação (`electron/ipcSchemas.ts` e `electron/main.ts`)
-- **Verificação de remetente e autorização (estado real):**
-  - Validam explicitamente `event.sender === mainWindow?.webContents`: todos os canais `zinc:backup:*`, `zinc:contract:*` e `zinc:whatsapp:*`. Os canais de janela (`zinc:window:*`) resolvem a janela alvo via `resolveTargetWindow(event.sender)`.
-  - **Lacuna aberta identificada na auditoria:** `zinc:app:info`, `zinc:update:check`, `zinc:update:install` e os 11 canais `zinc:db:*` (`ALLOWED_REPO_CHANNELS`) ainda **não** verificam `event.sender === mainWindow?.webContents` nem validam autorização por papel do usuário ativo dentro do processo principal.
-- **Validação de entrada com Zod**: Payloads são validados via schemas Zod (`WindowActionSchema`, `UpdateCheckPayloadSchema`, `UpdateInstallPayloadSchema`, `ExtraFolderBackupSchema`, `ReadBackupFileSchema`, `ContractAttachmentKeySchema`, `ContractAttachmentSaveSchema`, `WhatsAppSendPayloadSchema`, `RepoCreatePayloadSchema`, `RepoGetByIdPayloadSchema`, `RepoListPayloadSchema`, `RepoUpdatePayloadSchema`, `RepoSoftDeletePayloadSchema`, `RepoNextNumberPayloadSchema`).
+### B. Barramento IPC, Cofre Nativo (`safeStorage`) e Validação (`electron/ipcSchemas.ts`, `electron/secretsVault.ts`, `electron/main.ts`)
+- **Verificação uniforme de remetente**: **100% dos handlers `ipcMain.handle`** (`zinc:app:info`, `zinc:window:action`, `zinc:secrets:*`, `zinc:update:*`, `zinc:backup:*`, `zinc:contract:*`, `zinc:whatsapp:*` e os **18 canais** `zinc:db:*` listados em `ALLOWED_REPO_CHANNELS`) passam por `assertAuthorizedSender(event)`, garantindo `event.sender === mainWindow?.webContents`. Canais unidirecionais de janela verificam janela alvo via `resolveTargetWindow(event.sender)`.
+- **Cofre de segredos do sistema (`electron/secretsVault.ts`)**: Token privado de releases no GitHub é cifrado exclusivamente via **`electron.safeStorage`** em `userData/data/secrets.enc.json` (permissão `0600`) em modo **fail-closed** (recusa gravação em texto puro se o cofre do SO estiver indisponível e nunca retorna o token descriptografado para o renderer via IPC — o processo principal consome internamente e retorna apenas status e dica mascarada).
+- **Validação de entrada com Zod**: Todos os payloads IPC são validados via schemas Zod em `electron/ipcSchemas.ts` (`WindowActionSchema`, `SecretSetPayloadSchema`, `SecretKeyPayloadSchema`, `UpdateCheckPayloadSchema`, `UpdateInstallPayloadSchema`, `ExtraFolderBackupSchema`, `ReadBackupFileSchema`, `ContractAttachmentKeySchema`, `ContractAttachmentSaveSchema`, `WhatsAppSendPayloadSchema`, `SaveModuleStatePayloadSchema`, `Repo*PayloadSchema`, etc.).
 - **Canais mapeados**:
-  - Repositório (`ALLOWED_REPO_CHANNELS`): `zinc:db:init`, `zinc:db:schemaVersion`, `zinc:db:create`, `zinc:db:getById`, `zinc:db:list`, `zinc:db:update`, `zinc:db:softDelete`, `zinc:db:hardDeleteForTest`, `zinc:db:nextNumber`, `zinc:db:clearDemo`, `zinc:db:selfTest`.
+  - Repositório (`ALLOWED_REPO_CHANNELS`, 18 canais): `zinc:db:init`, `zinc:db:schemaVersion`, `zinc:db:create`, `zinc:db:getById`, `zinc:db:list`, `zinc:db:update`, `zinc:db:softDelete`, `zinc:db:hardDeleteForTest`, `zinc:db:nextNumber`, `zinc:db:clearDemo`, `zinc:db:selfTest`, `zinc:db:saveModuleState`, `zinc:db:getModuleState`, `zinc:db:listModuleStates`, `zinc:db:deleteModuleState`, `zinc:db:createSafetySnapshotFile`, `zinc:db:restoreSafetySnapshotFile`, `zinc:db:recordMigrationAudit`.
   - Janela e metadados: `zinc:window:action`, `zinc:app:info` (além dos eventos unidirecionais `zinc:window:minimize`, `zinc:window:maximize`, `zinc:window:close`).
+  - Cofre de segredos: `zinc:secrets:getStatus`, `zinc:secrets:set`, `zinc:secrets:delete`.
   - Backups: `zinc:backup:selectFolder`, `zinc:backup:saveExtraFolder`, `zinc:backup:readFile` (limitado a extensão `.zip` e teto de **50 MB**).
   - Anexos de contratos: `zinc:contract:saveAttachment`, `zinc:contract:readAttachment`, `zinc:contract:listAttachments`, `zinc:contract:openAttachment` (restritos ao diretório `userData/contratos-assinados` via `resolveAttachmentPathSafe`, impedindo *path traversal*, com limite de **15 MB** e extensões `.pdf`, `.png`, `.jpg`, `.jpeg`, `.webp`).
   - WhatsApp e Atualizações: `zinc:whatsapp:status`, `zinc:whatsapp:send`, `zinc:update:check`, `zinc:update:install`.
 
 ### C. Camada SQLite Nativa (`electron/sqliteBridge.ts`)
 - **Engine e Pragmas**: Utiliza `better-sqlite3` com `PRAGMA journal_mode = WAL` e `PRAGMA foreign_keys = ON`.
-- **Prevenção de SQL Injection**: O nome da tabela é validado contra a lista fixa `ZINC_TABLES` (`assertValidTable`) e todas as leituras/escritas usam *prepared statements* parametrizados (`?`).
-- **Controle de Migrações**: Tabela `schema_migrations` gerenciada em transação (`ZINC_MIGRATIONS`), testada em `tests/migrationGate.test.ts`.
+- **Prevenção de SQL Injection**: O nome da tabela é validado contra a lista fixa `ZINC_TABLES` (`assertValidTable`, **49 tabelas**) e todas as leituras/escritas usam *prepared statements* parametrizados (`?`), incluindo `module_snapshots` e `migration_audit`.
+- **Controle de Migrações**: Tabela `schema_migrations` gerenciada em transação (`ZINC_MIGRATIONS`), testada em `tests/migrationGate.test.ts` e `tests/sqliteMigrationParity.test.ts`.
 
 ### D. Autenticação, Criptografia, Sessão e LGPD (`src/modules/acesso/`)
 - **Senhas e Chaves de Recuperação (`src/modules/acesso/crypto.ts`)**: Derivação com **PBKDF2-HMAC-SHA256** (100.000 iterações), sal aleatório de **16 bytes** (`crypto.getRandomValues`) e comparação em tempo constante (`zinc-pbkdf2$sha256$100000$...`).
@@ -66,15 +66,16 @@ O **ZiNC Decor & Festas** opera sob arquitetura **Local-First** (Desktop Electro
 - **Planilhas (`src/modules/relatorios/exportHelpers.ts`)**: `sanitizeSpreadsheetCell` e `buildCsvContent` neutralizam células iniciadas por `=`, `+`, `-`, `@`, `\t` ou `\r` com apóstrofo (`'`) contra *CSV/Formula Injection*. Exportações geram `.csv` e `.xlsx`.
 - **Integridade de Contratos (`src/modules/contratos/`)**:
   - `contractHash.ts` e `contractsStore.ts` calculam hash **SHA-256** determinístico de 64 caracteres sobre o documento canônico; `rentalsStore.signRentalContract` grava o mesmo SHA-256 para novos contratos assinados, preservando registros legados com sinalização visual.
+  - `signedAttachmentStorage.ts` (`readSignedAttachment` e `openOrDownloadSignedAttachment`) revalida o `expectedSha256` contra os bytes reais antes de baixar ou abrir no sistema operacional, bloqueando em modo **fail-closed** caso um arquivo tenha sido alterado fora do ZiNC.
   - Botões e funções de simulação de adulteração/atualização (`Simular alteração externa do PDF` e `Simular 1.0.1`) ficam restritos ao modo de desenvolvimento (`import.meta.env.DEV` / guarda `import.meta.env.PROD`).
-- **Renderização HTML**: O código não utiliza `dangerouslySetInnerHTML` com entradas livres de usuário; os únicos usos pontuais renderizam SVGs determinísticos de prévia OpenGraph e QR Code gerados internamente (`src/modules/vitrine/VitrineEditorAndPublishTabs.tsx`).
-- **WhatsApp Server Proxy (`server.ts`, modo Web)**: Credenciais Meta (`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`) ficam somente em `process.env` no servidor/processo principal; requisições `POST /api/whatsapp/send` no Express exigem validação de `Origin`, cookie `zinc_session` (`HttpOnly; SameSite=Strict`) e cabeçalho `X-Zinc-CSRF-Token`. No Desktop Electron, o envio usa IPC direto (`zinc:whatsapp:send`) sem passar por HTTP local.
+- **Renderização HTML**: O código não utiliza `eval`/`new Function` nem `dangerouslySetInnerHTML` com entradas livres de usuário; os dois únicos usos pontuais renderizam SVGs determinísticos de prévia OpenGraph e QR Code gerados internamente com escape HTML (`src/modules/vitrine/VitrineEditorAndPublishTabs.tsx`).
+- **WhatsApp Server Proxy & Webhook (`server.ts`, modo Web)**: Credenciais Meta (`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`) ficam somente em `process.env` no servidor/processo principal; requisições `POST /api/whatsapp/send` e `GET /api/whatsapp/inbox` exigem validação de `Origin`, cookie `zinc_session` (`HttpOnly; SameSite=Strict`) e cabeçalho `X-Zinc-CSRF-Token`. O receptor `POST /api/whatsapp/webhook` processa *raw bytes* e exige assinatura **HMAC-SHA256 (`X-Hub-Signature-256`)** validada via `crypto.timingSafeEqual` em modo **fail-closed** (retorna `503` sem segredo configurado e `403` em assinatura inválida). No Desktop Electron, o envio usa IPC direto (`zinc:whatsapp:send`) sem passar por HTTP local.
 - **Backups (`src/modules/backup/backupCryptoAndZip.ts`)**:
   - Gera pacotes `.zip` (`ZiNC_backup_*.zip`, formato `zinc-backup-v1`), com criptografia opcional **AES-256-GCM** e derivação **PBKDF2-SHA256 com 60.000 iterações** (sal de 16 bytes + IV de 12 bytes).
   - Inclui os anexos físicos de contratos assinados (pasta `anexos-contratos/` no ZIP simples ou em `__zincContractAttachments` dentro do payload cifrado).
 - **Atualizador Desktop (`electron/main.ts`)**:
-  - Restringe downloads ao domínio `https://github.com` e `.githubusercontent.com` (`UpdateInstallPayloadSchema`).
-  - Valida integridade criptográfica por **SHA-256** (digest da release) ou **SHA-512** (`latest.yml`) em modo **fail-closed**: se o hash oficial não estiver disponível ou não conferir, exclui o arquivo temporário e cancela a execução.
+  - Restringe downloads ao domínio `https://github.com` e `.githubusercontent.com` (`UpdateInstallPayloadSchema`), suportando repositórios públicos e privados via token guardado no cofre `safeStorage` (incluindo *asset API URL* com `Accept: application/octet-stream` e cabeçalhos autenticados no `autoUpdater`).
+  - Valida integridade criptográfica por **SHA-256** (digest da release) ou **SHA-512** (`latest.yml` no Windows e `latest-linux.yml` no Linux via `extractSha512FromBuilderYml`) em modo **fail-closed**: se o hash oficial não estiver disponível ou não conferir, exclui o arquivo temporário e cancela a execução.
 
 ---
 
@@ -106,16 +107,17 @@ A rotina oficial está disponível em **Administração → Aba "Importar/Export
 
 ## 5. Verificação Automatizada Atual
 
-- **Suíte Vitest (`npm test` / `npx vitest run`)**: **54 arquivos de teste** e **309 testes aprovados** cobrindo autenticação/PBKDF2, permissões, limpeza de demonstração, backups cifrados e pasta extra, integridade SHA-256 e anexos de contratos, travas de mês fechado (`tests/closedMonthLock.test.ts`), travas de saída na locação (`tests/checkoutLocks.test.ts`), CSRF/cookie no servidor Express WhatsApp, normalização de telefones, datas, centavos, planilhas e migrações SQLite.
-- **Observação de escopo**: Ainda não há suíte automatizada de benchmark de carga (10.000 produtos / 50.000 locações / 20.000 clientes) nem auditoria contínua de assinaturas binárias de sistema operacional.
+- **Suíte Vitest (`npm test` / `npx vitest run`)**: **58 arquivos de teste** e **336 testes aprovados** cobrindo autenticação/PBKDF2, permissões, limpeza de demonstração (incluindo linhas relacionais), migração segura `localStorage -> SQLite/Dexie` com paridade e rollback (`tests/sqliteMigrationParity.test.ts`), proteção uniforme `assertAuthorizedSender` em IPC, cofre `SecretsVaultManager`, backups cifrados e pasta extra, integridade SHA-256 e bloqueio anti-adulteração de anexos de contratos, travas de mês fechado (`tests/closedMonthLock.test.ts`), travas de saída na locação (`tests/checkoutLocks.test.ts`), CSRF/cookie e HMAC SHA-256 do webhook WhatsApp (`tests/prompts25_27_31.test.ts`), Editor de Salão 2D, Assistente Offline, normalização de telefones, datas, centavos, planilhas, migrações SQLite, novos fluxos operacionais (`tests/newFeaturesUpgrade.test.ts`) e **benchmark automatizado de carga (`tests/scaleBenchmark.test.ts`: 10.000 produtos / 20.000 clientes / 50.000 locações)**.
+- **Verificação estática e build**: `npm run typecheck`, `npm run lint` e `npm run build` (Vite + CommonJS Electron) aprovados com 0 erros; servidor local Express validado em execução real na porta `3000` (`/` e `/api/whatsapp/status`).
+- **Observação de escopo**: Ainda não há auditoria contínua de assinaturas binárias Authenticode/GPG de sistema operacional na esteira de release.
 
 ---
 
 ## 6. Módulos Implementados Hoje no Sistema
 
 Conforme a navegação principal (`src/design/tokens.ts` e `src/App.tsx`):
-1. **Painel** e **Agenda**
-2. **Atendimento**: Locação (Contrato com aditivos, reservas e lista de espera), Orçamentos, Calculadora Rápida, PDV / Caixa, Clientes, Fidelização (pesquisas e cupons) e WhatsApp
+1. **Painel**, **Assistente Offline** e **Agenda**
+2. **Atendimento**: Locação (Contrato com aditivos, reservas e lista de espera), Orçamentos, Calculadora Rápida, **Layout do Salão 2D**, PDV / Caixa, Clientes, Fidelização (pesquisas e cupons) e WhatsApp (incl. Caixa de entrada oficial)
 3. **Operação**: Etapas do Dia, Checklists, Logística / Rotas, Estoque e Compras
 4. **Catálogo**: Produtos, Kits e Temas, Galeria de Fotos e Vitrine Online
 5. **Financeiro**: Financeiro Completo (incluindo Fechamento Contábil), Simulador de Precificação e Relatórios (CSV, XLSX e resumos)
@@ -123,15 +125,21 @@ Conforme a navegação principal (`src/design/tokens.ts` e `src/App.tsx`):
 
 ---
 
-## 7. Limitações Conhecidas e Evoluções Pendentes
+## 7. Itens Endurecidos vs. Limitações Residuais Conhecidas
 
-Itens identificados no estado atual que exigem etapas próprias de engenharia:
-1. **Migração integral do armazenamento para SQLite**: Transferir os stores de negócio atualmente persistidos em `localStorage` para uso primário de leitura e escrita transacional em SQLite (`electron/sqliteBridge.ts`), reduzindo exposição em texto local e eliminando limite de quota de `localStorage`.
-2. **Endurecimento completo de IPC e `safeStorage` no Electron**: Adicionar verificação de `event.sender === mainWindow?.webContents` e autorização por papel nos canais `zinc:db:*`, `zinc:update:*` e `zinc:app:info`, além de implementar o cofre nativo `safeStorage` (atualmente o token de repositório privado em `backupStore.ts` fica apenas em memória RAM).
-3. **Fontes 100% embutidas (offline-first):** Remover o carregamento externo de Google Fonts em `index.html` e fechar `style-src`/`font-src` da CSP em `electron/main.ts`.
-4. **Auditoria de dependências (`npm audit`)**: Atualizações compatíveis já aplicadas (`vite@8.4.5`, `@vitejs/plugin-react@6.4.0`, `zustand@5.1.1`, `electron-builder@26.18.1` e `electron-updater@6.8.12`, sem `--force`). Permanecem **11 alertas transitivos** (5 altos e 6 moderados) originados em `tar@7.5.24`, `plist@3.1.0`, `minimatch@9/10` e `semver@7.7.4` dentro de `electron-builder` (empacotamento em desenvolvimento) e `electron-updater` (`semver ~7.7.3`), aguardando liberação estável do ramo `v27`/`v7` pelos mantenedores.
-5. **Assinatura digital dos instaladores**: Configurar certificado Authenticode (`.exe`) e assinatura GPG (`.deb`) na esteira de release.
-6. **Recursos do Guia Mestre ainda não implementados ou parciais**: Layout do salão 2D (Prompt 25), Assistente inteligente offline (Prompt 27), Central de ajuda offline + Modo treinamento isolado (Prompt 29), Dossiê técnico e Roteiro de revisão (Prompt 30), WhatsApp API Etapa B com webhook/inbox e guia de configuração (Prompt 31), publicação direta automática da Vitrine em GitHub/Cloudflare (Prompt 20) e testes de carga 10k/50k (Prompt 23).
+### Endurecimentos já concluídos na auditoria final
+- **SQLite / Dexie como armazenamento operacional ativo (`OPEN-01`)**: Migração automática segura implementada em `src/data/sqliteMigrationEngine.ts` + sincronização das 49 tabelas relacionais (`src/data/relationalExtractor.ts`).
+- **Segurança uniforme de IPC (`OPEN-02`)**: `assertAuthorizedSender(event)` aplicado em 100% dos canais `ipcMain.handle` em `electron/main.ts` e validado por teste automatizado.
+- **Cofre nativo `safeStorage` (`OPEN-03`)**: `electron/secretsVault.ts` protege o token de atualização em repouso em modo fail-closed.
+- **Fontes 100% offline e CSP travada (`OPEN-04`)**: Pacotes `@fontsource/*` embutidos localmente e domínios externos de fontes removidos da CSP.
+- **Anti-adulteração de anexos assinados (`OPEN-05`)**: `signedAttachmentStorage.ts` valida `expectedSha256` antes de abrir ou baixar qualquer contrato externo anexado.
+- **Isolamento do Modo Treinamento (`src/modules/ajuda/trainingMode.ts`)**: Ao entrar no sandbox de treinamento, realiza snapshot completo em chave isolada preservando `zinc_acesso_v1` e `zinc_backup_v1`, e restaura integralmente os dados reais ao sair sem misturar registros fictícios com a produção (`tests/newFeaturesUpgrade.test.ts`).
+
+### Limitações residuais conhecidas (evoluções futuras)
+1. **Hashing de senhas (`PBKDF2-HMAC-SHA256`)**: Mantido deliberadamente em **PBKDF2-HMAC-SHA256 (100.000 iterações)** em vez de `scrypt` para compatibilidade homogênea Web Crypto / Electron (com migração transparente caso se opte por `scrypt` nativo no futuro).
+2. **Auditoria de dependências (`npm audit`)**: Restam **9 alertas transitivos** (`0` críticos, **1 alto** e **8 moderados**) na cadeia de empacotamento/desenvolvimento (`electron-builder` / `electron-updater` / toolchain Vite), sem uso direto no código de negócio em produção e sem correção upstream compatível sem quebra maior de API.
+3. **Assinatura digital dos instaladores**: Configurar certificado Authenticode (`.exe`) e assinatura GPG (`.deb`) na esteira de release.
+4. **Recursos parciais do Guia Mestre em evoluções futuras**: locação recorrente automática (Prompt 9), publicação direta automática da Vitrine em GitHub/Cloudflare (Prompt 20) e cupons no PDV (Prompt 26). *(Prompts 25, 27 e 31 Etapa B + Guia concluídos e testados.)*
 
 ---
 

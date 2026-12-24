@@ -203,7 +203,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               Paleta de Cores &amp; Tokens Semânticos
             </h2>
             <span className="text-[0.74rem] text-[#526082]">
-              Escala automática proporcional (1366×768 até 4K) sem barras de rolagem
+              Escala automática proporcional (1280×720 até 4K) sem barras de rolagem
             </span>
           </div>
           <div className="flex-1 min-h-0 grid grid-cols-4 gap-3 content-start">

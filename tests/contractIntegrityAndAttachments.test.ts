@@ -15,6 +15,7 @@ import { useContractsStore } from '../src/modules/contratos/contractsStore';
 import {
   buildSignedAttachmentStorageKey,
   clearMemorySignedAttachmentsForTest,
+  openOrDownloadSignedAttachment,
   readSignedAttachment,
   saveSignedAttachment,
   validateSignedAttachmentFile,
@@ -193,5 +194,40 @@ describe('Tarefa 26 — Integridade SHA-256 e anexos reais de contratos', () => 
     expect(restored.ok).toBe(true);
     expect(restored.attachment?.fileName).toBe('assinatura.png');
     expect(Array.from(restored.attachment!.bytes)).toEqual(Array.from(imgBytes));
+  });
+
+  it('bloqueia leitura e abertura quando o SHA-256 do anexo diverge do esperado (anti-adulteração)', async () => {
+    const originalBytes = new TextEncoder().encode('%PDF-1.4\n% Original\n%%EOF');
+    const storageKey = buildSignedAttachmentStorageKey('ctr-tamper-1', 'assinado.pdf');
+    const saved = await saveSignedAttachment({
+      storageKey,
+      fileName: 'assinado.pdf',
+      mimeType: 'application/pdf',
+      bytes: originalBytes,
+    });
+    expect(saved.ok).toBe(true);
+    expect(saved.sha256).toBeDefined();
+
+    // Sobrescreve os bytes no storage simulando adulteração externa fora do contrato
+    await saveSignedAttachment({
+      storageKey,
+      fileName: 'assinado.pdf',
+      mimeType: 'application/pdf',
+      bytes: new TextEncoder().encode('%PDF-1.4\n% Alterado\n%%EOF'),
+    });
+
+    const readMismatch = await readSignedAttachment(storageKey, {
+      fileName: 'assinado.pdf',
+      expectedSha256: saved.sha256,
+    });
+    expect(readMismatch.ok).toBe(false);
+    expect(readMismatch.error).toContain('SHA-256 divergente');
+
+    const openMismatch = await openOrDownloadSignedAttachment(storageKey, {
+      fileName: 'assinado.pdf',
+      expectedSha256: saved.sha256,
+    });
+    expect(openMismatch.ok).toBe(false);
+    expect(openMismatch.error).toContain('SHA-256 divergente');
   });
 });

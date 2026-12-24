@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { GraduationCap, RotateCcw, Search } from 'lucide-react';
 import {
   NAV_ITEMS,
   type NavRouteId,
@@ -33,6 +33,8 @@ import { useRentalsStore } from './modules/locacao/rentalsStore';
 import { QuickAvailabilityModal } from './modules/locacao/QuickAvailabilityModal';
 import { QuotesView } from './modules/orcamentos/QuotesView';
 import { CalculatorView } from './modules/calculadora/CalculatorView';
+import { SalonLayoutView } from './modules/salao2d/SalonLayoutView';
+import { AssistantView } from './modules/assistente/AssistantView';
 import { useQuotesStore } from './modules/orcamentos/quotesStore';
 import { PdvView } from './modules/pdv/PdvView';
 import { WhatsAppView } from './modules/whatsapp/WhatsAppView';
@@ -56,6 +58,9 @@ import {
 } from './modules/painel/dashboardEngine';
 import { useLiveDashboardData } from './modules/painel/useLiveDashboardData';
 import { getRepository } from './data/repository';
+import { runSafeLocalStorageToDatabaseMigration } from './data/sqliteMigrationEngine';
+import { HelpAndTrainingModal } from './modules/ajuda/HelpAndTrainingModal';
+import { exitTrainingMode, isTrainingModeActive } from './modules/ajuda/trainingMode';
 import {
   ZincModal,
   ZincToastContainer,
@@ -64,6 +69,7 @@ import {
 
 export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [dbReady, setDbReady] = useState(() => typeof window === 'undefined');
 
   const isAuthenticated = useAccessStore((s) => s.isAuthenticated);
   const recoveryAckPending = useAccessStore((s) => s.recoveryAckPending);
@@ -85,6 +91,57 @@ export default function App() {
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const repo = getRepository();
+        await repo.init();
+        const migRes = await runSafeLocalStorageToDatabaseMigration(repo);
+        if (!active) return;
+        if (migRes.rolledBack) {
+          notify(
+            `Atenção: A migração para SQLite foi revertida automaticamente (${migRes.mismatches[0] || 'divergência'}). Seus dados continuam seguros.`,
+            'warning'
+          );
+        }
+        await useBackupStore.getState().syncSecretVaultStatus().catch(() => {});
+      } catch {
+        // Fallback silencioso para garantir renderização do applet
+      } finally {
+        if (active) {
+          setDbReady(true);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [notify]);
+
+  if (!dbReady) {
+    return (
+      <div className="w-screen h-screen flex flex-col items-center justify-center bg-[#071342] text-white">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2554E8] to-[#122B88] flex items-center justify-center shadow-lg border border-white/20">
+            <span className="text-white font-black tracking-wider text-sm font-['Playfair_Display']">Z</span>
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-white font-['Playfair_Display']">
+              ZiNC Decor &amp; Festas
+            </h1>
+            <p className="text-[0.7rem] text-[#8EA3D8] tracking-widest uppercase">
+              Inicializando banco de dados local...
+            </p>
+          </div>
+        </div>
+        <div className="w-48 h-1 bg-white/10 rounded-full overflow-hidden">
+          <div className="w-full h-full bg-[#3B82F6] animate-pulse rounded-full" />
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated || !authenticatedUser || recoveryAckPending) {
     return (
@@ -190,6 +247,9 @@ const AuthenticatedAppShell: React.FC<{
   };
   const [quickCheckOpen, setQuickCheckOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [trainingActive, setTrainingActive] = useState(() => isTrainingModeActive());
+  const [trainingRestoring, setTrainingRestoring] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
   const [selectedSearchIdx, setSelectedSearchIdx] = useState(0);
 
@@ -358,10 +418,13 @@ const AuthenticatedAppShell: React.FC<{
     };
   }, [autoDailyBackup, autoBackupTime, lastBackupAtIso, createFullBackup, notify]);
 
-  // Global keyboard shortcuts: F2 (Consulta rápida) and Ctrl+K (Busca global)
+  // Global keyboard shortcuts: F1 (Ajuda/Treinamento), F2 (Consulta rápida) and Ctrl+K (Busca global)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F2') {
+      if (e.key === 'F1') {
+        e.preventDefault();
+        setHelpOpen(true);
+      } else if (e.key === 'F2') {
         e.preventDefault();
         setQuickCheckOpen(true);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -439,6 +502,7 @@ const AuthenticatedAppShell: React.FC<{
             setSelectedSearchIdx(0);
             setGlobalSearchOpen(true);
           }}
+          onOpenHelp={() => setHelpOpen(true)}
           onWindowAction={(action) => {
             const bridge = window.zincDesktop;
             if (bridge?.isDesktop) {
@@ -465,6 +529,41 @@ const AuthenticatedAppShell: React.FC<{
         />
 
         <StorageHealthBanner onOpenBackup={() => handleSelectRoute('administracao')} />
+
+        {trainingActive && (
+          <div className="shrink-0 bg-[#FFFBEB] border-b border-[#FDE68A] px-5 py-2 flex items-center justify-between gap-3 zinc-no-print">
+            <div className="flex items-center gap-2 text-[0.76rem] text-[#92400E] min-w-0">
+              <GraduationCap className="w-4 h-4 shrink-0 text-[#B45309]" />
+              <span className="truncate">
+                <strong>Modo Treinamento Ativo:</strong> alterações feitas agora ocorrem apenas na sandbox isolada e não afetam os dados reais.
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={trainingRestoring}
+              onClick={() => {
+                setTrainingRestoring(true);
+                void exitTrainingMode()
+                  .then((res) => {
+                    if (res.ok) {
+                      setTrainingActive(false);
+                      notify(
+                        `Modo Treinamento encerrado (${res.restoredKeys} módulos reais restaurados).`,
+                        'success'
+                      );
+                    } else {
+                      notify(res.error || 'Falha ao restaurar dados reais.', 'warning');
+                    }
+                  })
+                  .finally(() => setTrainingRestoring(false));
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-[0.72rem] font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              {trainingRestoring ? 'Restaurando...' : 'Encerrar e restaurar dados reais'}
+            </button>
+          </div>
+        )}
 
         <main className="zinc-app-main flex-1 min-h-0 overflow-hidden">
           <ModuleErrorBoundary moduleName={currentNavItem.label} resetKey={activeRoute}>
@@ -497,6 +596,10 @@ const AuthenticatedAppShell: React.FC<{
               />
             )}
 
+            {activeRoute === 'assistente' && (
+              <AssistantView onNavigateRoute={handleSelectRoute} onNotify={notify} />
+            )}
+
             {activeRoute === 'calculadora' && (
               <CalculatorView
                 actorName={currentUser?.nome ?? 'Equipe ZiNC'}
@@ -504,6 +607,8 @@ const AuthenticatedAppShell: React.FC<{
                 onNotify={notify}
               />
             )}
+
+            {activeRoute === 'salao2d' && <SalonLayoutView onNotify={notify} />}
 
             {activeRoute === 'pdv' && (
               <PdvView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
@@ -569,11 +674,13 @@ const AuthenticatedAppShell: React.FC<{
             )}
 
             {activeRoute !== 'painel' &&
+              activeRoute !== 'assistente' &&
               activeRoute !== 'agenda' &&
               activeRoute !== 'clientes' &&
               activeRoute !== 'locacao' &&
               activeRoute !== 'orcamentos' &&
               activeRoute !== 'calculadora' &&
+              activeRoute !== 'salao2d' &&
               activeRoute !== 'pdv' &&
               activeRoute !== 'whatsapp' &&
               activeRoute !== 'etapas' &&
@@ -691,6 +798,14 @@ const AuthenticatedAppShell: React.FC<{
           Dica: use as setas ↑ ↓ e pressione Enter para abrir o item selecionado.
         </p>
       </ZincModal>
+
+      <HelpAndTrainingModal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        onNavigateRoute={handleSelectRoute}
+        onTrainingStateChange={setTrainingActive}
+        onNotify={notify}
+      />
 
       <FirstRunWizardModal onNotify={notify} />
       <UpdateWizardModal actorName={currentUser.nome} onNotify={notify} />

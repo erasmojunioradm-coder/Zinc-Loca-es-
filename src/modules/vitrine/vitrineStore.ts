@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { DEFAULT_COMPANY_INFO } from '../acesso/defaults';
 import type {
   PublishMethod,
@@ -304,3 +309,7 @@ export const useVitrineStore = create<VitrineStoreState>((set) => ({
     set(next);
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useVitrineStore.setState(loadVitrine());
+});

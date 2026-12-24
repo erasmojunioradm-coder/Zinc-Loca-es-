@@ -25,11 +25,17 @@ import { useStockStore } from '../estoque/stockStore';
 import { useWhatsAppStore } from '../whatsapp/whatsappStore';
 import { useAgendaStore } from '../agenda/agendaStore';
 import { useChecklistsStore, CHECKLISTS_STORAGE_KEY } from '../checklists/checklistStore';
+import { SALON_STORAGE_KEY, useSalonStore } from '../salao2d/salonStore';
 import { useBackupStore } from '../backup/backupStore';
 import { useAccessStore } from './accessStore';
 import { useErrorStore } from '../erros/errorStore';
 import { getRepository } from '../../data/repository';
-import { safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  canUseAnyPersistentStorage,
+  flushDatabaseWrites,
+  safeReadTextOrNull,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 
 // IDs exatos dos registros de exemplo de fábrica em módulos sem campo `demonstracao`
 const DEMO_ADDENDUM_IDS = new Set(['adt-1']);
@@ -81,6 +87,7 @@ export interface DemoCleanupPreview {
   whatsapp: number;
   agenda: number;
   checklists: number;
+  salao2d: number;
   usuarios: number;
   lixeira: number;
   total: number;
@@ -212,6 +219,9 @@ function computeDemoPartitions() {
     }
   }
 
+  const salonStore = useSalonStore.getState();
+  const realSalons = salonStore.layouts.filter((l) => l.demonstracao !== true);
+
   const accessStore = useAccessStore.getState();
   const activeUser =
     accessStore.users.find((u) => u.id === accessStore.currentUserId) ?? accessStore.users[0];
@@ -269,6 +279,8 @@ function computeDemoPartitions() {
     checklistStore,
     nextProgressByRentalId,
     removedChecklists,
+    salonStore,
+    realSalons,
     accessStore,
     activeUser,
     removableUsersCount,
@@ -319,6 +331,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     (p.waStore.notes.length - p.realWaNotes.length);
   const agenda = p.agendaStore.customEntries.length - p.realCustomEntries.length;
   const checklists = p.removedChecklists;
+  const salao2d = p.salonStore.layouts.length - p.realSalons.length;
   const usuarios = p.removableUsersCount;
   const lixeira = p.accessStore.trashItems.length - p.realTrash.length;
 
@@ -338,6 +351,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     { label: 'Itens de fila / funil / notas WhatsApp de exemplo', count: whatsapp },
     { label: 'Compromissos de agenda de exemplo', count: agenda },
     { label: 'Checklists de locações demo', count: checklists },
+    { label: 'Plantas de salão 2D de exemplo', count: salao2d },
     { label: 'Usuários de exemplo', count: usuarios },
     { label: 'Itens de exemplo na lixeira', count: lixeira },
   ];
@@ -361,6 +375,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     whatsapp,
     agenda,
     checklists,
+    salao2d,
     usuarios,
     lixeira,
     total,
@@ -396,9 +411,9 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     );
   }
 
-  // Confirma que o backup foi realmente gravado no localStorage quando disponível
-  if (typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined') {
-    const rawBackup = globalThis.localStorage.getItem('zinc_backup_v1');
+  // Confirma que o backup foi realmente gravado no armazenamento ativo (SQLite/Dexie ou localStorage)
+  if (canUseAnyPersistentStorage()) {
+    const rawBackup = safeReadTextOrNull('zinc_backup_v1');
     if (!rawBackup || !rawBackup.includes(backupRes.record.id)) {
       throw new Error(
         'O backup de segurança não pôde ser salvo no armazenamento local (espaço insuficiente?). Nenhum dado foi apagado.'
@@ -569,6 +584,20 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   // 13d. Compras & Reposição (zinc_compras_v1): não possui pedidos de exemplo -> preservada integralmente
   // 13e. Pós-Evento, NPS & Fidelização (zinc_fidelizacao_v1): não possui pesquisas/ajustes de exemplo -> preservada integralmente
 
+  // 13f. Layout do Salão 2D (chave: zinc_salao_2d_v1) — remove apenas plantas marcadas como demonstracao
+  const nextActiveSalonId =
+    p.realSalons.find((l) => l.id === p.salonStore.activeLayoutId)?.id ??
+    p.realSalons[0]?.id ??
+    '';
+  useSalonStore.setState({
+    layouts: p.realSalons,
+    activeLayoutId: nextActiveSalonId,
+  });
+  writeStorageJson(SALON_STORAGE_KEY, {
+    layouts: p.realSalons,
+    activeLayoutId: nextActiveSalonId,
+  });
+
   // 14. Usuários de Acesso e Lixeira (mantém usuários reais + administrador atual como permanente)
   const cleanedUsers = p.activeUser
     ? [{ ...p.activeUser, demonstracao: false }, ...p.realUsers]
@@ -590,6 +619,7 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
 
   // 16. Limpar repositório persistente (Dexie e SQLite filtram exclusivamente demonstracao = true/1)
   try {
+    await flushDatabaseWrites();
     const repo = getRepository();
     result.bancoRegistrosRemovidos = await repo.clearDemoRecords();
   } catch {

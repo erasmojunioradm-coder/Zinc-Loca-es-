@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { DEFAULT_PRICING_CONFIG } from './pricingEngine';
@@ -146,3 +151,7 @@ export const usePricingStore = create<PricingStoreState>((set) => ({
       return next;
     }),
 }));
+
+registerStoreRehydrator(PRICING_STORAGE_KEY, () => {
+  usePricingStore.setState(loadState());
+});

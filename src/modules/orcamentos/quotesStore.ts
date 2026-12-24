@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isArrayValue, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isArrayValue,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
@@ -521,3 +526,7 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
     set({ quotes: DEFAULT_QUOTES });
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useQuotesStore.setState({ quotes: loadQuotes() });
+});

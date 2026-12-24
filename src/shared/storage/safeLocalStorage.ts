@@ -18,6 +18,7 @@ const STORAGE_MODULE_LABELS: Record<string, string> = {
   zinc_acesso_v1: 'Acesso e Empresa',
   zinc_agenda_v1: 'Agenda',
   zinc_alert_prefs_v1: 'Preferências de Alertas',
+  zinc_assistente_v1: 'Assistente Offline',
   zinc_backup_v1: 'Backups e Atualizações',
   zinc_calculadora_v1: 'Calculadora',
   zinc_catalogo_v1: 'Catálogo',
@@ -38,6 +39,7 @@ const STORAGE_MODULE_LABELS: Record<string, string> = {
   zinc_orcamentos_v1: 'Orçamentos',
   zinc_pdv_v1: 'PDV e Caixa',
   zinc_precificacao_v1: 'Precificação',
+  zinc_salao_2d_v1: 'Layout do Salão 2D',
   zinc_vitrine_v1: 'Vitrine',
   zinc_whatsapp_v1: 'WhatsApp',
 };
@@ -46,6 +48,114 @@ const MAX_ALERTS = 20;
 const corruptedKeys = new Set<string>();
 let alerts: StorageAlert[] = [];
 const listeners = new Set<() => void>();
+
+// ───────────────────────────────────────────────────────────────────────────
+// Runtime de Persistência em Banco (SQLite / Dexie) + Registro de Rehidratação
+// ───────────────────────────────────────────────────────────────────────────
+
+type DatabaseWriteHandler = (key: string, serializedJson: string) => Promise<void>;
+type StoreRehydrator = () => void;
+
+let databaseRuntimeActive = false;
+let databaseWriteHandler: DatabaseWriteHandler | null = null;
+const databaseCache = new Map<string, string>();
+const rehydrators = new Map<string, StoreRehydrator>();
+let pendingWriteChain: Promise<void> = Promise.resolve();
+
+export function registerStoreRehydrator(storageKey: string, fn: StoreRehydrator): void {
+  rehydrators.set(storageKey, fn);
+}
+
+export function rehydrateAllRegisteredStores(): number {
+  let count = 0;
+  for (const fn of rehydrators.values()) {
+    try {
+      fn();
+      count += 1;
+    } catch {
+      // Isola erro de rehidratação de uma store sem travar as demais
+    }
+  }
+  return count;
+}
+
+export function isDatabaseRuntimeActive(): boolean {
+  return databaseRuntimeActive;
+}
+
+export function activateDatabaseRuntime(
+  writer: DatabaseWriteHandler,
+  initialEntries?: Map<string, string> | Record<string, string>
+): void {
+  databaseCache.clear();
+  if (initialEntries instanceof Map) {
+    for (const [k, v] of initialEntries.entries()) {
+      databaseCache.set(k, v);
+    }
+  } else if (initialEntries) {
+    for (const [k, v] of Object.entries(initialEntries)) {
+      databaseCache.set(k, v);
+    }
+  }
+  databaseWriteHandler = writer;
+  databaseRuntimeActive = true;
+}
+
+export function deactivateDatabaseRuntimeForTest(): void {
+  databaseRuntimeActive = false;
+  databaseWriteHandler = null;
+  databaseCache.clear();
+  pendingWriteChain = Promise.resolve();
+}
+
+export function getDatabaseCacheEntry(key: string): string | null {
+  return databaseCache.get(key) ?? null;
+}
+
+export function setDatabaseCacheEntry(key: string, serializedJson: string): void {
+  databaseCache.set(key, serializedJson);
+}
+
+export function deleteDatabaseCacheEntry(key: string): void {
+  databaseCache.delete(key);
+}
+
+export function getDatabaseCacheSnapshot(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of databaseCache.entries()) {
+    out[k] = v;
+  }
+  return out;
+}
+
+export function enqueueDatabaseWrite(key: string, serializedJson: string): Promise<void> {
+  if (!databaseRuntimeActive || !databaseWriteHandler) {
+    return Promise.resolve();
+  }
+  const writer = databaseWriteHandler;
+  const nextTask = pendingWriteChain
+    .catch(() => {
+      // Não interrompe a fila após erro anterior
+    })
+    .then(async () => {
+      try {
+        await writer(key, serializedJson);
+        clearSaveErrorForKey(key);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        reportStorageError(
+          key,
+          `Falha ao gravar "${getStorageModuleLabel(key)}" no banco de dados: ${msg}`
+        );
+      }
+    });
+  pendingWriteChain = nextTask;
+  return nextTask;
+}
+
+export async function flushDatabaseWrites(): Promise<void> {
+  await pendingWriteChain;
+}
 
 function notifyListeners(): void {
   for (const listener of listeners) {
@@ -59,6 +169,10 @@ function notifyListeners(): void {
 
 export function canUseLocalStorage(): boolean {
   return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
+}
+
+export function canUseAnyPersistentStorage(): boolean {
+  return databaseRuntimeActive || canUseLocalStorage();
 }
 
 export function getStorageModuleLabel(key: string): string {
@@ -166,19 +280,24 @@ export function safeReadJson<T>(
   key: string,
   validator?: (val: unknown) => val is T
 ): SafeReadResult<T> {
-  if (!canUseLocalStorage()) {
-    return { status: 'missing' };
-  }
   let raw: string | null = null;
-  try {
-    raw = globalThis.localStorage.getItem(key);
-  } catch {
-    reportStorageError(
-      key,
-      `Não foi possível ler "${getStorageModuleLabel(key)}". O armazenamento local pode estar bloqueado.`
-    );
-    return { status: 'missing' };
+  if (databaseRuntimeActive) {
+    raw = databaseCache.get(key) ?? null;
+  } else {
+    if (!canUseLocalStorage()) {
+      return { status: 'missing' };
+    }
+    try {
+      raw = globalThis.localStorage.getItem(key);
+    } catch {
+      reportStorageError(
+        key,
+        `Não foi possível ler "${getStorageModuleLabel(key)}". O armazenamento local pode estar bloqueado.`
+      );
+      return { status: 'missing' };
+    }
   }
+
   if (raw === null) {
     return { status: 'missing' };
   }
@@ -200,7 +319,7 @@ export function safeReadJson<T>(
 }
 
 export function safeWriteJson(key: string, value: unknown): boolean {
-  if (!canUseLocalStorage()) {
+  if (!databaseRuntimeActive && !canUseLocalStorage()) {
     return true;
   }
   if (isRestoreWriteLocked()) {
@@ -218,6 +337,12 @@ export function safeWriteJson(key: string, value: unknown): boolean {
     const serialized = JSON.stringify(value);
     if (typeof serialized !== 'string') {
       throw new Error('Valor não serializável');
+    }
+    if (databaseRuntimeActive) {
+      databaseCache.set(key, serialized);
+      void enqueueDatabaseWrite(key, serialized);
+      clearSaveErrorForKey(key);
+      return true;
     }
     globalThis.localStorage.setItem(key, serialized);
     clearSaveErrorForKey(key);
@@ -237,6 +362,9 @@ export function safeWriteJson(key: string, value: unknown): boolean {
 }
 
 export function safeReadTextOrNull(key: string): string | null {
+  if (databaseRuntimeActive) {
+    return databaseCache.get(key) ?? null;
+  }
   if (!canUseLocalStorage()) return null;
   try {
     return globalThis.localStorage.getItem(key);

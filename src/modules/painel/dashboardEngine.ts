@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import type { NavRouteId } from '../../design/tokens';
 import type { RentalRules } from '../acesso/types';
 import { buildAgendaItems } from '../agenda/agendaHelpers';
@@ -211,6 +216,11 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
     receita: Math.round(totalBase * w),
   }));
 
+  const productById = new Map<string, CatalogItem>();
+  for (const p of input.products) {
+    productById.set(p.id, p);
+  }
+
   // Produtos mais procurados por nº de locações
   const rentalCountByProduct = new Map<string, { name: string; count: number; photoUrl?: string; codigo: string }>();
   for (const r of input.rentals) {
@@ -219,7 +229,7 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
     for (const item of r.itens) {
       if (seenInContract.has(item.productId)) continue;
       seenInContract.add(item.productId);
-      const prod = input.products.find((p) => p.id === item.productId);
+      const prod = productById.get(item.productId);
       const prev = rentalCountByProduct.get(item.productId);
       rentalCountByProduct.set(item.productId, {
         name: prod?.nome ?? item.nome,
@@ -371,7 +381,7 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
   for (const r of activeRentals) {
     const demandByProduct = expandRentalDemandByProduct(r.itens, input.kits);
     for (const [productId, requestedQty] of demandByProduct.entries()) {
-      const prod = input.products.find((p) => p.id === productId);
+      const prod = productById.get(productId);
       if (!prod) continue;
       const check = checkItemAvailabilityForRental(
         prod,
@@ -379,7 +389,7 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
         r.dataRetirada,
         r.dataDevolucaoPrevista,
         input.products,
-        input.rentals,
+        activeRentals,
         input.maintenanceOrders,
         [],
         {
@@ -712,15 +722,18 @@ export function runGlobalSearch(params: {
 
   // 2. Clientes
   if (params.allowedRoutes.has('clientes')) {
+    let customerHits = 0;
     for (const c of params.customers) {
-      const cPhoneDigits = c.telefone.replace(/\D/g, '');
-      const cDocDigits = c.documento.replace(/\D/g, '');
-      if (
+      if (customerHits >= 12 || results.length >= 18) break;
+      const matchText =
         c.nome.toLowerCase().includes(q) ||
         c.codigo.toLowerCase().includes(q) ||
-        c.telefone.toLowerCase().includes(q) ||
-        (digits.length >= 3 && (cPhoneDigits.includes(digits) || cDocDigits.includes(digits)))
-      ) {
+        c.telefone.toLowerCase().includes(q);
+      const matchDigits =
+        !matchText &&
+        digits.length >= 3 &&
+        (c.telefone.replace(/\D/g, '').includes(digits) || c.documento.replace(/\D/g, '').includes(digits));
+      if (matchText || matchDigits) {
         results.push({
           id: `cli-${c.id}`,
           group: 'Clientes',
@@ -729,13 +742,16 @@ export function runGlobalSearch(params: {
           route: 'clientes',
           badge: c.tipo,
         });
+        customerHits += 1;
       }
     }
   }
 
   // 3. Contratos / Locações
   if (params.allowedRoutes.has('locacao')) {
+    let rentalHits = 0;
     for (const r of params.rentals) {
+      if (rentalHits >= 12 || results.length >= 18) break;
       const phoneDigits = r.clienteTelefone.replace(/\D/g, '');
       if (
         r.numero.toLowerCase().includes(q) ||
@@ -752,13 +768,16 @@ export function runGlobalSearch(params: {
           route: 'locacao',
           badge: r.status,
         });
+        rentalHits += 1;
       }
     }
   }
 
   // 4. Orçamentos
-  if (params.allowedRoutes.has('orcamentos')) {
+  if (params.allowedRoutes.has('orcamentos') && results.length < 18) {
+    let quoteHits = 0;
     for (const qt of params.quotes) {
+      if (quoteHits >= 8 || results.length >= 18) break;
       if (
         qt.numero.toLowerCase().includes(q) ||
         qt.clienteNome.toLowerCase().includes(q) ||
@@ -772,18 +791,23 @@ export function runGlobalSearch(params: {
           route: 'orcamentos',
           badge: qt.status,
         });
+        quoteHits += 1;
       }
     }
   }
 
   // 5. Produtos, Kits e Peças individuais
-  if (params.allowedRoutes.has('produtos')) {
+  if (params.allowedRoutes.has('produtos') && results.length < 18) {
+    let productHits = 0;
+    let unitHits = 0;
     for (const p of params.products) {
+      if (productHits >= 12 && unitHits >= 6) break;
       if (
-        p.nome.toLowerCase().includes(q) ||
-        p.codigo.toLowerCase().includes(q) ||
-        p.cores.some((c) => c.toLowerCase().includes(q)) ||
-        p.temas.some((t) => t.toLowerCase().includes(q))
+        productHits < 12 &&
+        (p.nome.toLowerCase().includes(q) ||
+          p.codigo.toLowerCase().includes(q) ||
+          p.cores.some((c) => c.toLowerCase().includes(q)) ||
+          p.temas.some((t) => t.toLowerCase().includes(q)))
       ) {
         results.push({
           id: `prd-${p.id}`,
@@ -793,28 +817,34 @@ export function runGlobalSearch(params: {
           route: 'produtos',
           badge: 'Produto',
         });
+        productHits += 1;
       }
 
-      for (const u of p.unidades) {
-        if (
-          u.numeroPatrimonio.toLowerCase().includes(q) ||
-          u.codigoBarras.toLowerCase().includes(q)
-        ) {
-          results.push({
-            id: `unit-${u.id}`,
-            group: 'Peças individuais',
-            title: `${u.numeroPatrimonio} · ${p.nome}`,
-            subtitle: `EAN/QR: ${u.codigoBarras} · Status: ${u.status}`,
-            route: 'produtos',
-            badge: 'Peça',
-          });
+      if (unitHits < 6) {
+        for (const u of p.unidades) {
+          if (unitHits >= 6) break;
+          if (
+            u.numeroPatrimonio.toLowerCase().includes(q) ||
+            u.codigoBarras.toLowerCase().includes(q)
+          ) {
+            results.push({
+              id: `unit-${u.id}`,
+              group: 'Peças individuais',
+              title: `${u.numeroPatrimonio} · ${p.nome}`,
+              subtitle: `EAN/QR: ${u.codigoBarras} · Status: ${u.status}`,
+              route: 'produtos',
+              badge: 'Peça',
+            });
+            unitHits += 1;
+          }
         }
       }
     }
   }
 
-  if (params.allowedRoutes.has('kits')) {
+  if (params.allowedRoutes.has('kits') && results.length < 18) {
     for (const k of params.kits) {
+      if (results.length >= 18) break;
       if (k.nome.toLowerCase().includes(q) || k.codigo.toLowerCase().includes(q)) {
         results.push({
           id: `kit-${k.id}`,
@@ -951,3 +981,7 @@ export const useAlertsStore = create<AlertsStoreState>((set) => ({
     set(fresh);
   },
 }));
+
+registerStoreRehydrator(ALERT_PREFS_KEY, () => {
+  useAlertsStore.setState(loadAlertPrefs());
+});

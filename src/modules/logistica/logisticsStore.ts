@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import type { LocalDate } from '../../shared/utils/dates';
 import type { DailyRoutePlan, FleetVehicle } from './types';
@@ -144,3 +149,7 @@ export const useLogisticsStore = create<LogisticsStoreState>((set) => ({
       return next;
     }),
 }));
+
+registerStoreRehydrator(LOGISTICS_STORAGE_KEY, () => {
+  useLogisticsStore.setState(loadState());
+});

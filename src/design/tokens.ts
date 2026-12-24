@@ -15,11 +15,13 @@ import {
   Package,
   Percent,
   Route,
+  Ruler,
   ShoppingBag,
   ShoppingCart,
   SlidersHorizontal,
   Store,
   Tag,
+  TrendingUp,
   Truck,
   UserCog,
   Users,
@@ -28,10 +30,12 @@ import {
 
 export type NavRouteId =
   | 'painel'
+  | 'assistente'
   | 'agenda'
   | 'locacao'
   | 'orcamentos'
   | 'calculadora'
+  | 'salao2d'
   | 'pdv'
   | 'clientes'
   | 'fidelizacao'
@@ -90,6 +94,16 @@ export const NAV_ITEMS: NavItemDef[] = [
     sampleRows: [],
   },
   {
+    id: 'assistente',
+    label: 'Assistente Offline',
+    icon: TrendingUp,
+    description: 'Previsão sazonal de receita (8 a 12 semanas), prioridades da semana, curva ABC e simulador E se.',
+    phaseLabel: 'Prompt 27',
+    tabs: ['Resumo da Semana', 'Previsão 8–12 Semanas', 'Curva ABC & Simulador'],
+    columnsHint: [],
+    sampleRows: [],
+  },
+  {
     id: 'agenda',
     label: 'Agenda',
     icon: CalendarDays,
@@ -142,6 +156,16 @@ export const NAV_ITEMS: NavItemDef[] = [
     phaseLabel: 'Prompt 24',
     tabs: ['Calcular evento', 'Simulações salvas', 'Fórmulas e margens'],
     columnsHint: ['Item', 'Produto', 'Qtd', 'Subtotal'],
+    sampleRows: [],
+  },
+  {
+    id: 'salao2d',
+    label: 'Layout do Salão 2D',
+    icon: Ruler,
+    description: 'Planta baixa 2D em escala real com mesas, aparadores, checagem de colisão, estoque real e impressão.',
+    phaseLabel: 'Prompt 25',
+    tabs: ['Planta 2D', 'Estoque & Validação', 'Imprimir / SVG'],
+    columnsHint: ['Elemento', 'Medidas', 'Lugares'],
     sampleRows: [],
   },
   {

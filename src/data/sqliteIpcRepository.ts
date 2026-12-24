@@ -3,6 +3,9 @@ import type {
   BaseRecord,
   CreateInput,
   ListOptions,
+  MigrationAuditRecord,
+  ModuleSnapshotInput,
+  ModuleSnapshotRecord,
   SelfTestResult,
   ZincDesktopBridge,
   ZincRepository,
@@ -85,5 +88,43 @@ export class SqliteIpcRepository implements ZincRepository {
 
   async runSelfTest(): Promise<SelfTestResult> {
     return (await this.bridge.repoInvoke('zinc:db:selfTest', {})) as SelfTestResult;
+  }
+
+  async saveModuleState(input: ModuleSnapshotInput): Promise<ModuleSnapshotRecord> {
+    return (await this.bridge.repoInvoke('zinc:db:saveModuleState', input)) as ModuleSnapshotRecord;
+  }
+
+  async getModuleState(storageKey: string): Promise<ModuleSnapshotRecord | null> {
+    return (await this.bridge.repoInvoke('zinc:db:getModuleState', {
+      storageKey,
+    })) as ModuleSnapshotRecord | null;
+  }
+
+  async listModuleStates(): Promise<ModuleSnapshotRecord[]> {
+    return (await this.bridge.repoInvoke('zinc:db:listModuleStates', {})) as ModuleSnapshotRecord[];
+  }
+
+  async deleteModuleState(storageKey: string): Promise<boolean> {
+    return (await this.bridge.repoInvoke('zinc:db:deleteModuleState', {
+      storageKey,
+    })) as boolean;
+  }
+
+  async createSafetySnapshotFile(
+    label?: string
+  ): Promise<{ ok: boolean; filePath?: string; error?: string }> {
+    return (await this.bridge.repoInvoke('zinc:db:createSafetySnapshotFile', {
+      label,
+    })) as { ok: boolean; filePath?: string; error?: string };
+  }
+
+  async restoreSafetySnapshotFile(filePath: string): Promise<{ ok: boolean; error?: string }> {
+    return (await this.bridge.repoInvoke('zinc:db:restoreSafetySnapshotFile', {
+      filePath,
+    })) as { ok: boolean; error?: string };
+  }
+
+  async recordMigrationAudit(entry: Omit<MigrationAuditRecord, 'id' | 'executed_em'>): Promise<void> {
+    await this.bridge.repoInvoke('zinc:db:recordMigrationAudit', entry);
   }
 }

@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal, type LocalDate } from '../../shared/utils/dates';
 import type { Cents } from '../../shared/utils/money';
@@ -185,3 +190,7 @@ export const useLoyaltyStore = create<LoyaltyStoreState>((set, get) => ({
     set(next);
   },
 }));
+
+registerStoreRehydrator(LOYALTY_STORAGE_KEY, () => {
+  useLoyaltyStore.setState(loadState());
+});

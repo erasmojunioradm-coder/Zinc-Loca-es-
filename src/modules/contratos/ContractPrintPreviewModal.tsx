@@ -185,6 +185,7 @@ export const ContractPrintPreviewModal: React.FC<{
     const res = await openOrDownloadSignedAttachment(doc.arquivoExternoStorageKey, {
       fileName: doc.arquivoExternoNome,
       mimeType: doc.arquivoExternoMimeType,
+      expectedSha256: doc.arquivoExternoSha256,
     });
     if (!res.ok) {
       onNotify(res.error || 'Não foi possível abrir o arquivo anexado.', 'warning');

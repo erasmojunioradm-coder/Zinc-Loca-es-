@@ -22,10 +22,17 @@ export const ZINC_MIGRATIONS: MigrationDef[] = [
     tableCount: ZINC_TABLES.length,
   },
   {
-    version: ZINC_SCHEMA_VERSION,
+    version: 2,
     name: '002_tema_claro_padrao',
     description:
       'Define o tema claro (light) como padrão inicial nas configurações visuais e migra instalações antigas que nunca alteraram o tema manualmente.',
+    tableCount: ZINC_TABLES.length,
+  },
+  {
+    version: ZINC_SCHEMA_VERSION,
+    name: '003_migracao_estados_sqlite',
+    description:
+      'Cria as estruturas transacionais de estados de módulos (module_snapshots) e auditoria de paridade para operar o ZiNC diretamente no SQLite/IndexedDB com idempotência e rollback.',
     tableCount: ZINC_TABLES.length,
   },
 ];

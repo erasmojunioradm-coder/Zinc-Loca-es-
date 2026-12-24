@@ -4,13 +4,16 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Inbox,
   Info,
   MessageCircle,
   Plus,
+  RefreshCw,
   Send,
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  UserPlus,
   Zap,
 } from 'lucide-react';
 import {
@@ -46,6 +49,7 @@ import {
 
 const WA_TABS = [
   'Hoje',
+  'Caixa de entrada',
   'Funil',
   'Conversas',
   'Modelos',
@@ -76,6 +80,7 @@ export const WhatsAppView: React.FC<{
     automations,
     notes,
     dispatchLogs,
+    inboxMessages,
     quietHoursStart,
     quietHoursEnd,
     dailyLimit,
@@ -90,6 +95,10 @@ export const WhatsAppView: React.FC<{
     convertFunnelCardToRental,
     toggleAutomation,
     addConversationNote,
+    markInboxRead,
+    replyToInboxMessage,
+    convertInboxToFunnelLead,
+    syncOfficialInbox,
     exportQuickRepliesText,
     buildTeamDailyScript,
   } = useWhatsAppStore();
@@ -118,8 +127,11 @@ export const WhatsAppView: React.FC<{
   const [noteText, setNoteText] = useState('');
   const [noteNext, setNoteNext] = useState('');
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [syncingInbox, setSyncingInbox] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [serverStatus, setServerStatus] = useState<OfficialServerStatus>({
     configured: false,
+    webhookConfigured: false,
     apiVersion: 'v21.0',
     phoneNumberIdMasked: null,
   });
@@ -143,10 +155,11 @@ export const WhatsAppView: React.FC<{
     void officialWhatsAppProvider.checkServerStatus().then((status) => {
       if (active) setServerStatus(status);
     });
+    void syncOfficialInbox().catch(() => {});
     return () => {
       active = false;
     };
-  }, [providerMode]);
+  }, [providerMode, syncOfficialInbox]);
 
   const activeProvider = getWhatsAppProvider(providerMode);
   const pendingCount = queue.filter((q) => q.status === 'pendente').length;
@@ -415,6 +428,153 @@ export const WhatsAppView: React.FC<{
         </ZincCard>
       )}
 
+      {/* CAIXA DE ENTRADA (WEBHOOK ETAPA B) */}
+      {tab === 'Caixa de entrada' && (
+        <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
+          <div className="flex items-center justify-between gap-3 shrink-0 flex-wrap">
+            <div>
+              <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
+                Caixa de Entrada Webhook (Meta Cloud API)
+              </h3>
+              <p className="text-[0.72rem] text-[#526082]">
+                Mensagens recebidas via <code>/api/whatsapp/webhook</code> com assinatura HMAC-SHA256 verificada no servidor.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <ZincStatusTag
+                label={serverStatus.webhookConfigured ? 'Webhook ativo (.env)' : 'Webhook em espera (.env)'}
+                bg={serverStatus.webhookConfigured ? '#E7F8EE' : '#FEF3C7'}
+                color={serverStatus.webhookConfigured ? '#15803D' : '#92400E'}
+              />
+              <ZincButton
+                size="sm"
+                variant="secondary"
+                disabled={syncingInbox}
+                onClick={() => {
+                  setSyncingInbox(true);
+                  void syncOfficialInbox()
+                    .then((res) => {
+                      if (res.ok) {
+                        onNotify(
+                          res.newCount > 0
+                            ? `${res.newCount} nova(s) mensagem(ns) recebida(s).`
+                            : 'Caixa de entrada sincronizada.',
+                          res.newCount > 0 ? 'success' : 'info'
+                        );
+                      } else {
+                        onNotify('Servidor HTTP de webhook não detectado (use o modo Web/Express com .env).', 'info');
+                      }
+                    })
+                    .finally(() => setSyncingInbox(false));
+                }}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncingInbox ? 'animate-spin' : ''}`} />
+                Sincronizar mensagens
+              </ZincButton>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl">
+            {inboxMessages.length === 0 ? (
+              <div className="p-8 text-center space-y-2 text-[0.8rem] text-[#526082]">
+                <Inbox className="w-7 h-7 mx-auto text-[#94A3B8]" />
+                <p className="font-semibold text-[#0E1A3B]">Nenhuma mensagem recebida no webhook ainda</p>
+                <p className="text-[0.73rem]">
+                  Configure <code>WHATSAPP_WEBHOOK_VERIFY_TOKEN</code> e <code>WHATSAPP_APP_SECRET</code> conforme <code>docs/COMO_LIGAR_WHATSAPP_API.md</code> para receber mensagens diretamente aqui.
+                </p>
+              </div>
+            ) : (
+              inboxMessages.map((msg) => {
+                const draft = replyDrafts[msg.id] ?? '';
+                const matchedCustomer = activeCustomers.find(
+                  (c) => c.telefone.replace(/\D/g, '').endsWith(msg.fromPhone.replace(/\D/g, '').slice(-8))
+                );
+                return (
+                  <div key={msg.id} className="p-4 space-y-2.5 bg-white">
+                    <div className="flex items-start justify-between gap-3 flex-wrap">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-[0.84rem] text-[#0E1A3B]">
+                            {matchedCustomer?.nome || msg.contactName}
+                          </span>
+                          <span className="text-[0.72rem] text-[#64748B] font-mono tabular-nums">
+                            {msg.fromPhone} · {msg.timestampIso.slice(0, 16).replace('T', ' ')}
+                          </span>
+                          {!msg.read && (
+                            <ZincStatusTag label="Nova" bg="#E8EEFC" color="#163BB8" />
+                          )}
+                          {msg.replied && (
+                            <ZincStatusTag label="Respondida" bg="#E7F8EE" color="#15803D" />
+                          )}
+                        </div>
+                        <p className="text-[0.8rem] text-[#1E293B] mt-1">{msg.text}</p>
+                        {msg.replyText && (
+                          <p className="text-[0.73rem] text-[#15803D] mt-1">
+                            <strong>Sua resposta:</strong> {msg.replyText}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {!msg.read && (
+                          <ZincButton size="sm" variant="secondary" onClick={() => markInboxRead(msg.id)}>
+                            Marcar lida
+                          </ZincButton>
+                        )}
+                        {!msg.linkedLeadId ? (
+                          <ZincButton
+                            size="sm"
+                            variant="gold"
+                            onClick={() => {
+                              const lead = convertInboxToFunnelLead(msg.id, actorName);
+                              if (lead) {
+                                onNotify(`Lead "${lead.contatoNome}" adicionado na coluna Novo contato do Funil!`, 'success');
+                              }
+                            }}
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            Criar lead no Funil
+                          </ZincButton>
+                        ) : (
+                          <ZincStatusTag label="No Funil" bg="#E8EEFC" color="#163BB8" />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={draft}
+                        onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [msg.id]: e.target.value }))}
+                        placeholder="Responder rapidamente para este cliente..."
+                        className="flex-1 rounded-lg border border-[#CED8EC] bg-[#F8FAFF] px-3 py-1.5 text-[0.76rem] text-[#0E1A3B] focus:bg-white focus:border-[#163BB8] focus:outline-none"
+                      />
+                      <ZincButton
+                        size="sm"
+                        variant="primary"
+                        onClick={() => {
+                          void replyToInboxMessage(msg.id, draft).then((res) => {
+                            if (res.ok) {
+                              setReplyDrafts((prev) => ({ ...prev, [msg.id]: '' }));
+                              onNotify(res.message, 'success');
+                            } else {
+                              onNotify(res.message, 'warning');
+                            }
+                          });
+                        }}
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        Responder
+                      </ZincButton>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </ZincCard>
+      )}
+
       {/* FUNIL KANBAN */}
       {tab === 'Funil' && (
         <div className="flex-1 min-h-0 grid grid-cols-6 gap-2 overflow-hidden">
@@ -646,20 +806,27 @@ export const WhatsAppView: React.FC<{
             </div>
 
             <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 space-y-1.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="font-bold text-[#0E1A3B]">Status no servidor (/api/whatsapp/status)</span>
-                <ZincStatusTag
-                  label={serverStatus.configured ? 'Configurada no servidor' : 'Aguardando variáveis .env'}
-                  bg={serverStatus.configured ? '#E7F8EE' : '#FEF3C7'}
-                  color={serverStatus.configured ? '#15803D' : '#92400E'}
-                />
+                <div className="flex items-center gap-1.5">
+                  <ZincStatusTag
+                    label={serverStatus.configured ? 'Envio configurado' : 'Envio em espera (.env)'}
+                    bg={serverStatus.configured ? '#E7F8EE' : '#FEF3C7'}
+                    color={serverStatus.configured ? '#15803D' : '#92400E'}
+                  />
+                  <ZincStatusTag
+                    label={serverStatus.webhookConfigured ? 'Webhook ativo' : 'Webhook em espera'}
+                    bg={serverStatus.webhookConfigured ? '#E7F8EE' : '#FEF3C7'}
+                    color={serverStatus.webhookConfigured ? '#15803D' : '#92400E'}
+                  />
+                </div>
               </div>
               <p className="text-[0.72rem] text-[#2E3D66]">
                 Versão Graph API: <strong>{serverStatus.apiVersion}</strong>
                 {serverStatus.phoneNumberIdMasked ? ` · Phone ID: ${serverStatus.phoneNumberIdMasked}` : ''}
               </p>
               <p className="text-[0.7rem] text-[#526082]">
-                Por segurança, tokens e credenciais da Meta (<code>WHATSAPP_PHONE_NUMBER_ID</code> e <code>WHATSAPP_ACCESS_TOKEN</code>) ficam apenas nas variáveis de ambiente do servidor e nunca no navegador.
+                Por segurança, tokens e credenciais da Meta (<code>WHATSAPP_PHONE_NUMBER_ID</code>, <code>WHATSAPP_ACCESS_TOKEN</code>, <code>WHATSAPP_WEBHOOK_VERIFY_TOKEN</code> e <code>WHATSAPP_APP_SECRET</code>) ficam apenas nas variáveis de ambiente do servidor. Veja o passo a passo em <code>docs/COMO_LIGAR_WHATSAPP_API.md</code>.
               </p>
             </div>
           </ZincCard>

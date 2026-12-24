@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { DEFAULT_CALC_RATIOS } from './calculatorEngine';
@@ -127,3 +132,7 @@ export const useCalculatorStore = create<CalculatorStoreState>((set) => ({
       return next;
     }),
 }));
+
+registerStoreRehydrator(CALCULATOR_STORAGE_KEY, () => {
+  useCalculatorStore.setState(loadState());
+});

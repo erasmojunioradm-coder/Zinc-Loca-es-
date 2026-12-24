@@ -4,6 +4,7 @@ import {
   Calendar,
   Check,
   CheckCheck,
+  HelpCircle,
   LogOut,
   Minus,
   Search,
@@ -27,6 +28,7 @@ interface TopBarProps {
   onSwitchUser?: () => void;
   onOpenQuickCheck: () => void;
   onOpenGlobalSearch: () => void;
+  onOpenHelp?: () => void;
   onWindowAction: (action: 'minimize' | 'maximize' | 'close') => void;
 }
 
@@ -58,6 +60,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSwitchUser,
   onOpenQuickCheck,
   onOpenGlobalSearch,
+  onOpenHelp,
   onWindowAction,
 }) => {
   const [clock, setClock] = useState(() => formatClock(new Date()));
@@ -92,17 +95,17 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [alerts, filter]);
 
   return (
-    <header className="zinc-titlebar-drag relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#DCE3F2]/80 px-5 flex items-center justify-between gap-4 select-none zinc-no-print">
+    <header className="zinc-titlebar-drag relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#DCE3F2]/80 px-3.5 2xl:px-5 flex items-center justify-between gap-2.5 2xl:gap-4 select-none zinc-no-print">
       {/* Left: user greeting + quick switch */}
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="w-[2.5rem] h-[2.5rem] rounded-full bg-[#E8EEFC] border border-[#CFDCF8] flex items-center justify-center shrink-0">
-          <User className="w-[1.25rem] h-[1.25rem] text-[#163BB8]" strokeWidth={2} />
+      <div className="flex items-center gap-2.5 2xl:gap-3 min-w-0 flex-1">
+        <div className="w-[2.4rem] h-[2.4rem] rounded-full bg-[#E8EEFC] border border-[#CFDCF8] flex items-center justify-center shrink-0">
+          <User className="w-[1.2rem] h-[1.2rem] text-[#163BB8]" strokeWidth={2} />
         </div>
         <div className="min-w-0 leading-tight">
-          <p className="text-[0.92rem] font-bold text-[#0E1A3B] truncate">
+          <p className="text-[0.94rem] font-bold text-[#0E1A3B] truncate">
             Olá, {userName}!
           </p>
-          <p className="text-[0.74rem] text-[#526082] truncate">
+          <p className="text-[0.76rem] text-[#526082] truncate">
             {roleLabel ? `${roleLabel} · ` : ''}Seja bem-vindo ao seu sistema de locações.
           </p>
         </div>
@@ -111,25 +114,26 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={onSwitchUser}
             title="Trocar usuário"
-            className="zinc-titlebar-no-drag ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F5F8FE] hover:bg-[#E8EEFC] text-[#163BB8] text-[0.72rem] font-semibold border border-[#D4E0FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="zinc-titlebar-no-drag ml-0.5 inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1 rounded-lg bg-[#F5F8FE] hover:bg-[#E8EEFC] text-[#163BB8] text-[0.74rem] font-semibold border border-[#D4E0FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <LogOut className="w-3 h-3" />
-            Trocar usuário
+            <span>Trocar</span>
+            <span className="hidden 2xl:inline">usuário</span>
           </button>
         )}
       </div>
 
       {/* Right: actions, alerts, clock, and frameless window controls */}
-      <div className="zinc-titlebar-no-drag flex items-center gap-2.5 shrink-0">
+      <div className="zinc-titlebar-no-drag flex items-center gap-1.5 2xl:gap-2.5 shrink-0">
         <button
           type="button"
           onClick={onOpenQuickCheck}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF3FE] hover:bg-[#D7E2FA] text-[#163BB8] text-[0.78rem] font-semibold border border-[#D4E0FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
+          className="inline-flex items-center gap-1.5 px-2.5 2xl:px-3 py-1.5 rounded-lg bg-[#EEF3FE] hover:bg-[#D7E2FA] text-[#163BB8] text-[0.8rem] font-semibold border border-[#D4E0FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
           title="Consulta rápida de disponibilidade (F2)"
         >
           <Zap className="w-3.5 h-3.5" />
           <span>Consulta rápida</span>
-          <kbd className="text-[0.66rem] px-1.5 py-0.5 rounded bg-white text-[#526082] border border-[#D4E0FA] font-mono">
+          <kbd className="text-[0.68rem] px-1.5 py-0.5 rounded bg-white text-[#526082] border border-[#D4E0FA] font-mono">
             F2
           </kbd>
         </button>
@@ -137,15 +141,32 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onOpenGlobalSearch}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#F3F6FC] text-[#2E3D66] text-[0.78rem] font-semibold border border-[#D5DEEF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
+          className="inline-flex items-center gap-1.5 px-2.5 2xl:px-3 py-1.5 rounded-lg bg-white hover:bg-[#F3F6FC] text-[#2E3D66] text-[0.8rem] font-semibold border border-[#D5DEEF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
           title="Buscar em tudo (Ctrl+K)"
         >
           <Search className="w-3.5 h-3.5" />
-          <span>Buscar em tudo</span>
-          <kbd className="text-[0.66rem] px-1.5 py-0.5 rounded bg-[#EEF3FA] text-[#526082] border border-[#D5DEEF] font-mono">
+          <span>Buscar</span>
+          <span className="hidden 2xl:inline">em tudo</span>
+          <kbd className="text-[0.68rem] px-1.5 py-0.5 rounded bg-[#EEF3FA] text-[#526082] border border-[#D5DEEF] font-mono">
             Ctrl+K
           </kbd>
         </button>
+
+        {onOpenHelp && (
+          <button
+            type="button"
+            onClick={onOpenHelp}
+            aria-label="Central de Ajuda e Modo Treinamento (F1)"
+            title="Ajuda offline, roteiro e modo treinamento (F1)"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#F3F6FC] text-[#2E3D66] text-[0.8rem] font-semibold border border-[#D5DEEF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
+          >
+            <HelpCircle className="w-3.5 h-3.5 text-[#163BB8]" />
+            <span>Ajuda</span>
+            <kbd className="text-[0.68rem] px-1.5 py-0.5 rounded bg-[#EEF3FA] text-[#526082] border border-[#D5DEEF] font-mono">
+              F1
+            </kbd>
+          </button>
+        )}
 
         {/* Live Notification Bell Alert Center */}
         <div className="relative">
@@ -157,7 +178,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             <Bell className="w-[1.15rem] h-[1.15rem]" />
             {unreadCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[1rem] h-[1rem] px-0.5 rounded-full bg-[#DC2626] text-white text-[0.62rem] font-bold flex items-center justify-center zinc-tabular">
+              <span className="absolute top-0.5 right-0.5 min-w-[1.05rem] h-[1.05rem] px-0.5 rounded-full bg-[#DC2626] text-white text-[0.66rem] font-bold flex items-center justify-center zinc-tabular">
                 {unreadCount}
               </span>
             )}
@@ -281,11 +302,11 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="w-px h-7 bg-[#DCE3F2] mx-0.5" aria-hidden="true" />
 
         {/* Live date & time */}
-        <div className="flex items-center gap-2 text-[#0E1A3B] shrink-0">
+        <div className="flex items-center gap-1.5 2xl:gap-2 text-[#0E1A3B] shrink-0">
           <Calendar className="w-[1.05rem] h-[1.05rem] text-[#163BB8]" />
           <div className="leading-tight">
-            <p className="text-[0.78rem] font-bold zinc-tabular">{clock.dateStr}</p>
-            <p className="text-[0.68rem] text-[#526082] zinc-tabular">{clock.subStr}</p>
+            <p className="text-[0.8rem] font-bold zinc-tabular">{clock.dateStr}</p>
+            <p className="text-[0.7rem] text-[#526082] zinc-tabular">{clock.subStr}</p>
           </div>
         </div>
 

@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
@@ -17,8 +22,10 @@ import type {
   FunnelStage,
   QueueStatus,
   WhatsAppDispatchLog,
+  WhatsAppInboxMessage,
   WhatsAppProviderMode,
   WhatsAppQueueItem,
+  WhatsAppStatusUpdate,
   WhatsAppTemplate,
 } from './types';
 import {
@@ -37,6 +44,7 @@ interface PersistedWaState {
   automations: AutomationRule[];
   notes: ConversationNote[];
   dispatchLogs: WhatsAppDispatchLog[];
+  inboxMessages: WhatsAppInboxMessage[];
   quietHoursStart: string;
   quietHoursEnd: string;
   dailyLimit: number;
@@ -221,6 +229,7 @@ function loadState(): PersistedWaState {
       automations: [],
       notes: [],
       dispatchLogs: [],
+      inboxMessages: [],
       quietHoursStart: '21:00',
       quietHoursEnd: '08:00',
       dailyLimit: 80,
@@ -237,6 +246,7 @@ function loadState(): PersistedWaState {
       automations: parsed.automations ?? DEFAULT_AUTOMATIONS,
       notes: parsed.notes ?? DEFAULT_NOTES,
       dispatchLogs: Array.isArray(parsed.dispatchLogs) ? parsed.dispatchLogs : [],
+      inboxMessages: Array.isArray(parsed.inboxMessages) ? parsed.inboxMessages : [],
       quietHoursStart: parsed.quietHoursStart ?? '21:00',
       quietHoursEnd: parsed.quietHoursEnd ?? '08:00',
       dailyLimit: typeof parsed.dailyLimit === 'number' && parsed.dailyLimit > 0 ? parsed.dailyLimit : 80,
@@ -251,6 +261,7 @@ function loadState(): PersistedWaState {
     automations: DEFAULT_AUTOMATIONS,
     notes: DEFAULT_NOTES,
     dispatchLogs: [],
+    inboxMessages: [],
     quietHoursStart: '21:00',
     quietHoursEnd: '08:00',
     dailyLimit: 80,
@@ -267,6 +278,7 @@ function saveState(state: PersistedWaState): void {
     automations: state.automations,
     notes: state.notes,
     dispatchLogs: state.dispatchLogs,
+    inboxMessages: state.inboxMessages,
     quietHoursStart: state.quietHoursStart,
     quietHoursEnd: state.quietHoursEnd,
     dailyLimit: state.dailyLimit,
@@ -330,6 +342,14 @@ export interface WhatsAppStoreState extends PersistedWaState {
   ) => ConvertFunnelCardResult;
   toggleAutomation: (id: string) => void;
   addConversationNote: (clienteNome: string, resumo: string, proximoPasso: string) => void;
+  ingestInboxMessages: (
+    messages: Array<Omit<WhatsAppInboxMessage, 'read'>>,
+    statusUpdates?: WhatsAppStatusUpdate[]
+  ) => number;
+  markInboxRead: (id: string) => void;
+  replyToInboxMessage: (id: string, replyText: string) => Promise<DispatchItemResult>;
+  convertInboxToFunnelLead: (id: string, responsibleName: string) => FunnelCard | null;
+  syncOfficialInbox: () => Promise<{ ok: boolean; newCount: number; webhookConfigured: boolean }>;
   exportQuickRepliesText: () => string;
   buildTeamDailyScript: () => string;
   resetDemoWhatsApp: () => void;
@@ -786,6 +806,192 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
     });
   },
 
+  ingestInboxMessages: (incoming, statusUpdates) => {
+    let added = 0;
+    set((state) => {
+      const existingExt = new Set(state.inboxMessages.map((m) => m.externalMessageId));
+      const newRows: WhatsAppInboxMessage[] = [];
+      for (const msg of incoming) {
+        if (!msg.externalMessageId || existingExt.has(msg.externalMessageId)) continue;
+        existingExt.add(msg.externalMessageId);
+        newRows.push({
+          ...msg,
+          read: false,
+        });
+        added += 1;
+      }
+
+      let updatedLogs = state.dispatchLogs;
+      if (statusUpdates && statusUpdates.length > 0) {
+        const statusByExt = new Map(statusUpdates.map((s) => [s.externalMessageId, s]));
+        updatedLogs = state.dispatchLogs.map((log) => {
+          const upd = log.externalMessageId ? statusByExt.get(log.externalMessageId) : undefined;
+          if (!upd) return log;
+          const label =
+            upd.status === 'read'
+              ? 'Lida pelo cliente'
+              : upd.status === 'delivered'
+                ? 'Entregue ao WhatsApp'
+                : upd.status === 'failed'
+                  ? 'Falha na entrega Meta'
+                  : 'Enviada pela Meta';
+          return {
+            ...log,
+            detail: `${label} (${upd.timestampIso.slice(11, 16)})`,
+          };
+        });
+      }
+
+      const next = {
+        ...state,
+        inboxMessages: [...newRows, ...state.inboxMessages].slice(0, 500),
+        dispatchLogs: updatedLogs,
+      };
+      saveState(next);
+      return next;
+    });
+    return added;
+  },
+
+  markInboxRead: (id) => {
+    set((state) => {
+      const next = {
+        ...state,
+        inboxMessages: state.inboxMessages.map((m) => (m.id === id ? { ...m, read: true } : m)),
+      };
+      saveState(next);
+      return next;
+    });
+  },
+
+  replyToInboxMessage: async (id, replyText) => {
+    const state = get();
+    const msg = state.inboxMessages.find((m) => m.id === id);
+    const cleanReply = replyText.trim();
+    if (!msg || !cleanReply) {
+      return { ok: false, status: 'falha', message: 'Digite uma resposta antes de enviar.' };
+    }
+
+    const policy = evaluateDispatchPolicy({
+      phone: msg.fromPhone,
+      quietHoursStart: state.quietHoursStart,
+      quietHoursEnd: state.quietHoursEnd,
+      sentTodayCount: countDispatchesOnDate(state.dispatchLogs),
+      dailyLimit: state.dailyLimit,
+      bypassSchedule: state.providerMode === 'wa_me_link',
+    });
+
+    if (!policy.allowed) {
+      return {
+        ok: false,
+        status: 'bloqueado_regra',
+        message: policy.reason || 'Resposta bloqueada por regra de segurança.',
+      };
+    }
+
+    const nowStamp = new Date().toLocaleString('pt-BR');
+    let res: DispatchItemResult;
+    if (state.providerMode === 'official_api') {
+      const apiRes = await officialWhatsAppProvider.sendMessage({
+        phone: msg.fromPhone,
+        message: cleanReply,
+      });
+      res = apiRes.ok
+        ? {
+            ok: true,
+            status: 'enviado_api',
+            message: `Resposta enviada pela API Oficial para ${msg.contactName}.`,
+            externalMessageId: apiRes.messageId,
+          }
+        : {
+            ok: true,
+            status: 'aberto_link',
+            message: `API indisponível (${apiRes.error || 'sem .env'}). Link wa.me preparado.`,
+            fallbackUrl: apiRes.fallbackUrl,
+          };
+    } else {
+      res = {
+        ok: true,
+        status: 'aberto_link',
+        message: `Link wa.me preparado para responder ${msg.contactName}.`,
+        fallbackUrl: defaultWhatsAppProvider.buildSendUrl(msg.fromPhone, cleanReply),
+      };
+    }
+
+    const log: WhatsAppDispatchLog = {
+      id: `walog-${generateId().slice(0, 6)}`,
+      timestamp: toLocalDatePrefix(new Date()) + ' ' + nowStamp.slice(-8),
+      clienteNome: msg.contactName,
+      telefone: msg.fromPhone,
+      categoria: 'manual',
+      resumoMensagem: cleanReply.slice(0, 80),
+      providerKind: state.providerMode,
+      status: res.status,
+      externalMessageId: res.externalMessageId,
+      detail: res.message,
+    };
+
+    set((cur) => {
+      const next = {
+        ...cur,
+        inboxMessages: cur.inboxMessages.map((item) =>
+          item.id === id
+            ? { ...item, read: true, replied: true, replyText: cleanReply }
+            : item
+        ),
+        dispatchLogs: [log, ...cur.dispatchLogs].slice(0, 200),
+      };
+      saveState(next);
+      return next;
+    });
+
+    return res;
+  },
+
+  convertInboxToFunnelLead: (id, responsibleName) => {
+    const state = get();
+    const msg = state.inboxMessages.find((m) => m.id === id);
+    if (!msg) return null;
+    if (msg.linkedLeadId) {
+      return state.funnel.find((f) => f.id === msg.linkedLeadId) ?? null;
+    }
+
+    const lead: FunnelCard = {
+      id: `fn-${generateId().slice(0, 6)}`,
+      contatoNome: msg.contactName || msg.fromPhone,
+      contatoTelefone: msg.fromPhone,
+      eventoTipo: 'Novo atendimento WhatsApp',
+      dataPretendida: addDaysLocal(toLocalDatePrefix(new Date()), 30),
+      convidados: 50,
+      valorEstimadoCents: 0,
+      origem: 'WhatsApp',
+      responsavel: responsibleName || 'Equipe',
+      stage: 'novo',
+    };
+
+    set((cur) => {
+      const next = {
+        ...cur,
+        funnel: [lead, ...cur.funnel],
+        inboxMessages: cur.inboxMessages.map((item) =>
+          item.id === id ? { ...item, read: true, linkedLeadId: lead.id } : item
+        ),
+      };
+      saveState(next);
+      return next;
+    });
+    return lead;
+  },
+
+  syncOfficialInbox: async () => {
+    const res = await officialWhatsAppProvider.fetchInbox();
+    if (!res.ok) {
+      return { ok: false, newCount: 0, webhookConfigured: res.webhookConfigured };
+    }
+    const newCount = get().ingestInboxMessages(res.messages, res.statusUpdates);
+    return { ok: true, newCount, webhookConfigured: res.webhookConfigured };
+  },
+
   exportQuickRepliesText: () =>
     get()
       .templates.map((t) => `[/${t.categoria.toLowerCase().replace(/\s+/g, '-')}] ${t.titulo}:\n${t.conteudo}`)
@@ -811,6 +1017,7 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
       automations: DEFAULT_AUTOMATIONS,
       notes: DEFAULT_NOTES,
       dispatchLogs: [],
+      inboxMessages: [],
       quietHoursStart: '21:00',
       quietHoursEnd: '08:00',
       dailyLimit: 80,
@@ -820,3 +1027,7 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
     set(fresh);
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useWhatsAppStore.setState(loadState());
+});

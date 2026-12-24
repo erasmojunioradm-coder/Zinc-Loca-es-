@@ -1,6 +1,12 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
+import type { LocalDate } from '../../shared/utils/dates';
 import type { CustomAgendaEntry } from './types';
 
 const STORAGE_KEY = 'zinc_agenda_v1';
@@ -50,6 +56,7 @@ function saveAgenda(state: PersistedAgendaState): void {
 
 export interface AgendaStoreState extends PersistedAgendaState {
   addCustomEntry: (entry: Omit<CustomAgendaEntry, 'id'>) => void;
+  updateCustomEntryDate: (id: string, nextDate: LocalDate) => boolean;
   setDailyCapacityLimit: (limit: number) => void;
   resetDemoAgenda: () => void;
 }
@@ -70,6 +77,25 @@ export const useAgendaStore = create<AgendaStoreState>((set) => ({
     });
   },
 
+  updateCustomEntryDate: (id, nextDate) => {
+    let found = false;
+    set((state) => {
+      const nextEntries = state.customEntries.map((c) => {
+        if (c.id !== id) return c;
+        found = true;
+        return { ...c, date: nextDate };
+      });
+      if (!found) return state;
+      const next: PersistedAgendaState = {
+        ...state,
+        customEntries: nextEntries,
+      };
+      saveAgenda(next);
+      return next;
+    });
+    return found;
+  },
+
   setDailyCapacityLimit: (limit) => {
     set((state) => {
       const next = { ...state, dailyCapacityLimit: Math.max(1, limit) };
@@ -84,3 +110,7 @@ export const useAgendaStore = create<AgendaStoreState>((set) => ({
     set(fresh);
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useAgendaStore.setState(loadAgenda());
+});

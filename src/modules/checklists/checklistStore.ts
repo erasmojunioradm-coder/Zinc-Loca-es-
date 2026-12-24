@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { DEFAULT_CHECKLIST_TEMPLATES } from './checklistEngine';
@@ -206,3 +211,7 @@ export const useChecklistsStore = create<ChecklistsStoreState>((set) => ({
       return next;
     }),
 }));
+
+registerStoreRehydrator(CHECKLISTS_STORAGE_KEY, () => {
+  useChecklistsStore.setState(loadState());
+});

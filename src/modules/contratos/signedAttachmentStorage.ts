@@ -248,9 +248,30 @@ export async function saveSignedAttachment(input: {
   return { ok: true, storageKey: safeKey, sha256, sizeBytes: entry.sizeBytes };
 }
 
+function verifyAttachmentIntegrity(
+  attachment: StoredSignedAttachment,
+  expectedSha256?: string
+): { ok: boolean; attachment?: StoredSignedAttachment; error?: string } {
+  const actualSha256 = sha256HexBytesSync(attachment.bytes);
+  const normalized: StoredSignedAttachment = {
+    ...attachment,
+    sizeBytes: attachment.bytes.byteLength,
+    sha256: actualSha256,
+  };
+  const expected = expectedSha256?.trim().toLowerCase();
+  if (expected && actualSha256.toLowerCase() !== expected) {
+    return {
+      ok: false,
+      error:
+        'Alerta de integridade: o arquivo assinado foi modificado fora do ZiNC (SHA-256 divergente). Anexe novamente ou restaure de um backup válido.',
+    };
+  }
+  return { ok: true, attachment: normalized };
+}
+
 export async function readSignedAttachment(
   storageKey: string,
-  metaFallback?: { fileName?: string; mimeType?: string }
+  metaFallback?: { fileName?: string; mimeType?: string; expectedSha256?: string }
 ): Promise<{ ok: boolean; attachment?: StoredSignedAttachment; error?: string }> {
   const safeKey = sanitizeStorageKey(storageKey);
   if (!safeKey) return { ok: false, error: 'Identificador de anexo inválido.' };
@@ -262,9 +283,8 @@ export async function readSignedAttachment(
     }
     const bytes = base64ToBytes(res.contentBase64);
     const fileName = res.fileName || metaFallback?.fileName || safeKey;
-    return {
-      ok: true,
-      attachment: {
+    return verifyAttachmentIntegrity(
+      {
         storageKey: safeKey,
         fileName,
         mimeType: res.mimeType || metaFallback?.mimeType || guessMimeTypeFromFileName(fileName),
@@ -273,14 +293,15 @@ export async function readSignedAttachment(
         savedAtIso: new Date().toISOString(),
         bytes,
       },
-    };
+      metaFallback?.expectedSha256
+    );
   }
 
   if (hasIndexedDb()) {
     try {
       const entry = await idbGet(safeKey);
       if (!entry) return { ok: false, error: 'Arquivo assinado não encontrado localmente.' };
-      return { ok: true, attachment: entry };
+      return verifyAttachmentIntegrity(entry, metaFallback?.expectedSha256);
     } catch (err) {
       return {
         ok: false,
@@ -291,7 +312,7 @@ export async function readSignedAttachment(
 
   const mem = memoryFallback.get(safeKey);
   if (!mem) return { ok: false, error: 'Arquivo assinado não encontrado.' };
-  return { ok: true, attachment: mem };
+  return verifyAttachmentIntegrity(mem, metaFallback?.expectedSha256);
 }
 
 export async function listAllSignedAttachments(): Promise<StoredSignedAttachment[]> {
@@ -325,7 +346,7 @@ export async function listAllSignedAttachments(): Promise<StoredSignedAttachment
 
 export async function openOrDownloadSignedAttachment(
   storageKey: string,
-  metaFallback?: { fileName?: string; mimeType?: string }
+  metaFallback?: { fileName?: string; mimeType?: string; expectedSha256?: string }
 ): Promise<{ ok: boolean; mode?: 'desktop_open' | 'download'; error?: string }> {
   const safeKey = sanitizeStorageKey(storageKey);
   if (!safeKey) return { ok: false, error: 'Identificador de anexo inválido.' };
@@ -334,6 +355,15 @@ export async function openOrDownloadSignedAttachment(
     typeof window !== 'undefined' &&
     typeof window.zincDesktop?.openSignedContractAttachment === 'function'
   ) {
+    if (metaFallback?.expectedSha256?.trim() && hasElectronAttachmentBridge()) {
+      const verified = await readSignedAttachment(safeKey, metaFallback);
+      if (!verified.ok) {
+        return {
+          ok: false,
+          error: verified.error || 'Falha na verificação de integridade do arquivo assinado.',
+        };
+      }
+    }
     const res = await window.zincDesktop.openSignedContractAttachment({ storageKey: safeKey });
     if (res.ok) return { ok: true, mode: 'desktop_open' };
     return { ok: false, error: res.error || 'Não foi possível abrir o arquivo assinado.' };

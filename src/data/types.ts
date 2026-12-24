@@ -50,6 +50,56 @@ export const CreateInputSchema = z.object({
   dados: z.record(z.string(), z.unknown()),
 });
 
+export type ModuleMigrationOrigin = 'localStorage' | 'sqlite' | 'dexie' | 'restore' | 'cleanup';
+
+export interface RelationalSyncRow {
+  id: string;
+  numero?: string | null;
+  criado_em?: string;
+  atualizado_em?: string;
+  criado_por?: string;
+  excluido_em?: string | null;
+  demonstracao?: boolean;
+  dados: Record<string, unknown>;
+}
+
+export interface RelationalSyncBatch {
+  table: ZincTableName;
+  rows: RelationalSyncRow[];
+}
+
+export interface ModuleSnapshotInput {
+  storageKey: string;
+  moduleLabel: string;
+  payloadJson: string;
+  recordCount: number;
+  checksumSha256: string;
+  schemaVersion: number;
+  migratedFrom: ModuleMigrationOrigin;
+  relationalSync?: RelationalSyncBatch[];
+}
+
+export interface ModuleSnapshotRecord {
+  storageKey: string;
+  moduleLabel: string;
+  payloadJson: string;
+  recordCount: number;
+  checksumSha256: string;
+  schemaVersion: number;
+  migratedFrom: ModuleMigrationOrigin;
+  atualizado_em: string;
+}
+
+export interface MigrationAuditRecord {
+  id: string;
+  migration_key: string;
+  status: 'started' | 'verified' | 'rolled_back' | 'failed';
+  parity_ok: boolean;
+  backup_path: string | null;
+  summary_json: string;
+  executed_em: string;
+}
+
 export interface ZincRepository {
   readonly mode: RuntimeMode;
   readonly engineLabel: string;
@@ -72,12 +122,25 @@ export interface ZincRepository {
   nextFriendlyNumber(prefix: string, year?: number): Promise<string>;
   runSelfTest(): Promise<SelfTestResult>;
   clearDemoRecords(): Promise<number>;
+
+  saveModuleState(input: ModuleSnapshotInput): Promise<ModuleSnapshotRecord>;
+  getModuleState(storageKey: string): Promise<ModuleSnapshotRecord | null>;
+  listModuleStates(): Promise<ModuleSnapshotRecord[]>;
+  deleteModuleState(storageKey: string): Promise<boolean>;
+  createSafetySnapshotFile?(label?: string): Promise<{ ok: boolean; filePath?: string; error?: string }>;
+  restoreSafetySnapshotFile?(filePath: string): Promise<{ ok: boolean; error?: string }>;
+  recordMigrationAudit?(entry: Omit<MigrationAuditRecord, 'id' | 'executed_em'>): Promise<void>;
 }
 
 export interface DesktopUpdateInstallPayload {
+  owner?: string;
+  repo?: string;
   downloadUrl: string;
   fileName: string;
   version: string;
+  expectedSha256?: string;
+  expectedSha512?: string;
+  useStoredToken?: boolean;
 }
 
 export interface DesktopUpdateProgress {
@@ -94,6 +157,17 @@ export interface DesktopUpdateInstallResult {
   error?: string;
 }
 
+export interface DesktopSecretStatus {
+  available: boolean;
+  hasSecret: boolean;
+  maskedHint: string;
+}
+
+export interface DesktopSecretSaveResult extends DesktopSecretStatus {
+  ok: boolean;
+  error?: string;
+}
+
 /**
  * Interface mínima exposta pelo Electron preload (window.zincDesktop).
  */
@@ -106,16 +180,45 @@ export interface ZincDesktopBridge {
   windowAction: (action: 'minimize' | 'maximize' | 'close') => Promise<void>;
   repoInvoke: (channel: string, payload: unknown) => Promise<unknown>;
   getAppInfo: () => Promise<{ version: string; platform: string; userDataPath: string }>;
-  checkDesktopUpdate?: (payload: { owner: string; repo: string }) => Promise<{
+  checkDesktopUpdate?: (payload: {
+    owner: string;
+    repo: string;
+    useStoredToken?: boolean;
+  }) => Promise<{
     status: 'up_to_date' | 'update_available' | 'error';
     currentVersion: string;
     remoteVersion?: string;
     message: string;
+    release?: {
+      tagName: string;
+      version: string;
+      publishedAtIso: string;
+      publishedAtLabel: string;
+      totalSizeBytes: number;
+      releaseNotes: string;
+      htmlUrl: string;
+      assets: Array<{
+        name: string;
+        sizeBytes: number;
+        downloadUrl: string;
+        platform: 'windows' | 'linux' | 'other';
+      }>;
+    };
   }>;
   installDesktopUpdate?: (
     payload: DesktopUpdateInstallPayload
   ) => Promise<DesktopUpdateInstallResult>;
   onUpdateProgress?: (handler: (progress: DesktopUpdateProgress) => void) => () => void;
+  setSecretToken?: (payload: {
+    key: 'github_update_token';
+    value: string;
+  }) => Promise<DesktopSecretSaveResult>;
+  getSecretTokenStatus?: (payload: {
+    key: 'github_update_token';
+  }) => Promise<DesktopSecretStatus>;
+  deleteSecretToken?: (payload: {
+    key: 'github_update_token';
+  }) => Promise<DesktopSecretStatus>;
   saveBackupToExtraFolder?: (payload: {
     targetDirectory: string;
     fileName: string;

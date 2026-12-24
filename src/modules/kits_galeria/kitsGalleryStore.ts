@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { isPlainObject, safeReadJson, safeWriteJson } from '../../shared/storage/safeLocalStorage';
+import {
+  isPlainObject,
+  registerStoreRehydrator,
+  safeReadJson,
+  safeWriteJson,
+} from '../../shared/storage/safeLocalStorage';
 import type { GalleryAlbum, GalleryPhoto, ThemeKit } from './types';
 import { DEFAULT_ALBUMS, DEFAULT_GALLERY_PHOTOS, DEFAULT_KITS } from './defaults';
 import { generateId, generateInternalCode } from '../../shared/utils/codes';
@@ -260,3 +265,7 @@ export const useKitsGalleryStore = create<KitsGalleryState>((set, get) => ({
     set(fresh);
   },
 }));
+
+registerStoreRehydrator(STORAGE_KEY, () => {
+  useKitsGalleryStore.setState(loadState());
+});

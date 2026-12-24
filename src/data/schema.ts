@@ -117,3 +117,37 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 
   return statements;
 }
+
+/**
+ * DDL adicional da Migração 003: persistência transacional completa dos módulos em SQLite
+ * (substituindo o armazenamento primário em localStorage) + auditoria de paridade Antes × Depois.
+ */
+export function buildMigration003SqliteDdl(): string[] {
+  return [
+    `
+CREATE TABLE IF NOT EXISTS module_snapshots (
+  storage_key TEXT PRIMARY KEY,
+  module_label TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  record_count INTEGER NOT NULL DEFAULT 0,
+  checksum_sha256 TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  migrated_from TEXT NOT NULL DEFAULT 'sqlite',
+  atualizado_em TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_module_snapshots_updated ON module_snapshots(atualizado_em);
+`.trim(),
+    `
+CREATE TABLE IF NOT EXISTS zinc_migrations_audit (
+  id TEXT PRIMARY KEY,
+  migration_key TEXT NOT NULL,
+  status TEXT NOT NULL,
+  parity_ok INTEGER NOT NULL DEFAULT 1,
+  backup_path TEXT,
+  summary_json TEXT NOT NULL DEFAULT '{}',
+  executed_em TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_zinc_migrations_audit_key ON zinc_migrations_audit(migration_key);
+`.trim(),
+  ];
+}

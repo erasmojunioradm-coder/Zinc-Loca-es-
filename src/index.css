@@ -41,7 +41,7 @@
 }
 
 html {
-  font-size: clamp(11px, min(calc(100vw / 104.5), calc(100vh / 58.8)), 32px);
+  font-size: clamp(13px, min(calc(100vw / 98), calc(100vh / 55)), 28px);
   font-family: var(--font-sans);
   color: var(--text-main);
   background-color: var(--bg-app);
@@ -222,17 +222,20 @@ body,
     display: none;
   }
   .zinc-compact-nav-item {
-    height: 1.85rem;
-    padding-top: 0.15rem;
-    padding-bottom: 0.15rem;
+    height: 1.66rem;
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
   }
   .zinc-compact-section {
-    margin-top: 0.5rem;
-    margin-bottom: 0.15rem;
+    padding-top: 0.3rem;
+    padding-bottom: 0.08rem;
   }
   .zinc-compact-logo-wrap {
-    padding-top: 0.25rem;
-    padding-bottom: 0.15rem;
+    padding-top: 0.15rem;
+    padding-bottom: 0.1rem;
+  }
+  .zinc-compact-logo-wrap img {
+    max-height: 7.5rem;
   }
 }
 
