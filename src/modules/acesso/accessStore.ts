@@ -39,6 +39,37 @@ import type {
   TrashItem,
 } from './types';
 import { validateAndNormalizePixKey, type PixKeyType } from '../../shared/utils/pix';
+import { getActivePermissionContext } from './permissions';
+
+function isAuthenticatedAdmin(state: {
+  users: TeamUser[];
+  currentUserId: string;
+  isAuthenticated: boolean;
+}): { ok: boolean; actorName: string } {
+  const user = state.users.find((u) => u.id === state.currentUserId && u.ativo);
+  if (!state.isAuthenticated || !user || user.papelId !== 'admin') {
+    return { ok: false, actorName: user?.nome ?? 'Não autenticado' };
+  }
+  return { ok: true, actorName: user.nome };
+}
+
+function isAuthenticatedAdminOrSelf(
+  state: {
+    users: TeamUser[];
+    currentUserId: string;
+    isAuthenticated: boolean;
+  },
+  targetUserId: string
+): { ok: boolean; actorName: string } {
+  const user = state.users.find((u) => u.id === state.currentUserId && u.ativo);
+  if (!state.isAuthenticated || !user) {
+    return { ok: false, actorName: 'Não autenticado' };
+  }
+  if (user.papelId !== 'admin' && user.id !== targetUserId) {
+    return { ok: false, actorName: user.nome };
+  }
+  return { ok: true, actorName: user.nome };
+}
 
 export interface LoginResult {
   ok: boolean;
@@ -453,6 +484,18 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   setCompany: (patch) => {
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Atualizar dados da empresa',
+          `Campos: ${Object.keys(patch).join(', ')} · Usuário: ${auth.actorName}`
+        );
+        return;
+      }
+    }
     set((s) => {
       const nextCompany = { ...s.company, ...patch };
 
@@ -636,8 +679,8 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
 
   setRentalRules: (patch) => {
     const state = get();
-    const isHeadless = state.users.length === 0 && !state.currentUserId;
-    if (!isHeadless) {
+    const { isHeadlessTest } = getActivePermissionContext();
+    if (!isHeadlessTest) {
       const user = state.users.find((u) => u.id === state.currentUserId && u.ativo);
       const role = user ? state.roles.find((r) => r.id === user.papelId) : null;
       if (!state.isAuthenticated || !user || !role?.sensitive.alterarRegrasLocacao) {
@@ -1070,7 +1113,19 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   createUser: (data) => {
-    const exists = get().users.some(
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Criar usuário',
+          `E-mail alvo: ${data.email.trim().toLowerCase()} · Usuário: ${auth.actorName}`
+        );
+        return { ok: false, error: 'Apenas Administradores autenticados podem criar usuários.' };
+      }
+    }
+    const exists = state.users.some(
       (u) => u.email.trim().toLowerCase() === data.email.trim().toLowerCase()
     );
     if (exists) {
@@ -1101,7 +1156,19 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   toggleUserActive: (id) => {
-    const { users } = get();
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Alterar status de usuário',
+          `ID alvo: ${id} · Usuário: ${auth.actorName}`
+        );
+        return { ok: false, error: 'Apenas Administradores autenticados podem ativar ou desativar usuários.' };
+      }
+    }
+    const { users } = state;
     const target = users.find((u) => u.id === id);
     if (!target) return { ok: false, error: 'Usuário não encontrado.' };
 
@@ -1122,7 +1189,19 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   deleteUserToTrash: (id) => {
-    const { users, currentUserId } = get();
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Excluir usuário',
+          `ID alvo: ${id} · Usuário: ${auth.actorName}`
+        );
+        return { ok: false, error: 'Apenas Administradores autenticados podem excluir usuários.' };
+      }
+    }
+    const { users, currentUserId } = state;
     const target = users.find((u) => u.id === id);
     if (!target) return { ok: false, error: 'Usuário não encontrado.' };
     if (target.papelId === 'admin') {
@@ -1154,10 +1233,22 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   resetUserPassword: (id, newPassword) => {
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Redefinir senha',
+          `ID alvo: ${id} · Usuário: ${auth.actorName}`
+        );
+        return { ok: false, error: 'Apenas Administradores autenticados podem redefinir senhas.' };
+      }
+    }
     if (!newPassword || newPassword.length < 6) {
       return { ok: false, error: 'A nova senha deve ter pelo menos 6 caracteres.' };
     }
-    const target = get().users.find((u) => u.id === id);
+    const target = state.users.find((u) => u.id === id);
     if (!target) {
       return { ok: false, error: 'Usuário não encontrado.' };
     }
@@ -1188,10 +1279,22 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   updateUserPin: (userId, newPin) => {
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdminOrSelf(state, userId);
+      if (!auth.ok) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Alterar PIN do PDV',
+          `ID alvo: ${userId} · Usuário: ${auth.actorName}`
+        );
+        return { ok: false, error: 'Sem permissão para alterar o PIN deste usuário.' };
+      }
+    }
     if (!/^\d{4}$/.test(newPin)) {
       return { ok: false, error: 'O PIN do PDV deve ter exatamente 4 dígitos numéricos.' };
     }
-    const target = get().users.find((u) => u.id === userId);
+    const target = state.users.find((u) => u.id === userId);
     if (!target) {
       return { ok: false, error: 'Usuário não encontrado.' };
     }
@@ -1206,8 +1309,8 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
 
   updateRoleSensitive: (roleId, patch) => {
     const state = get();
-    const isHeadless = state.users.length === 0 && !state.currentUserId;
-    if (!isHeadless) {
+    const { isHeadlessTest } = getActivePermissionContext();
+    if (!isHeadlessTest) {
       const user = state.users.find((u) => u.id === state.currentUserId && u.ativo);
       if (!state.isAuthenticated || !user || user.papelId !== 'admin') {
         state.logAudit(
