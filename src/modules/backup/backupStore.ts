@@ -52,8 +52,27 @@ import type {
 
 const STORAGE_KEY = 'zinc_backup_v1';
 
-// Nunca inclui o próprio histórico de backups dentro do snapshot para evitar recursão exponencial
-const EXCLUDED_KEYS = new Set<string>([STORAGE_KEY]);
+// Nunca inclui o próprio histórico de backups nem chaves de controle de treinamento no snapshot
+const EXCLUDED_KEYS = new Set<string>([
+  STORAGE_KEY,
+  'zinc_training_active_v1',
+  'zinc_training_real_snapshot_v1',
+  'zinc_training_checklist_v1',
+]);
+
+function isTrainingModeFlagSet(): boolean {
+  try {
+    if (isDatabaseRuntimeActive()) {
+      return getDatabaseCacheEntry('zinc_training_active_v1') === '1';
+    }
+    if (typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined') {
+      return globalThis.localStorage.getItem('zinc_training_active_v1') === '1';
+    }
+  } catch {
+    // Se não for possível ler o controle, não presume treinamento ativo
+  }
+  return false;
+}
 
 interface PersistedBackupState {
   settings: BackupSettings;
@@ -375,6 +394,7 @@ export interface BackupStoreState extends PersistedBackupState {
     reason?: BackupReason;
     password?: string;
     actorName?: string;
+    allowTrainingBackup?: boolean;
   }) => Promise<{ ok: boolean; record?: BackupRecord; zipBytes?: Uint8Array; error?: string }>;
 
   getBackupZipBytes: (backupId: string) => Uint8Array | null;
@@ -503,7 +523,26 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
 
   createFullBackup: async (input) => {
     try {
-      const reason = input?.reason ?? 'manual';
+      const trainingActive = isTrainingModeFlagSet();
+      const requestedReason = input?.reason ?? 'manual';
+      if (trainingActive) {
+        if (requestedReason === 'automatico') {
+          return {
+            ok: false,
+            error:
+              'Backup automático pausado durante o Modo Treinamento para proteger seus dados reais.',
+          };
+        }
+        if (!input?.allowTrainingBackup) {
+          return {
+            ok: false,
+            error:
+              'Backup bloqueado durante o Modo Treinamento para não misturar dados de exemplo aos seus backups reais. Saia do treinamento primeiro.',
+          };
+        }
+      }
+      const isTrainingBackup = trainingActive && Boolean(input?.allowTrainingBackup);
+      const reason: BackupReason = isTrainingBackup ? 'treinamento' : requestedReason;
       const now = new Date();
       const createdAtIso = now.toISOString();
       const { fileStamp, label } = formatBackupFileStamp(now);
@@ -533,7 +572,9 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         return { ok: false, error: check.error || 'Falha na verificação de integridade do backup.' };
       }
 
-      const fileName = `ZiNC_backup_${fileStamp}_v${ZINC_VERSION}.zip`;
+      const fileName = isTrainingBackup
+        ? `ZiNC_TREINAMENTO_backup_${fileStamp}_v${ZINC_VERSION}.zip`
+        : `ZiNC_backup_${fileStamp}_v${ZINC_VERSION}.zip`;
       const zipBytes = buildBackupZipBytes({
         fileNameBase: fileName,
         envelopeJson,
@@ -583,6 +624,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         integrityOk: true,
         sha256Prefix: checksum,
         reason,
+        ...(isTrainingBackup ? { isTrainingBackup: true } : {}),
         extraFolderSynced,
         storageMode: storedInFile ? 'file' : 'browser_legacy',
         ...(storedInFile ? { filePath: savedFilePath } : { payloadRaw: envelopeJson }),
@@ -592,7 +634,9 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       const keepLimit = Math.max(1, prevState.settings.maxKeepCount);
       const nextBackups = [record, ...prevState.backups].slice(0, keepLimit);
       const nextPersisted: PersistedBackupState = {
-        settings: { ...prevState.settings, lastBackupAtIso: createdAtIso },
+        settings: isTrainingBackup
+          ? prevState.settings
+          : { ...prevState.settings, lastBackupAtIso: createdAtIso },
         backups: nextBackups,
         skippedVersion: prevState.skippedVersion,
         snoozedDateIso: prevState.snoozedDateIso,
@@ -612,12 +656,16 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
 
       set(nextPersisted);
 
-      useAlertsStore.getState().recordBackupNow();
+      if (!isTrainingBackup) {
+        useAlertsStore.getState().recordBackupNow();
+      }
       useAccessStore
         .getState()
         .logAudit(
           'Backup',
-          'Backup completo criado e verificado',
+          isTrainingBackup
+            ? 'Backup de treinamento criado (isolado)'
+            : 'Backup completo criado e verificado',
           `${fileName} (${encrypted ? 'AES-256' : 'Padrão'}${storedInFile ? ' · Pasta' : ''}) por ${input?.actorName ?? 'Sistema'}`
         );
 
@@ -672,6 +720,13 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
   },
 
   restoreBackup: async (input) => {
+    if (isTrainingModeFlagSet()) {
+      return {
+        ok: false,
+        error:
+          'Restauração bloqueada durante o Modo Treinamento. Encerre o treinamento para restaurar backups.',
+      };
+    }
     if (isRestoreWriteLocked()) {
       return {
         ok: false,
@@ -773,6 +828,13 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
   },
 
   importExternalBackupJson: async (input) => {
+    if (isTrainingModeFlagSet()) {
+      return {
+        ok: false,
+        error:
+          'Importação bloqueada durante o Modo Treinamento. Encerre o treinamento para importar backups.',
+      };
+    }
     if (isRestoreWriteLocked()) {
       return {
         ok: false,

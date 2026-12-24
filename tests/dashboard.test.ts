@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NAV_ITEMS, type NavRouteId } from '../src/design/tokens';
 import { DEFAULT_RENTAL_RULES } from '../src/modules/acesso/defaults';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { useCustomersStore } from '../src/modules/clientes/customersStore';
 import { useStockStore } from '../src/modules/estoque/stockStore';
@@ -20,8 +21,13 @@ import { useWhatsAppStore } from '../src/modules/whatsapp/whatsappStore';
 
 describe('Painel real, Alertas e Busca Global (Prompt 17)', () => {
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     useAlertsStore.getState().resetAlertsPrefs();
     useRentalsStore.getState().resetDemoRentals();
+  });
+
+  afterEach(() => {
+    setHeadlessTestModeForTests(false);
   });
 
   it('calcula KPIs, gráficos, selos do menu e reage imediatamente a uma nova locação', () => {

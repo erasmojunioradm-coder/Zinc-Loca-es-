@@ -40,6 +40,8 @@ const STORAGE_MODULE_LABELS: Record<string, string> = {
   zinc_pdv_v1: 'PDV e Caixa',
   zinc_precificacao_v1: 'Precificação',
   zinc_salao_2d_v1: 'Layout do Salão 2D',
+  zinc_training_active_v1: 'Controle do Modo Treinamento',
+  zinc_training_real_snapshot_v1: 'Cópia de Segurança Pré-Treinamento',
   zinc_vitrine_v1: 'Vitrine',
   zinc_whatsapp_v1: 'WhatsApp',
 };

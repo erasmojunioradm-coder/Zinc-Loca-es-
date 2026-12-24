@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useAccessStore } from '../src/modules/acesso/accessStore';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import type { RentalRules } from '../src/modules/acesso/types';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { ContractPrintPreviewModal } from '../src/modules/contratos/ContractPrintPreviewModal';
@@ -102,6 +103,7 @@ describe('Tarefa 17 — Cancelamento de locação', () => {
   const initialAudit = useAccessStore.getState().auditLogs;
 
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     useRentalsStore.setState({ rentals: initialRentals });
     useContractsStore.setState({ contracts: initialContracts });
     useFinanceStore.setState({ payables: initialPayables, deposits: initialDeposits });
@@ -110,6 +112,10 @@ describe('Tarefa 17 — Cancelamento de locação', () => {
       lastAddendumError: null,
     });
     useAccessStore.setState({ auditLogs: initialAudit });
+  });
+
+  afterEach(() => {
+    setHeadlessTestModeForTests(false);
   });
 
   it('aplica faixas de retenção somente sobre o sinal, devolvendo 100% do excedente e da caução', () => {

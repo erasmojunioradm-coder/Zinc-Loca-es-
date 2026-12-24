@@ -6,6 +6,7 @@ import { DEFAULT_RENTAL_RULES, DEFAULT_ROLES } from '../src/modules/acesso/defau
 import {
   computeSuggestedReturnDate,
   hasSensitivePermission,
+  setHeadlessTestModeForTests,
   validateDiscount,
 } from '../src/modules/acesso/permissions';
 import type { RoleId, TeamUser } from '../src/modules/acesso/types';
@@ -56,6 +57,7 @@ function setActiveUser(roleId: RoleId, overrides?: Partial<TeamUser>) {
 }
 
 function resetHeadless() {
+  setHeadlessTestModeForTests(true);
   useAccessStore.setState({
     roles: DEFAULT_ROLES.map((r) => ({
       ...r,
@@ -84,6 +86,7 @@ describe('Engineering audit — Permissões sensíveis, regressões e integridad
 
   afterEach(() => {
     resetHeadless();
+    setHeadlessTestModeForTests(false);
   });
 
   it('opera em modo fail-closed quando há usuários mas nenhum está autenticado', () => {

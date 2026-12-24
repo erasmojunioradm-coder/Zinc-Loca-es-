@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useCustomersStore } from '../src/modules/clientes/customersStore';
 import {
   buildAccountantPackageData,
@@ -15,8 +16,13 @@ import type { DepositRecord, PayableItem, ReceivableItem } from '../src/modules/
 
 describe('Pacote do Contador & Fechamento Mensal (Prompt 32)', () => {
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     useCustomersStore.getState().resetDemoCustomers();
     useAccountantStore.getState().resetDemoAccountant();
+  });
+
+  afterEach(() => {
+    setHeadlessTestModeForTests(false);
   });
 
   it('consolida pacote do mês com batimento rigoroso em centavos entre faturamento, formas, clientes e DRE', () => {

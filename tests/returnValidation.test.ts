@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { useStockStore } from '../src/modules/estoque/stockStore';
 import { RentalOperationsModal } from '../src/modules/locacao/RentalOperationsModal';
@@ -30,6 +31,7 @@ describe('Tarefa 14 — Validação de quantidades e bloqueio de devolução dup
   let memory: ReturnType<typeof createMemoryStorage>;
 
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     memory = createMemoryStorage();
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
@@ -41,6 +43,7 @@ describe('Tarefa 14 — Validação de quantidades e bloqueio de devolução dup
   });
 
   afterEach(() => {
+    setHeadlessTestModeForTests(false);
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: prevStorage,

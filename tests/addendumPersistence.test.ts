@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_COMPANY_INFO, DEFAULT_RENTAL_RULES } from '../src/modules/acesso/defaults';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useBackupStore } from '../src/modules/backup/backupStore';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { useContractsStore } from '../src/modules/contratos/contractsStore';
@@ -30,6 +31,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
   let memory: ReturnType<typeof createMemoryStorage>;
 
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     memory = createMemoryStorage();
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
@@ -41,6 +43,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
   });
 
   afterEach(() => {
+    setHeadlessTestModeForTests(false);
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: prevStorage,

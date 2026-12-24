@@ -1,4 +1,5 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach } from 'vitest';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import {
   computeCatalogMetrics,
   computeEffectiveRentalUnitCents,
@@ -13,7 +14,12 @@ import { DEFAULT_CATALOG_ITEMS, DEFAULT_CATEGORIES } from '../src/modules/catalo
 
 describe('Catálogo — Produtos e Serviços (Prompt 5)', () => {
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     useCatalogStore.getState().resetDemoCatalog();
+  });
+
+  afterEach(() => {
+    setHeadlessTestModeForTests(false);
   });
 
   it('inicia com categorias de fábrica e subcategorias esperadas', () => {

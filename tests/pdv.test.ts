@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { useStockStore } from '../src/modules/estoque/stockStore';
 import { useAdvancedRentalsStore } from '../src/modules/locacao/advanced/advancedStore';
@@ -10,11 +11,16 @@ import { PdvView } from '../src/modules/pdv/PdvView';
 
 describe('PDV · Vendas, estoque e estornos (Prompts 13 e Tarefa 20)', () => {
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     useCatalogStore.getState().resetDemoCatalog();
     useRentalsStore.getState().resetDemoRentals();
     useStockStore.getState().resetDemoStock();
     useAdvancedRentalsStore.setState({ optionHolds: [], waitlist: [], addendums: [] });
     usePdvStore.getState().resetDemoPdv();
+  });
+
+  afterEach(() => {
+    setHeadlessTestModeForTests(false);
   });
 
   it('bloqueia venda com caixa fechado, gera Pix BR Code com CRC, vende dividido, estorna e fecha caixa', () => {

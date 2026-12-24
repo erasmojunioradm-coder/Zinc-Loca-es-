@@ -32,6 +32,7 @@ import {
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
+import { getActivePermissionContext } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useStockStore } from '../estoque/stockStore';
@@ -90,7 +91,7 @@ export const ReportsView: React.FC<{
     useAccessStore.getState
   );
   const { users, roles, currentUserId, isAuthenticated, company, rentalRules, logAudit } = accessState;
-  const isHeadlessTest = users.length === 0 && !currentUserId;
+  const { isHeadlessTest } = getActivePermissionContext();
   const currentUser = users.find((u) => u.id === currentUserId && u.ativo) ?? null;
   const currentRole = currentUser ? roles.find((r) => r.id === currentUser.papelId) : null;
   const canViewReports =

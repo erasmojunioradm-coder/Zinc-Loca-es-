@@ -1,15 +1,21 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { useRentalsStore } from '../src/modules/locacao/rentalsStore';
 import { usePdvStore } from '../src/modules/pdv/pdvStore';
 
 describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     useCatalogStore.getState().resetDemoCatalog();
     useRentalsStore.getState().resetDemoRentals();
     usePdvStore.getState().resetDemoPdv();
+  });
+
+  afterEach(() => {
+    setHeadlessTestModeForTests(false);
   });
 
   it('isola cada turno: vende R$ 190,50, fecha, abre com R$ 0,00 -> esperado R$ 0,00 (sem apagar vendas)', () => {

@@ -24,6 +24,7 @@ import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { maskCEP, maskCpfOrCnpj, maskPhoneBR } from '../../shared/utils/masks';
 import { isValidCNPJ, isValidCPF, onlyDigits } from '../../shared/utils/validators';
 import { generateId } from '../../shared/utils/codes';
+import { todayLocal } from '../../shared/utils/dates';
 import {
   buildCustomerLgpdExport,
   findDuplicateCustomers,
@@ -71,7 +72,7 @@ function emptyDraft(): Omit<Customer, 'id' | 'codigo' | 'criadoEm' | 'atualizado
     ultimaLocacaoData: null,
     historico: [],
     lgpdConsentimento: true,
-    lgpdDataConsentimento: '2026-12-19',
+    lgpdDataConsentimento: todayLocal(),
     anonimizado: false,
   };
 }

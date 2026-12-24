@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useAccessStore } from '../src/modules/acesso/accessStore';
 import { DEFAULT_RENTAL_RULES, DEFAULT_ROLES } from '../src/modules/acesso/defaults';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import type { RoleId, TeamUser } from '../src/modules/acesso/types';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { usePurchaseStore } from '../src/modules/compras/purchaseStore';
@@ -44,6 +45,7 @@ function setActiveUser(roleId: RoleId) {
 }
 
 function resetHeadlessAccess() {
+  setHeadlessTestModeForTests(true);
   useAccessStore.setState({
     roles: DEFAULT_ROLES.map((r) => ({
       ...r,
@@ -82,6 +84,7 @@ describe('Trava de Mês Fechado entre Módulos (Tarefa 31)', () => {
 
   afterEach(() => {
     resetHeadlessAccess();
+    setHeadlessTestModeForTests(false);
   });
 
   it('extrai prefixo YYYY-MM de formatos ISO, BR e timestamps e valida mês fechado', () => {

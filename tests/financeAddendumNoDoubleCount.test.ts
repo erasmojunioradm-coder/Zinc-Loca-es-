@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_RENTAL_RULES } from '../src/modules/acesso/defaults';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import {
   buildAllReceivables,
   useFinanceStore,
@@ -32,6 +33,7 @@ describe('Tarefa 12 — Financeiro não conta o aditivo duas vezes', () => {
   let memory: ReturnType<typeof createMemoryStorage>;
 
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     memory = createMemoryStorage();
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
@@ -44,6 +46,7 @@ describe('Tarefa 12 — Financeiro não conta o aditivo duas vezes', () => {
   });
 
   afterEach(() => {
+    setHeadlessTestModeForTests(false);
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: prevStorage,

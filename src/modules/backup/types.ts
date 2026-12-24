@@ -3,7 +3,9 @@ export type BackupReason =
   | 'automatico'
   | 'pre_atualizacao'
   | 'pre_restauracao'
-  | 'pre_limpeza';
+  | 'pre_limpeza'
+  | 'pre_treinamento'
+  | 'treinamento';
 
 export type UpdateCheckFrequency = 'startup' | '6h' | 'manual' | 'nunca';
 
@@ -32,6 +34,7 @@ export interface BackupRecord {
   integrityOk: boolean;
   sha256Prefix: string;
   reason: BackupReason;
+  isTrainingBackup?: boolean;
   extraFolderSynced: boolean;
   storageMode?: 'file' | 'browser_legacy';
   filePath?: string;

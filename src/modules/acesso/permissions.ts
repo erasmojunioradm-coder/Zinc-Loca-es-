@@ -38,15 +38,49 @@ export function computeSuggestedReturnDate(
   return base ? addDaysLocal(base, Math.max(0, rentalRules.devolucaoDiasPadrao || 0)) : '';
 }
 
+let explicitHeadlessTestMode = false;
+
+function isTestRuntime(): boolean {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test') {
+      return true;
+    }
+  } catch {
+    // Ambiente sem import.meta.env
+  }
+  try {
+    if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test') {
+      return true;
+    }
+  } catch {
+    // Ambiente sem process.env
+  }
+  return false;
+}
+
+/**
+ * Permite que suítes automatizadas (NODE_ENV/MODE === 'test') ativem explicitamente
+ * o contexto permissivo sem usuários cadastrados. Em produção é sempre ignorado (fail-closed).
+ */
+export function setHeadlessTestModeForTests(enabled: boolean): void {
+  if (!enabled) {
+    explicitHeadlessTestMode = false;
+    return;
+  }
+  explicitHeadlessTestMode = isTestRuntime();
+}
+
 /**
  * Resolve o contexto de autorização atual a partir de useAccessStore.
- * - Em testes unitários headless (sem usuários configurados e sem currentUserId),
- *   permite execução permissiva para manter compatibilidade com suítes de testes isoladas.
- * - Com usuários configurados, opera no modo fail-closed: exige usuário ativo e autenticado.
+ * - Sempre opera em modo fail-closed em produção: se não houver usuário ativo e autenticado
+ *   (mesmo com lista de usuários vazia por dado corrompido ou restauração incompleta), nega tudo.
+ * - Apenas quando explicitamente ativado por testes automatizados via setHeadlessTestModeForTests(true)
+ *   é que libera execução sem usuários.
  */
 export function getActivePermissionContext(): ActivePermissionContext {
   const state = useAccessStore.getState();
-  const isHeadlessTest = state.users.length === 0 && !state.currentUserId;
+  const isHeadlessTest =
+    explicitHeadlessTestMode && isTestRuntime() && state.users.length === 0 && !state.currentUserId;
   const user = state.users.find((u) => u.id === state.currentUserId && u.ativo) ?? null;
   const role = user ? (state.roles.find((r) => r.id === user.papelId) ?? null) : null;
   const isAuthenticated = Boolean(state.isAuthenticated && user);

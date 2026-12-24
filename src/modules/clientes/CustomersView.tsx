@@ -18,14 +18,13 @@ import {
   ZincTabs,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
+import { todayLocal } from '../../shared/utils/dates';
 import { getBirthdaysOfMonth, getInactiveCustomers } from './customerUtils';
 import { CUSTOMER_TAGS, CUSTOMER_TAG_COLORS } from './defaults';
 import { useCustomersStore } from './customersStore';
 import { QuickCustomerModal } from './QuickCustomerModal';
 import { CustomerModal } from './CustomerModal';
 import type { Customer, CustomerTag } from './types';
-
-const TODAY_DEMO = '2026-12-19';
 
 export const CustomersView: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
@@ -41,11 +40,12 @@ export const CustomersView: React.FC<{
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
 
+  const todayIso = todayLocal();
   const activeCustomers = useMemo(() => customers.filter((c) => !c.anonimizado), [customers]);
   const birthdays = useMemo(() => getBirthdaysOfMonth(activeCustomers, 12), [activeCustomers]);
   const inactive = useMemo(
-    () => getInactiveCustomers(activeCustomers, TODAY_DEMO, 3),
-    [activeCustomers]
+    () => getInactiveCustomers(activeCustomers, todayIso, 3),
+    [activeCustomers, todayIso]
   );
   const pendingCount = activeCustomers.filter((c) => c.pendenciasAbertasCents > 0).length;
 

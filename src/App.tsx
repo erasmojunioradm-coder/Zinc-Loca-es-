@@ -60,7 +60,12 @@ import { useLiveDashboardData } from './modules/painel/useLiveDashboardData';
 import { getRepository } from './data/repository';
 import { runSafeLocalStorageToDatabaseMigration } from './data/sqliteMigrationEngine';
 import { HelpAndTrainingModal } from './modules/ajuda/HelpAndTrainingModal';
-import { exitTrainingMode, isTrainingModeActive } from './modules/ajuda/trainingMode';
+import {
+  exitTrainingMode,
+  inspectTrainingStateOnStartup,
+  isTrainingModeActive,
+  type TrainingStartupInspection,
+} from './modules/ajuda/trainingMode';
 import {
   ZincModal,
   ZincToastContainer,
@@ -70,6 +75,8 @@ import {
 export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [dbReady, setDbReady] = useState(() => typeof window === 'undefined');
+  const [trainingRecovery, setTrainingRecovery] = useState<TrainingStartupInspection | null>(null);
+  const [recoveringTraining, setRecoveringTraining] = useState(false);
 
   const isAuthenticated = useAccessStore((s) => s.isAuthenticated);
   const recoveryAckPending = useAccessStore((s) => s.recoveryAckPending);
@@ -106,6 +113,10 @@ export default function App() {
             'warning'
           );
         }
+        const trainingStatus = await inspectTrainingStateOnStartup();
+        if (active && trainingStatus.active) {
+          setTrainingRecovery(trainingStatus);
+        }
         await useBackupStore.getState().syncSecretVaultStatus().catch(() => {});
       } catch {
         // Fallback silencioso para garantir renderização do applet
@@ -139,6 +150,76 @@ export default function App() {
         <div className="w-48 h-1 bg-white/10 rounded-full overflow-hidden">
           <div className="w-full h-full bg-[#3B82F6] animate-pulse rounded-full" />
         </div>
+      </div>
+    );
+  }
+
+  if (trainingRecovery?.active) {
+    return (
+      <div className="w-screen h-screen flex items-center justify-center bg-[#071342] p-6">
+        <div className="max-w-lg w-full bg-white rounded-2xl border border-[#FDE68A] shadow-2xl p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-11 h-11 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-center shrink-0">
+              <GraduationCap className="w-6 h-6 text-[#B45309]" />
+            </div>
+            <div className="space-y-1">
+              <h1 className="text-[1.1rem] font-bold text-[#0E1A3B]">
+                Sessão de Treinamento interrompida
+              </h1>
+              <p className="text-[0.8rem] text-[#526082] leading-relaxed">
+                O ZiNC foi fechado enquanto o Modo Treinamento estava ativo
+                {trainingRecovery.startedAtIso
+                  ? ` (iniciado em ${new Date(trainingRecovery.startedAtIso).toLocaleString('pt-BR')})`
+                  : ''}
+                . Para nunca misturar dados de exemplo com seus registros reais, restaure os dados oficiais antes de continuar.
+              </p>
+            </div>
+          </div>
+
+          {!trainingRecovery.hasValidSnapshot && (
+            <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[0.76rem] text-[#991B1B]">
+              A cópia automática pré-treinamento não foi localizada ou está incompleta. Use o arquivo de backup (.zip) salvo antes do treinamento em Administração → Backups.
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#F1F5FC]">
+            {trainingRecovery.hasValidSnapshot ? (
+              <button
+                type="button"
+                disabled={recoveringTraining}
+                onClick={() => {
+                  setRecoveringTraining(true);
+                  void exitTrainingMode()
+                    .then((res) => {
+                      if (res.ok) {
+                        setTrainingRecovery(null);
+                        notify(
+                          `Dados reais restaurados com segurança (${res.restoredKeys} módulos).`,
+                          'success'
+                        );
+                      } else {
+                        notify(res.error || 'Falha ao restaurar dados reais.', 'warning');
+                      }
+                    })
+                    .finally(() => setRecoveringTraining(false));
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B45309] hover:bg-[#92400E] text-white text-[0.8rem] font-semibold cursor-pointer disabled:opacity-60"
+              >
+                <RotateCcw className="w-4 h-4" />
+                {recoveringTraining ? 'Restaurando dados reais...' : 'Restaurar dados reais agora'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setTrainingRecovery(null)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#163BB8] hover:bg-[#102D94] text-white text-[0.8rem] font-semibold cursor-pointer"
+              >
+                Abrir sistema para restaurar backup (.zip)
+              </button>
+            )}
+          </div>
+        </div>
+        <ZincToastContainer toasts={toasts} onDismiss={dismissToast} />
       </div>
     );
   }
@@ -386,7 +467,7 @@ const AuthenticatedAppShell: React.FC<{
     if (!autoDailyBackup) return;
     let inFlight = false;
     const maybeRunAutoBackup = async () => {
-      if (inFlight || isRestoreWriteLocked()) return;
+      if (inFlight || isRestoreWriteLocked() || isTrainingModeActive()) return;
       const latestSettings = useBackupStore.getState().settings;
       if (!shouldRunDailyAutoBackup(latestSettings, new Date())) return;
       inFlight = true;

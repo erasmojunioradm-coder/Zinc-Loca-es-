@@ -26,6 +26,7 @@ import {
   type PixKeyType,
 } from '../../shared/utils/pix';
 import { useAccessStore } from './accessStore';
+import { getActivePermissionContext } from './permissions';
 import type { PixKeyEntry } from './types';
 
 export const PixKeysManagerModal: React.FC<{
@@ -42,7 +43,7 @@ export const PixKeysManagerModal: React.FC<{
   const removePixKey = useAccessStore((s) => s.removePixKey);
 
   const isAuthenticated = useAccessStore((s) => s.isAuthenticated);
-  const isHeadlessTest = users.length === 0 && !currentUserId;
+  const { isHeadlessTest } = getActivePermissionContext();
   const currentUser = users.find((u) => u.id === currentUserId && u.ativo) ?? null;
   const currentRole = currentUser ? roles.find((r) => r.id === currentUser.papelId) : null;
   const isAdmin =

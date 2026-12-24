@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_COMPANY_INFO, DEFAULT_RENTAL_RULES } from '../src/modules/acesso/defaults';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useContractsStore } from '../src/modules/contratos/contractsStore';
 import {
   buildWaitlistWhatsAppMessage,
@@ -14,9 +15,14 @@ import { useRentalsStore } from '../src/modules/locacao/rentalsStore';
 
 describe('Locação avançada (Prompt 11)', () => {
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     useRentalsStore.getState().resetDemoRentals();
     useContractsStore.getState().resetDemoContracts();
     useAdvancedRentalsStore.getState().resetDemoAdvanced();
+  });
+
+  afterEach(() => {
+    setHeadlessTestModeForTests(false);
   });
 
   it('cria aditivo de prorrogação, calcula taxa e sobe versão do contrato assinado para v2 (aditado)', () => {

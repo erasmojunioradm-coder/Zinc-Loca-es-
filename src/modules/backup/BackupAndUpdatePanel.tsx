@@ -41,6 +41,8 @@ const BACKUP_REASON_LABELS: Record<BackupReason, string> = {
   pre_atualizacao: 'Pré-atualização',
   pre_restauracao: 'Pré-restauração',
   pre_limpeza: 'Pré-limpeza',
+  pre_treinamento: 'Pré-treinamento',
+  treinamento: 'Treinamento (isolado)',
 };
 
 export const BackupAndUpdatePanel: React.FC<{

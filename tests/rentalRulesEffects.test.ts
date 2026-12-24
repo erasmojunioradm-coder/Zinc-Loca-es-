@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { useAccessStore } from '../src/modules/acesso/accessStore';
 import { AdministrationView } from '../src/modules/acesso/AdministrationView';
 import { DEFAULT_RENTAL_RULES, DEFAULT_ROLES } from '../src/modules/acesso/defaults';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { DEFAULT_CATALOG_ITEMS } from '../src/modules/catalogo/defaults';
 import { useLoyaltyStore } from '../src/modules/fidelizacao/loyaltyStore';
 import type { ThemeKit } from '../src/modules/kits_galeria/types';
@@ -203,6 +204,7 @@ describe('Tarefa 24 — Efeitos reais das regras da locação e cupons', () => {
     const prevRentals = useRentalsStore.getState().rentals;
 
     try {
+      setHeadlessTestModeForTests(true);
       useAccessStore.setState({
         roles: DEFAULT_ROLES.map((r) => ({
           ...r,
@@ -408,6 +410,7 @@ describe('Tarefa 24 — Efeitos reais das regras da locação e cupons', () => {
         })
       ).toThrow(/limite/i);
     } finally {
+      setHeadlessTestModeForTests(false);
       useAccessStore.setState({
         roles: prevAccess.roles,
         users: prevAccess.users,

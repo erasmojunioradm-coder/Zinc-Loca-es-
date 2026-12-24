@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useAccessStore } from '../src/modules/acesso/accessStore';
 import { DEFAULT_RENTAL_RULES, DEFAULT_ROLES } from '../src/modules/acesso/defaults';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import type { RoleId, TeamUser } from '../src/modules/acesso/types';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { RentalOperationsModal } from '../src/modules/locacao/RentalOperationsModal';
@@ -41,6 +42,7 @@ function setActiveUser(roleId: RoleId) {
 }
 
 function resetHeadless() {
+  setHeadlessTestModeForTests(true);
   useAccessStore.setState({
     roles: DEFAULT_ROLES.map((r) => ({
       ...r,
@@ -91,6 +93,7 @@ describe('Travas de Saída na Locação (Tarefa 32)', () => {
 
   afterEach(() => {
     resetHeadless();
+    setHeadlessTestModeForTests(false);
   });
 
   it('bloqueia saída regular quando pagamento parcial fica abaixo do sinal mínimo, no store e no modal', () => {

@@ -13,6 +13,7 @@ import {
   ZincStatusTag,
 } from '../../shared/ui';
 import { formatBRL, multiplyCents } from '../../shared/utils/money';
+import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { useSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import {
@@ -21,8 +22,6 @@ import {
   computeProductAvailabilityOnDate,
 } from './availabilityEngine';
 import { useStockStore } from './stockStore';
-
-const TODAY_DEMO = '2026-12-19';
 
 /* ---------- 1) VISÃO GERAL ---------- */
 export const StockOverviewTab: React.FC = () => {
@@ -57,6 +56,7 @@ export const StockOverviewTab: React.FC = () => {
     return { costCents, replCents, lowStock, lateContracts, pendingHygiene };
   }, [products, onStreet, maintenanceOrders]);
 
+  const todayIso = todayLocal();
   const categoryCards = useMemo(() => {
     return rootCategories.map((cat) => {
       const inCat = products.filter((p) => p.categoriaId === cat.id);
@@ -69,7 +69,7 @@ export const StockOverviewTab: React.FC = () => {
       for (const p of inCat) {
         const res = computeProductAvailabilityOnDate(
           p,
-          TODAY_DEMO,
+          todayIso,
           allocations,
           maintenanceOrders,
           thirdPartyItems
@@ -83,7 +83,7 @@ export const StockOverviewTab: React.FC = () => {
       }
       return { cat, itemsCount: inCat.length, total, livre, reservado, naRua, higienizacao, manutencao };
     });
-  }, [rootCategories, products, allocations, maintenanceOrders, thirdPartyItems]);
+  }, [rootCategories, products, allocations, maintenanceOrders, thirdPartyItems, todayIso]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
@@ -178,24 +178,28 @@ export const StockHeatmapTab: React.FC = () => {
     [catalogItems]
   );
 
+  const initialToday = todayLocal();
   const [selectedProdId, setSelectedProdId] = useState(products[0]?.id ?? 'prd-cad-001');
-  const [selectedDay, setSelectedDay] = useState<string>(TODAY_DEMO);
-  const [rangeStart, setRangeStart] = useState('2026-12-19');
-  const [rangeEnd, setRangeEnd] = useState('2026-12-22');
+  const [selectedDay, setSelectedDay] = useState<string>(initialToday);
+  const [rangeStart, setRangeStart] = useState<string>(initialToday);
+  const [rangeEnd, setRangeEnd] = useState<string>(() => addDaysLocal(initialToday, 3));
 
   const product = products.find((p) => p.id === selectedProdId) ?? products[0];
 
   const monthDays = useMemo(() => {
     if (!product) return [];
+    const [yearStr, monthStr] = (selectedDay || initialToday).split('-');
+    const year = Number(yearStr) || new Date().getFullYear();
+    const monthIndex = Math.max(0, Math.min(11, (Number(monthStr) || 1) - 1));
     return buildMonthlyAvailabilityMap(
       product,
-      2026,
-      11, // Dezembro
+      year,
+      monthIndex,
       allocations,
       maintenanceOrders,
       thirdPartyItems
     );
-  }, [product, allocations, maintenanceOrders, thirdPartyItems]);
+  }, [product, selectedDay, initialToday, allocations, maintenanceOrders, thirdPartyItems]);
 
   const periodCheck = useMemo(() => {
     if (!product) return null;

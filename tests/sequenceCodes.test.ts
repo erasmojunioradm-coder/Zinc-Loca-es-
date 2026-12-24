@@ -21,10 +21,12 @@ function createMemoryStorage(initial?: Record<string, string>): Storage {
 
 describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoção', () => {
   const originalLocalStorage = globalThis.localStorage;
+  let resetHeadlessMode: (() => void) | null = null;
 
   beforeEach(() => {
     vi.useFakeTimers();
     vi.resetModules();
+    resetHeadlessMode = null;
     Object.defineProperty(globalThis, 'localStorage', {
       value: createMemoryStorage(),
       configurable: true,
@@ -33,6 +35,8 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
   });
 
   afterEach(() => {
+    resetHeadlessMode?.();
+    resetHeadlessMode = null;
     vi.useRealTimers();
     vi.restoreAllMocks();
     Object.defineProperty(globalThis, 'localStorage', {
@@ -45,6 +49,9 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
   it('simula 02/01/2027: gera LOC, ORC, CTR, PDV, ADT e OS com ano 2027 sem renumerar registros de 2026 no localStorage', async () => {
     vi.setSystemTime(new Date(2027, 0, 2, 10, 30, 0));
 
+    const { setHeadlessTestModeForTests } = await import('../src/modules/acesso/permissions');
+    setHeadlessTestModeForTests(true);
+    resetHeadlessMode = () => setHeadlessTestModeForTests(false);
     const { useRentalsStore } = await import('../src/modules/locacao/rentalsStore');
     const { useQuotesStore } = await import('../src/modules/orcamentos/quotesStore');
     const { useContractsStore } = await import('../src/modules/contratos/contractsStore');
@@ -435,6 +442,9 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
       })
     );
 
+    const { setHeadlessTestModeForTests } = await import('../src/modules/acesso/permissions');
+    setHeadlessTestModeForTests(true);
+    resetHeadlessMode = () => setHeadlessTestModeForTests(false);
     const { useRentalsStore } = await import('../src/modules/locacao/rentalsStore');
     const { useQuotesStore } = await import('../src/modules/orcamentos/quotesStore');
     const { useContractsStore } = await import('../src/modules/contratos/contractsStore');
@@ -581,6 +591,9 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
       ])
     );
 
+    const { setHeadlessTestModeForTests } = await import('../src/modules/acesso/permissions');
+    setHeadlessTestModeForTests(true);
+    resetHeadlessMode = () => setHeadlessTestModeForTests(false);
     const { useQuotesStore } = await import('../src/modules/orcamentos/quotesStore');
     const qNext2026 = useQuotesStore.getState().createQuote({
       clienteId: 'cli-3',

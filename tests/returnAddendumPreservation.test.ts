@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_RENTAL_RULES } from '../src/modules/acesso/defaults';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { useStockStore } from '../src/modules/estoque/stockStore';
 import { useAdvancedRentalsStore } from '../src/modules/locacao/advanced/advancedStore';
@@ -42,6 +43,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
   let memory: ReturnType<typeof createMemoryStorage>;
 
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     memory = createMemoryStorage();
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
@@ -54,6 +56,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
   });
 
   afterEach(() => {
+    setHeadlessTestModeForTests(false);
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: prevStorage,

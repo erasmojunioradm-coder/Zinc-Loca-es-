@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach } from 'vitest';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import {
   buildMonthlyAvailabilityMap,
   computePeriodAvailability,
@@ -18,8 +19,13 @@ import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 
 describe('Estoque e Motor Base de Disponibilidade (Prompt 7)', () => {
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     useCatalogStore.getState().resetDemoCatalog();
     useStockStore.getState().resetDemoStock();
+  });
+
+  afterEach(() => {
+    setHeadlessTestModeForTests(false);
   });
 
   it('calcula disponibilidade diária somando subaluguel de terceiros e descontando bloqueios', () => {

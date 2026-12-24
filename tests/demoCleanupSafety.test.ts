@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { previewDemoCleanup, purgeAllDemoData } from '../src/modules/acesso/demoCleanup';
+import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useAgendaStore } from '../src/modules/agenda/agendaStore';
 import { useBackupStore } from '../src/modules/backup/backupStore';
 import {
@@ -59,6 +60,7 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
   let memory: ReturnType<typeof createMemoryStorage>;
 
   beforeEach(() => {
+    setHeadlessTestModeForTests(true);
     memory = createMemoryStorage();
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
@@ -67,6 +69,7 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
   });
 
   afterEach(() => {
+    setHeadlessTestModeForTests(false);
     vi.restoreAllMocks();
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,

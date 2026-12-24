@@ -18,6 +18,7 @@ import {
   type HelpArticle,
   type HelpCategoryId,
 } from './helpArticles';
+import { useBackupStore } from '../backup/backupStore';
 import {
   enterTrainingMode,
   exitTrainingMode,
@@ -89,14 +90,48 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
   const handleEnterTraining = async () => {
     setTrainingBusy(true);
     try {
-      const res = await enterTrainingMode();
+      const backupRes = await useBackupStore.getState().createFullBackup({
+        reason: 'pre_treinamento',
+        actorName: 'Pré-treinamento',
+      });
+      if (!backupRes.ok || !backupRes.record || !backupRes.zipBytes) {
+        onNotify(
+          backupRes.error ||
+            'Não foi possível gerar o backup em arquivo antes do treinamento. Operação cancelada.',
+          'warning'
+        );
+        return;
+      }
+
+      // No navegador (quando não foi salvo direto em pasta do desktop), baixa o .zip verificado
+      if (!backupRes.record.extraFolderSynced && typeof document !== 'undefined') {
+        const blob = new Blob([new Uint8Array(backupRes.zipBytes)], { type: 'application/zip' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = backupRes.record.fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      const res = await enterTrainingMode({
+        fileBackupVerified: {
+          backupId: backupRes.record.id,
+          fileName: backupRes.record.fileName,
+          createdAtIso: backupRes.record.createdAtIso,
+          sha256Prefix: backupRes.record.sha256Prefix,
+        },
+      });
       if (!res.ok) {
-        onNotify(res.error || 'Não foi possível ativar o modo treinamento.', 'warning');
+        onNotify(
+          res.error || 'Não foi possível proteger seus dados; o treinamento não foi iniciado',
+          'warning'
+        );
         return;
       }
       onTrainingStateChange(true);
       onNotify(
-        'Modo Treinamento ativado! Seus dados reais foram preservados em segurança.',
+        `Backup (${backupRes.record.fileName}) salvo e Modo Treinamento ativado com segurança.`,
         'success'
       );
       onClose();
@@ -450,7 +485,7 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
                   onClick={() => void handleEnterTraining()}
                 >
                   <GraduationCap className="w-3.5 h-3.5" />
-                  {trainingBusy ? 'Preparando sandbox...' : 'Ativar Modo Treinamento'}
+                  {trainingBusy ? 'Salvando backup e preparando...' : 'Salvar backup (.zip) e ativar'}
                 </ZincButton>
               )}
             </div>

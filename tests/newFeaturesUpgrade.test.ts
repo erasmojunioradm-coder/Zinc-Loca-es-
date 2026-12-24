@@ -12,6 +12,7 @@ import {
   loadTrainingChecklistProgress,
   saveTrainingChecklistProgress,
 } from '../src/modules/ajuda/trainingMode';
+import { useBackupStore } from '../src/modules/backup/backupStore';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { useCustomersStore } from '../src/modules/clientes/customersStore';
 import { extractMonthPrefix, useAccountantStore } from '../src/modules/financeiro/accountantStore';
@@ -121,7 +122,19 @@ describe('Novas funcionalidades operacionais (Ajuda/Treinamento, Troca PDV, Drag
       .quickCreateCustomer('Cliente Real VIP Oficial', '(11) 98888-7777');
     expect(isTrainingModeActive()).toBe(false);
 
-    const entered = await enterTrainingMode();
+    const preBackup = await useBackupStore.getState().createFullBackup({
+      reason: 'pre_treinamento',
+      actorName: 'Admin Upgrade',
+    });
+    expect(preBackup.ok).toBe(true);
+    expect(preBackup.record).toBeTruthy();
+
+    const entered = await enterTrainingMode({
+      fileBackupVerified: {
+        backupId: preBackup.record!.id,
+        fileName: preBackup.record!.fileName,
+      },
+    });
     expect(entered.ok).toBe(true);
     expect(isTrainingModeActive()).toBe(true);
 
