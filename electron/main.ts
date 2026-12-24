@@ -941,37 +941,73 @@ function registerIpcHandlers(): void {
         downloadHeaders.Accept = 'application/octet-stream';
         downloadHeaders.Authorization = `Bearer ${storedToken}`;
       }
+      const MAX_UPDATE_BYTES = 500 * 1024 * 1024; // 500 MB
       const response = await fetch(effectiveDownloadUrl, {
         headers: downloadHeaders,
+        signal: AbortSignal.timeout(120_000),
       });
       if (!response.ok || !response.body) {
         throw new Error(`Falha ao baixar instalador (HTTP ${response.status}).`);
       }
 
       const totalBytes = Number(response.headers.get('content-length') || 0);
-      const reader = response.body.getReader();
-      const chunks: Uint8Array[] = [];
-      let received = 0;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          chunks.push(value);
-          received += value.byteLength;
-          if (totalBytes > 0) {
-            const pct = Math.min(92, Math.round((received / totalBytes) * 100));
-            sendStatus('downloading', `Baixando ${safeName} (${pct}%)...`, pct);
-          }
-        }
+      if (Number.isFinite(totalBytes) && totalBytes > MAX_UPDATE_BYTES) {
+        throw new Error('O arquivo de atualização ultrapassa o limite máximo permitido (500 MB).');
       }
 
-      const buffer = Buffer.concat(chunks.map((c) => Buffer.from(c)));
-      if (buffer.byteLength === 0) {
+      const reader = response.body.getReader();
+      const writeStream = fs.createWriteStream(tempPath);
+      const hasher = crypto.createHash(expectedHash.type === 'sha256' ? 'sha256' : 'sha512');
+      let received = 0;
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value && value.byteLength > 0) {
+            received += value.byteLength;
+            if (received > MAX_UPDATE_BYTES) {
+              throw new Error('O download excedeu o limite máximo permitido (500 MB) e foi cancelado.');
+            }
+            const chunkBuf = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+            hasher.update(chunkBuf);
+            if (!writeStream.write(chunkBuf)) {
+              await new Promise<void>((resolve, reject) => {
+                writeStream.once('drain', resolve);
+                writeStream.once('error', reject);
+              });
+            }
+            if (totalBytes > 0) {
+              const pct = Math.min(92, Math.round((received / totalBytes) * 100));
+              sendStatus('downloading', `Baixando ${safeName} (${pct}%)...`, pct);
+            }
+          }
+        }
+        await new Promise<void>((resolve, reject) => {
+          writeStream.end(() => resolve());
+          writeStream.once('error', reject);
+        });
+      } catch (err) {
+        writeStream.destroy();
+        if (fs.existsSync(tempPath)) {
+          try {
+            fs.unlinkSync(tempPath);
+          } catch {}
+        }
+        throw err;
+      } finally {
+        reader.releaseLock();
+      }
+
+      if (received === 0) {
+        if (fs.existsSync(tempPath)) {
+          try {
+            fs.unlinkSync(tempPath);
+          } catch {}
+        }
         throw new Error('O arquivo baixado está vazio. Tente novamente.');
       }
 
-      fs.writeFileSync(tempPath, buffer);
       sendStatus('downloading', `Validando integridade criptográfica (${expectedHash.type.toUpperCase()})...`, 94);
 
       // 2. Validação Criptográfica do Hash
@@ -979,11 +1015,12 @@ function registerIpcHandlers(): void {
       const expectedClean = expectedHash.value.trim();
 
       if (expectedHash.type === 'sha256') {
-        const calculatedHash = crypto.createHash('sha256').update(buffer).digest('hex').toLowerCase();
+        const calculatedHash = hasher.digest('hex').toLowerCase();
         match = calculatedHash === expectedClean.toLowerCase();
       } else {
-        const calculatedBase64 = crypto.createHash('sha512').update(buffer).digest('base64');
-        const calculatedHex = crypto.createHash('sha512').update(buffer).digest('hex').toLowerCase();
+        const digestBuf = hasher.digest();
+        const calculatedBase64 = digestBuf.toString('base64');
+        const calculatedHex = digestBuf.toString('hex').toLowerCase();
         match = calculatedBase64 === expectedClean || calculatedHex === expectedClean.toLowerCase();
       }
 
