@@ -34,6 +34,7 @@ import { useStockStore } from '../estoque/stockStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { getPdvAvailableStock, usePdvStore } from './pdvStore';
 import type { PdvCartItem, PdvPaymentMethod, PdvSale } from './types';
 
@@ -42,6 +43,9 @@ export const PdvView: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onNotify }) => {
   const company = useAccessStore((s) => s.company);
+  const printFormat = useAccessStore((s) => s.printFormat);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const currentUserId = useAccessStore((s) => s.currentUserId);
   const usersCount = useAccessStore((s) => s.users.length);
   const verifyUserPin = useAccessStore((s) => s.verifyUserPin);
@@ -904,30 +908,118 @@ export const PdvView: React.FC<{
         </div>
       </ZincModal>
 
-      {/* Modal Cupom Não Fiscal 80mm */}
-      <ZincModal open={Boolean(receiptSale)} title="Cupom NÃO FISCAL (80mm)" onClose={() => setReceiptSale(null)}>
+      {/* Modal Cupom Não Fiscal (80mm ou A4 conforme Configurações) */}
+      <ZincModal
+        open={Boolean(receiptSale)}
+        title={`Cupom NÃO FISCAL (${printFormat === 'a4' ? 'A4' : '80mm'})`}
+        onClose={() => setReceiptSale(null)}
+        maxWidthClass={printFormat === 'a4' ? 'max-w-[34rem]' : 'max-w-[26rem]'}
+        hideHeaderOnPrint
+      >
         {receiptSale && (
           <div className="space-y-3">
-            <div className="font-mono text-[0.72rem] bg-[#F5F8FE] border border-dashed border-[#C7C2E4] rounded-xl p-4 space-y-1">
-              <p className="text-center font-bold">{company.nomeFantasia}</p>
-              <p className="text-center text-[0.66rem]">{receiptSale.numero} · {receiptSale.dataHora}</p>
-              <p className="border-t border-dashed border-[#C7C2E4] pt-1">Cliente: {receiptSale.clienteNome}</p>
-              {receiptSale.itens.map((i) => (
-                <div key={i.productId} className="flex justify-between">
-                  <span>{i.quantidade}x {i.nome.slice(0, 22)}</span>
-                  <span>{formatBRL(i.valorUnitarioCents * i.quantidade)}</span>
-                </div>
-              ))}
-              <div className="border-t border-dashed border-[#C7C2E4] pt-1 flex justify-between font-bold">
-                <span>TOTAL</span>
-                <span>{formatBRL(receiptSale.totalCents)}</span>
+            <div
+              className={`font-mono text-[0.74rem] bg-[#F5F8FE] border border-dashed border-[#C7C2E4] rounded-xl p-4 space-y-1.5 text-[#0E1A3B] ${
+                printFormat === '80mm' ? 'zinc-print-thermal' : 'zinc-print-keep'
+              }`}
+            >
+              <div className="text-center space-y-0.5">
+                <p className="font-bold text-[0.88rem]">{company.nomeFantasia}</p>
+                {company.documento && (
+                  <p className="text-[0.66rem] text-[#526082]">CNPJ/CPF: {company.documento}</p>
+                )}
+                {(company.endereco || company.telefone) && (
+                  <p className="text-[0.64rem] text-[#526082]">
+                    {[company.endereco, company.telefone].filter(Boolean).join(' · ')}
+                  </p>
+                )}
+                {printHeader.trim() && (
+                  <p className="text-[0.66rem] font-semibold pt-0.5 whitespace-pre-line">
+                    {printHeader}
+                  </p>
+                )}
               </div>
-              <p className="text-center text-[0.64rem] pt-1">SEM VALOR FISCAL — DOCUMENTO DE CONFERÊNCIA</p>
+
+              <div className="border-t border-dashed border-[#94A3B8] pt-1.5 text-[0.68rem] space-y-0.5">
+                <p className="text-center font-bold">
+                  {receiptSale.numero} · {receiptSale.dataHora}
+                </p>
+                <p>Cliente: <strong>{receiptSale.clienteNome}</strong></p>
+                <p>Operador: {receiptSale.operador}</p>
+              </div>
+
+              <div className="border-t border-dashed border-[#94A3B8] pt-1.5 space-y-1">
+                {receiptSale.itens.map((i) => (
+                  <div key={`${i.productId}-${i.codigo}`} className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 flex-1 break-words">
+                      {i.quantidade}x {i.nome}
+                    </span>
+                    <span className="shrink-0 zinc-tabular font-semibold">
+                      {formatBRL(i.valorUnitarioCents * i.quantidade)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-dashed border-[#94A3B8] pt-1.5 space-y-0.5 text-[0.72rem]">
+                {receiptSale.descontoGeralCents > 0 && (
+                  <>
+                    <div className="flex justify-between">
+                      <span>Subtotal</span>
+                      <span className="zinc-tabular">{formatBRL(receiptSale.subtotalCents)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Desconto</span>
+                      <span className="zinc-tabular">-{formatBRL(receiptSale.descontoGeralCents)}</span>
+                    </div>
+                  </>
+                )}
+                <div className="flex justify-between font-bold text-[0.84rem] pt-0.5">
+                  <span>TOTAL</span>
+                  <span className="zinc-tabular">{formatBRL(receiptSale.totalCents)}</span>
+                </div>
+              </div>
+
+              {receiptSale.pagamentos.length > 0 && (
+                <div className="border-t border-dashed border-[#94A3B8] pt-1.5 space-y-0.5 text-[0.68rem]">
+                  {receiptSale.pagamentos.map((pg, idx) => (
+                    <div key={`${pg.metodo}-${idx}`} className="flex justify-between">
+                      <span className="uppercase">
+                        {pg.metodo.replace('_', ' ')}
+                        {pg.parcelas && pg.parcelas > 1 ? ` (${pg.parcelas}x)` : ''}
+                      </span>
+                      <span className="zinc-tabular">
+                        {formatBRL(pg.valorCents)}
+                        {pg.trocoCents && pg.trocoCents > 0 ? ` · Troco ${formatBRL(pg.trocoCents)}` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="border-t border-dashed border-[#94A3B8] pt-1.5 text-center space-y-0.5">
+                <p className="text-[0.64rem] font-semibold">
+                  SEM VALOR FISCAL — DOCUMENTO DE CONFERÊNCIA
+                </p>
+                {printFooter.trim() && (
+                  <p className="text-[0.64rem] text-[#526082] whitespace-pre-line">
+                    {printFooter}
+                  </p>
+                )}
+              </div>
             </div>
             <div className="flex justify-end gap-2 zinc-no-print">
-              <ZincButton variant="secondary" onClick={() => window.print()}>
+              <ZincButton
+                variant="secondary"
+                onClick={() =>
+                  printCurrentViewWithTitle(
+                    `Cupom_${receiptSale.numero}_${receiptSale.clienteNome}`,
+                    printFormat === 'a4' ? 'a4-portrait' : 'thermal-80mm'
+                  )
+                }
+              >
                 <Printer className="w-3.5 h-3.5" />
-                Imprimir
+                Imprimir ({printFormat === 'a4' ? 'A4' : '80mm'})
               </ZincButton>
               <ZincButton variant="gold" onClick={() => setReceiptSale(null)}>Concluir</ZincButton>
             </div>

@@ -21,6 +21,8 @@ import {
 } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
 import { defaultWhatsAppProvider } from '../whatsapp/whatsappProvider';
 import { useFinanceStore } from './financeStore';
@@ -57,6 +59,9 @@ export const FinanceReceivablesTab: React.FC<{
   actorName: string;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ receivables, actorName, onNotify }) => {
+  const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const {
     accounts,
     receiveReceivable,
@@ -508,26 +513,102 @@ export const FinanceReceivablesTab: React.FC<{
       {/* Modal Recibo PDF */}
       <ZincModal
         open={Boolean(receiptTarget)}
-        title="Recibo de Pagamento — ZiNC Decor & Festas"
+        title={`Recibo de Pagamento — ${company.nomeFantasia}`}
         subtitle={receiptTarget ? `Documento ${receiptTarget.codigo}` : ''}
         onClose={() => setReceiptTarget(null)}
+        maxWidthClass="max-w-[44rem]"
+        hideHeaderOnPrint
       >
         {receiptTarget && (
           <div className="flex flex-col gap-3 text-[0.82rem]">
-            <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-4 space-y-2">
-              <p><strong>Recebemos de:</strong> {receiptTarget.clienteNome}</p>
-              <p><strong>Valor pago:</strong> {formatBRL(receiptTarget.valorPagoCents)}</p>
-              <p><strong>Referente a:</strong> {receiptTarget.descricao} ({receiptTarget.codigo})</p>
-              <p><strong>Forma / Data:</strong> {(receiptTarget.formaPagamento ?? 'pix').toUpperCase()} em {formatDateBr(receiptTarget.dataPagamento ?? todayLocal())}</p>
-              {receiptTarget.comprovanteNome && (
-                <p><strong>Comprovante anexado:</strong> {receiptTarget.comprovanteNome}</p>
+            <article className="rounded-xl border border-[#DCE3F2] bg-white p-6 space-y-4 zinc-print-keep">
+              <header className="flex items-start justify-between gap-4 border-b-2 border-[#163BB8] pb-3">
+                <div>
+                  <p className="font-serif text-[1.28rem] font-bold text-[#0E1A3B] leading-tight">
+                    {company.nomeFantasia}
+                  </p>
+                  <p className="text-[0.72rem] text-[#526082]">
+                    {[company.razaoSocial, company.documento].filter(Boolean).join(' · ')}
+                  </p>
+                  {(company.endereco || company.telefone) && (
+                    <p className="text-[0.7rem] text-[#526082]">
+                      {[company.endereco, company.telefone].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                  {printHeader.trim() && (
+                    <p className="text-[0.7rem] text-[#163BB8] font-semibold mt-1 whitespace-pre-line">
+                      {printHeader}
+                    </p>
+                  )}
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-[0.7rem] uppercase font-bold text-[#526082]">Recibo</p>
+                  <p className="text-[0.95rem] font-bold text-[#163BB8] font-mono">
+                    {receiptTarget.codigo}
+                  </p>
+                  <p className="text-[0.7rem] text-[#526082] zinc-tabular">
+                    {formatDateBr(receiptTarget.dataPagamento ?? todayLocal())}
+                  </p>
+                </div>
+              </header>
+
+              <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] px-4 py-3 flex items-center justify-between gap-4">
+                <span className="text-[0.76rem] font-semibold text-[#526082]">
+                  Valor recebido
+                </span>
+                <strong className="text-[1.35rem] font-extrabold text-[#163BB8] zinc-tabular">
+                  {formatBRL(receiptTarget.valorPagoCents)}
+                </strong>
+              </div>
+
+              <div className="space-y-2 text-[0.82rem] text-[#0E1A3B] leading-relaxed">
+                <p>
+                  <strong>Recebemos de:</strong> {receiptTarget.clienteNome}
+                </p>
+                <p>
+                  <strong>Referente a:</strong> {receiptTarget.descricao} ({receiptTarget.codigo})
+                </p>
+                <p>
+                  <strong>Forma de pagamento:</strong>{' '}
+                  {(receiptTarget.formaPagamento ?? 'pix').toUpperCase()} em{' '}
+                  {formatDateBr(receiptTarget.dataPagamento ?? todayLocal())}
+                </p>
+                {receiptTarget.comprovanteNome && (
+                  <p className="text-[0.76rem] text-[#526082]">
+                    <strong>Comprovante anexado:</strong> {receiptTarget.comprovanteNome}
+                  </p>
+                )}
+              </div>
+
+              <div className="pt-8 grid grid-cols-2 gap-8 text-center text-[0.74rem] text-[#526082]">
+                <div>
+                  <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
+                    {company.nomeFantasia}
+                  </div>
+                  <span>Emitente / Assinatura</span>
+                </div>
+                <div>
+                  <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
+                    {receiptTarget.clienteNome}
+                  </div>
+                  <span>Pagador(a)</span>
+                </div>
+              </div>
+
+              {printFooter.trim() && (
+                <footer className="pt-2 border-t border-[#DCE3F2] text-center text-[0.68rem] text-[#526082] whitespace-pre-line">
+                  {printFooter}
+                </footer>
               )}
-            </div>
+            </article>
             <div className="flex justify-end gap-2 zinc-no-print">
               <ZincButton variant="outline" onClick={() => setReceiptTarget(null)}>Fechar</ZincButton>
               <ZincButton
                 onClick={() => {
-                  window.print();
+                  printCurrentViewWithTitle(
+                    `Recibo_${receiptTarget.codigo}_${receiptTarget.clienteNome}`,
+                    'a4-portrait'
+                  );
                   onNotify('Recibo enviado para impressão / Salvar como PDF!', 'success');
                 }}
               >

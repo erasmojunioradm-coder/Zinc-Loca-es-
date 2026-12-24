@@ -45,7 +45,7 @@ export const ZincCard: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ children, className = '' }) => (
-  <div className={`zinc-card min-h-0 ${className}`}>{children}</div>
+  <div className={`zinc-card ${className}`}>{children}</div>
 );
 
 /* ---------- Status Label (subtle inline text or quiet badge) ---------- */
@@ -144,6 +144,7 @@ interface ZincModalProps {
   onClose: () => void;
   children: React.ReactNode;
   maxWidthClass?: string;
+  hideHeaderOnPrint?: boolean;
 }
 
 export const ZincModal: React.FC<ZincModalProps> = ({
@@ -153,6 +154,7 @@ export const ZincModal: React.FC<ZincModalProps> = ({
   onClose,
   children,
   maxWidthClass = 'max-w-[38rem]',
+  hideHeaderOnPrint = false,
 }) => {
   useEffect(() => {
     if (!open) return;
@@ -177,7 +179,11 @@ export const ZincModal: React.FC<ZincModalProps> = ({
         className={`zinc-animate-in w-full ${maxWidthClass} bg-white rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden zinc-print-shell`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between px-5 py-4 border-b border-[#DCE3F2]">
+        <div
+          className={`flex items-start justify-between px-5 py-4 border-b border-[#DCE3F2] ${
+            hideHeaderOnPrint ? 'zinc-no-print' : ''
+          }`}
+        >
           <div>
             <h2 id="zinc-modal-title" className="text-[1.05rem] font-bold text-[#0E1A3B]">
               {title}

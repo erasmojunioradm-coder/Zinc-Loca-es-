@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ZincButton, ZincInput, ZincStatusTag } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import type { RentalContract } from '../locacao/types';
@@ -46,6 +47,8 @@ export const ContractPrintPreviewModal: React.FC<{
 }> = ({ open, rental, actorName, onClose, onNotify }) => {
   const company = useAccessStore((s) => s.company);
   const rentalRules = useAccessStore((s) => s.rentalRules);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const customers = useCustomersStore((s) => s.customers);
 
   const contracts = useContractsStore((s) => s.contracts);
@@ -244,14 +247,15 @@ export const ContractPrintPreviewModal: React.FC<{
   };
 
   const handlePrint = () => {
-    if (!doc) {
-      if (isCanceled) {
-        onNotify('Locação cancelada sem contrato gerado para impressão.', 'warning');
-        return;
-      }
-      ensureGenerated();
+    const active = doc ?? (isCanceled ? null : ensureGenerated());
+    if (!active) {
+      onNotify('Locação cancelada sem contrato gerado para impressão.', 'warning');
+      return;
     }
-    window.print();
+    printCurrentViewWithTitle(
+      `Contrato_${active.numero}_${active.clienteNome}`,
+      'a4-portrait'
+    );
   };
 
   const stMeta = doc ? CONTRACT_STATUS_META[doc.status] : CONTRACT_STATUS_META.rascunho;
@@ -383,6 +387,11 @@ export const ContractPrintPreviewModal: React.FC<{
                       <p className="text-[0.68rem] text-[#526082] mt-1">
                         {company.razaoSocial} · {company.documento}
                       </p>
+                      {printHeader.trim() && (
+                        <p className="text-[0.68rem] text-[#163BB8] font-semibold mt-0.5 whitespace-pre-line">
+                          {printHeader}
+                        </p>
+                      )}
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-[0.85rem] text-[#163BB8]">{doc.numero}</p>
@@ -446,9 +455,9 @@ export const ContractPrintPreviewModal: React.FC<{
                     <span>{CONTRACT_LEGAL_WARNING}</span>
                   </header>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 zinc-print-keep">
                     {doc.anexos.map((anexo) => (
-                      <div key={anexo.codigo} className="rounded-lg border border-[#DCE3F2] bg-[#F5F8FE] p-3">
+                      <div key={anexo.codigo} className="rounded-lg border border-[#DCE3F2] bg-[#F5F8FE] p-3 zinc-print-keep">
                         <p className="font-bold text-[#163BB8]">
                           ANEXO {anexo.codigo} — {anexo.titulo}
                         </p>
@@ -463,7 +472,7 @@ export const ContractPrintPreviewModal: React.FC<{
                   </div>
 
                   {/* Bloco de assinaturas */}
-                  <div className="pt-3 border-t border-[#CED8EC] grid grid-cols-2 gap-6 text-center">
+                  <div className="pt-3 border-t border-[#CED8EC] grid grid-cols-2 gap-6 text-center zinc-print-keep">
                     <div>
                       {doc.assinaturaEmpresaDataUrl ? (
                         <img
@@ -508,6 +517,12 @@ export const ContractPrintPreviewModal: React.FC<{
                     <div className="rounded-lg bg-[#F1F5FC] p-2.5 text-[0.64rem] text-[#2E3D66] font-mono break-all">
                       Assinatura eletrônica simples · Verificação: <strong>{doc.codigoVerificacao}</strong> · SHA-256: {doc.hashSha256}
                     </div>
+                  )}
+
+                  {printFooter.trim() && (
+                    <p className="text-center text-[0.66rem] text-[#526082] whitespace-pre-line">
+                      {printFooter}
+                    </p>
                   )}
 
                   <footer className="pt-2 border-t border-[#DCE3F2] flex items-center justify-between text-[0.66rem] text-[#526082]">

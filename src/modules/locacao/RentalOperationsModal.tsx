@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useSensitivePermission } from '../acesso/permissions';
@@ -66,6 +68,9 @@ export const RentalOperationsModal: React.FC<{
     options?: { waiveDamages?: boolean; damagePhotos?: ReturnDamagePhoto[] }
   ) => void;
 }> = ({ mode, rental, onClose, onCheckout, onReturn }) => {
+  const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const kits = useKitsGalleryStore((s) => s.kits);
   const catalog = useCatalogStore((s) => s.items);
   const [recebedor, setRecebedor] = useState('');
@@ -145,11 +150,42 @@ export const RentalOperationsModal: React.FC<{
           : 'Registre itens OK, quebrados (vão p/ manutenção) ou perdidos (cobram reposição).'
       }
       maxWidthClass="max-w-[50rem]"
+      hideHeaderOnPrint={mode === 'saida'}
     >
       {mode === 'saida' ? (
         <div className="flex flex-col gap-3">
+          {/* Cabeçalho exclusivo do Romaneio impresso */}
+          <div className="zinc-print-only border-b-2 border-[#163BB8] pb-3 mb-1">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B]">
+                  {company.nomeFantasia}
+                </p>
+                {printHeader.trim() && (
+                  <p className="text-[0.7rem] text-[#163BB8] font-semibold whitespace-pre-line">
+                    {printHeader}
+                  </p>
+                )}
+                <p className="text-[0.72rem] text-[#526082] mt-0.5">
+                  ROMANEIO DE SAÍDA E CONFERÊNCIA DE PEÇAS
+                </p>
+              </div>
+              <div className="text-right text-[0.74rem]">
+                <p className="font-bold text-[#163BB8] font-mono">{rental.numero}</p>
+                <p className="text-[#0E1A3B] font-semibold">{rental.clienteNome}</p>
+                <p className="text-[#526082] zinc-tabular">
+                  Evento: {rental.dataEvento} · Devolução: {rental.dataDevolucaoPrevista}
+                </p>
+              </div>
+            </div>
+            <p className="text-[0.74rem] text-[#0E1A3B] mt-2">
+              <strong>Quem retira / recebe:</strong> {recebedor || rental.clienteNome}
+              {rental.localEvento ? ` · Local: ${rental.localEvento}` : ''}
+            </p>
+          </div>
+
           {checkoutEligibility && (
-            <div className="grid grid-cols-2 gap-2 text-[0.74rem]">
+            <div className="grid grid-cols-2 gap-2 text-[0.74rem] zinc-no-print">
               <div
                 className={`px-3 py-2 rounded-xl border ${
                   checkoutEligibility.contractSigned
@@ -182,7 +218,7 @@ export const RentalOperationsModal: React.FC<{
           {needsException && checkoutEligibility && (
             <div
               role="alert"
-              className={`p-3 rounded-xl border text-[0.76rem] ${
+              className={`p-3 rounded-xl border text-[0.76rem] zinc-no-print ${
                 canReleaseWithoutSignal
                   ? 'bg-[#FEF3C7] border-[#FCD34D] text-[#92400E]'
                   : 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]'
@@ -211,15 +247,17 @@ export const RentalOperationsModal: React.FC<{
             </div>
           )}
 
-          <ZincInput
-            label="Quem está retirando / recebendo?"
-            value={recebedor}
-            onChange={(e) => setRecebedor(e.target.value)}
-          />
+          <div className="zinc-no-print">
+            <ZincInput
+              label="Quem está retirando / recebendo?"
+              value={recebedor}
+              onChange={(e) => setRecebedor(e.target.value)}
+            />
+          </div>
 
           <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC] max-h-48 overflow-y-auto zinc-print-expand">
             {rental.itens.map((item) => (
-              <div key={item.id} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem]">
+              <div key={item.id} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem] zinc-print-keep">
                 <span className="font-semibold text-[#0E1A3B]">
                   {item.quantidade}× {item.nome}
                 </span>
@@ -230,8 +268,38 @@ export const RentalOperationsModal: React.FC<{
             ))}
           </div>
 
+          {/* Bloco de assinaturas exclusivo do Romaneio impresso */}
+          <div className="zinc-print-only-grid grid-cols-2 gap-8 pt-8 text-center text-[0.72rem] text-[#526082] zinc-print-keep">
+            <div>
+              <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
+                Conferido / Expedido por
+              </div>
+              <span>Data: ____/____/______ · Hora: ____:____</span>
+            </div>
+            <div>
+              <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
+                {recebedor || rental.clienteNome}
+              </div>
+              <span>Assinatura de recebimento · Doc.: __________</span>
+            </div>
+          </div>
+          {printFooter.trim() && (
+            <p className="zinc-print-only pt-2 border-t border-[#DCE3F2] text-center text-[0.68rem] text-[#526082] whitespace-pre-line">
+              {printFooter}
+            </p>
+          )}
+
           <div className="flex items-center justify-between pt-2 border-t border-[#DCE3F2] zinc-no-print">
-            <ZincButton size="sm" variant="secondary" onClick={() => window.print()}>
+            <ZincButton
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                printCurrentViewWithTitle(
+                  `Romaneio_${rental.numero}_${rental.clienteNome}`,
+                  'a4-portrait'
+                )
+              }
+            >
               <Printer className="w-3.5 h-3.5" />
               Imprimir romaneio
             </ZincButton>

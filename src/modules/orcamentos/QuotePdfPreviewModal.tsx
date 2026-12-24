@@ -3,6 +3,7 @@ import { Copy, Mail, Printer, X } from 'lucide-react';
 import { ZincButton } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import type { QuoteRecord } from './types';
 
@@ -19,6 +20,8 @@ export const QuotePdfPreviewModal: React.FC<{
 }> = ({ quote, onClose, onToggleUnit, onNotify }) => {
   const company = useAccessStore((s) => s.company);
   const rules = useAccessStore((s) => s.rentalRules);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
 
   if (!quote) return null;
 
@@ -86,7 +89,16 @@ export const QuotePdfPreviewModal: React.FC<{
               <Mail className="w-3.5 h-3.5" />
               E-mail
             </ZincButton>
-            <ZincButton size="sm" variant="gold" onClick={() => window.print()}>
+            <ZincButton
+              size="sm"
+              variant="gold"
+              onClick={() =>
+                printCurrentViewWithTitle(
+                  `Orcamento_${quote.numero}_${quote.clienteNome}`,
+                  'a4-portrait'
+                )
+              }
+            >
               <Printer className="w-3.5 h-3.5" />
               Imprimir / PDF
             </ZincButton>
@@ -106,6 +118,11 @@ export const QuotePdfPreviewModal: React.FC<{
                 <p className="text-[0.76rem] text-white/80 mt-1">
                   Proposta {quote.numero} · {quote.eventoTipo} · {quote.convidados} convidados
                 </p>
+                {printHeader.trim() && (
+                  <p className="text-[0.68rem] text-[#F3DC9F] mt-0.5 whitespace-pre-line">
+                    {printHeader}
+                  </p>
+                )}
               </div>
               <div className="text-right text-[0.75rem]">
                 <p className="text-[#F3DC9F] font-bold">Válida até {brDate(quote.validadeAte)}</p>
@@ -149,7 +166,7 @@ export const QuotePdfPreviewModal: React.FC<{
               </tbody>
             </table>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-3 zinc-print-keep">
               {quote.opcoesProposta.map((op) => (
                 <div
                   key={op.nome}
@@ -166,7 +183,7 @@ export const QuotePdfPreviewModal: React.FC<{
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#DCE3F2]">
+            <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#DCE3F2] zinc-print-keep">
               <div className="text-[0.72rem] text-[#2E3D66] space-y-1">
                 <p className="font-bold text-[#0E1A3B]">Condições e cancelamento</p>
                 <p>• Valor único pela locação (NÃO é diária).</p>
@@ -188,6 +205,12 @@ export const QuotePdfPreviewModal: React.FC<{
                 )}
               </div>
             </div>
+
+            {printFooter.trim() && (
+              <footer className="pt-2 border-t border-[#DCE3F2] text-center text-[0.68rem] text-[#526082] whitespace-pre-line">
+                {printFooter}
+              </footer>
+            )}
           </article>
         </div>
       </div>

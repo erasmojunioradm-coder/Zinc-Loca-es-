@@ -21,6 +21,7 @@ import {
   ZincModal,
   ZincSelect,
 } from '../../shared/ui';
+import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
@@ -31,6 +32,7 @@ import {
   buildSalonBlueprintSvg,
   buildSalonPrintableHtml,
   computeSalonMetrics,
+  fitSalonLabel,
   snapMeters,
 } from './salonEngine';
 import { useSalonStore } from './salonStore';
@@ -230,7 +232,7 @@ export const SalonLayoutView: React.FC<{
 
         <div className="flex items-center gap-2 flex-wrap">
           {hasRealLayouts && (
-            <div className="w-56">
+            <div className="min-w-[17rem] max-w-[23rem]">
               <ZincSelect
                 value={activeLayout.id}
                 onChange={(e) => {
@@ -276,15 +278,17 @@ export const SalonLayoutView: React.FC<{
       /* Main 3-zone Workbench */
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 p-5 overflow-hidden">
         {/* Left Palette */}
-        <div className="lg:col-span-3 min-h-0 flex flex-col gap-3 overflow-y-auto pr-1">
-          <ZincCard className="p-4">
-            <h2 className="text-[0.82rem] font-bold text-[#0E1A3B] mb-1">
-              Biblioteca de elementos
-            </h2>
-            <p className="text-[0.71rem] text-[#526082] mb-3">
-              Clique para inserir na planta e arraste para posicionar.
-            </p>
-            <div className="space-y-1.5">
+        <div className="lg:col-span-3 min-h-0 flex flex-col">
+          <ZincCard className="h-full min-h-0 flex flex-col p-4 overflow-hidden">
+            <div className="shrink-0 mb-3">
+              <h2 className="text-[0.82rem] font-bold text-[#0E1A3B] mb-1">
+                Biblioteca de elementos
+              </h2>
+              <p className="text-[0.71rem] text-[#526082]">
+                Clique para inserir na planta e arraste para posicionar.
+              </p>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-1.5">
               {SALON_ELEMENT_PRESETS.map((preset) => (
                 <button
                   key={preset.kind}
@@ -351,7 +355,7 @@ export const SalonLayoutView: React.FC<{
             </div>
           </ZincCard>
 
-          <ZincCard className="flex-1 min-h-0 overflow-auto p-4 bg-[#FAFCFF] flex items-start justify-center">
+          <ZincCard className="flex-1 min-h-0 overflow-auto p-4 bg-[#FAFCFF] flex items-start">
             <svg
               width={svgW}
               height={svgH}
@@ -359,7 +363,7 @@ export const SalonLayoutView: React.FC<{
               onPointerMove={handleSvgPointerMove}
               onPointerUp={handleSvgPointerUp}
               onPointerLeave={handleSvgPointerUp}
-              className="select-none touch-none bg-white border border-[#CBD5E1] rounded-lg"
+              className="mx-auto shrink-0 select-none touch-none bg-white border border-[#CBD5E1] rounded-lg"
             >
               {/* Grid lines */}
               {showGrid &&
@@ -425,6 +429,8 @@ export const SalonLayoutView: React.FC<{
                 const isSelected = el.id === selectedId;
                 const hasIssue = collisionIds.has(el.id);
                 const strokeColor = hasIssue ? '#DC2626' : isSelected ? '#163BB8' : el.color;
+                const fitted = fitSalonLabel(el.label, el.shape === 'circle' ? w * 0.92 : w, 10);
+                const labelY = el.seats > 0 ? cy - 2 : cy + fitted.fontSize * 0.35;
 
                 return (
                   <g
@@ -443,6 +449,7 @@ export const SalonLayoutView: React.FC<{
                       };
                     }}
                   >
+                    <title>{el.label}</title>
                     {el.shape === 'circle' ? (
                       <ellipse
                         cx={cx}
@@ -468,20 +475,20 @@ export const SalonLayoutView: React.FC<{
                     )}
                     <text
                       x={cx}
-                      y={cy + 3}
-                      fontSize={10}
+                      y={labelY}
+                      fontSize={fitted.fontSize}
                       fontWeight={600}
                       fill="#0E1A3B"
                       textAnchor="middle"
                       pointerEvents="none"
                     >
-                      {el.label.slice(0, 18)}
+                      {fitted.text}
                     </text>
                     {el.seats > 0 && (
                       <text
                         x={cx}
-                        y={cy + 14}
-                        fontSize={9}
+                        y={cy + 10}
+                        fontSize={8.5}
                         fill="#526082"
                         textAnchor="middle"
                         pointerEvents="none"
@@ -517,8 +524,8 @@ export const SalonLayoutView: React.FC<{
         </div>
 
         {/* Right Inspector & Room Config */}
-        <div className="lg:col-span-3 min-h-0 flex flex-col gap-3 overflow-y-auto pl-1">
-          <ZincCard className="p-4 space-y-3">
+        <div className="lg:col-span-3 min-h-0 flex flex-col gap-3 overflow-y-auto pr-1">
+          <ZincCard className="p-4 space-y-3 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[0.82rem] font-bold text-[#0E1A3B]">Propriedades da planta</h2>
               {layouts.length > 1 && (
@@ -598,7 +605,7 @@ export const SalonLayoutView: React.FC<{
                     { value: '', label: 'Sem vínculo' },
                     ...activeRentals.map((r) => ({
                       value: r.id,
-                      label: `${r.numero} · ${r.clienteNome.slice(0, 18)}`,
+                      label: `${r.numero} · ${r.clienteNome}`,
                     })),
                   ]}
                 />
@@ -606,7 +613,7 @@ export const SalonLayoutView: React.FC<{
             </div>
           </ZincCard>
 
-          <ZincCard className="p-4 space-y-3">
+          <ZincCard className="p-4 space-y-3 shrink-0">
             <h2 className="text-[0.82rem] font-bold text-[#0E1A3B]">Elemento selecionado</h2>
             {!selectedElement ? (
               <p className="text-[0.75rem] text-[#526082]">
@@ -706,10 +713,11 @@ export const SalonLayoutView: React.FC<{
                   </div>
                 )}
 
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
                   <ZincButton
                     variant="secondary"
                     size="sm"
+                    className="w-full"
                     onClick={() =>
                       updateElement(activeLayout.id, selectedElement.id, {
                         rotationDeg: (selectedElement.rotationDeg + 15) % 360,
@@ -722,6 +730,7 @@ export const SalonLayoutView: React.FC<{
                   <ZincButton
                     variant="secondary"
                     size="sm"
+                    className="w-full"
                     onClick={() => {
                       const copy = duplicateElement(activeLayout.id, selectedElement.id);
                       if (copy) setSelectedId(copy.id);
@@ -733,6 +742,7 @@ export const SalonLayoutView: React.FC<{
                   <ZincButton
                     variant="secondary"
                     size="sm"
+                    className="w-full"
                     onClick={() =>
                       updateElement(activeLayout.id, selectedElement.id, {
                         locked: !selectedElement.locked,
@@ -745,6 +755,7 @@ export const SalonLayoutView: React.FC<{
                   <ZincButton
                     variant="danger"
                     size="sm"
+                    className="w-full"
                     onClick={() => {
                       removeElement(activeLayout.id, selectedElement.id);
                       setSelectedId(null);
@@ -759,7 +770,7 @@ export const SalonLayoutView: React.FC<{
           </ZincCard>
 
           {metrics.stockChecks.length > 0 && (
-            <ZincCard className="p-4 space-y-2">
+            <ZincCard className="p-4 space-y-2 shrink-0">
               <h2 className="text-[0.82rem] font-bold text-[#0E1A3B]">Conferência de estoque</h2>
               <div className="space-y-1.5 text-[0.74rem]">
                 {metrics.stockChecks.map((s) => (
@@ -857,20 +868,36 @@ export const SalonLayoutView: React.FC<{
             <div className="flex justify-end gap-2">
               <ZincButton variant="secondary" onClick={() => setPreviewHtml(null)}>Fechar</ZincButton>
               <ZincButton
-                variant="primary"
+                variant="outline"
                 onClick={() => {
-                  const blob = new Blob([previewHtml], { type: 'text/html;charset=utf-8' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `${activeLayout.nome.replace(/[^a-zA-Z0-9_-]+/g, '_').toLowerCase()}.html`;
-                  a.click();
-                  URL.revokeObjectURL(url);
+                  downloadHtmlDocument(
+                    previewHtml,
+                    `${activeLayout.nome.replace(/[^a-zA-Z0-9_-]+/g, '_').toLowerCase()}.html`
+                  );
                   onNotify('Ficha HTML da planta salva.', 'success');
                 }}
               >
                 <Download className="w-3.5 h-3.5" />
                 Baixar ficha HTML
+              </ZincButton>
+              <ZincButton
+                variant="gold"
+                onClick={() => {
+                  const ok = printHtmlDocument(
+                    previewHtml,
+                    `Planta2D_${activeLayout.nome}`,
+                    'a4-landscape'
+                  );
+                  onNotify(
+                    ok
+                      ? 'Abrindo impressão da planta 2D em A4 paisagem...'
+                      : 'Não foi possível abrir a impressão direta. Use Baixar ficha HTML.',
+                    ok ? 'info' : 'warning'
+                  );
+                }}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimir / PDF
               </ZincButton>
             </div>
           </div>

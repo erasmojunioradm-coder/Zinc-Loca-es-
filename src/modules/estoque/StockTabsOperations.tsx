@@ -19,6 +19,7 @@ import {
 } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useFinanceStore } from '../financeiro/financeStore';
@@ -542,42 +543,59 @@ export const StockLabelsLocationsTab: React.FC<{
   const [tpProdId, setTpProdId] = useState('prd-cad-001');
   const [tpSupplier, setTpSupplier] = useState('');
   const [tpQty, setTpQty] = useState(20);
+  const [showAllLabels, setShowAllLabels] = useState(false);
 
   const products = useMemo(
     () => catalogItems.filter((i) => !i.excluidoEm && i.tipo !== 'servico'),
     [catalogItems]
   );
+  const displayedLabels = showAllLabels ? products : products.slice(0, 6);
 
   return (
     <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-hidden zinc-print-expand">
       <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-print-col-full zinc-print-expand">
-        <div className="flex items-center justify-between shrink-0">
+        <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
           <div className="flex items-center gap-1.5">
             <QrCode className="w-4 h-4 text-[#163BB8]" />
-            <h3 className="text-[0.84rem] font-bold text-[#0E1A3B]">Etiquetas A4 / Térmica</h3>
+            <h3 className="text-[0.84rem] font-bold text-[#0E1A3B]">
+              Etiquetas A4 ({displayedLabels.length}/{products.length})
+            </h3>
           </div>
-          <ZincButton
-            size="sm"
-            variant="secondary"
-            className="zinc-no-print"
-            onClick={() => {
-              window.print();
-              onNotify('Prévia de etiquetas enviada para impressão.', 'info');
-            }}
-          >
-            <Printer className="w-3.5 h-3.5" />
-            Imprimir
-          </ZincButton>
+          <div className="flex items-center gap-1.5 zinc-no-print">
+            {products.length > 6 && (
+              <ZincButton
+                size="sm"
+                variant="outline"
+                onClick={() => setShowAllLabels((v) => !v)}
+              >
+                {showAllLabels ? 'Mostrar 6' : `Todas (${products.length})`}
+              </ZincButton>
+            )}
+            <ZincButton
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                printCurrentViewWithTitle(
+                  `Etiquetas_Estoque_${displayedLabels.length}_itens`,
+                  'a4-portrait'
+                );
+                onNotify(`Preparando ${displayedLabels.length} etiqueta(s) em grade A4.`, 'info');
+              }}
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Imprimir
+            </ZincButton>
+          </div>
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-2 zinc-print-expand">
-          {products.slice(0, 6).map((p) => (
-            <div key={p.id} className="p-2.5 rounded-xl border border-dashed border-[#C7C1E5] bg-[#F5F8FE] flex items-center justify-between text-[0.74rem]">
-              <div>
-                <p className="font-bold text-[#0E1A3B]">{p.codigo}</p>
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 zinc-print-expand zinc-print-labels-grid">
+          {displayedLabels.map((p) => (
+            <div key={p.id} className="p-2.5 rounded-xl border border-dashed border-[#C7C1E5] bg-[#F5F8FE] flex items-center justify-between gap-2 text-[0.74rem] zinc-print-keep">
+              <div className="min-w-0">
+                <p className="font-bold text-[#0E1A3B] font-mono">{p.codigo}</p>
                 <p className="text-[0.68rem] text-[#526082] truncate max-w-[11rem]">{p.nome}</p>
               </div>
-              <span className="font-mono text-[0.66rem] px-2 py-1 rounded bg-white border border-[#DCE3F2]">
-                QR: {p.codigo}
+              <span className="font-mono text-[0.66rem] px-2 py-1 rounded bg-white border border-[#DCE3F2] shrink-0">
+                {p.codigo}
               </span>
             </div>
           ))}

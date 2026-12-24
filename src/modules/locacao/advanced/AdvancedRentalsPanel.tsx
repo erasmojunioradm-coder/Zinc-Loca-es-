@@ -220,7 +220,7 @@ export const AdvancedRentalsPanel: React.FC<{
       {/* 1. TERMOS ADITIVOS */}
       {section === 'aditivos' && (
         <div className="flex-1 min-h-0 grid grid-cols-[23rem_1fr] gap-3 zinc-print-expand">
-          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-auto zinc-no-print">
+          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-auto zinc-no-print">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Novo Termo Aditivo</h3>
             <p className="text-[0.7rem] text-[#526082]">
               Única forma de alterar contrato assinado: gera versão 2, 3... e atualiza saldo e datas.
@@ -405,7 +405,7 @@ export const AdvancedRentalsPanel: React.FC<{
       {/* 2. OPÇÕES COM PRAZO & LISTA DE ESPERA */}
       {section === 'espera' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-3">
-          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-auto">
+          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-auto">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Opções com prazo ({rentalRules.validadeOpcaoHoras}h)
             </h3>
@@ -445,7 +445,7 @@ export const AdvancedRentalsPanel: React.FC<{
             })}
           </ZincCard>
 
-          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-auto">
+          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-auto">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Lista de espera ({waitlist.length})
             </h3>

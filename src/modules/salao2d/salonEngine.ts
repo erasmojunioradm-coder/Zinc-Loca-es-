@@ -339,6 +339,29 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+export function fitSalonLabel(
+  rawLabel: string,
+  boxWidthPx: number,
+  maxFontSize = 10
+): { text: string; fontSize: number } {
+  const label = String(rawLabel ?? '').trim();
+  if (!label) return { text: '', fontSize: maxFontSize };
+  const innerWidth = Math.max(24, boxWidthPx - 10);
+  const candidates = [maxFontSize, 9.25, 8.5, 7.75];
+  for (const fontSize of candidates) {
+    if (fontSize > maxFontSize) continue;
+    if (label.length * (fontSize * 0.56) <= innerWidth) {
+      return { text: label, fontSize };
+    }
+  }
+  const minFont = 7.75;
+  const maxChars = Math.max(4, Math.floor(innerWidth / (minFont * 0.56)) - 1);
+  return {
+    text: label.length > maxChars ? `${label.slice(0, maxChars)}…` : label,
+    fontSize: minFont,
+  };
+}
+
 export function buildSalonBlueprintSvg(layout: SalonLayout): string {
   const pxPerMeter = 52;
   const pad = 36;
@@ -375,13 +398,17 @@ export function buildSalonBlueprintSvg(layout: SalonLayout): string {
       const h = el.heightM * pxPerMeter;
       const cx = x + w / 2;
       const cy = y + h / 2;
-      const safeLabel = escapeHtml(el.label.slice(0, 26));
-      const seatHint = el.seats > 0 ? ` (${el.seats} lug.)` : '';
+      const fitted = fitSalonLabel(el.label, el.shape === 'circle' ? w * 0.92 : w, 10);
+      const labelY = el.seats > 0 ? cy - 2 : cy + fitted.fontSize * 0.35;
       const shapeTag =
         el.shape === 'circle'
           ? `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2}" ry="${h / 2}" fill="${escapeHtml(el.color)}22" stroke="${escapeHtml(el.color)}" stroke-width="2"/>`
           : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${escapeHtml(el.color)}22" stroke="${escapeHtml(el.color)}" stroke-width="2" transform="rotate(${el.rotationDeg} ${cx} ${cy})"/>`;
-      return `${shapeTag}<text x="${cx}" y="${cy + 3}" font-size="10" font-weight="600" fill="#0F172A" text-anchor="middle">${safeLabel}${escapeHtml(seatHint)}</text>`;
+      const seatTag =
+        el.seats > 0
+          ? `<text x="${cx}" y="${cy + 10}" font-size="8.5" fill="#526082" text-anchor="middle">${el.seats} lug.</text>`
+          : '';
+      return `<g><title>${escapeHtml(el.label)}</title>${shapeTag}<text x="${cx}" y="${labelY}" font-size="${fitted.fontSize}" font-weight="600" fill="#0F172A" text-anchor="middle">${escapeHtml(fitted.text)}</text>${seatTag}</g>`;
     })
     .join('');
 

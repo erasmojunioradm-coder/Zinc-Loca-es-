@@ -7,6 +7,7 @@ import {
   MessageCircle,
   Monitor,
   Plus,
+  Printer,
   RotateCcw,
   Smartphone,
   Trash2,
@@ -21,6 +22,7 @@ import {
 } from '../../shared/ui';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
+import { printHtmlDocument } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { normalizeBrPhoneForWa } from '../whatsapp/whatsappProvider';
@@ -553,10 +555,31 @@ export const ChecklistsView: React.FC<{
               </ZincButton>
             </div>
 
-            <ZincButton onClick={handleDownloadPortal}>
-              <Download className="w-3.5 h-3.5" />
-              Baixar HTML pronto
-            </ZincButton>
+            <div className="flex items-center gap-2">
+              <ZincButton
+                variant="gold"
+                onClick={() => {
+                  const ok = printHtmlDocument(
+                    portalHtml,
+                    'Portal_do_Cliente_ZiNC',
+                    'a4-portrait'
+                  );
+                  onNotify(
+                    ok
+                      ? 'Abrindo impressão do resumo do cliente...'
+                      : 'Use Baixar HTML pronto para imprimir externamente.',
+                    ok ? 'info' : 'warning'
+                  );
+                }}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimir / PDF
+              </ZincButton>
+              <ZincButton onClick={handleDownloadPortal}>
+                <Download className="w-3.5 h-3.5" />
+                Baixar HTML pronto
+              </ZincButton>
+            </div>
           </ZincCard>
 
           <ZincCard className="p-3 min-h-0 flex flex-col items-center overflow-hidden bg-[#E9E7F4]">

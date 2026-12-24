@@ -22,6 +22,7 @@ import {
 } from '../../shared/ui';
 import { addDaysLocal, getWeekdayBR, todayLocal, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { useQuotesStore } from '../orcamentos/quotesStore';
@@ -261,7 +262,17 @@ export const AgendaView: React.FC<{
             <Download className="w-3.5 h-3.5" />
             .ics
           </ZincButton>
-          <ZincButton size="sm" variant="secondary" onClick={() => window.print()}>
+          <ZincButton
+            size="sm"
+            variant="secondary"
+            title="Imprimir agenda (A4 paisagem)"
+            onClick={() =>
+              printCurrentViewWithTitle(
+                `Agenda_${displayedMonth}_${mode}`,
+                'a4-landscape'
+              )
+            }
+          >
             <Printer className="w-3.5 h-3.5" />
           </ZincButton>
           <ZincButton size="sm" variant="gold" onClick={() => setNewOpen(true)}>

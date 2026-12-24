@@ -6,12 +6,14 @@ import {
   MessageCircle,
   PackagePlus,
   Plus,
+  Printer,
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
 import { ZincButton, ZincCard, ZincTabs } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, parseBRLToCents } from '../../shared/utils/money';
+import { printHtmlDocument } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
@@ -439,6 +441,26 @@ export const PurchasesView: React.FC<{
                   Prévia HTML/PDF — {previewOrder.numero}
                 </strong>
                 <div className="flex items-center gap-2">
+                  <ZincButton
+                    size="sm"
+                    variant="gold"
+                    onClick={() => {
+                      const ok = printHtmlDocument(
+                        previewHtml,
+                        `Pedido_Compra_${previewOrder.numero}`,
+                        'a4-portrait'
+                      );
+                      onNotify(
+                        ok
+                          ? 'Abrindo impressão do pedido de compra...'
+                          : 'Use Baixar HTML para imprimir externamente.',
+                        ok ? 'info' : 'warning'
+                      );
+                    }}
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    Imprimir / PDF
+                  </ZincButton>
                   <ZincButton
                     size="sm"
                     onClick={() =>

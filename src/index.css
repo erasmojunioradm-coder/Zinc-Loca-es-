@@ -187,6 +187,29 @@ body,
   filter: blur(1px);
 }
 
+/* Sleek subtle scrollbars across the entire app (replaces bulky OS gray bars) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 136, 168, 0.36) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(124, 136, 168, 0.32);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(22, 59, 184, 0.5);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 /* Smooth subtle scrollbar for the Sidebar nav list */
 .zinc-sidebar-scroll {
   scroll-behavior: smooth;
@@ -263,8 +286,40 @@ body,
   }
 }
 
+/* Elementos exclusivos de impressão (ocultos na tela, visíveis no papel/PDF) */
+.zinc-print-only,
+.zinc-print-only-flex,
+.zinc-print-only-grid {
+  display: none;
+}
+
+/* Regras globais de folha e orientação para impressão / Salvar como PDF */
+@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}
+@page zinc-a4-landscape {
+  size: A4 landscape;
+  margin: 9mm 10mm;
+}
+@page zinc-thermal-80 {
+  size: 80mm auto;
+  margin: 3mm;
+}
+
 /* Crisp printing across views and modals without app chrome or background lists */
 @media print {
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html {
+    font-size: 13.5px !important;
+  }
+
   html,
   body,
   #root,
@@ -278,6 +333,24 @@ body,
     overflow: visible !important;
     background: #FFFFFF !important;
     display: block !important;
+  }
+
+  body[data-zinc-print-mode='a4-landscape'] .zinc-print-shell,
+  body[data-zinc-print-mode='a4-landscape'] .zinc-app-main {
+    page: zinc-a4-landscape;
+  }
+
+  body[data-zinc-print-mode='thermal-80mm'] {
+    page: zinc-thermal-80;
+    width: 74mm !important;
+    margin: 0 auto !important;
+  }
+
+  body[data-zinc-print-mode='thermal-80mm'] .zinc-print-shell {
+    page: zinc-thermal-80;
+    width: 74mm !important;
+    max-width: 74mm !important;
+    margin: 0 auto !important;
   }
 
   /* When a modal with .zinc-print-overlay is open, hide everything behind it (sidebar, topbar, lists, cards) */
@@ -332,10 +405,12 @@ body,
   .zinc-print-page {
     border: none !important;
     box-shadow: none !important;
+    border-radius: 0 !important;
     page-break-after: always;
     break-after: page;
     margin: 0 !important;
-    padding: 12mm !important;
+    padding: 4mm 2mm !important;
+    background: #FFFFFF !important;
   }
   .zinc-print-page:last-child {
     page-break-after: auto;
@@ -349,6 +424,51 @@ body,
   }
   .zinc-print-col-full {
     grid-column: 1 / -1 !important;
+  }
+  .zinc-print-only {
+    display: block !important;
+  }
+  .zinc-print-only-flex {
+    display: flex !important;
+  }
+  .zinc-print-only-grid {
+    display: grid !important;
+  }
+  .zinc-print-keep,
+  tr,
+  section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+  .zinc-print-thermal {
+    width: 72mm !important;
+    max-width: 72mm !important;
+    margin: 0 auto !important;
+    padding: 2mm 1mm !important;
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 0 !important;
+    color: #000000 !important;
+    font-size: 10.5px !important;
+    line-height: 1.35 !important;
+  }
+  .zinc-print-labels-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4mm !important;
+    overflow: visible !important;
+  }
+  .zinc-print-labels-grid > div {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #FFFFFF !important;
+    border: 1px dashed #64748B !important;
+  }
+  .zinc-print-hide-modal-head {
+    display: none !important;
   }
 
   .zinc-no-print,

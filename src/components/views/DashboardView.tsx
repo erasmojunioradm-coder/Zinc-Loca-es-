@@ -385,7 +385,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </ZincCard>
 
             {/* Próximos Eventos (real data) */}
-            <ZincCard className="overflow-hidden flex flex-col">
+            <ZincCard className="min-h-0 overflow-hidden flex flex-col">
               <div className="bg-gradient-to-r from-[#0B2172] via-[#163BB8] to-[#204AD8] px-4 py-2.5 flex items-center justify-between gap-2 shrink-0 border-b border-[#DFBC72]/45">
                 <h2 className="flex items-center gap-1.5 text-[0.88rem] font-bold text-white truncate">
                   <CalendarDays className="w-4 h-4 shrink-0" />
@@ -717,7 +717,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         /* Aba "Hoje" — visão operacional com dados reais */
         <div className="flex-1 min-h-0 grid grid-cols-3 gap-[0.9rem]">
           {/* Coluna 1: O que exige minha atenção agora */}
-          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-hidden">
+          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-hidden">
             <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#0E1A3B] shrink-0">
               <Clock className="w-4 h-4 text-[#B0185A]" />
               <span>O que exige minha atenção agora</span>
@@ -757,7 +757,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </ZincCard>
 
           {/* Coluna 2: Indicadores em tempo real + Mini-agenda do dia */}
-          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-hidden">
+          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-hidden">
             <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#0E1A3B] shrink-0">
               <Truck className="w-4 h-4 text-[#163BB8]" />
               <span>Movimento de hoje</span>
@@ -817,7 +817,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </ZincCard>
 
           {/* Coluna 3: Fila WhatsApp de hoje (real) */}
-          <ZincCard className="p-4 flex flex-col gap-2.5 overflow-hidden">
+          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-hidden">
             <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#0E1A3B] shrink-0">
               <MessageCircle className="w-4 h-4 text-[#22C55E]" />
               <span>Fila WhatsApp de hoje</span>

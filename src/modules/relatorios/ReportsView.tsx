@@ -30,6 +30,7 @@ import {
   ZincSelect,
 } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
@@ -275,7 +276,10 @@ export const ReportsView: React.FC<{
         : 'Preparando impressão do relatório...',
       'info'
     );
-    window.print();
+    printCurrentViewWithTitle(
+      `Relatorio_${report.title}_${period.label}`,
+      'a4-landscape'
+    );
   };
 
   const handleCopyWhatsApp = async () => {

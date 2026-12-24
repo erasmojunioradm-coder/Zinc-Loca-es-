@@ -6,6 +6,7 @@ import {
   Heart,
   MessageCircle,
   Plus,
+  Printer,
   Star,
   Ticket,
   UserPlus,
@@ -13,6 +14,7 @@ import {
 import { ZincButton, ZincCard, ZincTabs } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -243,7 +245,45 @@ export const LoyaltyView: React.FC<{
       </div>
 
       {showReportPreview && (
-        <ZincCard className="p-3 shrink-0">
+        <ZincCard className="p-3 shrink-0 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <strong className="text-[0.82rem] text-[#0E1A3B]">
+              Prévia — Relatório NPS &amp; Fidelização
+            </strong>
+            <div className="flex items-center gap-2">
+              <ZincButton
+                size="sm"
+                variant="gold"
+                onClick={() => {
+                  const ok = printHtmlDocument(
+                    reportHtml,
+                    'Relatorio_NPS_Fidelizacao',
+                    'a4-portrait'
+                  );
+                  onNotify(
+                    ok
+                      ? 'Abrindo impressão do relatório de fidelização...'
+                      : 'Use Baixar HTML para imprimir externamente.',
+                    ok ? 'info' : 'warning'
+                  );
+                }}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimir / PDF
+              </ZincButton>
+              <ZincButton
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  downloadHtmlDocument(reportHtml, 'relatorio-nps-fidelizacao.html');
+                  onNotify('Relatório HTML salvo.', 'success');
+                }}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Baixar HTML
+              </ZincButton>
+            </div>
+          </div>
           <iframe
             title="Relatório NPS & Fidelização"
             sandbox=""

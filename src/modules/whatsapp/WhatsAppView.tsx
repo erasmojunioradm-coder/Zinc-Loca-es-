@@ -644,7 +644,7 @@ export const WhatsAppView: React.FC<{
               Salvar registro
             </ZincButton>
           </ZincCard>
-          <ZincCard className="p-4 divide-y divide-[#F1F5FC] overflow-auto">
+          <ZincCard className="p-4 divide-y divide-[#F1F5FC] min-h-0 overflow-auto">
             {notes.map((n) => (
               <div key={n.id} className="py-2.5 text-[0.78rem]">
                 <p className="font-bold text-[#0E1A3B]">{n.clienteNome} <span className="text-[0.68rem] text-[#7C88A8]">· {n.dataHora}</span></p>

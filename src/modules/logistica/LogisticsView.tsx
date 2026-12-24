@@ -8,6 +8,7 @@ import {
   MapPin,
   MessageCircle,
   Plus,
+  Printer,
   Trash2,
   Truck,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
   ZincTabs,
 } from '../../shared/ui';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
+import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -458,12 +460,50 @@ export const LogisticsView: React.FC<{
 
       {/* ABA 2: ROMANEIO HTML */}
       {tab === 'Romaneio HTML' && (
-        <ZincCard className="flex-1 min-h-0 p-3 flex flex-col overflow-hidden bg-[#E9E7F4]">
+        <ZincCard className="flex-1 min-h-0 p-3 flex flex-col gap-2 overflow-hidden bg-[#E9E7F4]">
+          <div className="flex items-center justify-between gap-2 shrink-0">
+            <strong className="text-[0.84rem] text-[#0E1A3B]">
+              Prévia do Romaneio de Carga
+            </strong>
+            <div className="flex items-center gap-2">
+              <ZincButton
+                size="sm"
+                variant="gold"
+                onClick={() => {
+                  const ok = printHtmlDocument(
+                    manifestHtml,
+                    'Romaneio_de_Carga_ZiNC',
+                    'a4-portrait'
+                  );
+                  onNotify(
+                    ok
+                      ? 'Abrindo impressão do romaneio de carga...'
+                      : 'Use Baixar HTML para imprimir externamente.',
+                    ok ? 'info' : 'warning'
+                  );
+                }}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimir / PDF
+              </ZincButton>
+              <ZincButton
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  downloadHtmlDocument(manifestHtml, 'romaneio-de-carga.html');
+                  onNotify('Romaneio HTML salvo.', 'success');
+                }}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Baixar HTML
+              </ZincButton>
+            </div>
+          </div>
           <iframe
             title="Prévia do Romaneio de Carga"
             sandbox=""
             srcDoc={manifestHtml}
-            className="w-full h-full bg-white rounded-xl border border-[#D4D0EC]"
+            className="flex-1 w-full bg-white rounded-xl border border-[#D4D0EC]"
           />
         </ZincCard>
       )}
