@@ -71,11 +71,13 @@ body,
   pointer-events: auto;
 }
 
-.zinc-card {
-  background-color: #FFFFFF;
-  border: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
-  border-radius: 1rem;
+@layer components {
+  .zinc-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--card-border);
+    box-shadow: var(--card-shadow);
+    border-radius: 1rem;
+  }
 }
 
 .zinc-sidebar-dark {

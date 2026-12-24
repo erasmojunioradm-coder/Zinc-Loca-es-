@@ -1282,59 +1282,59 @@ export const NewRentalWizard: React.FC<{
       </ZincCard>
 
       {/* Direita: Resumo fixo em tempo real */}
-      <ZincCard className="p-4 flex flex-col gap-3 bg-[#0E1A3B] text-white border-[#2E295A]">
-        <div className="border-b border-white/10 pb-2.5">
-          <p className="text-[0.68rem] uppercase tracking-wider text-[#E8C670] font-bold">
+      <ZincCard className="p-4 flex flex-col gap-3 bg-white text-[#0E1A3B] border-[#DCE3F2]">
+        <div className="border-b border-[#DCE3F2] pb-2.5">
+          <p className="text-[0.68rem] uppercase tracking-wider text-[#163BB8] font-bold">
             Resumo da locação (valor único)
           </p>
-          <p className="text-[0.95rem] font-bold truncate mt-0.5">
+          <p className="text-[0.95rem] font-bold text-[#0E1A3B] truncate mt-0.5">
             {selectedCustomer?.nome ?? 'Nenhum cliente'}
           </p>
-          <p className="text-[0.72rem] text-white/65 zinc-tabular">
+          <p className="text-[0.72rem] text-[#475569] zinc-tabular">
             {dataRetirada.split('-').reverse().join('/')} → {dataDevolucao.split('-').reverse().join('/')} ({blockWindow.blockedDays}d bloqueio)
           </p>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 text-[0.76rem]">
           {lines.map((l) => (
-            <div key={l.id} className="flex items-center justify-between text-white/85">
-              <span className="truncate pr-2">
+            <div key={l.id} className="flex items-center justify-between text-[#0E1A3B]">
+              <span className="truncate pr-2 font-medium">
                 {l.quantidade}× {l.nome}
               </span>
-              <span className="zinc-tabular shrink-0">{formatBRL(l.valorUnitarioCents * l.quantidade)}</span>
+              <span className="zinc-tabular font-semibold shrink-0">{formatBRL(l.valorUnitarioCents * l.quantidade)}</span>
             </div>
           ))}
-          {lines.length === 0 && <p className="text-white/40 italic">Sem itens adicionados ainda.</p>}
+          {lines.length === 0 && <p className="text-[#64748B] italic">Sem itens adicionados ainda.</p>}
         </div>
 
-        <div className="border-t border-white/10 pt-3 space-y-1 text-[0.78rem]">
-          <div className="flex justify-between text-white/75">
+        <div className="border-t border-[#DCE3F2] pt-3 space-y-1.5 text-[0.78rem]">
+          <div className="flex justify-between text-[#475569]">
             <span>Subtotal</span>
-            <span className="zinc-tabular">{formatBRL(financials.subtotalCents)}</span>
+            <span className="zinc-tabular font-semibold text-[#0E1A3B]">{formatBRL(financials.subtotalCents)}</span>
           </div>
           {freteParsed.cents > 0 && (
-            <div className="flex justify-between text-white/75">
+            <div className="flex justify-between text-[#475569]">
               <span>Frete</span>
-              <span className="zinc-tabular">{formatBRL(freteParsed.cents)}</span>
+              <span className="zinc-tabular font-semibold text-[#0E1A3B]">{formatBRL(freteParsed.cents)}</span>
             </div>
           )}
           {descontoParsed.cents > 0 && (
-            <div className="flex justify-between text-[#86EFAC]">
+            <div className="flex justify-between font-bold text-[#15803D]">
               <span>Desconto</span>
               <span className="zinc-tabular">- {formatBRL(descontoParsed.cents)}</span>
             </div>
           )}
-          <div className="flex justify-between text-[1.1rem] font-extrabold text-[#E8C670] pt-1.5 border-t border-white/10">
+          <div className="flex justify-between text-[1.15rem] font-extrabold text-[#B45309] pt-2 border-t border-[#DCE3F2]">
             <span>TOTAL</span>
             <span className="zinc-tabular">{formatBRL(financials.totalCents)}</span>
           </div>
-          <div className="flex justify-between text-[0.72rem] text-white/75">
-            <span>Pago agora</span>
-            <span className="zinc-tabular text-[#86EFAC]">{formatBRL(valorPagoCents)}</span>
+          <div className="flex justify-between text-[0.76rem] text-[#334155]">
+            <span className="font-medium">Pago agora</span>
+            <span className="zinc-tabular font-bold text-[#15803D]">{formatBRL(valorPagoCents)}</span>
           </div>
-          <div className="flex justify-between text-[0.74rem] font-bold">
+          <div className="flex justify-between text-[0.78rem] font-bold text-[#0E1A3B]">
             <span>Saldo a receber</span>
-            <span className="zinc-tabular text-[#FDE68A]">{formatBRL(financials.saldoCents)}</span>
+            <span className="zinc-tabular text-[#163BB8]">{formatBRL(financials.saldoCents)}</span>
           </div>
         </div>
       </ZincCard>
