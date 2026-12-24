@@ -278,10 +278,20 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(persisted.trashItems?.some((t) => t.id === legacyTrashId)).toBe(true);
   });
 
-  it('impede restaurar usuário quando já existe outro com o mesmo e-mail e mantém na lixeira', () => {
+  it('impede restaurar usuário quando já existe outro com o mesmo e-mail e mantém na lixeira', async () => {
+    vi.resetModules();
+    const { useAccessStore: freshStore } = await import('../src/modules/acesso/accessStore');
+    const setup = freshStore.getState().setupFirstAdmin({
+      nome: 'Admin Lixeira Duplicado',
+      email: 'admin.dup@zinc.com.br',
+      password: 'AdminDup@123',
+      pinPdv: '1234',
+    });
+    expect(setup.ok).toBe(true);
+
     const email = 'duplicado.lixeira@zinc.com.br';
     expect(
-      useAccessStore.getState().createUser({
+      freshStore.getState().createUser({
         nome: 'Primeiro Cadastro',
         email,
         telefone: '',
@@ -293,15 +303,15 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
       }).ok
     ).toBe(true);
 
-    const first = useAccessStore.getState().users.find((u) => u.email === email)!;
-    expect(useAccessStore.getState().deleteUserToTrash(first.id).ok).toBe(true);
-    const trashEntry = useAccessStore
+    const first = freshStore.getState().users.find((u) => u.email === email)!;
+    expect(freshStore.getState().deleteUserToTrash(first.id).ok).toBe(true);
+    const trashEntry = freshStore
       .getState()
       .trashItems.find((t) => t.nome.includes(email))!;
 
     // Cria outro usuário com o mesmo e-mail antes de restaurar
     expect(
-      useAccessStore.getState().createUser({
+      freshStore.getState().createUser({
         nome: 'Novo Cadastro',
         email,
         telefone: '',
@@ -313,11 +323,11 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
       }).ok
     ).toBe(true);
 
-    const restoreConflict = useAccessStore.getState().restoreTrashItem(trashEntry.id);
+    const restoreConflict = freshStore.getState().restoreTrashItem(trashEntry.id);
     expect(restoreConflict.ok).toBe(false);
     expect(restoreConflict.error).toMatch(/mesmo e-mail/i);
     expect(
-      useAccessStore.getState().trashItems.some((t) => t.id === trashEntry.id)
+      freshStore.getState().trashItems.some((t) => t.id === trashEntry.id)
     ).toBe(true);
   });
 
