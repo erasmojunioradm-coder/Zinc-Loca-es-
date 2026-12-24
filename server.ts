@@ -34,7 +34,11 @@ function parseCookies(cookieHeader?: string): Record<string, string> {
   for (const item of cookieHeader.split(';')) {
     const [rawKey, ...rawVal] = item.trim().split('=');
     if (rawKey) {
-      map[rawKey] = decodeURIComponent(rawVal.join('='));
+      try {
+        map[rawKey] = decodeURIComponent(rawVal.join('='));
+      } catch {
+        // Ignora cookie com codificação percentual inválida em vez de gerar erro 500
+      }
     }
   }
   return map;
@@ -210,6 +214,13 @@ function verifyMetaSignature(rawBody: Buffer, signatureHeader: string | undefine
 
 export function createWhatsAppRouter(): express.Router {
   const router = express.Router();
+  router.use((_req: Request, res: Response, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   const inboundMessages: ServerInboundMessage[] = [];
   const statusUpdates: ServerStatusUpdate[] = [];
   const seenExternalIds = new Set<string>();
@@ -459,6 +470,7 @@ export function createWhatsAppRouter(): express.Router {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(graphBody),
+        signal: AbortSignal.timeout(15_000),
       });
 
       const payload = (await upstream.json().catch(() => ({}))) as {
@@ -480,10 +492,14 @@ export function createWhatsAppRouter(): express.Router {
         messageId,
         status: 'sent',
       });
-    } catch {
-      res.status(502).json({
+    } catch (err) {
+      const isTimeout =
+        err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+      res.status(isTimeout ? 504 : 502).json({
         ok: false,
-        error: 'Falha de comunicação com os servidores da Meta WhatsApp Cloud API.',
+        error: isTimeout
+          ? 'Tempo limite esgotado ao aguardar resposta da Meta WhatsApp Cloud API.'
+          : 'Falha de comunicação com os servidores da Meta WhatsApp Cloud API.',
       });
     }
   });
@@ -535,10 +551,15 @@ if (isEntrypoint && !process.env.VITEST) {
     process.env.HOST ||
     (process.env.NODE_ENV === 'production' || process.env.PORT ? '0.0.0.0' : '127.0.0.1');
   const httpServer = http.createServer();
-  void createAppServer(httpServer).then((app) => {
-    httpServer.on('request', app);
-    httpServer.listen(port, host, () => {
-      console.log(`ZiNC server listening on http://${host}:${port}`);
+  void createAppServer(httpServer)
+    .then((app) => {
+      httpServer.on('request', app);
+      httpServer.listen(port, host, () => {
+        console.log(`ZiNC server listening on http://${host}:${port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Falha ao inicializar servidor ZiNC:', err);
+      process.exitCode = 1;
     });
-  });
 }
