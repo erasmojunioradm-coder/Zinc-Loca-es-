@@ -53,6 +53,16 @@ export function createSimulatedTestRelease(targetVersion = '1.0.1'): AvailableRe
   };
 }
 
+function isSafeHttpsUrl(rawUrl: unknown): rawUrl is string {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchLatestGithubRelease(input: {
   owner: string;
   repo: string;
@@ -79,6 +89,9 @@ export async function fetchLatestGithubRelease(input: {
     };
   }
 
+  const safeOwner = encodeURIComponent(owner);
+  const safeRepo = encodeURIComponent(repo);
+
   try {
     const headers: Record<string, string> = {
       Accept: 'application/vnd.github+json',
@@ -87,8 +100,9 @@ export async function fetchLatestGithubRelease(input: {
       headers.Authorization = `Bearer ${input.token.trim()}`;
     }
 
-    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`, {
+    const res = await fetch(`https://api.github.com/repos/${safeOwner}/${safeRepo}/releases/latest`, {
       headers,
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (res.status === 404) {
@@ -120,16 +134,18 @@ export async function fetchLatestGithubRelease(input: {
     const currentVersion = normalizeVersion(input.currentVersion);
     const tagName = (raw.tag_name ?? '').trim();
     const version = normalizeVersion(tagName);
-    const assets: ReleaseAssetInfo[] = (raw.assets ?? []).map((a) => ({
-      name: a.name,
-      sizeBytes: a.size ?? 0,
-      downloadUrl: a.browser_download_url,
-      platform: a.name.endsWith('.exe')
-        ? 'windows'
-        : a.name.endsWith('.deb')
-        ? 'linux'
-        : 'other',
-    }));
+    const assets: ReleaseAssetInfo[] = (raw.assets ?? [])
+      .filter((a) => isSafeHttpsUrl(a?.browser_download_url))
+      .map((a) => ({
+        name: a.name,
+        sizeBytes: a.size ?? 0,
+        downloadUrl: a.browser_download_url,
+        platform: a.name.endsWith('.exe')
+          ? 'windows'
+          : a.name.endsWith('.deb')
+          ? 'linux'
+          : 'other',
+      }));
 
     const release: AvailableRelease = {
       tagName: tagName || `v${version}`,
@@ -140,7 +156,9 @@ export async function fetchLatestGithubRelease(input: {
         : 'Recente',
       totalSizeBytes: assets.reduce((s, a) => s + a.sizeBytes, 0),
       releaseNotes: raw.body?.trim() || 'Melhorias de estabilidade e correções.',
-      htmlUrl: raw.html_url ?? `https://github.com/${owner}/${repo}/releases`,
+      htmlUrl: isSafeHttpsUrl(raw.html_url)
+        ? raw.html_url
+        : `https://github.com/${safeOwner}/${safeRepo}/releases`,
       assets,
     };
 
@@ -157,6 +175,14 @@ export async function fetchLatestGithubRelease(input: {
       message: `Você já está na versão mais recente (v${currentVersion}).`,
     };
   } catch (err) {
+    const isTimeout =
+      (err instanceof DOMException || err instanceof Error) && err.name === 'TimeoutError';
+    if (isTimeout) {
+      return {
+        status: 'offline',
+        message: 'A consulta de atualizações no GitHub demorou demais para responder. Tente novamente em instantes.',
+      };
+    }
     const errMessage = err instanceof Error ? err.message : String(err);
     const isNetwork =
       errMessage.includes('fetch') ||

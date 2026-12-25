@@ -40,6 +40,7 @@ import type {
 } from './types';
 import { validateAndNormalizePixKey, type PixKeyType } from '../../shared/utils/pix';
 import { getActivePermissionContext } from './permissions';
+import type { PurgeResult } from './demoCleanup';
 
 function isAuthenticatedAdmin(state: {
   users: TeamUser[];
@@ -274,7 +275,7 @@ interface AccessStoreState {
     adminPin: string;
     rules: Partial<RentalRules>;
     mode: 'zero' | 'demo';
-  }) => void;
+  }) => Promise<{ ok: boolean; purgeResult?: PurgeResult; error?: string }>;
 }
 
 const accessLoad = loadAccessState();
@@ -679,18 +680,14 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
 
   setRentalRules: (patch) => {
     const state = get();
-    const { isHeadlessTest } = getActivePermissionContext();
-    if (!isHeadlessTest) {
-      const user = state.users.find((u) => u.id === state.currentUserId && u.ativo);
-      const role = user ? state.roles.find((r) => r.id === user.papelId) : null;
-      if (!state.isAuthenticated || !user || !role?.sensitive.alterarRegrasLocacao) {
-        state.logAudit(
-          'Segurança',
-          'Ação bloqueada: Alterar regras da locação',
-          `Campos: ${Object.keys(patch).join(', ')} · Usuário: ${user?.nome ?? 'Não autenticado'}`
-        );
-        return;
-      }
+    const { user, role, isAuthenticated, isHeadlessTest } = getActivePermissionContext();
+    if (!isHeadlessTest && (!isAuthenticated || !user || !role?.sensitive.alterarRegrasLocacao)) {
+      state.logAudit(
+        'Segurança',
+        'Ação bloqueada: Alterar regras da locação',
+        `Campos: ${Object.keys(patch).join(', ')} · Usuário: ${user?.nome ?? 'Não autenticado'}`
+      );
+      return;
     }
     set((s) => ({ rentalRules: { ...s.rentalRules, ...patch } }));
     get().logAudit('Regras da locação', 'Alterou regras', Object.keys(patch).join(', '));
@@ -1309,17 +1306,14 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
 
   updateRoleSensitive: (roleId, patch) => {
     const state = get();
-    const { isHeadlessTest } = getActivePermissionContext();
-    if (!isHeadlessTest) {
-      const user = state.users.find((u) => u.id === state.currentUserId && u.ativo);
-      if (!state.isAuthenticated || !user || user.papelId !== 'admin') {
-        state.logAudit(
-          'Segurança',
-          'Ação bloqueada: Alterar permissão sensível',
-          `Papel alvo: ${roleId} · Usuário: ${user?.nome ?? 'Não autenticado'}`
-        );
-        return;
-      }
+    const { user, isAuthenticated, isHeadlessTest } = getActivePermissionContext();
+    if (!isHeadlessTest && (!isAuthenticated || !user || user.papelId !== 'admin')) {
+      state.logAudit(
+        'Segurança',
+        'Ação bloqueada: Alterar permissão sensível',
+        `Papel alvo: ${roleId} · Usuário: ${user?.nome ?? 'Não autenticado'}`
+      );
+      return;
     }
     set((s) => ({
       roles: s.roles.map((r) =>
@@ -1408,10 +1402,25 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     return { ok: true };
   },
 
-  completeFirstRunWizard: (payload) => {
+  completeFirstRunWizard: async (payload) => {
+    const prevState = get();
+    const beforeSnapshot = {
+      company: prevState.company,
+      rentalRules: prevState.rentalRules,
+      users: prevState.users,
+      currentUserId: prevState.currentUserId,
+      isAuthenticated: prevState.isAuthenticated,
+      lockedReason: prevState.lockedReason,
+      lastActivityAtMs: prevState.lastActivityAtMs,
+      adminConfigured: prevState.adminConfigured,
+      wizardOpen: prevState.wizardOpen,
+      auditLogs: prevState.auditLogs,
+      trashItems: prevState.trashItems,
+    };
+
     const emailNormalized = payload.adminEmail.trim().toLowerCase();
-    const existingAdmin = get().users.find(
-      (u) => u.email.trim().toLowerCase() === emailNormalized || u.id === get().currentUserId
+    const existingAdmin = prevState.users.find(
+      (u) => u.email.trim().toLowerCase() === emailNormalized || u.id === prevState.currentUserId
     );
     const hasNewPassword = Boolean(payload.adminPassword && payload.adminPassword.length >= 6);
 
@@ -1455,12 +1464,14 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
           ]
         : [];
 
+    const nextCompany: CompanyInfo = {
+      ...payload.company,
+      chavePix: valPix && valPix.valid ? valPix.normalized : payload.company.chavePix,
+      chavesPix: finalChavesPix,
+    };
+
     set((s) => ({
-      company: {
-        ...payload.company,
-        chavePix: valPix && valPix.valid ? valPix.normalized : payload.company.chavePix,
-        chavesPix: finalChavesPix,
-      },
+      company: nextCompany,
       rentalRules: { ...s.rentalRules, ...payload.rules },
       users: [
         adminUser,
@@ -1476,9 +1487,36 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       lockedReason: null,
       lastActivityAtMs: Date.now(),
       adminConfigured: true,
-      wizardOpen: false,
+      wizardOpen: payload.mode === 'zero' ? s.wizardOpen : false,
     }));
-    get().logAudit('Primeiro uso', 'Concluiu assistente inicial', `Modo: ${payload.mode}`);
+
+    if (payload.mode === 'demo') {
+      get().logAudit('Primeiro uso', 'Concluiu assistente inicial', 'Modo: demo');
+      saveAccessState(get());
+      return { ok: true };
+    }
+
+    try {
+      saveAccessState(get());
+      const { purgeAllDemoData } = await import('./demoCleanup');
+      const purgeResult = await purgeAllDemoData();
+      set({ wizardOpen: false });
+      get().logAudit(
+        'Primeiro uso',
+        'Concluiu assistente inicial',
+        `Modo: zero · ${purgeResult.clientesRemovidos} clientes, ${purgeResult.produtosRemovidos} produtos e ${purgeResult.locacoesRemovidas} locações de exemplo removidos`
+      );
+      saveAccessState(get());
+      return { ok: true, purgeResult };
+    } catch (err) {
+      set(beforeSnapshot);
+      saveAccessState(get());
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Não foi possível limpar os dados de demonstração. Nenhum dado foi alterado.';
+      return { ok: false, error: message };
+    }
   },
 }));
 

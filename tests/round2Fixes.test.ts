@@ -415,5 +415,41 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
       expect(hasSensitivePermission('verFinanceiro')).toBe(false);
       expect(getMaxDiscountPercent()).toBe(0);
     });
+
+    it('bloqueia setRentalRules e updateRoleSensitive sem usuário autenticado e só libera no modo de teste explícito', () => {
+      const store = useAccessStore.getState();
+      expect(store.users).toHaveLength(0);
+      expect(store.isAuthenticated).toBe(false);
+
+      const prevRules = { ...store.rentalRules };
+      const prevAtendimento = {
+        ...store.roles.find((r) => r.id === 'atendimento')!.sensitive,
+      };
+
+      // Sem usuário e sem setHeadlessTestModeForTests(true): nada pode ser alterado
+      store.setRentalRules({ devolucaoDiasPadrao: 99, validadeOrcamentoDias: 45 });
+      store.updateRoleSensitive('atendimento', {
+        verFinanceiro: true,
+        alterarRegrasLocacao: true,
+      });
+
+      expect(useAccessStore.getState().rentalRules).toEqual(prevRules);
+      expect(
+        useAccessStore.getState().roles.find((r) => r.id === 'atendimento')!.sensitive
+      ).toEqual(prevAtendimento);
+
+      // Com modo headless explícito para testes automatizados: libera
+      setHeadlessTestModeForTests(true);
+      useAccessStore.getState().setRentalRules({ devolucaoDiasPadrao: 5 });
+      useAccessStore
+        .getState()
+        .updateRoleSensitive('atendimento', { alterarRegrasLocacao: true });
+
+      expect(useAccessStore.getState().rentalRules.devolucaoDiasPadrao).toBe(5);
+      expect(
+        useAccessStore.getState().roles.find((r) => r.id === 'atendimento')!.sensitive
+          .alterarRegrasLocacao
+      ).toBe(true);
+    });
   });
 });

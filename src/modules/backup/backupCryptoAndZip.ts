@@ -302,7 +302,9 @@ export function extractAttachmentsFromStoredZip(
         if (Array.isArray(parsed.anexosContratos)) {
           manifestMeta = parsed.anexosContratos;
         }
-      } catch {}
+      } catch (err) {
+        console.warn('[ZiNC Backup] manifest.json inválido ao extrair anexos do .zip.', err);
+      }
       return;
     }
     if (fileName.startsWith('anexos-contratos/') && fileName.length > 'anexos-contratos/'.length) {

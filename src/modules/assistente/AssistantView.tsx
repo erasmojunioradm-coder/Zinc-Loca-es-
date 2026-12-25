@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -72,7 +72,15 @@ export const AssistantView: React.FC<{
   const [extraStockInvestReais, setExtraStockInvestReais] = useState(4500);
   const [extraMonthlyGainReais, setExtraMonthlyGainReais] = useState(1800);
 
-  const today = todayLocal();
+  const [today, setToday] = useState(() => todayLocal());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const current = todayLocal();
+      setToday((prev) => (prev === current ? prev : current));
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const engineInput = useMemo(
     () => ({

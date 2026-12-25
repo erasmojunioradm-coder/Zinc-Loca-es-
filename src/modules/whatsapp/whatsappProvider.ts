@@ -157,7 +157,11 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
       return { configured: false, apiVersion: 'v21.0', phoneNumberIdMasked: null };
     }
     try {
-      const response = await fetch('/api/whatsapp/status', { method: 'GET' });
+      const response = await fetch('/api/whatsapp/status', {
+        method: 'GET',
+        credentials: 'same-origin',
+        signal: AbortSignal.timeout(8_000),
+      });
       if (!response.ok) {
         return { configured: false, apiVersion: 'v21.0', phoneNumberIdMasked: null };
       }
@@ -197,6 +201,7 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
         method: 'GET',
         headers,
         credentials: 'same-origin',
+        signal: AbortSignal.timeout(10_000),
       });
       if (!res.ok) {
         return { ok: false, webhookConfigured: false, messages: [], statusUpdates: [] };
@@ -282,6 +287,7 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
         headers,
         credentials: 'same-origin',
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(18_000),
       });
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -301,12 +307,16 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
         mode: 'official_api',
         messageId: data.messageId,
       };
-    } catch {
+    } catch (err) {
+      const isTimeout =
+        (err instanceof DOMException || err instanceof Error) && err.name === 'TimeoutError';
       return {
         ok: false,
         mode: 'official_api',
         fallbackUrl,
-        error: 'Servidor de API oficial inacessível. Utilize o envio por link wa.me.',
+        error: isTimeout
+          ? 'Tempo esgotado ao aguardar o servidor da API oficial. Utilize o envio por link wa.me.'
+          : 'Servidor de API oficial inacessível. Utilize o envio por link wa.me.',
       };
     }
   }
