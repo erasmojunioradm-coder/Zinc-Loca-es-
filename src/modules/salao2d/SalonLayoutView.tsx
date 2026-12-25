@@ -89,6 +89,7 @@ export const SalonLayoutView: React.FC<{
   const [zoom, setZoom] = useState(1);
   const [newModalOpen, setNewModalOpen] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [confirmDeleteLayoutId, setConfirmDeleteLayoutId] = useState<string | null>(null);
 
   const [newNome, setNewNome] = useState('');
   const [newLocal, setNewLocal] = useState('');
@@ -276,10 +277,10 @@ export const SalonLayoutView: React.FC<{
         </div>
       ) : (
       /* Main 3-zone Workbench */
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 p-5 overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 p-5 overflow-y-auto lg:overflow-hidden">
         {/* Left Palette */}
         <div className="lg:col-span-3 min-h-0 flex flex-col">
-          <ZincCard className="h-full min-h-0 flex flex-col p-4 overflow-hidden">
+          <ZincCard className="h-full min-h-0 max-h-[18rem] lg:max-h-none flex flex-col p-4 overflow-hidden">
             <div className="shrink-0 mb-3">
               <h2 className="text-[0.82rem] font-bold text-[#0E1A3B] mb-1">
                 Biblioteca de elementos
@@ -312,7 +313,7 @@ export const SalonLayoutView: React.FC<{
         </div>
 
         {/* Center 2D Architectural Canvas */}
-        <div className="lg:col-span-6 min-h-0 flex flex-col gap-3">
+        <div className="lg:col-span-6 min-h-[24rem] lg:min-h-0 flex flex-col gap-3">
           <ZincCard className="p-3 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2 text-[0.75rem] text-[#526082]">
               <button
@@ -524,21 +525,44 @@ export const SalonLayoutView: React.FC<{
         </div>
 
         {/* Right Inspector & Room Config */}
-        <div className="lg:col-span-3 min-h-0 flex flex-col gap-3 overflow-y-auto pr-1">
+        <div className="lg:col-span-3 lg:min-h-0 flex flex-col gap-3 lg:overflow-y-auto pr-1">
           <ZincCard className="p-4 space-y-3 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[0.82rem] font-bold text-[#0E1A3B]">Propriedades da planta</h2>
               {layouts.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    deleteLayout(activeLayout.id);
-                    onNotify('Planta excluída.', 'info');
-                  }}
-                  className="text-[0.72rem] text-[#DC2626] hover:underline cursor-pointer"
-                >
-                  Excluir
-                </button>
+                confirmDeleteLayoutId === activeLayout.id ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const deletingId = activeLayout.id;
+                        const nextLayout = layouts.find((l) => l.id !== deletingId);
+                        deleteLayout(deletingId);
+                        setConfirmDeleteLayoutId(null);
+                        setSelectedId(nextLayout?.elements[0]?.id ?? null);
+                        onNotify('Planta excluída.', 'info');
+                      }}
+                      className="px-2 py-0.5 rounded bg-[#DC2626] text-white text-[0.7rem] font-semibold hover:bg-[#B91C1C] cursor-pointer"
+                    >
+                      Confirmar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteLayoutId(null)}
+                      className="px-2 py-0.5 rounded border border-[#CED8EC] text-[#526082] text-[0.7rem] font-semibold hover:bg-[#F5F8FE] cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteLayoutId(activeLayout.id)}
+                    className="text-[0.72rem] text-[#DC2626] hover:underline cursor-pointer"
+                  >
+                    Excluir
+                  </button>
+                )
               )}
             </div>
             <div className="grid grid-cols-2 gap-2">

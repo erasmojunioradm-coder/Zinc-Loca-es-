@@ -67,9 +67,18 @@ export function printCurrentViewWithTitle(
   document.body.setAttribute('data-zinc-print-mode', mode);
 
   let restored = false;
+  let fallbackTimer: number | undefined;
+  let focusTimer: number | undefined;
+
   const restore = () => {
     if (restored) return;
     restored = true;
+    if (fallbackTimer !== undefined) {
+      window.clearTimeout(fallbackTimer);
+    }
+    if (focusTimer !== undefined) {
+      window.clearTimeout(focusTimer);
+    }
     document.title = previousTitle;
     if (previousMode === null) {
       document.body.removeAttribute('data-zinc-print-mode');
@@ -77,16 +86,27 @@ export function printCurrentViewWithTitle(
       document.body.setAttribute('data-zinc-print-mode', previousMode);
     }
     window.removeEventListener('afterprint', restore);
+    window.removeEventListener('focus', onWindowFocus);
+  };
+
+  const onWindowFocus = () => {
+    if (focusTimer !== undefined) {
+      window.clearTimeout(focusTimer);
+    }
+    focusTimer = window.setTimeout(restore, 250);
   };
 
   window.addEventListener('afterprint', restore);
   // Permite que o navegador aplique o atributo data-zinc-print-mode antes do diálogo
   window.setTimeout(() => {
     try {
+      window.addEventListener('focus', onWindowFocus);
       window.print();
-    } finally {
-      window.setTimeout(restore, 1200);
+    } catch {
+      restore();
+      return;
     }
+    fallbackTimer = window.setTimeout(restore, 60_000);
   }, 40);
 }
 
@@ -119,9 +139,17 @@ export function printHtmlDocument(
   const cleanTitle = sanitizeDocumentTitle(title);
 
   let cleaned = false;
+  let cleanupTimer: number | undefined;
+  let afterPrintTimer: number | undefined;
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
+    if (cleanupTimer !== undefined) {
+      window.clearTimeout(cleanupTimer);
+    }
+    if (afterPrintTimer !== undefined) {
+      window.clearTimeout(afterPrintTimer);
+    }
     if (cleanTitle) {
       document.title = previousTitle;
     }
@@ -143,10 +171,10 @@ export function printHtmlDocument(
       }
       win.focus();
       win.addEventListener('afterprint', () => {
-        window.setTimeout(cleanup, 150);
+        afterPrintTimer = window.setTimeout(cleanup, 150);
       });
       win.print();
-      window.setTimeout(cleanup, 60_000);
+      cleanupTimer = window.setTimeout(cleanup, 60_000);
     } catch {
       cleanup();
     }

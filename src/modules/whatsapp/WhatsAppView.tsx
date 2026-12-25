@@ -152,10 +152,20 @@ export const WhatsAppView: React.FC<{
 
   useEffect(() => {
     let active = true;
-    void officialWhatsAppProvider.checkServerStatus().then((status) => {
-      if (active) setServerStatus(status);
-    });
-    void syncOfficialInbox().catch(() => {});
+    void officialWhatsAppProvider
+      .checkServerStatus()
+      .then((status) => {
+        if (!active) return;
+        setServerStatus(status);
+        if (providerMode === 'official_api' && status.webhookConfigured) {
+          void syncOfficialInbox().catch(() => {
+            // Erro transitório ao sincronizar em segundo plano não bloqueia a tela
+          });
+        }
+      })
+      .catch(() => {
+        // Mantém estado padrão de servidor indisponível
+      });
     return () => {
       active = false;
     };
@@ -259,6 +269,8 @@ export const WhatsAppView: React.FC<{
       } else {
         onNotify(res.message, 'warning');
       }
+    } catch {
+      onNotify('Erro ao enviar mensagem. Verifique a conexão e tente novamente.', 'warning');
     } finally {
       setSendingId(null);
     }
@@ -462,8 +474,16 @@ export const WhatsAppView: React.FC<{
                           res.newCount > 0 ? 'success' : 'info'
                         );
                       } else {
-                        onNotify('Servidor HTTP de webhook não detectado (use o modo Web/Express com .env).', 'info');
+                        onNotify(
+                          serverStatus.webhookConfigured
+                            ? 'Não foi possível sincronizar a caixa de entrada no momento.'
+                            : 'Servidor HTTP de webhook não detectado (use o modo Web/Express com .env).',
+                          serverStatus.webhookConfigured ? 'warning' : 'info'
+                        );
                       }
+                    })
+                    .catch(() => {
+                      onNotify('Falha ao sincronizar mensagens do webhook. Tente novamente.', 'warning');
                     })
                     .finally(() => setSyncingInbox(false));
                 }}
@@ -553,14 +573,18 @@ export const WhatsAppView: React.FC<{
                         size="sm"
                         variant="primary"
                         onClick={() => {
-                          void replyToInboxMessage(msg.id, draft).then((res) => {
-                            if (res.ok) {
-                              setReplyDrafts((prev) => ({ ...prev, [msg.id]: '' }));
-                              onNotify(res.message, 'success');
-                            } else {
-                              onNotify(res.message, 'warning');
-                            }
-                          });
+                          void replyToInboxMessage(msg.id, draft)
+                            .then((res) => {
+                              if (res.ok) {
+                                setReplyDrafts((prev) => ({ ...prev, [msg.id]: '' }));
+                                onNotify(res.message, 'success');
+                              } else {
+                                onNotify(res.message, 'warning');
+                              }
+                            })
+                            .catch(() => {
+                              onNotify('Não foi possível enviar a resposta agora. Tente novamente.', 'warning');
+                            });
                         }}
                       >
                         <Send className="w-3.5 h-3.5" />

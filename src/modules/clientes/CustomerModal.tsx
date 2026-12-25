@@ -142,15 +142,24 @@ export const CustomerModal: React.FC<{
     }
     setCepLoading(true);
     try {
-      const resp = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
+      const resp = await fetch(`https://viacep.com.br/ws/${clean}/json/`, {
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!resp.ok) {
+        onNotify(
+          `Não foi possível consultar o CEP (HTTP ${resp.status}). Preencha manualmente.`,
+          'warning'
+        );
+        return;
+      }
       const data = (await resp.json()) as {
-        erro?: boolean;
+        erro?: boolean | string;
         logradouro?: string;
         bairro?: string;
         localidade?: string;
         uf?: string;
       };
-      if (data.erro) {
+      if (data.erro === true || data.erro === 'true') {
         onNotify('CEP não encontrado. Preencha manualmente.', 'warning');
       } else {
         setAddrStreet(data.logradouro ?? '');
@@ -159,8 +168,15 @@ export const CustomerModal: React.FC<{
         setAddrUf(data.uf ?? 'SP');
         onNotify('Endereço preenchido automaticamente pelo CEP!', 'success');
       }
-    } catch {
-      onNotify('Sem conexão para buscar CEP — preencha manualmente.', 'info');
+    } catch (err) {
+      const isTimeout =
+        (err instanceof DOMException || err instanceof Error) && err.name === 'TimeoutError';
+      onNotify(
+        isTimeout
+          ? 'A consulta de CEP demorou demais para responder. Preencha manualmente.'
+          : 'Sem conexão para buscar CEP — preencha manualmente.',
+        isTimeout ? 'warning' : 'info'
+      );
     } finally {
       setCepLoading(false);
     }
