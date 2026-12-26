@@ -29,7 +29,7 @@ function startLocalServer(
         return;
       }
       resolve({
-        url: `http://127.0.0.1:${addr.port}/ZiNC-Setup-test.exe`,
+        url: `http://127.0.0.1:${addr.port}/LocaDecora-Setup-test.exe`,
         close: () =>
           new Promise<void>((resClose) => {
             for (const socket of sockets) {
@@ -47,7 +47,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
   let activeServers: Array<{ close: () => Promise<void> }> = [];
 
   beforeEach(() => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zinc-installer-dl-'));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ld-installer-dl-'));
     activeServers = [];
   });
 
@@ -93,7 +93,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
 
     const destPath = await downloadAndVerifyInstallerFile({
       urlToDownload: server.url,
-      targetFileName: 'ZiNC-Setup-test.exe',
+      targetFileName: 'LocaDecora-Setup-test.exe',
       downloadsDir: tempDir,
       currentVersion: '1.30.8',
       expectedHash: { value: expectedSha256, type: 'sha256' },
@@ -124,7 +124,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
       await expect(
       downloadAndVerifyInstallerFile({
         urlToDownload: server.url,
-        targetFileName: 'ZiNC-Setup-travado.exe',
+        targetFileName: 'LocaDecora-Setup-travado.exe',
         downloadsDir: tempDir,
         currentVersion: '1.30.8',
         expectedHash: { value: fakeSha256, type: 'sha256' },
@@ -155,7 +155,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
     await expect(
       downloadAndVerifyInstallerFile({
         urlToDownload: server.url,
-        targetFileName: 'ZiNC-Setup-lento-connect.exe',
+        targetFileName: 'LocaDecora-Setup-lento-connect.exe',
         downloadsDir: tempDir,
         currentVersion: '1.30.8',
         expectedHash: {
@@ -186,7 +186,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
     await expect(
       downloadAndVerifyInstallerFile({
         urlToDownload: server.url,
-        targetFileName: 'ZiNC-Setup-semhash.exe',
+        targetFileName: 'LocaDecora-Setup-semhash.exe',
         downloadsDir: tempDir,
         currentVersion: '1.30.8',
         expectedHash: undefined,
@@ -197,7 +197,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
     await expect(
       downloadAndVerifyInstallerFile({
         urlToDownload: server.url,
-        targetFileName: 'ZiNC-Setup-gigante.exe',
+        targetFileName: 'LocaDecora-Setup-gigante.exe',
         downloadsDir: tempDir,
         currentVersion: '1.30.8',
         expectedHash: {
@@ -217,7 +217,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
     await expect(
       downloadAndVerifyInstallerFile({
         urlToDownload: validServer.url,
-        targetFileName: 'ZiNC-Setup-corrompido.exe',
+        targetFileName: 'LocaDecora-Setup-corrompido.exe',
         downloadsDir: tempDir,
         currentVersion: '1.30.8',
         expectedHash: {

@@ -1,5 +1,5 @@
 /**
- * Processo principal do Electron — ZiNC Decor & Festas (Prompts 1 e 22).
+ * Processo principal do Electron — LocaDecora Er. Jr.
  * Segurança: contextIsolation=true, nodeIntegration=false, sandbox=true,
  * sem menu padrão, bloqueio de segunda instância, CSP restritiva,
  * bloqueio de navegação externa, DevTools desativado em produção e SQLite parametrizado.
@@ -62,6 +62,10 @@ function getInstalledDesktopVersion(): string {
 }
 
 const isDev = !app.isPackaged;
+const USER_DATA_FOLDER_NAME = 'LocaDecora';
+app.setName(USER_DATA_FOLDER_NAME);
+app.setPath('userData', path.join(app.getPath('appData'), USER_DATA_FOLDER_NAME));
+
 let mainWindow: BrowserWindow | null = null;
 let dbManager: SqliteDatabaseManager | null = null;
 
@@ -742,7 +746,7 @@ function registerIpcHandlers(): void {
     try {
       const headers: Record<string, string> = {
         Accept: 'application/vnd.github+json',
-        'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+        'User-Agent': `LocaDecora-Desktop/${currentVersion}`,
       };
       if (storedToken) {
         headers.Authorization = `Bearer ${storedToken}`;
@@ -863,7 +867,7 @@ function registerIpcHandlers(): void {
       const targetUrl = useApiUrl ? asset.url! : asset.browser_download_url;
       if (!targetUrl) return null;
       const ymlHeaders: Record<string, string> = {
-        'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+        'User-Agent': `LocaDecora-Desktop/${currentVersion}`,
       };
       if (useApiUrl && storedToken) {
         ymlHeaders.Accept = 'application/octet-stream';
@@ -876,7 +880,7 @@ function registerIpcHandlers(): void {
     try {
       const apiHeaders: Record<string, string> = {
         Accept: 'application/vnd.github+json',
-        'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+        'User-Agent': `LocaDecora-Desktop/${currentVersion}`,
       };
       if (storedToken) {
         apiHeaders.Authorization = `Bearer ${storedToken}`;
@@ -1084,13 +1088,13 @@ function registerIpcHandlers(): void {
         }
       }
 
-      // Fallback garantido no Windows: baixa ZiNC-Setup-*.exe da Release do GitHub e executa silenciosamente com /S
+      // Fallback garantido no Windows: baixa LocaDecora-Setup-*.exe da Release do GitHub e executa silenciosamente com /S
       try {
         let exeUrl = payload.downloadUrl;
         let exeName = payload.fileName;
 
         const exeAsset = releaseAssets.find(
-          (a) => /^ZiNC-Setup-.*\.exe$/i.test(a.name) || a.name.toLowerCase().endsWith('.exe')
+          (a) => /^LocaDecora-Setup-.*\.exe$/i.test(a.name) || a.name.toLowerCase().endsWith('.exe')
         );
         if (exeAsset?.browser_download_url) {
           exeUrl = exeAsset.browser_download_url;

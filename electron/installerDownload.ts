@@ -69,7 +69,7 @@ export async function downloadAndVerifyInstallerFile(
   const useApiDownload = Boolean(storedToken && apiAssetUrl?.startsWith('https://api.github.com/'));
   const effectiveDownloadUrl = useApiDownload ? apiAssetUrl! : urlToDownload;
   const downloadHeaders: Record<string, string> = {
-    'User-Agent': `ZiNC-Desktop/${currentVersion}`,
+    'User-Agent': `LocaDecora-Desktop/${currentVersion}`,
   };
   if (useApiDownload && storedToken) {
     downloadHeaders.Accept = 'application/octet-stream';

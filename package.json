@@ -1,10 +1,10 @@
 {
-  "name": "zinc-decor-festas",
-  "productName": "ZiNC Decor e Festas",
-  "desktopName": "zinc-decor-festas.desktop",
+  "name": "locadecora",
+  "productName": "LocaDecora Er. Jr",
+  "desktopName": "locadecora.desktop",
   "private": true,
   "version": "1.30.8",
-  "description": "Sistema completo de gestão para locação de móveis e festas (contratos, estoque, agenda, financeiro, PDV, WhatsApp e vitrine online).",
+  "description": "LocaDecora Er. Jr — sistema completo de gestão para locação de móveis, decoração e festas.",
   "author": {
     "name": "Erasmo Lemos Sousa Júnior",
     "email": "erasmojunior.adm@gmail.com"
@@ -15,10 +15,10 @@
     "url": "https://github.com/erasmojunioradm-coder/Zinc-Loca-es-.git"
   },
   "build": {
-    "appId": "br.com.zinc.decorfestas",
-    "productName": "ZiNC Decor e Festas",
-    "executableName": "zinc-decor-festas",
-    "copyright": "Copyright © 2026 ZiNC Decor e Festas",
+    "appId": "br.com.locadecora.app",
+    "productName": "LocaDecora Er. Jr",
+    "executableName": "locadecora",
+    "copyright": "Copyright © 2026 LocaDecora Er. Jr",
     "directories": {
       "buildResources": "build",
       "output": "release"
@@ -52,14 +52,14 @@
         }
       ],
       "icon": "build/icon.png",
-      "artifactName": "ZiNC-Setup-${version}.${ext}"
+      "artifactName": "LocaDecora-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "ZiNC Decor e Festas"
+      "shortcutName": "LocaDecora Er. Jr"
     },
     "linux": {
       "target": [
@@ -67,14 +67,14 @@
       ],
       "category": "Office",
       "icon": "build/icons",
-      "executableName": "zinc-decor-festas",
+      "executableName": "locadecora",
       "artifactName": "${name}_${version}_${arch}.${ext}",
       "maintainer": "Erasmo Lemos Sousa Júnior <erasmojunior.adm@gmail.com>",
       "synopsis": "Sistema completo de gestão para locação de móveis e festas",
-      "description": "ZiNC Decor e Festas — locação de acervo, contratos com assinatura, agenda, logística, estoque, financeiro, PDV e catálogo online.",
+      "description": "LocaDecora Er. Jr — locação de acervo, contratos com assinatura, agenda, logística, estoque, financeiro, PDV e catálogo online.",
       "desktop": {
         "entry": {
-          "Name": "ZiNC Decor e Festas",
+          "Name": "LocaDecora Er. Jr",
           "Comment": "Gestão completa para locação de móveis e festas",
           "Categories": "Office;"
         }

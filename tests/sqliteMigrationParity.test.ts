@@ -396,14 +396,14 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
       const linuxYml = [
         'version: 1.30.9',
         'files:',
-        '  - url: zinc-decor-festas_1.30.9_amd64.deb',
+        '  - url: locadecora_1.30.9_amd64.deb',
         '    sha512: ABCD1234EFGH5678IJKL9012MNOP3456QRST7890UVWX1234==',
         '    size: 76200000',
-        'path: zinc-decor-festas_1.30.9_amd64.deb',
+        'path: locadecora_1.30.9_amd64.deb',
         'sha512: ABCD1234EFGH5678IJKL9012MNOP3456QRST7890UVWX1234==',
       ].join('\n');
 
-      expect(extractSha512FromBuilderYml(linuxYml, 'zinc-decor-festas_1.30.9_amd64.deb')).toBe(
+      expect(extractSha512FromBuilderYml(linuxYml, 'locadecora_1.30.9_amd64.deb')).toBe(
         'ABCD1234EFGH5678IJKL9012MNOP3456QRST7890UVWX1234=='
       );
       expect(extractSha512FromBuilderYml(linuxYml)).toBe(

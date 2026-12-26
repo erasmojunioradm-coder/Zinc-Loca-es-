@@ -47,7 +47,7 @@ jobs:
           else
             if [ "$ESTADO" = "true" ]; then gh release delete "v$VERSAO" --yes || true; fi
             if [ -f RELEASE_NOTES.md ]; then NOTAS="--notes-file RELEASE_NOTES.md"; else NOTAS="--generate-notes"; fi
-            gh release create "v$VERSAO" --draft --title "ZiNC v$VERSAO" $NOTAS
+            gh release create "v$VERSAO" --draft --title "LocaDecora v$VERSAO" $NOTAS
             echo "publicar=true" >> "$GITHUB_OUTPUT"
           fi
 

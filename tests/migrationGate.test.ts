@@ -114,9 +114,9 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
 
   it('valida configuração do instalador, ícones, fluxo do GitHub e proteção contra segredos', () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
-    expect(pkg.name).toBe('zinc-decor-festas');
-    expect(pkg.productName).toBe('ZiNC Decor e Festas');
-    expect(pkg.desktopName).toBe('zinc-decor-festas.desktop');
+    expect(pkg.name).toBe('locadecora');
+    expect(pkg.productName).toBe('LocaDecora Er. Jr');
+    expect(pkg.desktopName).toBe('locadecora.desktop');
     expect(pkg.main).toBe('dist-electron/main.cjs');
     expect(pkg.scripts.build).toBeTruthy();
     expect(pkg.scripts.dist).toBeTruthy();
@@ -128,8 +128,8 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
       path.resolve(process.cwd(), 'electron-builder.yml'),
       'utf8'
     );
-    expect(builderYaml).toContain('br.com.zinc.decorfestas');
-    expect(builderYaml).toContain('ZiNC-Setup-${version}.${ext}');
+    expect(builderYaml).toContain('br.com.locadecora.app');
+    expect(builderYaml).toContain('LocaDecora-Setup-${version}.${ext}');
     expect(builderYaml).toContain('${name}_${version}_${arch}.${ext}');
     expect(builderYaml).toContain('better-sqlite3');
     expect(builderYaml).toContain('!.env*');
@@ -198,7 +198,7 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
         releaseType: 'draft',
       },
     ]);
-    expect(pkg.build?.executableName).toBe('zinc-decor-festas');
+    expect(pkg.build?.executableName).toBe('locadecora');
     expect(pkg.build?.linux?.target).toEqual(['deb']);
     expect(pkg.build?.linux?.category).toBe('Office');
     expect(pkg.build?.linux?.artifactName).toBe('${name}_${version}_${arch}.${ext}');
@@ -227,7 +227,10 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
       path.resolve(process.cwd(), 'src/modules/backup/githubUpdateService.ts'),
       'utf8'
     );
-    expect(updateService).toContain('erasmojunioradm-coder/Zinc-Loca-es-');
+    expect(updateService).toContain('LocaDecora-Setup-');
+    expect(updateService).toContain('locadecora_');
+    expect(updateService).not.toContain('ZiNC-Setup-');
+    expect(updateService).not.toContain('zinc-decor-festas');
     expect(updateService).not.toContain('erasmojunior/zinc-decor-festas');
 
     const workflowYaml = fs.readFileSync(
