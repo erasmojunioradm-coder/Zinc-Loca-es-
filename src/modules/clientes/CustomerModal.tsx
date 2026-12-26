@@ -13,12 +13,12 @@ import {
   UserCheck,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { maskCEP, maskCpfOrCnpj, maskPhoneBR } from '../../shared/utils/masks';
@@ -278,7 +278,7 @@ export const CustomerModal: React.FC<{
   };
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       onClose={onClose}
       title={editingCustomer ? `${editingCustomer.nome} · ${editingCustomer.codigo}` : 'Novo cliente'}
@@ -299,7 +299,7 @@ export const CustomerModal: React.FC<{
               </span>
             </div>
             {editingCustomer && (
-              <ZincButton
+              <UiButton
                 size="sm"
                 variant="secondary"
                 onClick={() => {
@@ -310,12 +310,12 @@ export const CustomerModal: React.FC<{
               >
                 <GitMerge className="w-3.5 h-3.5" />
                 Mesclar
-              </ZincButton>
+              </UiButton>
             )}
           </div>
         )}
 
-        <ZincTabs
+        <UiTabs
           tabs={['Dados', 'Endereços', 'Documentos', 'Autorizados', 'Preferências', 'Financeiro', 'Histórico', 'LGPD']}
           activeTab={tab}
           onChange={setTab}
@@ -324,7 +324,7 @@ export const CustomerModal: React.FC<{
         <div className="flex-1 min-h-[17rem] max-h-[22rem] overflow-y-auto pr-1">
           {tab === 'Dados' && (
             <div className="grid grid-cols-3 gap-3">
-              <ZincSelect
+              <UiSelect
                 label="Tipo de pessoa"
                 value={draft.tipo}
                 onChange={(e) => setDraft({ ...draft, tipo: e.target.value as CustomerType })}
@@ -334,14 +334,14 @@ export const CustomerModal: React.FC<{
                 ]}
               />
               <div className="col-span-2">
-                <ZincInput
+                <UiInput
                   label="Nome completo / Razão social *"
                   value={draft.nome}
                   onChange={(e) => setDraft({ ...draft, nome: e.target.value })}
                 />
               </div>
               <div>
-                <ZincInput
+                <UiInput
                   label={draft.tipo === 'PF' ? 'CPF' : 'CNPJ'}
                   placeholder={draft.tipo === 'PF' ? '000.000.000-00' : '00.000.000/0000-00'}
                   value={draft.documento}
@@ -358,34 +358,34 @@ export const CustomerModal: React.FC<{
                   </p>
                 )}
               </div>
-              <ZincInput
+              <UiInput
                 label="RG (opcional)"
                 value={draft.rg}
                 onChange={(e) => setDraft({ ...draft, rg: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Data de nascimento"
                 type="date"
                 value={draft.dataNascimento ?? ''}
                 onChange={(e) => setDraft({ ...draft, dataNascimento: e.target.value || null })}
               />
-              <ZincInput
+              <UiInput
                 label="Telefone / WhatsApp *"
                 value={draft.telefone}
                 onChange={(e) => setDraft({ ...draft, telefone: maskPhoneBR(e.target.value) })}
               />
-              <ZincInput
+              <UiInput
                 label="E-mail"
                 value={draft.email}
                 onChange={(e) => setDraft({ ...draft, email: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Instagram"
                 placeholder="@cliente"
                 value={draft.instagram}
                 onChange={(e) => setDraft({ ...draft, instagram: e.target.value })}
               />
-              <ZincSelect
+              <UiSelect
                 label="Origem do cliente"
                 value={draft.origem}
                 onChange={(e) => setDraft({ ...draft, origem: e.target.value as CustomerOrigin })}
@@ -420,28 +420,28 @@ export const CustomerModal: React.FC<{
             <div className="flex flex-col gap-3">
               <div className="grid grid-cols-4 gap-2 bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2] items-end">
                 <div className="flex gap-1.5 items-end">
-                  <ZincInput
+                  <UiInput
                     label="CEP"
                     placeholder="00000-000"
                     value={cepInput}
                     onChange={(e) => setCepInput(maskCEP(e.target.value))}
                   />
-                  <ZincButton size="sm" variant="secondary" onClick={() => void handleLookupCep()} disabled={cepLoading}>
+                  <UiButton size="sm" variant="secondary" onClick={() => void handleLookupCep()} disabled={cepLoading}>
                     {cepLoading ? '...' : 'CEP'}
-                  </ZincButton>
+                  </UiButton>
                 </div>
-                <ZincInput label="Apelido / Local" placeholder="Ex.: Salão Aurora" value={addrLabel} onChange={(e) => setAddrLabel(e.target.value)} />
+                <UiInput label="Apelido / Local" placeholder="Ex.: Salão Aurora" value={addrLabel} onChange={(e) => setAddrLabel(e.target.value)} />
                 <div className="col-span-2">
-                  <ZincInput label="Rua / Avenida" value={addrStreet} onChange={(e) => setAddrStreet(e.target.value)} />
+                  <UiInput label="Rua / Avenida" value={addrStreet} onChange={(e) => setAddrStreet(e.target.value)} />
                 </div>
-                <ZincInput label="Número" value={addrNum} onChange={(e) => setAddrNum(e.target.value)} />
-                <ZincInput label="Bairro" value={addrBairro} onChange={(e) => setAddrBairro(e.target.value)} />
-                <ZincInput label="Cidade" value={addrCity} onChange={(e) => setAddrCity(e.target.value)} />
+                <UiInput label="Número" value={addrNum} onChange={(e) => setAddrNum(e.target.value)} />
+                <UiInput label="Bairro" value={addrBairro} onChange={(e) => setAddrBairro(e.target.value)} />
+                <UiInput label="Cidade" value={addrCity} onChange={(e) => setAddrCity(e.target.value)} />
                 <div className="flex gap-2 items-end">
-                  <ZincInput label="Ref." value={addrRef} onChange={(e) => setAddrRef(e.target.value)} />
-                  <ZincButton size="sm" onClick={handleAddAddress}>
+                  <UiInput label="Ref." value={addrRef} onChange={(e) => setAddrRef(e.target.value)} />
+                  <UiButton size="sm" onClick={handleAddAddress}>
                     <Plus className="w-3.5 h-3.5" />
-                  </ZincButton>
+                  </UiButton>
                 </div>
               </div>
               <div className="space-y-2">
@@ -511,13 +511,13 @@ export const CustomerModal: React.FC<{
           {tab === 'Autorizados' && (
             <div className="flex flex-col gap-3">
               <div className="grid grid-cols-[1.4fr_1fr_1fr_auto] gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
-                <ZincInput label="Nome completo" value={autNome} onChange={(e) => setAutNome(e.target.value)} />
-                <ZincInput label="Documento (CPF/RG)" value={autDoc} onChange={(e) => setAutDoc(e.target.value)} />
-                <ZincInput label="Telefone" value={autTel} onChange={(e) => setAutTel(maskPhoneBR(e.target.value))} />
-                <ZincButton size="sm" onClick={handleAddAuthorized}>
+                <UiInput label="Nome completo" value={autNome} onChange={(e) => setAutNome(e.target.value)} />
+                <UiInput label="Documento (CPF/RG)" value={autDoc} onChange={(e) => setAutDoc(e.target.value)} />
+                <UiInput label="Telefone" value={autTel} onChange={(e) => setAutTel(maskPhoneBR(e.target.value))} />
+                <UiButton size="sm" onClick={handleAddAuthorized}>
                   <UserCheck className="w-3.5 h-3.5" />
                   Adicionar
-                </ZincButton>
+                </UiButton>
               </div>
               <div className="space-y-2">
                 {draft.autorizados.map((a) => (
@@ -545,20 +545,20 @@ export const CustomerModal: React.FC<{
 
           {tab === 'Preferências' && (
             <div className="grid grid-cols-2 gap-3">
-              <ZincInput
+              <UiInput
                 label="Estilos preferidos"
                 placeholder="Ex.: Clássico, Luxo, Boho"
                 value={draft.preferenciasEstilo}
                 onChange={(e) => setDraft({ ...draft, preferenciasEstilo: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Paleta de cores"
                 placeholder="Ex.: Branco, Dourado"
                 value={draft.preferenciasCores}
                 onChange={(e) => setDraft({ ...draft, preferenciasCores: e.target.value })}
               />
               <div className="col-span-2">
-                <ZincInput
+                <UiInput
                   label="Restrições / observações de entrega"
                   value={draft.restricoes}
                   onChange={(e) => setDraft({ ...draft, restricoes: e.target.value })}
@@ -576,7 +576,7 @@ export const CustomerModal: React.FC<{
                   Marcar como cliente de atenção / risco interno
                 </label>
                 {draft.clienteDeRisco && (
-                  <ZincInput
+                  <UiInput
                     label="Motivo interno (visível apenas para quem tem permissão)"
                     placeholder="Ex.: atraso recorrente ou dano não pago"
                     value={draft.riscoMotivo}
@@ -589,20 +589,20 @@ export const CustomerModal: React.FC<{
 
           {tab === 'Financeiro' && (
             <div className="grid grid-cols-3 gap-3">
-              <ZincInput
+              <UiInput
                 label="Limite de crédito (R$)"
                 value={creditText}
                 onChange={(e) => setCreditText(e.target.value)}
               />
               <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2]">
                 <p className="text-[0.7rem] text-[#526082]">Total já locado</p>
-                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] zinc-tabular">
+                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] ld-tabular">
                   {formatBRL(draft.totalGastoCents)}
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA]">
                 <p className="text-[0.7rem] text-[#B91C1C]">Pendências em aberto</p>
-                <p className="text-[1.1rem] font-extrabold text-[#B91C1C] zinc-tabular">
+                <p className="text-[1.1rem] font-extrabold text-[#B91C1C] ld-tabular">
                   {formatBRL(draft.pendenciasAbertasCents)}
                 </p>
               </div>
@@ -625,8 +625,8 @@ export const CustomerModal: React.FC<{
                       <p className="text-[0.68rem] text-[#526082]">{h.data}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold zinc-tabular text-[#0E1A3B]">{formatBRL(h.valorCents)}</p>
-                      <ZincStatusTag label={h.status} />
+                      <p className="font-bold ld-tabular text-[#0E1A3B]">{formatBRL(h.valorCents)}</p>
+                      <UiStatusTag label={h.status} />
                     </div>
                   </div>
                 ))
@@ -653,11 +653,11 @@ export const CustomerModal: React.FC<{
 
               {editingCustomer && (
                 <div className="flex items-center gap-2">
-                  <ZincButton size="sm" variant="secondary" onClick={handleExportLgpd}>
+                  <UiButton size="sm" variant="secondary" onClick={handleExportLgpd}>
                     <Download className="w-3.5 h-3.5" />
                     Exportar dados do cliente (JSON)
-                  </ZincButton>
-                  <ZincButton
+                  </UiButton>
+                  <UiButton
                     size="sm"
                     variant="secondary"
                     onClick={() => {
@@ -667,7 +667,7 @@ export const CustomerModal: React.FC<{
                     }}
                   >
                     Anonimizar a pedido
-                  </ZincButton>
+                  </UiButton>
                 </div>
               )}
             </div>
@@ -675,15 +675,15 @@ export const CustomerModal: React.FC<{
         </div>
 
         <div className="flex justify-end gap-2 pt-3 border-t border-[#DCE3F2] shrink-0">
-          <ZincButton variant="secondary" size="sm" onClick={onClose}>
+          <UiButton variant="secondary" size="sm" onClick={onClose}>
             Cancelar
-          </ZincButton>
-          <ZincButton size="sm" onClick={handleSave}>
+          </UiButton>
+          <UiButton size="sm" onClick={handleSave}>
             <Save className="w-3.5 h-3.5" />
             Salvar ficha
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

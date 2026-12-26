@@ -2,12 +2,12 @@ import React, { useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 
 /* ---------- Button ---------- */
-interface ZincButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface UiButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'gold';
   size?: 'sm' | 'md';
 }
 
-export const ZincButton: React.FC<ZincButtonProps> = ({
+export const UiButton: React.FC<UiButtonProps> = ({
   variant = 'primary',
   size = 'md',
   className = '',
@@ -26,7 +26,7 @@ export const ZincButton: React.FC<ZincButtonProps> = ({
     outline: 'bg-white border border-[#CED8EC] hover:bg-[#F5F8FE] text-[#0E1A3B]',
     ghost: 'bg-transparent hover:bg-[#E8EEFC]/75 text-[#2E3D66]',
     danger: 'bg-[#DC2626] hover:bg-[#B91C1C] text-white shadow-sm',
-    gold: 'zinc-gold-btn font-bold text-[#101A3B] shadow-sm',
+    gold: 'ld-gold-btn font-bold text-[#101A3B] shadow-sm',
   };
 
   return (
@@ -41,15 +41,15 @@ export const ZincButton: React.FC<ZincButtonProps> = ({
 };
 
 /* ---------- Card ---------- */
-export const ZincCard: React.FC<{
+export const UiCard: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ children, className = '' }) => (
-  <div className={`zinc-card ${className}`}>{children}</div>
+  <div className={`ld-card ${className}`}>{children}</div>
 );
 
 /* ---------- Status Label (subtle inline text or quiet badge) ---------- */
-export const ZincStatusTag: React.FC<{
+export const UiStatusTag: React.FC<{
   label: string;
   bg?: string;
   color?: string;
@@ -63,7 +63,7 @@ export const ZincStatusTag: React.FC<{
 );
 
 /* ---------- Tabs ---------- */
-export const ZincTabs: React.FC<{
+export const UiTabs: React.FC<{
   tabs: string[];
   activeTab: string;
   onChange: (tab: string) => void;
@@ -95,11 +95,11 @@ export const ZincTabs: React.FC<{
 );
 
 /* ---------- Input & Select ---------- */
-interface ZincInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+interface UiInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
 }
 
-export const ZincInput: React.FC<ZincInputProps> = ({ label, className = '', id, ...props }) => (
+export const UiInput: React.FC<UiInputProps> = ({ label, className = '', id, ...props }) => (
   <label className="flex flex-col gap-1 w-full">
     {label && <span className="text-[0.78rem] font-semibold text-[#2E3D66]">{label}</span>}
     <input
@@ -110,12 +110,12 @@ export const ZincInput: React.FC<ZincInputProps> = ({ label, className = '', id,
   </label>
 );
 
-interface ZincSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+interface UiSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   options: Array<{ value: string; label: string }>;
 }
 
-export const ZincSelect: React.FC<ZincSelectProps> = ({
+export const UiSelect: React.FC<UiSelectProps> = ({
   label,
   options,
   className = '',
@@ -137,7 +137,7 @@ export const ZincSelect: React.FC<ZincSelectProps> = ({
 );
 
 /* ---------- Modal ---------- */
-interface ZincModalProps {
+interface UiModalProps {
   open: boolean;
   title: string;
   subtitle?: string;
@@ -147,7 +147,7 @@ interface ZincModalProps {
   hideHeaderOnPrint?: boolean;
 }
 
-export const ZincModal: React.FC<ZincModalProps> = ({
+export const UiModal: React.FC<UiModalProps> = ({
   open,
   title,
   subtitle,
@@ -169,23 +169,23 @@ export const ZincModal: React.FC<ZincModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/52 backdrop-blur-[2px] p-4 zinc-print-overlay"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/52 backdrop-blur-[2px] p-4 ld-print-overlay"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="zinc-modal-title"
+      aria-labelledby="ld-modal-title"
       onClick={onClose}
     >
       <div
-        className={`zinc-animate-in w-full ${maxWidthClass} bg-white rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden zinc-print-shell`}
+        className={`ld-animate-in w-full ${maxWidthClass} bg-white rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden ld-print-shell`}
         onClick={(e) => e.stopPropagation()}
       >
         <div
           className={`flex items-start justify-between px-5 py-4 border-b border-[#DCE3F2] ${
-            hideHeaderOnPrint ? 'zinc-no-print' : ''
+            hideHeaderOnPrint ? 'ld-no-print' : ''
           }`}
         >
           <div>
-            <h2 id="zinc-modal-title" className="text-[1.05rem] font-bold text-[#0E1A3B]">
+            <h2 id="ld-modal-title" className="text-[1.05rem] font-bold text-[#0E1A3B]">
               {title}
             </h2>
             {subtitle && (
@@ -196,7 +196,7 @@ export const ZincModal: React.FC<ZincModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar janela"
-            className="zinc-no-print p-1.5 rounded-lg text-[#526082] hover:text-[#0E1A3B] hover:bg-[#F1F5FC] transition-colors cursor-pointer"
+            className="ld-no-print p-1.5 rounded-lg text-[#526082] hover:text-[#0E1A3B] hover:bg-[#F1F5FC] transition-colors cursor-pointer"
           >
             <X className="w-4.5 h-4.5" />
           </button>
@@ -208,14 +208,14 @@ export const ZincModal: React.FC<ZincModalProps> = ({
 };
 
 /* ---------- Pagination ---------- */
-export const ZincPagination: React.FC<{
+export const UiPagination: React.FC<{
   page: number;
   totalPages: number;
   totalItems: number;
   onChange: (page: number) => void;
 }> = ({ page, totalPages, totalItems, onChange }) => (
   <div className="flex items-center justify-between text-[0.78rem] text-[#526082]">
-    <span className="zinc-tabular">{totalItems} registros</span>
+    <span className="ld-tabular">{totalItems} registros</span>
     <div className="flex items-center gap-1.5">
       <button
         type="button"
@@ -226,7 +226,7 @@ export const ZincPagination: React.FC<{
       >
         <ChevronLeft className="w-3.5 h-3.5" />
       </button>
-      <span className="px-2 font-semibold text-[#0E1A3B] zinc-tabular">
+      <span className="px-2 font-semibold text-[#0E1A3B] ld-tabular">
         {page} / {totalPages}
       </span>
       <button
@@ -249,14 +249,14 @@ export interface ToastItem {
   tone?: 'info' | 'success' | 'warning';
 }
 
-export const ZincToastContainer: React.FC<{
+export const UiToastContainer: React.FC<{
   toasts: ToastItem[];
   onDismiss: (id: string) => void;
 }> = ({ toasts, onDismiss }) => {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="zinc-no-print fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-[22rem] pointer-events-none">
+    <div className="ld-no-print fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-[22rem] pointer-events-none">
       {toasts.map((toast) => {
         const Icon =
           toast.tone === 'success'
@@ -273,7 +273,7 @@ export const ZincToastContainer: React.FC<{
         return (
           <div
             key={toast.id}
-            className="zinc-animate-in pointer-events-auto flex items-center gap-2.5 bg-white border border-[#DCE3F2] shadow-lg rounded-xl px-3.5 py-2.5 text-[0.82rem] text-[#0E1A3B]"
+            className="ld-animate-in pointer-events-auto flex items-center gap-2.5 bg-white border border-[#DCE3F2] shadow-lg rounded-xl px-3.5 py-2.5 text-[0.82rem] text-[#0E1A3B]"
           >
             <Icon className={`w-4 h-4 shrink-0 ${accent}`} />
             <span className="flex-1 leading-snug">{toast.message}</span>

@@ -3,7 +3,7 @@
  * e documentos HTML gerados pelos módulos (sem `allow-scripts` e sem `window.open`).
  */
 
-export type ZincPrintPageMode = 'a4-portrait' | 'a4-landscape' | 'thermal-80mm';
+export type AppPrintPageMode = 'a4-portrait' | 'a4-landscape' | 'thermal-80mm';
 
 function sanitizeDocumentTitle(raw: string): string {
   return raw
@@ -17,7 +17,7 @@ function sanitizeDocumentTitle(raw: string): string {
  * Injeta uma folha de estilo mínima de impressão em documentos HTML autocontidos
  * para preservar cores, margens A4 e evitar quebras ruins sem exigir JavaScript interno.
  */
-function enhanceStandaloneHtmlForPrint(html: string, pageMode: ZincPrintPageMode): string {
+function enhanceStandaloneHtmlForPrint(html: string, pageMode: AppPrintPageMode): string {
   const pageRule =
     pageMode === 'a4-landscape'
       ? '@page { size: A4 landscape; margin: 10mm 12mm; }'
@@ -27,7 +27,7 @@ function enhanceStandaloneHtmlForPrint(html: string, pageMode: ZincPrintPageMode
 
   const printPatch = `
 <meta http-equiv="Content-Security-Policy" content="script-src 'none';" />
-<style data-zinc-print-patch="1">
+<style data-ld-print-patch="1">
   ${pageRule}
   @media print {
     html, body {
@@ -49,22 +49,22 @@ function enhanceStandaloneHtmlForPrint(html: string, pageMode: ZincPrintPageMode
 
 /**
  * Imprime a tela/modal atual ajustando temporariamente o título do PDF
- * e o modo de página (`@page`) em `document.body[data-zinc-print-mode]`.
+ * e o modo de página (`@page`) em `document.body[data-ld-print-mode]`.
  */
 export function printCurrentViewWithTitle(
   title: string,
-  mode: ZincPrintPageMode = 'a4-portrait'
+  mode: AppPrintPageMode = 'a4-portrait'
 ): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
   const previousTitle = document.title;
-  const previousMode = document.body.getAttribute('data-zinc-print-mode');
+  const previousMode = document.body.getAttribute('data-ld-print-mode');
   const cleanTitle = sanitizeDocumentTitle(title);
 
   if (cleanTitle) {
     document.title = cleanTitle;
   }
-  document.body.setAttribute('data-zinc-print-mode', mode);
+  document.body.setAttribute('data-ld-print-mode', mode);
 
   let restored = false;
   let fallbackTimer: number | undefined;
@@ -81,9 +81,9 @@ export function printCurrentViewWithTitle(
     }
     document.title = previousTitle;
     if (previousMode === null) {
-      document.body.removeAttribute('data-zinc-print-mode');
+      document.body.removeAttribute('data-ld-print-mode');
     } else {
-      document.body.setAttribute('data-zinc-print-mode', previousMode);
+      document.body.setAttribute('data-ld-print-mode', previousMode);
     }
     window.removeEventListener('afterprint', restore);
     window.removeEventListener('focus', onWindowFocus);
@@ -97,7 +97,7 @@ export function printCurrentViewWithTitle(
   };
 
   window.addEventListener('afterprint', restore);
-  // Permite que o navegador aplique o atributo data-zinc-print-mode antes do diálogo
+  // Permite que o navegador aplique o atributo data-ld-print-mode antes do diálogo
   window.setTimeout(() => {
     try {
       window.addEventListener('focus', onWindowFocus);
@@ -117,7 +117,7 @@ export function printCurrentViewWithTitle(
 export function printHtmlDocument(
   html: string,
   title = 'Documento',
-  pageMode: ZincPrintPageMode = 'a4-portrait'
+  pageMode: AppPrintPageMode = 'a4-portrait'
 ): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
 

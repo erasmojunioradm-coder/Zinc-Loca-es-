@@ -47,7 +47,7 @@ import {
   isRemoteVersionNewer,
   normalizeVersion,
 } from '../src/shared/utils/semver';
-import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
+import { APP_SCHEMA_VERSION, PRODUCT_VERSION } from '../src/version';
 
 function getInstalledDesktopVersion(): string {
   try {
@@ -58,7 +58,7 @@ function getInstalledDesktopVersion(): string {
   } catch {
     // Fallback antes de ready
   }
-  return normalizeVersion(ZINC_VERSION);
+  return normalizeVersion(PRODUCT_VERSION);
 }
 
 const isDev = !app.isPackaged;
@@ -166,14 +166,14 @@ function writeRotatingErrorLog(source: string, err: unknown): { source: string; 
     if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true });
 
     const today = new Date().toISOString().slice(0, 10);
-    const logFile = path.join(logsDir, `zinc-errors-${today}.log`);
+    const logFile = path.join(logsDir, `ld-errors-${today}.log`);
     const entry = `[${new Date().toISOString()}] [${source}] ${message}\n${stack ?? ''}\n---\n`;
     fs.appendFileSync(logFile, entry, 'utf8');
 
     const cutoff = Date.now() - 30 * 86_400_000;
     const maxTotalBytes = 20 * 1024 * 1024; // Teto de 20 MB
 
-    const files = fs.readdirSync(logsDir).filter((f) => f.startsWith('zinc-errors-') && f.endsWith('.log'));
+    const files = fs.readdirSync(logsDir).filter((f) => f.startsWith('ld-errors-') && f.endsWith('.log'));
 
     // 1. Remove por retenção de 30 dias
     for (const file of files) {
@@ -189,7 +189,7 @@ function writeRotatingErrorLog(source: string, err: unknown): { source: string; 
     // 2. Verifica teto de tamanho total (20 MB), removendo os mais antigos se necessário
     let remainingFiles = fs
       .readdirSync(logsDir)
-      .filter((f) => f.startsWith('zinc-errors-') && f.endsWith('.log'))
+      .filter((f) => f.startsWith('ld-errors-') && f.endsWith('.log'))
       .map((f) => {
         const fullPath = path.join(logsDir, f);
         let mtimeMs = 0;
@@ -225,7 +225,7 @@ function writeRotatingErrorLog(source: string, err: unknown): { source: string; 
 function reportMainError(source: string, err: unknown): void {
   const payload = writeRotatingErrorLog(source, err);
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('zinc:error:main', payload);
+    mainWindow.webContents.send('ld:error:main', payload);
   }
 }
 
@@ -325,25 +325,25 @@ function resolveTargetWindow(sender?: Electron.WebContents): BrowserWindow | nul
 }
 
 function registerIpcHandlers(): void {
-  ipcMain.on('zinc:window:minimize', (event) => {
+  ipcMain.on('ld:window:minimize', (event) => {
     const win = resolveTargetWindow(event.sender);
     win?.minimize();
   });
 
-  ipcMain.on('zinc:window:maximize', (event) => {
+  ipcMain.on('ld:window:maximize', (event) => {
     const win = resolveTargetWindow(event.sender);
     if (!win) return;
     if (win.isMaximized()) win.unmaximize();
     else win.maximize();
   });
 
-  ipcMain.on('zinc:window:close', (event) => {
+  ipcMain.on('ld:window:close', (event) => {
     const win = resolveTargetWindow(event.sender);
     if (!win) return;
     win.close();
   });
 
-  ipcMain.handle('zinc:window:action', (event, rawAction: unknown) => {
+  ipcMain.handle('ld:window:action', (event, rawAction: unknown) => {
     assertAuthorizedSender(event);
     const action = WindowActionSchema.parse(rawAction);
     const win = resolveTargetWindow(event.sender);
@@ -356,7 +356,7 @@ function registerIpcHandlers(): void {
     if (action === 'close') win.close();
   });
 
-  ipcMain.handle('zinc:app:info', (event) => {
+  ipcMain.handle('ld:app:info', (event) => {
     assertAuthorizedSender(event);
     return {
       version: getInstalledDesktopVersion(),
@@ -369,25 +369,25 @@ function registerIpcHandlers(): void {
     };
   });
 
-  ipcMain.handle('zinc:secrets:set', (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:secrets:set', (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const parsed = SecretSetPayloadSchema.parse(rawPayload);
     return getSecretsVault().setSecret(parsed.key, parsed.value);
   });
 
-  ipcMain.handle('zinc:secrets:status', (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:secrets:status', (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const parsed = SecretKeyPayloadSchema.parse(rawPayload);
     return getSecretsVault().getStatus(parsed.key);
   });
 
-  ipcMain.handle('zinc:secrets:delete', (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:secrets:delete', (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const parsed = SecretKeyPayloadSchema.parse(rawPayload);
     return getSecretsVault().deleteSecret(parsed.key);
   });
 
-  ipcMain.handle('zinc:backup:saveExtraFolder', async (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:backup:saveExtraFolder', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const payload = ExtraFolderBackupSchema.parse(rawPayload);
     const targetDir = path.normalize(payload.targetDirectory.trim());
@@ -413,7 +413,7 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('zinc:backup:selectFolder', async (event) => {
+  ipcMain.handle('ld:backup:selectFolder', async (event) => {
     assertAuthorizedSender(event);
     try {
       if (!mainWindow || mainWindow.isDestroyed()) {
@@ -433,7 +433,7 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('zinc:backup:readFile', async (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:backup:readFile', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const payload = ReadBackupFileSchema.parse(rawPayload);
     const resolved = path.resolve(payload.filePath.trim());
@@ -472,7 +472,7 @@ function registerIpcHandlers(): void {
     return resolved;
   };
 
-  ipcMain.handle('zinc:contract:saveAttachment', async (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:contract:saveAttachment', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const payload = ContractAttachmentSaveSchema.parse(rawPayload);
     const filePath = resolveAttachmentPathSafe(payload.storageKey);
@@ -511,7 +511,7 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('zinc:contract:readAttachment', async (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:contract:readAttachment', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const payload = ContractAttachmentKeySchema.parse(rawPayload);
     const filePath = resolveAttachmentPathSafe(payload.storageKey);
@@ -549,7 +549,7 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('zinc:contract:listAttachments', async (event) => {
+  ipcMain.handle('ld:contract:listAttachments', async (event) => {
     assertAuthorizedSender(event);
     try {
       const dir = getSignedAttachmentsDir();
@@ -601,7 +601,7 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('zinc:contract:openAttachment', async (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:contract:openAttachment', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const payload = ContractAttachmentKeySchema.parse(rawPayload);
     const filePath = resolveAttachmentPathSafe(payload.storageKey);
@@ -615,7 +615,7 @@ function registerIpcHandlers(): void {
     return { ok: true };
   });
 
-  ipcMain.handle('zinc:whatsapp:status', (event) => {
+  ipcMain.handle('ld:whatsapp:status', (event) => {
     assertAuthorizedSender(event);
     const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
     const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
@@ -635,7 +635,7 @@ function registerIpcHandlers(): void {
     };
   });
 
-  ipcMain.handle('zinc:whatsapp:send', async (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:whatsapp:send', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const parsed = WhatsAppSendPayloadSchema.parse(rawPayload);
     const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
@@ -732,7 +732,7 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('zinc:update:check', async (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:update:check', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const payload = UpdateCheckPayloadSchema.parse(rawPayload);
     const currentVersion = getInstalledDesktopVersion();
@@ -819,7 +819,7 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('zinc:update:install', async (event, rawPayload: unknown) => {
+  ipcMain.handle('ld:update:install', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const payload = UpdateInstallPayloadSchema.parse(rawPayload);
     const currentVersion = getInstalledDesktopVersion();
@@ -828,7 +828,7 @@ function registerIpcHandlers(): void {
       : null;
     const sendStatus = (stage: string, message: string, percent?: number) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('zinc:update:status', { stage, message, percent });
+        mainWindow.webContents.send('ld:update:status', { stage, message, percent });
       }
     };
 
@@ -1169,12 +1169,12 @@ function registerIpcHandlers(): void {
       assertAuthorizedSender(event);
       const db = getDbManager();
       switch (channel) {
-        case 'zinc:db:init':
+        case 'ld:db:init':
           db.init();
           return true;
-        case 'zinc:db:schemaVersion':
+        case 'ld:db:schemaVersion':
           return db.getSchemaVersion();
-        case 'zinc:db:create': {
+        case 'ld:db:create': {
           const parsed = RepoCreatePayloadSchema.parse(payload);
           return db.create(parsed.table, {
             numero: parsed.input.numero,
@@ -1184,57 +1184,57 @@ function registerIpcHandlers(): void {
             dados: parsed.input.dados,
           });
         }
-        case 'zinc:db:getById': {
+        case 'ld:db:getById': {
           const parsed = RepoGetByIdPayloadSchema.parse(payload);
           return db.getById(parsed.table, parsed.id, parsed.includeDeleted);
         }
-        case 'zinc:db:list': {
+        case 'ld:db:list': {
           const parsed = RepoListPayloadSchema.parse(payload);
           return db.list(parsed.table, parsed.options);
         }
-        case 'zinc:db:update': {
+        case 'ld:db:update': {
           const parsed = RepoUpdatePayloadSchema.parse(payload);
           return db.update(parsed.table, parsed.id, parsed.dadosPatch, parsed.actor);
         }
-        case 'zinc:db:softDelete': {
+        case 'ld:db:softDelete': {
           const parsed = RepoSoftDeletePayloadSchema.parse(payload);
           return db.softDelete(parsed.table, parsed.id, parsed.actor);
         }
-        case 'zinc:db:hardDeleteForTest': {
+        case 'ld:db:hardDeleteForTest': {
           const parsed = HardDeletePayloadSchema.parse(payload);
           return db.hardDeleteForTest(parsed.table, parsed.id);
         }
-        case 'zinc:db:nextNumber': {
+        case 'ld:db:nextNumber': {
           const parsed = RepoNextNumberPayloadSchema.parse(payload);
           return db.nextFriendlyNumber(parsed.prefix, parsed.year);
         }
-        case 'zinc:db:clearDemo':
+        case 'ld:db:clearDemo':
           return db.clearDemoRecords();
-        case 'zinc:db:selfTest':
+        case 'ld:db:selfTest':
           return db.runSelfTest();
-        case 'zinc:db:saveModuleState': {
+        case 'ld:db:saveModuleState': {
           const parsed = SaveModuleStatePayloadSchema.parse(payload);
           return db.saveModuleState(parsed);
         }
-        case 'zinc:db:getModuleState': {
+        case 'ld:db:getModuleState': {
           const parsed = ModuleStorageKeyPayloadSchema.parse(payload);
           return db.getModuleState(parsed.storageKey);
         }
-        case 'zinc:db:listModuleStates':
+        case 'ld:db:listModuleStates':
           return db.listModuleStates();
-        case 'zinc:db:deleteModuleState': {
+        case 'ld:db:deleteModuleState': {
           const parsed = ModuleStorageKeyPayloadSchema.parse(payload);
           return db.deleteModuleState(parsed.storageKey);
         }
-        case 'zinc:db:createSafetySnapshotFile': {
+        case 'ld:db:createSafetySnapshotFile': {
           const parsed = CreateSafetySnapshotPayloadSchema.parse(payload ?? {});
           return db.createSafetySnapshotFile(parsed.label);
         }
-        case 'zinc:db:restoreSafetySnapshotFile': {
+        case 'ld:db:restoreSafetySnapshotFile': {
           const parsed = RestoreSafetySnapshotPayloadSchema.parse(payload);
           return db.restoreSafetySnapshotFile(parsed.filePath);
         }
-        case 'zinc:db:recordMigrationAudit': {
+        case 'ld:db:recordMigrationAudit': {
           const parsed = RecordMigrationAuditPayloadSchema.parse(payload);
           db.recordMigrationAudit(parsed);
           return true;

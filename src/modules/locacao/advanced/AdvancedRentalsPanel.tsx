@@ -11,11 +11,11 @@ import {
   Truck,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiSelect,
+  UiStatusTag,
 } from '../../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../../shared/utils/money';
 import { useAccessStore } from '../../acesso/accessStore';
@@ -192,7 +192,7 @@ export const AdvancedRentalsPanel: React.FC<{
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
       {/* Sub-navegação interna */}
-      <div className="flex items-center gap-2 shrink-0 zinc-no-print">
+      <div className="flex items-center gap-2 shrink-0 ld-no-print">
         {[
           { id: 'aditivos', label: 'Termos Aditivos', icon: FilePlus2 },
           { id: 'espera', label: 'Opções & Lista de Espera', icon: CalendarClock },
@@ -220,19 +220,19 @@ export const AdvancedRentalsPanel: React.FC<{
 
       {/* 1. TERMOS ADITIVOS */}
       {section === 'aditivos' && (
-        <div className="flex-1 min-h-0 grid grid-cols-[23rem_1fr] gap-3 zinc-print-expand">
-          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-auto zinc-no-print">
+        <div className="flex-1 min-h-0 grid grid-cols-[23rem_1fr] gap-3 ld-print-expand">
+          <UiCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-auto ld-no-print">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Novo Termo Aditivo</h3>
             <p className="text-[0.7rem] text-[#526082]">
               Única forma de alterar contrato assinado: gera versão 2, 3... e atualiza saldo e datas.
             </p>
-            <ZincSelect
+            <UiSelect
               label="Contrato / Locação"
               value={selectedRental?.id ?? ''}
               onChange={(e) => setRentalId(e.target.value)}
               options={activeRentals.map((r) => ({ value: r.id, label: `${r.numero} · ${r.clienteNome}` }))}
             />
-            <ZincSelect
+            <UiSelect
               label="Tipo de aditivo"
               value={tipo}
               onChange={(e) => setTipo(e.target.value as AddendumKind)}
@@ -242,7 +242,7 @@ export const AdvancedRentalsPanel: React.FC<{
             {tipo === 'acrescentar_item' && (
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2">
-                  <ZincSelect
+                  <UiSelect
                     label="Item"
                     value={itemProductId}
                     onChange={(e) => setItemProductId(e.target.value)}
@@ -252,7 +252,7 @@ export const AdvancedRentalsPanel: React.FC<{
                     }))}
                   />
                 </div>
-                <ZincInput
+                <UiInput
                   label="Qtd."
                   type="number"
                   min={1}
@@ -264,7 +264,7 @@ export const AdvancedRentalsPanel: React.FC<{
 
             {tipo === 'prorrogar_devolucao' && (
               <div className="space-y-1">
-                <ZincInput
+                <UiInput
                   label="Nova data de devolução"
                   type="date"
                   value={novaData}
@@ -288,7 +288,7 @@ export const AdvancedRentalsPanel: React.FC<{
             )}
 
             {tipo === 'mudar_local' && (
-              <ZincInput
+              <UiInput
                 label="Novo local do evento"
                 value={novoLocal}
                 onChange={(e) => setNovoLocal(e.target.value)}
@@ -297,14 +297,14 @@ export const AdvancedRentalsPanel: React.FC<{
             )}
 
             {(tipo === 'ajustar_valor' || tipo === 'retirar_item') && (
-              <ZincInput
+              <UiInput
                 label="Diferença financeira (R$, negativo para desconto)"
                 value={manualDiffReais}
                 onChange={(e) => setManualDiffReais(e.target.value)}
               />
             )}
 
-            <ZincInput
+            <UiInput
               label="Motivo / descrição"
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
@@ -315,21 +315,21 @@ export const AdvancedRentalsPanel: React.FC<{
                 Seu perfil não possui autorização para emitir ou aprovar termos aditivos.
               </div>
             )}
-            <ZincButton variant="gold" disabled={!canApproveAddendum} onClick={handleCreateAddendum}>
+            <UiButton variant="gold" disabled={!canApproveAddendum} onClick={handleCreateAddendum}>
               <FilePlus2 className="w-3.5 h-3.5" />
               Emitir Termo Aditivo
-            </ZincButton>
-          </ZincCard>
+            </UiButton>
+          </UiCard>
 
-          <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden zinc-print-col-full zinc-print-expand">
+          <UiCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden ld-print-col-full ld-print-expand">
             <div className="flex items-center justify-between shrink-0">
               <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
                 Aditivos registrados ({addendums.length})
               </h3>
-              <ZincButton size="sm" variant="secondary" className="zinc-no-print" onClick={() => window.print()}>
+              <UiButton size="sm" variant="secondary" className="ld-no-print" onClick={() => window.print()}>
                 <Printer className="w-3.5 h-3.5" />
                 Imprimir
-              </ZincButton>
+              </UiButton>
             </div>
             {inconsistentAddendums.length > 0 && (
               <div className="rounded-lg border border-[#FCD34D] bg-[#FEF3C7] px-3 py-2 text-[0.72rem] text-[#92400E] shrink-0">
@@ -345,7 +345,7 @@ export const AdvancedRentalsPanel: React.FC<{
                 </ul>
               </div>
             )}
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl zinc-print-expand">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl ld-print-expand">
               {addendums.map((adt) => (
                 <div key={adt.id} className="p-3 flex items-center justify-between gap-3 text-[0.77rem]">
                   <div className="min-w-0">
@@ -353,14 +353,14 @@ export const AdvancedRentalsPanel: React.FC<{
                       <p className="font-bold text-[#0E1A3B]">
                         {adt.numero} · {adt.rentalNumero} (v{adt.versaoContrato})
                       </p>
-                      <ZincStatusTag label={KIND_LABELS[adt.tipo]} bg="#DBEAFE" color="#1D4ED8" />
+                      <UiStatusTag label={KIND_LABELS[adt.tipo]} bg="#DBEAFE" color="#1D4ED8" />
                     </div>
                     <p className="text-[#2E3D66] truncate">{adt.descricao}</p>
                     <p className="text-[0.67rem] text-[#7C88A8]">
                       {adt.clienteNome} · {adt.criadoEm} · por {adt.criadoPor}
                     </p>
                   </div>
-                  <div className="text-right shrink-0 zinc-tabular flex flex-col items-end gap-1">
+                  <div className="text-right shrink-0 ld-tabular flex flex-col items-end gap-1">
                     <p
                       className={`font-bold ${
                         adt.diferencaCents >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
@@ -378,10 +378,10 @@ export const AdvancedRentalsPanel: React.FC<{
                         <span className="text-[0.66rem] text-[#B45309] font-semibold">
                           Pendente de assinatura
                         </span>
-                        <ZincButton
+                        <UiButton
                           size="sm"
                           variant="outline"
-                          className="zinc-no-print"
+                          className="ld-no-print"
                           disabled={!canApproveAddendum}
                           title={!canApproveAddendum ? 'Perfil sem permissão para aprovar aditivo' : undefined}
                           onClick={() => {
@@ -392,21 +392,21 @@ export const AdvancedRentalsPanel: React.FC<{
                           }}
                         >
                           Assinar
-                        </ZincButton>
+                        </UiButton>
                       </div>
                     )}
                   </div>
                 </div>
               ))}
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {/* 2. OPÇÕES COM PRAZO & LISTA DE ESPERA */}
       {section === 'espera' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-3">
-          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-auto">
+          <UiCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-auto">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Opções com prazo ({rentalRules.validadeOpcaoHoras}h)
             </h3>
@@ -424,7 +424,7 @@ export const AdvancedRentalsPanel: React.FC<{
                     </p>
                   </div>
                   {h.status === 'ativa' && validNow ? (
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="secondary"
                       onClick={() => {
@@ -433,20 +433,20 @@ export const AdvancedRentalsPanel: React.FC<{
                       }}
                     >
                       Liberar agora
-                    </ZincButton>
+                    </UiButton>
                   ) : h.status === 'ativa' ? (
-                    <ZincStatusTag label="Expirada" bg="#FEF3C7" color="#B45309" />
+                    <UiStatusTag label="Expirada" bg="#FEF3C7" color="#B45309" />
                   ) : h.status === 'convertida' ? (
-                    <ZincStatusTag label="Convertida" bg="#E7F8EE" color="#15803D" />
+                    <UiStatusTag label="Convertida" bg="#E7F8EE" color="#15803D" />
                   ) : (
-                    <ZincStatusTag label="Liberada" bg="#F3F4F6" color="#4B5563" />
+                    <UiStatusTag label="Liberada" bg="#F3F4F6" color="#4B5563" />
                   )}
                 </div>
               );
             })}
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-auto">
+          <UiCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-auto">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Lista de espera ({waitlist.length})
             </h3>
@@ -462,12 +462,12 @@ export const AdvancedRentalsPanel: React.FC<{
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <ZincStatusTag
+                  <UiStatusTag
                     label={w.status === 'avisado' ? 'Avisado' : 'Aguardando'}
                     bg={w.status === 'avisado' ? '#E7F8EE' : '#FEF3C7'}
                     color={w.status === 'avisado' ? '#15803D' : '#B45309'}
                   />
-                  <ZincButton
+                  <UiButton
                     size="sm"
                     variant="secondary"
                     onClick={() =>
@@ -476,24 +476,24 @@ export const AdvancedRentalsPanel: React.FC<{
                   >
                     <Copy className="w-3.5 h-3.5" />
                     Avisar
-                  </ZincButton>
+                  </UiButton>
                 </div>
               </div>
             ))}
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {/* 3. LOCAIS DE EVENTO */}
       {section === 'locais' && (
         <div className="flex-1 min-h-0 grid grid-cols-[20rem_1fr] gap-3">
-          <ZincCard className="p-4 flex flex-col gap-2.5">
+          <UiCard className="p-4 flex flex-col gap-2.5">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Cadastrar local</h3>
-            <ZincInput label="Nome do salão/buffet" value={venueName} onChange={(e) => setVenueName(e.target.value)} placeholder="Ex.: Espaço Jardim" />
-            <ZincInput label="Endereço" value={venueAddr} onChange={(e) => setVenueAddr(e.target.value)} placeholder="Rua, número e bairro" />
-            <ZincInput label="Horário de montagem" value={venueHours} onChange={(e) => setVenueHours(e.target.value)} />
-            <ZincInput label="Restrições do local" value={venueRestrictions} onChange={(e) => setVenueRestrictions(e.target.value)} placeholder="Ex.: Proibido pregos" />
-            <ZincButton
+            <UiInput label="Nome do salão/buffet" value={venueName} onChange={(e) => setVenueName(e.target.value)} placeholder="Ex.: Espaço Jardim" />
+            <UiInput label="Endereço" value={venueAddr} onChange={(e) => setVenueAddr(e.target.value)} placeholder="Rua, número e bairro" />
+            <UiInput label="Horário de montagem" value={venueHours} onChange={(e) => setVenueHours(e.target.value)} />
+            <UiInput label="Restrições do local" value={venueRestrictions} onChange={(e) => setVenueRestrictions(e.target.value)} placeholder="Ex.: Proibido pregos" />
+            <UiButton
               size="sm"
               onClick={() => {
                 if (!venueName.trim()) {
@@ -519,20 +519,20 @@ export const AdvancedRentalsPanel: React.FC<{
             >
               <Plus className="w-3.5 h-3.5" />
               Salvar local
-            </ZincButton>
-          </ZincCard>
+            </UiButton>
+          </UiCard>
 
           <div className="grid grid-cols-2 gap-3 min-h-0 overflow-auto">
             {venues.map((v) => {
               const crew = suggestDeliveryCrew(80, 120);
               return (
-                <ZincCard key={v.id} className="p-4 flex flex-col gap-2 text-[0.76rem]">
+                <UiCard key={v.id} className="p-4 flex flex-col gap-2 text-[0.76rem]">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-bold text-[0.9rem] text-[#0E1A3B]">{v.nome}</p>
                       <p className="text-[#526082]">{v.endereco}</p>
                     </div>
-                    <ZincStatusTag label={`${v.eventosRealizados} eventos`} bg="#E8EEFC" color="#163BB8" />
+                    <UiStatusTag label={`${v.eventosRealizados} eventos`} bg="#E8EEFC" color="#163BB8" />
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-[0.68rem]">
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F1F5FC] font-semibold">
@@ -553,7 +553,7 @@ export const AdvancedRentalsPanel: React.FC<{
                   <p className="text-[0.68rem] text-[#526082]">
                     Sugestão operacional: {crew.montadores} montador(es), chegar {crew.antecedenciaHoras}h antes.
                   </p>
-                </ZincCard>
+                </UiCard>
               );
             })}
           </div>
@@ -563,11 +563,11 @@ export const AdvancedRentalsPanel: React.FC<{
       {/* 4. CANCELAMENTO ESCALONADO & TABELA DE DANOS */}
       {section === 'danos' && (
         <div className="flex-1 min-h-0 grid grid-cols-[20rem_1fr] gap-3">
-          <ZincCard className="p-4 flex flex-col gap-3">
+          <UiCard className="p-4 flex flex-col gap-3">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Simulador de cancelamento escalonado
             </h3>
-            <ZincInput
+            <UiInput
               label="Dias de antecedência até o evento"
               type="number"
               min={0}
@@ -586,9 +586,9 @@ export const AdvancedRentalsPanel: React.FC<{
                 Remarcações grátis permitidas: {rentalRules.remarcacoesGratis} · Tolerância de quebra em louças: {rentalRules.toleranciaQuebraLoucaPercent}%
               </p>
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
+          <UiCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Tabela de danos e cobrança automática ({damageRules.length})
             </h3>
@@ -604,7 +604,7 @@ export const AdvancedRentalsPanel: React.FC<{
                       {dr.aproveitavel ? 'Peça aproveitável' : 'Baixa definitiva'}
                     </p>
                   </div>
-                  <ZincStatusTag
+                  <UiStatusTag
                     label={
                       dr.modo === 'fixo'
                         ? `Fixo ${formatBRL(dr.valorFixoCents)}`
@@ -618,7 +618,7 @@ export const AdvancedRentalsPanel: React.FC<{
                 </div>
               ))}
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       )}
     </div>

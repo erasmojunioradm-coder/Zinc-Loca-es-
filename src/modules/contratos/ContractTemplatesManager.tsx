@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Eye, Save } from 'lucide-react';
-import { ZincButton, ZincCard, ZincStatusTag } from '../../shared/ui';
+import { UiButton, UiCard, UiStatusTag } from '../../shared/ui';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -66,7 +66,7 @@ export const ContractTemplatesManager: React.FC<{
 
       <div className="flex-1 min-h-0 grid grid-cols-[16rem_17rem_1fr] gap-3">
         {/* Lista dos 4 modelos */}
-        <ZincCard className="p-2.5 flex flex-col gap-1.5 min-h-0 overflow-auto">
+        <UiCard className="p-2.5 flex flex-col gap-1.5 min-h-0 overflow-auto">
           <p className="px-2 pt-1 text-[0.68rem] font-bold uppercase text-[#526082]">
             Modelos de contrato
           </p>
@@ -94,10 +94,10 @@ export const ContractTemplatesManager: React.FC<{
               <p className="text-[0.68rem] text-[#526082] mt-1 line-clamp-2">{tpl.descricao}</p>
             </button>
           ))}
-        </ZincCard>
+        </UiCard>
 
         {/* Lista de cláusulas ligáveis/desligáveis */}
-        <ZincCard className="p-2.5 flex flex-col gap-1 min-h-0 overflow-auto">
+        <UiCard className="p-2.5 flex flex-col gap-1 min-h-0 overflow-auto">
           <p className="px-2 pt-1 text-[0.68rem] font-bold uppercase text-[#526082]">
             Cláusulas ({selectedTpl.clausulas.filter((c) => c.ativa || c.obrigatoria).length} ativas)
           </p>
@@ -130,10 +130,10 @@ export const ContractTemplatesManager: React.FC<{
               />
             </div>
           ))}
-        </ZincCard>
+        </UiCard>
 
         {/* Editor ou Pré-visualização */}
-        <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
           <div className="flex items-center justify-between gap-2 shrink-0">
             <div className="min-w-0">
               <h3 className="text-[0.95rem] font-bold text-[#0E1A3B] truncate">
@@ -144,15 +144,15 @@ export const ContractTemplatesManager: React.FC<{
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <ZincButton
+              <UiButton
                 size="sm"
                 variant="secondary"
                 onClick={() => setShowPreview((v) => !v)}
               >
                 <Eye className="w-3.5 h-3.5" />
                 {showPreview ? 'Editar cláusula' : 'Pré-visualizar'}
-              </ZincButton>
-              <ZincButton
+              </UiButton>
+              <UiButton
                 size="sm"
                 onClick={() => {
                   const ver = saveTemplateVersion(selectedTpl.id);
@@ -161,7 +161,7 @@ export const ContractTemplatesManager: React.FC<{
               >
                 <Save className="w-3.5 h-3.5" />
                 Salvar nova versão
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
 
@@ -185,9 +185,9 @@ export const ContractTemplatesManager: React.FC<{
                     Cláusula {selectedClause.numero} — {selectedClause.titulo}
                   </span>
                   {selectedClause.obrigatoria ? (
-                    <ZincStatusTag label="Obrigatória" bg="#DBEAFE" color="#1D4ED8" />
+                    <UiStatusTag label="Obrigatória" bg="#DBEAFE" color="#1D4ED8" />
                   ) : (
-                    <ZincStatusTag label="Opcional (ligável)" bg="#E7F8EE" color="#15803D" />
+                    <UiStatusTag label="Opcional (ligável)" bg="#E7F8EE" color="#15803D" />
                   )}
                 </div>
                 <textarea
@@ -241,7 +241,7 @@ export const ContractTemplatesManager: React.FC<{
               </p>
             </div>
           )}
-        </ZincCard>
+        </UiCard>
       </div>
     </div>
   );

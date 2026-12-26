@@ -9,7 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
-import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
+import { UiButton, UiInput, UiModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
@@ -137,7 +137,7 @@ export const RentalOperationsModal: React.FC<{
   const effectiveException = needsException && canReleaseWithoutSignal && excecao;
 
   return (
-    <ZincModal
+    <UiModal
       open={Boolean(mode && rental)}
       onClose={onClose}
       title={
@@ -156,7 +156,7 @@ export const RentalOperationsModal: React.FC<{
       {mode === 'saida' ? (
         <div className="flex flex-col gap-3">
           {/* Cabeçalho exclusivo do Romaneio impresso */}
-          <div className="zinc-print-only border-b-2 border-[#163BB8] pb-3 mb-1">
+          <div className="ld-print-only border-b-2 border-[#163BB8] pb-3 mb-1">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B]">
@@ -174,7 +174,7 @@ export const RentalOperationsModal: React.FC<{
               <div className="text-right text-[0.74rem]">
                 <p className="font-bold text-[#163BB8] font-mono">{rental.numero}</p>
                 <p className="text-[#0E1A3B] font-semibold">{rental.clienteNome}</p>
-                <p className="text-[#526082] zinc-tabular">
+                <p className="text-[#526082] ld-tabular">
                   Evento: {rental.dataEvento} · Devolução: {rental.dataDevolucaoPrevista}
                 </p>
               </div>
@@ -186,7 +186,7 @@ export const RentalOperationsModal: React.FC<{
           </div>
 
           {checkoutEligibility && (
-            <div className="grid grid-cols-2 gap-2 text-[0.74rem] zinc-no-print">
+            <div className="grid grid-cols-2 gap-2 text-[0.74rem] ld-no-print">
               <div
                 className={`px-3 py-2 rounded-xl border ${
                   checkoutEligibility.contractSigned
@@ -207,7 +207,7 @@ export const RentalOperationsModal: React.FC<{
                 }`}
               >
                 <span className="block text-[0.68rem] uppercase font-bold opacity-80">Sinal mínimo</span>
-                <strong className="zinc-tabular">
+                <strong className="ld-tabular">
                   {checkoutEligibility.signalMet
                     ? `Atingido (${formatBRL(checkoutEligibility.paidCents)}) ✓`
                     : `Pago ${formatBRL(checkoutEligibility.paidCents)} de ${formatBRL(checkoutEligibility.signalRequiredCents)}`}
@@ -219,7 +219,7 @@ export const RentalOperationsModal: React.FC<{
           {needsException && checkoutEligibility && (
             <div
               role="alert"
-              className={`p-3 rounded-xl border text-[0.76rem] zinc-no-print ${
+              className={`p-3 rounded-xl border text-[0.76rem] ld-no-print ${
                 canReleaseWithoutSignal
                   ? 'bg-[#FEF3C7] border-[#FCD34D] text-[#92400E]'
                   : 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]'
@@ -248,17 +248,17 @@ export const RentalOperationsModal: React.FC<{
             </div>
           )}
 
-          <div className="zinc-no-print">
-            <ZincInput
+          <div className="ld-no-print">
+            <UiInput
               label="Quem está retirando / recebendo?"
               value={recebedor}
               onChange={(e) => setRecebedor(e.target.value)}
             />
           </div>
 
-          <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC] max-h-48 overflow-y-auto zinc-print-expand">
+          <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC] max-h-48 overflow-y-auto ld-print-expand">
             {rental.itens.map((item) => (
-              <div key={item.id} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem] zinc-print-keep">
+              <div key={item.id} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem] ld-print-keep">
                 <span className="font-semibold text-[#0E1A3B]">
                   {item.quantidade}× {item.nome}
                 </span>
@@ -270,7 +270,7 @@ export const RentalOperationsModal: React.FC<{
           </div>
 
           {/* Bloco de assinaturas exclusivo do Romaneio impresso */}
-          <div className="zinc-print-only-grid grid-cols-2 gap-8 pt-8 text-center text-[0.72rem] text-[#526082] zinc-print-keep">
+          <div className="ld-print-only-grid grid-cols-2 gap-8 pt-8 text-center text-[0.72rem] text-[#526082] ld-print-keep">
             <div>
               <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
                 Conferido / Expedido por
@@ -285,13 +285,13 @@ export const RentalOperationsModal: React.FC<{
             </div>
           </div>
           {printFooter.trim() && (
-            <p className="zinc-print-only pt-2 border-t border-[#DCE3F2] text-center text-[0.68rem] text-[#526082] whitespace-pre-line">
+            <p className="ld-print-only pt-2 border-t border-[#DCE3F2] text-center text-[0.68rem] text-[#526082] whitespace-pre-line">
               {printFooter}
             </p>
           )}
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#DCE3F2] zinc-no-print">
-            <ZincButton
+          <div className="flex items-center justify-between pt-2 border-t border-[#DCE3F2] ld-no-print">
+            <UiButton
               size="sm"
               variant="secondary"
               onClick={() =>
@@ -303,12 +303,12 @@ export const RentalOperationsModal: React.FC<{
             >
               <Printer className="w-3.5 h-3.5" />
               Imprimir romaneio
-            </ZincButton>
+            </UiButton>
             <div className="flex gap-2">
-              <ZincButton variant="secondary" size="sm" onClick={onClose}>
+              <UiButton variant="secondary" size="sm" onClick={onClose}>
                 Cancelar
-              </ZincButton>
-              <ZincButton
+              </UiButton>
+              <UiButton
                 size="sm"
                 disabled={needsException && (!canReleaseWithoutSignal || !effectiveException)}
                 onClick={() => {
@@ -319,7 +319,7 @@ export const RentalOperationsModal: React.FC<{
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Liberar saída (Na rua)
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
         </div>
@@ -422,7 +422,7 @@ export const RentalOperationsModal: React.FC<{
                           }`}
                         />
                       </td>
-                      <td className="py-2 px-3 text-right zinc-tabular text-[#526082]">
+                      <td className="py-2 px-3 text-right ld-tabular text-[#526082]">
                         {formatBRL(line.valorReposicaoCents)}
                       </td>
                     </tr>
@@ -460,7 +460,7 @@ export const RentalOperationsModal: React.FC<{
                   </span>
                 )}
               </label>
-              <ZincInput
+              <UiInput
                 label="Justificativa"
                 value={justificativa}
                 onChange={(e) => setJustificativa(e.target.value)}
@@ -502,7 +502,7 @@ export const RentalOperationsModal: React.FC<{
                     >
                       <div className="flex items-center justify-between text-[0.74rem]">
                         <strong className="text-[#0E1A3B]">{line.nome}</strong>
-                        <span className="text-[#B91C1C] font-semibold zinc-tabular">
+                        <span className="text-[#B91C1C] font-semibold ld-tabular">
                           {row.brokenQty > 0 ? `${row.brokenQty} quebrada(s)` : ''}
                           {row.brokenQty > 0 && row.lostQty > 0 ? ' · ' : ''}
                           {row.lostQty > 0 ? `${row.lostQty} perdida(s)` : ''}
@@ -593,10 +593,10 @@ export const RentalOperationsModal: React.FC<{
           )}
 
           <div className="flex justify-end gap-2 pt-2 border-t border-[#DCE3F2]">
-            <ZincButton variant="secondary" size="sm" onClick={onClose}>
+            <UiButton variant="secondary" size="sm" onClick={onClose}>
               Cancelar
-            </ZincButton>
-            <ZincButton
+            </UiButton>
+            <UiButton
               size="sm"
               disabled={!returnValidation.ok}
               onClick={() => {
@@ -625,10 +625,10 @@ export const RentalOperationsModal: React.FC<{
             >
               <ClipboardCheck className="w-3.5 h-3.5" />
               Concluir devolução
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
       )}
-    </ZincModal>
+    </UiModal>
   );
 };

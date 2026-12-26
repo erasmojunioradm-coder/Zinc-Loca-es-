@@ -2,13 +2,13 @@ import type { RelationalSyncBatch, RelationalSyncRow } from './types';
 import { STORAGE_KEYS } from '../config/storageKeys';
 import { APP_TABLES, type AppTableName } from './schema';
 
-const ZINC_TABLE_SET = new Set<string>(APP_TABLES);
+const APP_TABLE_SET = new Set<string>(APP_TABLES);
 
 /**
  * Ordem canônica das 27 chaves de negócio para migração segura
  * (da base de acesso/configurações -> catálogos -> operações -> finanças -> apoio).
  */
-export const ZINC_MIGRATABLE_KEYS: readonly string[] = [
+export const APP_MIGRATABLE_KEYS: readonly string[] = [
   STORAGE_KEYS.acesso,
   STORAGE_KEYS.catalogo,
   STORAGE_KEYS.precificacao,
@@ -38,7 +38,7 @@ export const ZINC_MIGRATABLE_KEYS: readonly string[] = [
   STORAGE_KEYS.backup,
 ] as const;
 
-export const ZINC_MIGRATABLE_KEY_SET = new Set<string>(ZINC_MIGRATABLE_KEYS);
+export const APP_MIGRATABLE_KEY_SET = new Set<string>(APP_MIGRATABLE_KEYS);
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -503,5 +503,5 @@ export function extractRelationalBatchesForModule(
       break;
   }
 
-  return batches.filter((b) => ZINC_TABLE_SET.has(b.table));
+  return batches.filter((b) => APP_TABLE_SET.has(b.table));
 }

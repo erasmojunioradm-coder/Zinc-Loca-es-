@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { getRepository } from '../../data/repository';
 import { generateId } from '../../shared/utils';
-import { ZINC_VERSION } from '../../version';
+import { PRODUCT_VERSION } from '../../version';
 import {
   buildErrorFingerprint,
   buildFriendlyHint,
@@ -101,7 +101,7 @@ async function persistErrorToRepo(record: ErrorRecord): Promise<void> {
         status: record.status,
         firstSeenIso: record.firstSeenIso,
         lastSeenIso: record.lastSeenIso,
-        appVersion: record.appVersion ?? ZINC_VERSION,
+        appVersion: record.appVersion ?? PRODUCT_VERSION,
         breadcrumbs: record.breadcrumbs,
         consoleLogs: record.consoleLogs,
         dbCalls: record.dbCalls,
@@ -139,7 +139,7 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
         // Limpa automaticamente erros já corrigidos/ignorados, de versões anteriores ou ruído de HMR do Vite
         if (
           status !== 'aberto' ||
-          recordVersion !== ZINC_VERSION ||
+          recordVersion !== PRODUCT_VERSION ||
           /WebSocket closed without opened/i.test(message)
         ) {
           await repo.softDelete('erros', row.id, 'sistema');
@@ -233,7 +233,7 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
       status: 'aberto',
       firstSeenIso: now,
       lastSeenIso: now,
-      appVersion: ZINC_VERSION,
+      appVersion: PRODUCT_VERSION,
       breadcrumbs: snapshots.breadcrumbs,
       consoleLogs: snapshots.consoleLogs,
       dbCalls: snapshots.dbCalls,

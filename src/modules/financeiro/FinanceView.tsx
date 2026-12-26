@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Archive, CircleDollarSign, Lock } from 'lucide-react';
-import { ZincButton, ZincCard, ZincTabs } from '../../shared/ui';
+import { UiButton, UiCard, UiTabs } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
@@ -79,7 +79,7 @@ export const FinanceView: React.FC<{
   if (!canAccessFinance) {
     return (
       <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
-        <ZincCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
+        <UiCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-[#FEE2E2] text-[#B91C1C] flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
@@ -87,7 +87,7 @@ export const FinanceView: React.FC<{
           <p className="text-[0.8rem] text-[#526082]">
             Seu perfil atual ({currentRole?.name ?? 'Equipe'}) não possui permissão para visualizar os dados financeiros. Solicite ao Administrador em Equipe Usuários.
           </p>
-        </ZincCard>
+        </UiCard>
       </div>
     );
   }
@@ -106,18 +106,18 @@ export const FinanceView: React.FC<{
             </p>
           </div>
         </div>
-        <ZincButton
+        <UiButton
           size="sm"
           variant={activeTab === 'Pacote do Contador' ? 'primary' : 'gold'}
           onClick={() => setActiveTab('Pacote do Contador')}
         >
           <Archive className="w-3.5 h-3.5" />
           Pacote do contador
-        </ZincButton>
+        </UiButton>
       </div>
 
       <div className="shrink-0">
-        <ZincTabs tabs={FINANCE_TABS} activeTab={activeTab} onChange={setActiveTab} />
+        <UiTabs tabs={FINANCE_TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
       {activeTab === 'Resumo' && (

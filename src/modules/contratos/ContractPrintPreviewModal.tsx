@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
-import { ZincButton, ZincInput, ZincStatusTag } from '../../shared/ui';
+import { UiButton, UiInput, UiStatusTag } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
@@ -265,20 +265,20 @@ export const ContractPrintPreviewModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/60 backdrop-blur-[2px] p-4 zinc-print-overlay"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/60 backdrop-blur-[2px] p-4 ld-print-overlay"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-[78rem] h-[92vh] bg-[#F1F5FC] rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden flex flex-col zinc-print-shell">
+      <div className="w-full max-w-[78rem] h-[92vh] bg-[#F1F5FC] rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden flex flex-col ld-print-shell">
         {/* Topo */}
-        <div className="flex items-center justify-between px-5 py-3 bg-white border-b border-[#DCE3F2] shrink-0 zinc-no-print">
+        <div className="flex items-center justify-between px-5 py-3 bg-white border-b border-[#DCE3F2] shrink-0 ld-no-print">
           <div className="flex items-center gap-3 min-w-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="text-[1rem] font-bold text-[#0E1A3B] truncate">
                   {doc ? `Contrato ${doc.numero} (v${doc.versao})` : `Gerar contrato · ${rental.numero}`}
                 </h2>
-                <ZincStatusTag label={stMeta.label} bg={stMeta.bg} color={stMeta.color} />
+                <UiStatusTag label={stMeta.label} bg={stMeta.bg} color={stMeta.color} />
                 {locked && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0E1A3B] text-white text-[0.68rem] font-semibold">
                     <Lock className="w-3 h-3" />
@@ -293,18 +293,18 @@ export const ContractPrintPreviewModal: React.FC<{
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <ZincButton size="sm" variant="secondary" onClick={() => void handleCopyWhatsApp()}>
+            <UiButton size="sm" variant="secondary" onClick={() => void handleCopyWhatsApp()}>
               <Copy className="w-3.5 h-3.5" />
               WhatsApp
-            </ZincButton>
-            <ZincButton size="sm" variant="secondary" onClick={handleMailto}>
+            </UiButton>
+            <UiButton size="sm" variant="secondary" onClick={handleMailto}>
               <Mail className="w-3.5 h-3.5" />
               E-mail
-            </ZincButton>
-            <ZincButton size="sm" variant="gold" onClick={handlePrint}>
+            </UiButton>
+            <UiButton size="sm" variant="gold" onClick={handlePrint}>
               <Printer className="w-3.5 h-3.5" />
               Imprimir / PDF A4
-            </ZincButton>
+            </UiButton>
             <button
               type="button"
               onClick={onClose}
@@ -318,7 +318,7 @@ export const ContractPrintPreviewModal: React.FC<{
 
         {/* Alerta de adulteração se o hash SHA-256 divergir */}
         {integrity && !integrity.valid && (
-          <div className="shrink-0 flex items-center justify-between px-5 py-2 bg-[#FEE2E2] border-b border-[#FCA5A5] text-[#991B1B] text-[0.78rem] font-semibold zinc-no-print">
+          <div className="shrink-0 flex items-center justify-between px-5 py-2 bg-[#FEE2E2] border-b border-[#FCA5A5] text-[#991B1B] text-[0.78rem] font-semibold ld-no-print">
             <span className="inline-flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               ALERTA DE INTEGRIDADE: este contrato foi alterado fora do sistema (hash SHA-256 diferente do lacre original)!
@@ -334,9 +334,9 @@ export const ContractPrintPreviewModal: React.FC<{
         )}
 
         {/* Corpo: Prévia A4 à esquerda + Painel de assinatura/trava à direita */}
-        <div className="flex-1 min-h-0 grid grid-cols-[1fr_24rem] gap-3 p-3 overflow-hidden zinc-print-grid">
+        <div className="flex-1 min-h-0 grid grid-cols-[1fr_24rem] gap-3 p-3 overflow-hidden ld-print-grid">
           {/* Documento A4 com páginas e rubricas */}
-          <div className="min-h-0 overflow-auto space-y-4 pr-1 zinc-print-document">
+          <div className="min-h-0 overflow-auto space-y-4 pr-1 ld-print-document">
             {!doc && isCanceled ? (
               <div className="bg-white rounded-2xl border border-[#FCA5A5] p-8 flex flex-col items-center justify-center text-center gap-3 h-full">
                 <Lock className="w-10 h-10 text-[#B91C1C]" />
@@ -374,14 +374,14 @@ export const ContractPrintPreviewModal: React.FC<{
                     </button>
                   ))}
                 </div>
-                <ZincButton variant="gold" onClick={() => void ensureGenerated()}>
+                <UiButton variant="gold" onClick={() => void ensureGenerated()}>
                   Gerar contrato completo agora
-                </ZincButton>
+                </UiButton>
               </div>
             ) : (
               <>
                 {/* Página 1 */}
-                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-3 text-[0.76rem] text-[#0E1A3B] leading-relaxed zinc-print-page">
+                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-3 text-[0.76rem] text-[#0E1A3B] leading-relaxed ld-print-page">
                   <header className="flex items-start justify-between border-b-2 border-[#163BB8] pb-3">
                     <div>
                       <p className="font-serif text-[1.4rem] font-bold text-[#0E1A3B] leading-none">
@@ -428,7 +428,7 @@ export const ContractPrintPreviewModal: React.FC<{
                 </article>
 
                 {/* Página 2 */}
-                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-3 text-[0.76rem] text-[#0E1A3B] leading-relaxed zinc-print-page">
+                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-3 text-[0.76rem] text-[#0E1A3B] leading-relaxed ld-print-page">
                   <header className="flex items-center justify-between border-b border-[#DCE3F2] pb-2 text-[0.7rem] text-[#526082]">
                     <span className="font-bold text-[#0E1A3B]">Contrato {doc.numero} — Cláusulas 7 a {doc.clausulas.length}</span>
                     <span>{doc.clienteNome}</span>
@@ -454,15 +454,15 @@ export const ContractPrintPreviewModal: React.FC<{
                 </article>
 
                 {/* Página 3: Anexos A–D + Assinaturas */}
-                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-4 text-[0.74rem] text-[#0E1A3B] zinc-print-page">
+                <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-4 text-[0.74rem] text-[#0E1A3B] ld-print-page">
                   <header className="flex items-center justify-between border-b border-[#DCE3F2] pb-2 text-[0.7rem] text-[#526082]">
                     <span className="font-bold text-[#0E1A3B]">Anexos A–D e Assinaturas · {doc.numero}</span>
                     <span>{CONTRACT_LEGAL_WARNING}</span>
                   </header>
 
-                  <div className="grid grid-cols-2 gap-3 zinc-print-keep">
+                  <div className="grid grid-cols-2 gap-3 ld-print-keep">
                     {doc.anexos.map((anexo) => (
-                      <div key={anexo.codigo} className="rounded-lg border border-[#DCE3F2] bg-[#F5F8FE] p-3 zinc-print-keep">
+                      <div key={anexo.codigo} className="rounded-lg border border-[#DCE3F2] bg-[#F5F8FE] p-3 ld-print-keep">
                         <p className="font-bold text-[#163BB8]">
                           ANEXO {anexo.codigo} — {anexo.titulo}
                         </p>
@@ -477,7 +477,7 @@ export const ContractPrintPreviewModal: React.FC<{
                   </div>
 
                   {/* Bloco de assinaturas */}
-                  <div className="pt-3 border-t border-[#CED8EC] grid grid-cols-2 gap-6 text-center zinc-print-keep">
+                  <div className="pt-3 border-t border-[#CED8EC] grid grid-cols-2 gap-6 text-center ld-print-keep">
                     <div>
                       {doc.assinaturaEmpresaDataUrl ? (
                         <img
@@ -540,7 +540,7 @@ export const ContractPrintPreviewModal: React.FC<{
           </div>
 
           {/* Painel lateral de assinatura & trava */}
-          <aside className="bg-white rounded-2xl border border-[#DCE3F2] p-4 flex flex-col gap-3 min-h-0 overflow-auto zinc-no-print">
+          <aside className="bg-white rounded-2xl border border-[#DCE3F2] p-4 flex flex-col gap-3 min-h-0 overflow-auto ld-no-print">
             <div className="grid grid-cols-3 gap-1 bg-[#F1F5FC] p-1 rounded-xl shrink-0">
               {[
                 { id: 'assinar', label: 'Assinatura' },
@@ -621,23 +621,23 @@ export const ContractPrintPreviewModal: React.FC<{
                           onChange={setCompanySigUrl}
                         />
                         <div className="grid grid-cols-2 gap-2">
-                          <ZincInput
+                          <UiInput
                             label="Testemunha 1 (opc.)"
                             value={witness1}
                             onChange={(e) => setWitness1(e.target.value)}
                             placeholder="Nome"
                           />
-                          <ZincInput
+                          <UiInput
                             label="Testemunha 2 (opc.)"
                             value={witness2}
                             onChange={(e) => setWitness2(e.target.value)}
                             placeholder="Nome"
                           />
                         </div>
-                        <ZincButton variant="gold" onClick={handleSignOnScreen}>
+                        <UiButton variant="gold" onClick={handleSignOnScreen}>
                           <PenTool className="w-3.5 h-3.5" />
                           Assinar e travar contrato
-                        </ZincButton>
+                        </UiButton>
                       </>
                     )}
 
@@ -727,9 +727,9 @@ export const ContractPrintPreviewModal: React.FC<{
                             SHA-256 do arquivo: {doc.arquivoExternoSha256}
                           </p>
                         )}
-                        <ZincButton size="sm" variant="secondary" onClick={() => void handleOpenAttachment()}>
+                        <UiButton size="sm" variant="secondary" onClick={() => void handleOpenAttachment()}>
                           Abrir / baixar arquivo anexado
-                        </ZincButton>
+                        </UiButton>
                       </>
                     ) : (
                       <p className="text-[0.68rem] text-[#92400E] bg-[#FEF3C7] border border-[#FCD34D] rounded-lg p-2">
@@ -741,16 +741,16 @@ export const ContractPrintPreviewModal: React.FC<{
 
                 <div className="rounded-xl border border-[#DCE3F2] p-3 space-y-2">
                   <p className="font-bold text-[#0E1A3B]">Testar trava de edição pós-assinatura</p>
-                  <ZincInput
+                  <UiInput
                     label="Tentar mudar valor total (R$)"
                     value={editAttemptTotal}
                     onChange={(e) => setEditAttemptTotal(e.target.value)}
                     placeholder="Ex.: 999,00"
                   />
-                  <ZincButton size="sm" variant="secondary" onClick={handleAttemptEdit}>
+                  <UiButton size="sm" variant="secondary" onClick={handleAttemptEdit}>
                     <Lock className="w-3.5 h-3.5" />
                     Tentar alterar diretamente
-                  </ZincButton>
+                  </UiButton>
                   {lockMessage && (
                     <p className="text-[0.7rem] text-[#B45309] font-medium bg-[#FEF3C7] p-2 rounded-lg">
                       {lockMessage}
@@ -759,7 +759,7 @@ export const ContractPrintPreviewModal: React.FC<{
                 </div>
 
                 {import.meta.env.DEV && doc?.hashSha256 && (
-                  <ZincButton
+                  <UiButton
                     size="sm"
                     variant="secondary"
                     onClick={() => {
@@ -769,7 +769,7 @@ export const ContractPrintPreviewModal: React.FC<{
                   >
                     <ShieldAlert className="w-3.5 h-3.5 text-[#B91C1C]" />
                     Simular alteração externa do PDF
-                  </ZincButton>
+                  </UiButton>
                 )}
               </div>
             )}

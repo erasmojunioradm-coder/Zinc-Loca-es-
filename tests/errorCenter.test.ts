@@ -53,7 +53,7 @@ describe('Central de Erros (Prompt 3)', () => {
     clearTrackerSnapshotsForTest();
     for (let i = 0; i < 35; i++) trackUserAction('click', `Ação ${i}`);
     for (let i = 0; i < 35; i++) trackConsoleEntry('error', `Log ${i}`);
-    for (let i = 0; i < 25; i++) trackDbCall('zinc:db:list', true, i);
+    for (let i = 0; i < 25; i++) trackDbCall('ld:db:list', true, i);
 
     const snap = getTrackerSnapshots();
     expect(snap.breadcrumbs.length).toBe(30);

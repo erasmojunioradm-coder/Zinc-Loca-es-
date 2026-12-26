@@ -9,13 +9,13 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
@@ -164,41 +164,41 @@ export const QuotesView: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <ZincCard className="px-3 py-1.5 text-center">
+          <UiCard className="px-3 py-1.5 text-center">
             <p className="text-[0.62rem] text-[#526082] uppercase font-bold">Em aberto</p>
-            <p className="text-[0.86rem] font-extrabold text-[#0E1A3B] zinc-tabular">{formatBRL(kpis.openVal)}</p>
-          </ZincCard>
-          <ZincCard className="px-3 py-1.5 text-center">
+            <p className="text-[0.86rem] font-extrabold text-[#0E1A3B] ld-tabular">{formatBRL(kpis.openVal)}</p>
+          </UiCard>
+          <UiCard className="px-3 py-1.5 text-center">
             <p className="text-[0.62rem] text-[#526082] uppercase font-bold">Conversão</p>
-            <p className="text-[0.86rem] font-extrabold text-[#15803D] zinc-tabular">{kpis.convRate}%</p>
-          </ZincCard>
-          <ZincButton size="sm" variant="gold" onClick={() => setTab('Novo orçamento')}>
+            <p className="text-[0.86rem] font-extrabold text-[#15803D] ld-tabular">{kpis.convRate}%</p>
+          </UiCard>
+          <UiButton size="sm" variant="gold" onClick={() => setTab('Novo orçamento')}>
             <Plus className="w-3.5 h-3.5" />
             Novo orçamento
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       <div className="shrink-0">
-        <ZincTabs tabs={QUOTE_TABS} activeTab={tab} onChange={setTab} />
+        <UiTabs tabs={QUOTE_TABS} activeTab={tab} onChange={setTab} />
       </div>
 
       {tab === 'Novo orçamento' ? (
-        <ZincCard className="flex-1 min-h-0 p-5 flex flex-col gap-3 overflow-auto">
+        <UiCard className="flex-1 min-h-0 p-5 flex flex-col gap-3 overflow-auto">
           <h3 className="text-[0.95rem] font-bold text-[#0E1A3B]">Criar orçamento rápido</h3>
           <div className="grid grid-cols-3 gap-3">
-            <ZincSelect
+            <UiSelect
               label="Cliente"
               value={clienteId}
               onChange={(e) => setClienteId(e.target.value)}
               options={customers.map((c) => ({ value: c.id, label: c.nome }))}
             />
-            <ZincInput label="Tipo de evento" value={eventoTipo} onChange={(e) => setEventoTipo(e.target.value)} />
-            <ZincInput label="Local" value={localEvento} onChange={(e) => setLocalEvento(e.target.value)} />
-            <ZincInput label="Retirada / Entrega" type="date" value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} />
-            <ZincInput label="Data do evento" type="date" min={dataRetirada || undefined} value={dataEvento} onChange={(e) => setDataEvento(e.target.value)} />
+            <UiInput label="Tipo de evento" value={eventoTipo} onChange={(e) => setEventoTipo(e.target.value)} />
+            <UiInput label="Local" value={localEvento} onChange={(e) => setLocalEvento(e.target.value)} />
+            <UiInput label="Retirada / Entrega" type="date" value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} />
+            <UiInput label="Data do evento" type="date" min={dataRetirada || undefined} value={dataEvento} onChange={(e) => setDataEvento(e.target.value)} />
             <div className="space-y-1">
-              <ZincInput
+              <UiInput
                 label="Devolução prevista"
                 type="date"
                 value={dataDevolucao}
@@ -212,26 +212,26 @@ export const QuotesView: React.FC<{
                 </p>
               )}
             </div>
-            <ZincSelect
+            <UiSelect
               label="Produto principal"
               value={productId}
               onChange={(e) => setProductId(e.target.value)}
               options={catalog.map((p) => ({ value: p.id, label: `${p.nome} (${formatBRL(p.valorLocacaoCents)})` }))}
             />
-            <ZincInput label="Quantidade" type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} />
-            <ZincInput label="Frete (R$)" value={freteReais} onChange={(e) => setFreteReais(e.target.value)} />
+            <UiInput label="Quantidade" type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} />
+            <UiInput label="Frete (R$)" value={freteReais} onChange={(e) => setFreteReais(e.target.value)} />
           </div>
           <label className="inline-flex items-center gap-2 text-[0.78rem] font-medium text-[#0E1A3B] cursor-pointer">
             <input type="checkbox" checked={hold24h} onChange={(e) => setHold24h(e.target.checked)} className="accent-[#163BB8]" />
             Segurar os itens como OPÇÃO por 24h (aparece em Locação &gt; Aditivos &gt; Opções)
           </label>
           <div className="flex justify-end gap-2 pt-2">
-            <ZincButton variant="secondary" onClick={() => setTab('Todos')}>Cancelar</ZincButton>
-            <ZincButton variant="gold" onClick={handleCreate}>Gerar proposta e abrir PDF</ZincButton>
+            <UiButton variant="secondary" onClick={() => setTab('Todos')}>Cancelar</UiButton>
+            <UiButton variant="gold" onClick={handleCreate}>Gerar proposta e abrir PDF</UiButton>
           </div>
-        </ZincCard>
+        </UiCard>
       ) : (
-        <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -262,21 +262,21 @@ export const QuotesView: React.FC<{
                           {expired ? 'Vencido em ' : 'Válido até '}{q.validadeAte.split('-').reverse().join('/')}
                         </p>
                       </td>
-                      <td className="py-2.5 px-2 text-right font-bold zinc-tabular text-[#0E1A3B]">
+                      <td className="py-2.5 px-2 text-right font-bold ld-tabular text-[#0E1A3B]">
                         {formatBRL(q.totalCents)}
                       </td>
                       <td className="py-2.5 px-2 text-center">
-                        <ZincStatusTag label={st.label} bg={st.bg} color={st.color} />
+                        <UiStatusTag label={st.label} bg={st.bg} color={st.color} />
                       </td>
                       <td className="py-2.5 px-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          <ZincButton size="sm" variant="secondary" onClick={() => setPdfQuote(q)}>
+                          <UiButton size="sm" variant="secondary" onClick={() => setPdfQuote(q)}>
                             <FileText className="w-3.5 h-3.5" />
                             PDF
-                          </ZincButton>
+                          </UiButton>
                           {canMutateOrConvert && (
                             <>
-                              <ZincButton
+                              <UiButton
                                 size="sm"
                                 variant="secondary"
                                 onClick={() => {
@@ -286,8 +286,8 @@ export const QuotesView: React.FC<{
                                 title="Aprovar"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" />
-                              </ZincButton>
-                              <ZincButton
+                              </UiButton>
+                              <UiButton
                                 size="sm"
                                 variant="gold"
                                 onClick={() => {
@@ -308,7 +308,7 @@ export const QuotesView: React.FC<{
                               >
                                 <ArrowRightCircle className="w-3.5 h-3.5" />
                                 Virar locação
-                              </ZincButton>
+                              </UiButton>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -341,7 +341,7 @@ export const QuotesView: React.FC<{
               </tbody>
             </table>
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       <QuotePdfPreviewModal
@@ -351,7 +351,7 @@ export const QuotesView: React.FC<{
         onNotify={onNotify}
       />
 
-      <ZincModal
+      <UiModal
         open={Boolean(conflictModal)}
         title="Conflito de estoque ao converter orçamento"
         subtitle={conflictModal ? `${conflictModal.quote.numero} · ${conflictModal.quote.clienteNome}` : undefined}
@@ -366,17 +366,17 @@ export const QuotesView: React.FC<{
             <p className="text-[#2E3D66]">
               Como <strong>Administrador</strong>, você pode autorizar a exceção para concluir a conversão (o registro ficará salvo na auditoria e no histórico da locação).
             </p>
-            <ZincInput
+            <UiInput
               label="Motivo da exceção (opcional)"
               value={overrideReason}
               onChange={(e) => setOverrideReason(e.target.value)}
               placeholder="Ex.: Sublocação combinada com parceiro"
             />
             <div className="flex justify-end gap-2 pt-2">
-              <ZincButton variant="secondary" size="sm" onClick={() => setConflictModal(null)}>
+              <UiButton variant="secondary" size="sm" onClick={() => setConflictModal(null)}>
                 Cancelar
-              </ZincButton>
-              <ZincButton
+              </UiButton>
+              <UiButton
                 variant="gold"
                 size="sm"
                 onClick={() => {
@@ -394,11 +394,11 @@ export const QuotesView: React.FC<{
                 }}
               >
                 Autorizar exceção e converter
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
         )}
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };

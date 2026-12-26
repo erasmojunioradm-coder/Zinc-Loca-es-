@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, Plus, Search } from 'lucide-react';
 import type { NavItemDef, NavRouteId } from '../../design/tokens';
 import {
-  ZincButton,
-  ZincCard,
-  ZincPagination,
-  ZincStatusTag,
-  ZincTabs,
-} from '../ui/ZincPrimitives';
+  UiButton,
+  UiCard,
+  UiPagination,
+  UiStatusTag,
+  UiTabs,
+} from '../ui/UiPrimitives';
 
 interface ModulePlaceholderViewProps {
   item: NavItemDef;
@@ -53,7 +53,7 @@ export const ModulePlaceholderView: React.FC<ModulePlaceholderViewProps> = ({
               <h1 className="text-[1.25rem] font-bold text-[#0E1A3B] truncate">
                 {item.label}
               </h1>
-              <ZincStatusTag label={`Estrutura · ${item.phaseLabel}`} />
+              <UiStatusTag label={`Estrutura · ${item.phaseLabel}`} />
             </div>
             <p className="text-[0.8rem] text-[#526082] mt-0.5 truncate">
               {item.description}
@@ -62,14 +62,14 @@ export const ModulePlaceholderView: React.FC<ModulePlaceholderViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <ZincButton
+          <UiButton
             variant="outline"
             size="sm"
             onClick={() => onNavigate('painel')}
           >
             Voltar ao Painel
-          </ZincButton>
-          <ZincButton
+          </UiButton>
+          <UiButton
             size="sm"
             onClick={() =>
               onNotify(
@@ -80,17 +80,17 @@ export const ModulePlaceholderView: React.FC<ModulePlaceholderViewProps> = ({
           >
             <Plus className="w-3.5 h-3.5" />
             Novo registro
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       {/* Tabs row */}
       <div className="shrink-0">
-        <ZincTabs tabs={item.tabs} activeTab={activeTab} onChange={setActiveTab} />
+        <UiTabs tabs={item.tabs} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
       {/* Standardized table / preview area */}
-      <ZincCard className="flex-1 min-h-0 flex flex-col p-4 gap-3.5 overflow-hidden">
+      <UiCard className="flex-1 min-h-0 flex flex-col p-4 gap-3.5 overflow-hidden">
         <div className="flex items-center justify-between gap-3 shrink-0">
           <div className="relative w-full max-w-[22rem]">
             <Search className="w-4 h-4 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -124,12 +124,12 @@ export const ModulePlaceholderView: React.FC<ModulePlaceholderViewProps> = ({
                   key={`${row.col1}-${row.col2}`}
                   className="grid grid-cols-4 items-center px-4 py-3 text-[0.8rem] hover:bg-[#FAF9FF] transition-colors"
                 >
-                  <span className="font-semibold text-[#0E1A3B] zinc-tabular truncate pr-2">
+                  <span className="font-semibold text-[#0E1A3B] ld-tabular truncate pr-2">
                     {row.col1}
                   </span>
                   <span className="text-[#2E3D66] truncate pr-2">{row.col2}</span>
-                  <span className="text-[#526082] zinc-tabular truncate pr-2">{row.col3}</span>
-                  <span className="text-right font-semibold text-[#163BB8] zinc-tabular truncate">
+                  <span className="text-[#526082] ld-tabular truncate pr-2">{row.col3}</span>
+                  <span className="text-right font-semibold text-[#163BB8] ld-tabular truncate">
                     {row.col4}
                   </span>
                 </div>
@@ -151,14 +151,14 @@ export const ModulePlaceholderView: React.FC<ModulePlaceholderViewProps> = ({
             </span>
             <ArrowRight className="w-3.5 h-3.5 text-[#163BB8] shrink-0" />
           </div>
-          <ZincPagination
+          <UiPagination
             page={page}
             totalPages={1}
             totalItems={filteredRows.length}
             onChange={setPage}
           />
         </div>
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };

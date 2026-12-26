@@ -13,10 +13,10 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincPagination,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiPagination,
+  UiStatusTag,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -92,7 +92,7 @@ export const KitsView: React.FC<{
             </p>
           </div>
         </div>
-        <ZincButton
+        <UiButton
           size="sm"
           onClick={() => {
             setEditingKit(null);
@@ -101,7 +101,7 @@ export const KitsView: React.FC<{
         >
           <Plus className="w-3.5 h-3.5" />
           Novo kit
-        </ZincButton>
+        </UiButton>
       </div>
 
       <div className="grid grid-cols-4 gap-3 shrink-0">
@@ -113,7 +113,7 @@ export const KitsView: React.FC<{
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <ZincCard key={kpi.label} className="px-4 py-2.5 flex items-center gap-3">
+            <UiCard key={kpi.label} className="px-4 py-2.5 flex items-center gap-3">
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{ backgroundColor: kpi.bg, color: kpi.color }}
@@ -122,16 +122,16 @@ export const KitsView: React.FC<{
               </div>
               <div>
                 <p className="text-[0.68rem] font-semibold text-[#526082]">{kpi.label}</p>
-                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] zinc-tabular leading-tight">
+                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] ld-tabular leading-tight">
                   {kpi.value}
                 </p>
               </div>
-            </ZincCard>
+            </UiCard>
           );
         })}
       </div>
 
-      <ZincCard className="px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+      <UiCard className="px-3 py-2 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           <div className="relative w-64">
             <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -176,9 +176,9 @@ export const KitsView: React.FC<{
             Só na vitrine
           </button>
         </div>
-      </ZincCard>
+      </UiCard>
 
-      <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 p-4 grid grid-cols-2 gap-4 overflow-hidden">
           {paged.map(({ kit, economics, availability }) => (
             <div
@@ -211,7 +211,7 @@ export const KitsView: React.FC<{
                         {kit.nome}
                       </h3>
                     </div>
-                    <ZincStatusTag
+                    <UiStatusTag
                       label={kit.mostrarNaVitrine ? 'Na vitrine' : 'Interno'}
                       bg={kit.mostrarNaVitrine ? '#DBEAFE' : '#F3F4F6'}
                       color={kit.mostrarNaVitrine ? '#1D4ED8' : '#4B5563'}
@@ -229,15 +229,15 @@ export const KitsView: React.FC<{
                 <div className="space-y-1.5">
                   <div className="flex items-baseline justify-between gap-2">
                     <div>
-                      <span className="text-[0.68rem] text-[#7C88A8] line-through mr-1.5 zinc-tabular">
+                      <span className="text-[0.68rem] text-[#7C88A8] line-through mr-1.5 ld-tabular">
                         {formatBRL(economics.separateTotalCents)}
                       </span>
-                      <span className="text-[1.05rem] font-extrabold text-[#163BB8] zinc-tabular">
+                      <span className="text-[1.05rem] font-extrabold text-[#163BB8] ld-tabular">
                         {formatBRL(economics.kitPriceCents)}
                       </span>
                     </div>
                     {economics.savingsCents > 0 && (
-                      <span className="px-2 py-0.5 rounded-md bg-[#E7F8EE] text-[#15803D] text-[0.68rem] font-bold zinc-tabular">
+                      <span className="px-2 py-0.5 rounded-md bg-[#E7F8EE] text-[#15803D] text-[0.68rem] font-bold ld-tabular">
                         Economia {formatBRL(economics.savingsCents)} ({economics.savingsPercent.toFixed(0)}%)
                       </span>
                     )}
@@ -323,14 +323,14 @@ export const KitsView: React.FC<{
         </div>
 
         <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
-          <ZincPagination
+          <UiPagination
             page={safePage}
             totalPages={totalPages}
             totalItems={filtered.length}
             onChange={setPage}
           />
         </div>
-      </ZincCard>
+      </UiCard>
 
       <KitModal
         open={modalOpen}

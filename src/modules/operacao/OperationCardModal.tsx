@@ -14,11 +14,11 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
 } from '../../shared/ui';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import type { RentalContract } from '../locacao/types';
@@ -202,7 +202,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
   ).length;
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       title={`${rental.numero} · ${rental.clienteNome}`}
       subtitle={`${rental.eventoTipo} · ${rental.dataEvento.split('-').reverse().join('/')} ${rental.horaEvento} · ${rental.localEvento}`}
@@ -214,13 +214,13 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] px-3 py-2">
           <div className="flex items-center gap-2">
             <span className="text-[0.72rem] font-semibold text-[#526082]">Coluna atual:</span>
-            <ZincStatusTag
+            <UiStatusTag
               label={currentCol.label}
               bg={currentCol.accentBg}
               color={currentCol.accentText}
             />
             {diffCount > 0 && card.conferenciaDuplaAtiva && (
-              <ZincStatusTag
+              <UiStatusTag
                 label={`${diffCount} diferença(s)`}
                 bg="#FEE2E2"
                 color="#B91C1C"
@@ -229,7 +229,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
           </div>
           <div className="flex items-center gap-1.5">
             {prevStage && (
-              <ZincButton
+              <UiButton
                 variant="secondary"
                 size="sm"
                 onClick={() => {
@@ -239,10 +239,10 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Voltar etapa
-              </ZincButton>
+              </UiButton>
             )}
             {nextStage && (
-              <ZincButton
+              <UiButton
                 variant="primary"
                 size="sm"
                 onClick={() => {
@@ -252,7 +252,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
               >
                 Avançar etapa
                 <ArrowRight className="w-3.5 h-3.5" />
-              </ZincButton>
+              </UiButton>
             )}
           </div>
         </div>
@@ -285,17 +285,17 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
           <div className="space-y-3">
             <form onSubmit={handleScan} className="flex items-end gap-2">
               <div className="flex-1">
-                <ZincInput
+                <UiInput
                   label="Leitura por código de barras / QR (ou digite o nome)"
                   value={scanInput}
                   onChange={(e) => setScanInput(e.target.value)}
                   placeholder="Ex.: CAD-001 ou Cadeira Tiffany..."
                 />
               </div>
-              <ZincButton type="submit" variant="primary" size="md">
+              <UiButton type="submit" variant="primary" size="md">
                 <ScanBarcode className="w-4 h-4" />
                 Confirmar peça
-              </ZincButton>
+              </UiButton>
             </form>
 
             <div className="max-h-[42vh] overflow-y-auto space-y-3 pr-1">
@@ -368,7 +368,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                             >
                               -
                             </button>
-                            <span className="w-12 text-center text-[0.76rem] font-bold zinc-tabular">
+                            <span className="w-12 text-center text-[0.76rem] font-bold ld-tabular">
                               {picked}/{line.quantidade}
                             </span>
                             <button
@@ -390,7 +390,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                               placeholder={similars[0] ? `Trocar por ${similars[0]}` : 'Obs. falta...'}
                               className="h-7 px-2 rounded-lg border border-[#CED8EC] text-[0.7rem] w-36 focus:outline-none focus:border-[#163BB8]"
                             />
-                            <ZincButton
+                            <UiButton
                               variant="secondary"
                               size="sm"
                               onClick={() => {
@@ -402,7 +402,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                               }}
                             >
                               Faltou item
-                            </ZincButton>
+                            </UiButton>
                             <a
                               href={waUrl}
                               target="_blank"
@@ -438,12 +438,12 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                 Ativar conferência em dupla (separador + conferente)
               </label>
               <div className="flex items-center gap-2">
-                <ZincSelect
+                <UiSelect
                   value={card.separador}
                   onChange={(e) => assignCardTeam(rental, { separador: e.target.value }, actorName)}
                   options={DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: `Separador: ${m}` }))}
                 />
-                <ZincSelect
+                <UiSelect
                   value={card.conferente}
                   onChange={(e) => assignCardTeam(rental, { conferente: e.target.value }, actorName)}
                   options={DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: `Conferente: ${m}` }))}
@@ -470,8 +470,8 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                     return (
                       <tr key={line.id} className={mismatch ? 'bg-[#FEF2F2]' : ''}>
                         <td className="px-3 py-2 font-medium text-[#0E1A3B]">{line.nome}</td>
-                        <td className="px-3 py-2 text-center zinc-tabular">{line.quantidade}</td>
-                        <td className="px-3 py-2 text-center zinc-tabular">{picked}</td>
+                        <td className="px-3 py-2 text-center ld-tabular">{line.quantidade}</td>
+                        <td className="px-3 py-2 text-center ld-tabular">{picked}</td>
                         <td className="px-3 py-2 text-center">
                           <input
                             type="number"
@@ -479,18 +479,18 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                             max={line.quantidade}
                             value={checked}
                             onChange={(e) => setCheckedQty(rental, line.id, Number(e.target.value))}
-                            className="w-16 h-7 rounded border border-[#CED8EC] text-center zinc-tabular"
+                            className="w-16 h-7 rounded border border-[#CED8EC] text-center ld-tabular"
                           />
                         </td>
                         <td className="px-3 py-2 text-right">
                           {mismatch ? (
-                            <ZincStatusTag
+                            <UiStatusTag
                               label={`Dif.: ${checked - picked}`}
                               bg="#FEE2E2"
                               color="#B91C1C"
                             />
                           ) : (
-                            <ZincStatusTag label="OK" bg="#E7F8EE" color="#15803D" />
+                            <UiStatusTag label="OK" bg="#E7F8EE" color="#15803D" />
                           )}
                         </td>
                       </tr>
@@ -506,13 +506,13 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
         {tab === 'carregamento' && (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <ZincSelect
+              <UiSelect
                 label="Motorista responsável"
                 value={card.motorista}
                 onChange={(e) => assignCardTeam(rental, { motorista: e.target.value }, actorName)}
                 options={DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: m }))}
               />
-              <ZincSelect
+              <UiSelect
                 label="Veículo"
                 value={card.veiculo}
                 onChange={(e) => assignCardTeam(rental, { veiculo: e.target.value }, actorName)}
@@ -604,13 +604,13 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="rounded-xl border border-[#DCE3F2] p-3 space-y-2.5">
               <p className="text-[0.78rem] font-bold text-[#0E1A3B]">Entrega e assinatura na tela</p>
-              <ZincInput
+              <UiInput
                 label="Horário real da entrega"
                 type="time"
                 value={deliveryTime}
                 onChange={(e) => setDeliveryTime(e.target.value)}
               />
-              <ZincInput
+              <UiInput
                 label="Observações da montagem"
                 value={deliveryNotes}
                 onChange={(e) => setDeliveryNotes(e.target.value)}
@@ -643,9 +643,9 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                   </p>
                 )}
               </div>
-              <ZincButton variant="primary" size="sm" onClick={handleSaveDelivery}>
+              <UiButton variant="primary" size="sm" onClick={handleSaveDelivery}>
                 Salvar entrega (Entregue/montado)
-              </ZincButton>
+              </UiButton>
             </div>
 
             <div className="rounded-xl border border-[#DCE3F2] p-3 space-y-2.5">
@@ -653,14 +653,14 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
               <p className="text-[0.72rem] text-[#526082]">
                 Registre o estado rápido das peças na retirada pós-evento.
               </p>
-              <ZincInput
+              <UiInput
                 label="Pendências / observações da coleta"
                 value={collectionNotes}
                 onChange={(e) => setCollectionNotes(e.target.value)}
                 placeholder="Ex.: 1 taça faltando, devolução combinada..."
               />
               <div className="flex flex-wrap gap-2 pt-1">
-                <ZincButton
+                <UiButton
                   variant="primary"
                   size="sm"
                   onClick={() => {
@@ -669,8 +669,8 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                   }}
                 >
                   Coleta OK
-                </ZincButton>
-                <ZincButton
+                </UiButton>
+                <UiButton
                   variant="secondary"
                   size="sm"
                   onClick={() => {
@@ -684,12 +684,12 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                   }}
                 >
                   Registrar pendência
-                </ZincButton>
+                </UiButton>
               </div>
               <div className="pt-3 border-t border-[#F1F5FC]">
-                <ZincButton variant="ghost" size="sm" onClick={onOpenStock}>
+                <UiButton variant="ghost" size="sm" onClick={onOpenStock}>
                   Abrir Estoque / Reposição
-                </ZincButton>
+                </UiButton>
               </div>
             </div>
           </div>
@@ -699,13 +699,13 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
         {tab === 'equipe' && (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <ZincSelect
+              <UiSelect
                 label="Responsável pela locação"
                 value={card.responsavel}
                 onChange={(e) => assignCardTeam(rental, { responsavel: e.target.value }, actorName)}
                 options={DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: m }))}
               />
-              <ZincSelect
+              <UiSelect
                 label="Mover direto para coluna"
                 value={card.stage}
                 onChange={(e) => {
@@ -726,13 +726,13 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                   <span className="text-[#0E1A3B]">
                     <strong className="text-[#163BB8]">{h.actor}:</strong> {h.message}
                   </span>
-                  <span className="text-[#7C88A8] shrink-0 zinc-tabular">{h.at}</span>
+                  <span className="text-[#7C88A8] shrink-0 ld-tabular">{h.at}</span>
                 </div>
               ))}
             </div>
           </div>
         )}
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

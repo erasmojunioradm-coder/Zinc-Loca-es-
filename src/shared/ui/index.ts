@@ -1,1 +1,1 @@
-export * from '../../components/ui/ZincPrimitives';
+export * from '../../components/ui/UiPrimitives';

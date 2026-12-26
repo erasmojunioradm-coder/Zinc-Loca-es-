@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Copy, Search, Zap } from 'lucide-react';
 import {
-  ZincButton,
-  ZincInput,
-  ZincModal,
-  ZincPagination,
-  ZincStatusTag,
-} from '../../components/ui/ZincPrimitives';
+  UiButton,
+  UiInput,
+  UiModal,
+  UiPagination,
+  UiStatusTag,
+} from '../../components/ui/UiPrimitives';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
@@ -136,7 +136,7 @@ export const QuickAvailabilityModal: React.FC<{
   };
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       title="Consulta rápida de disponibilidade (F2)"
       subtitle="Usa o motor real de estoque com folgas de preparo/higienização e bloqueio de devoluções atrasadas."
@@ -145,7 +145,7 @@ export const QuickAvailabilityModal: React.FC<{
     >
       <div className="grid grid-cols-12 gap-3 mb-3">
         <div className="col-span-4">
-          <ZincInput
+          <UiInput
             label="Retirada / Entrega"
             type="date"
             value={dataRetirada}
@@ -156,7 +156,7 @@ export const QuickAvailabilityModal: React.FC<{
           />
         </div>
         <div className="col-span-4">
-          <ZincInput
+          <UiInput
             label="Devolução prevista"
             type="date"
             value={dataDevolucao}
@@ -167,7 +167,7 @@ export const QuickAvailabilityModal: React.FC<{
           />
         </div>
         <div className="col-span-4">
-          <ZincInput
+          <UiInput
             label="Quantidade desejada"
             type="number"
             min={1}
@@ -210,7 +210,7 @@ export const QuickAvailabilityModal: React.FC<{
                   <p className="font-semibold text-[#0E1A3B] truncate">{item.nome}</p>
                   <span className="text-[0.68rem] text-[#7C88A8] shrink-0">{item.codigo}</span>
                 </div>
-                <p className="text-[0.71rem] text-[#526082] zinc-tabular">
+                <p className="text-[0.71rem] text-[#526082] ld-tabular">
                   {report.availableQty} livres de {item.estoqueTotal} · Bloqueio{' '}
                   {formatBrDate(report.blockStart)} a {formatBrDate(report.blockEnd)}
                   {firstConflict ? ` · Conflito: ${firstConflict.contratoNumero} (${firstConflict.quantidade} un.)` : ''}
@@ -223,7 +223,7 @@ export const QuickAvailabilityModal: React.FC<{
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <ZincStatusTag label={meta.label} bg={meta.bg} color={meta.color} />
+                <UiStatusTag label={meta.label} bg={meta.bg} color={meta.color} />
                 <button
                   type="button"
                   onClick={() =>
@@ -254,7 +254,7 @@ export const QuickAvailabilityModal: React.FC<{
       </div>
 
       <div className="mt-3 pt-2.5 border-t border-[#DCE3F2]">
-        <ZincPagination
+        <UiPagination
           page={safePage}
           totalPages={totalPages}
           totalItems={rows.length}
@@ -268,10 +268,10 @@ export const QuickAvailabilityModal: React.FC<{
           Atalho global: F2 em qualquer tela
         </span>
         <div className="flex items-center gap-2">
-          <ZincButton size="sm" variant="secondary" onClick={onClose}>
+          <UiButton size="sm" variant="secondary" onClick={onClose}>
             Fechar
-          </ZincButton>
-          <ZincButton
+          </UiButton>
+          <UiButton
             size="sm"
             variant="gold"
             onClick={() => {
@@ -281,9 +281,9 @@ export const QuickAvailabilityModal: React.FC<{
           >
             Criar locação
             <ArrowRight className="w-3.5 h-3.5" />
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

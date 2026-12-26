@@ -173,8 +173,8 @@ function assertInternalAuth(req: Request, res: Response): boolean {
   }
 
   const cookies = parseCookies(req.headers.cookie);
-  const sessionCookie = cookies['zinc_session'];
-  const csrfHeader = req.headers['x-zinc-csrf-token'];
+  const sessionCookie = cookies['ld_session'];
+  const csrfHeader = req.headers['x-ld-csrf-token'];
 
   const cookieValid =
     typeof sessionCookie === 'string' &&
@@ -371,7 +371,7 @@ export function createWhatsAppRouter(): express.Router {
     const cfg = getWhatsAppServerConfig();
     res.setHeader(
       'Set-Cookie',
-      `zinc_session=${INTERNAL_SESSION_SECRET}; Path=/api/whatsapp; HttpOnly; SameSite=Strict`
+      `ld_session=${INTERNAL_SESSION_SECRET}; Path=/api/whatsapp; HttpOnly; SameSite=Strict`
     );
     res.json({
       configured: cfg.configured,

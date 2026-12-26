@@ -7,26 +7,26 @@ import type {
   ModuleSnapshotInput,
   ModuleSnapshotRecord,
   SelfTestResult,
-  ZincDesktopBridge,
-  ZincRepository,
+  AppDesktopBridge,
+  AppRepository,
 } from './types';
 
 /**
  * Implementação Desktop (Electron + SQLite) via IPC tipado e validado com Zod.
  * As telas nunca chamam o SQLite diretamente: sempre passam por esta camada.
  */
-export class SqliteIpcRepository implements ZincRepository {
+export class SqliteIpcRepository implements AppRepository {
   readonly mode = 'desktop' as const;
   readonly engineLabel = 'SQLite local (Desktop Electron · IPC seguro)';
 
-  constructor(private readonly bridge: ZincDesktopBridge) {}
+  constructor(private readonly bridge: AppDesktopBridge) {}
 
   async init(): Promise<void> {
-    await this.bridge.repoInvoke('zinc:db:init', {});
+    await this.bridge.repoInvoke('ld:db:init', {});
   }
 
   async getSchemaVersion(): Promise<number> {
-    return (await this.bridge.repoInvoke('zinc:db:schemaVersion', {})) as number;
+    return (await this.bridge.repoInvoke('ld:db:schemaVersion', {})) as number;
   }
 
   getTableNames(): readonly AppTableName[] {
@@ -34,11 +34,11 @@ export class SqliteIpcRepository implements ZincRepository {
   }
 
   async create(table: AppTableName, input: CreateInput): Promise<BaseRecord> {
-    return (await this.bridge.repoInvoke('zinc:db:create', { table, input })) as BaseRecord;
+    return (await this.bridge.repoInvoke('ld:db:create', { table, input })) as BaseRecord;
   }
 
   async getById(table: AppTableName, id: string, includeDeleted = false): Promise<BaseRecord | null> {
-    return (await this.bridge.repoInvoke('zinc:db:getById', {
+    return (await this.bridge.repoInvoke('ld:db:getById', {
       table,
       id,
       includeDeleted,
@@ -46,7 +46,7 @@ export class SqliteIpcRepository implements ZincRepository {
   }
 
   async list(table: AppTableName, options?: ListOptions): Promise<BaseRecord[]> {
-    return (await this.bridge.repoInvoke('zinc:db:list', { table, options })) as BaseRecord[];
+    return (await this.bridge.repoInvoke('ld:db:list', { table, options })) as BaseRecord[];
   }
 
   async update(
@@ -55,7 +55,7 @@ export class SqliteIpcRepository implements ZincRepository {
     dadosPatch: Record<string, unknown>,
     actor = 'sistema'
   ): Promise<BaseRecord | null> {
-    return (await this.bridge.repoInvoke('zinc:db:update', {
+    return (await this.bridge.repoInvoke('ld:db:update', {
       table,
       id,
       dadosPatch,
@@ -64,7 +64,7 @@ export class SqliteIpcRepository implements ZincRepository {
   }
 
   async softDelete(table: AppTableName, id: string, actor = 'sistema'): Promise<boolean> {
-    return (await this.bridge.repoInvoke('zinc:db:softDelete', {
+    return (await this.bridge.repoInvoke('ld:db:softDelete', {
       table,
       id,
       actor,
@@ -72,40 +72,40 @@ export class SqliteIpcRepository implements ZincRepository {
   }
 
   async hardDeleteForTest(table: AppTableName, id: string): Promise<boolean> {
-    return (await this.bridge.repoInvoke('zinc:db:hardDeleteForTest', {
+    return (await this.bridge.repoInvoke('ld:db:hardDeleteForTest', {
       table,
       id,
     })) as boolean;
   }
 
   async nextFriendlyNumber(prefix: string, year?: number): Promise<string> {
-    return (await this.bridge.repoInvoke('zinc:db:nextNumber', { prefix, year })) as string;
+    return (await this.bridge.repoInvoke('ld:db:nextNumber', { prefix, year })) as string;
   }
 
   async clearDemoRecords(): Promise<number> {
-    return (await this.bridge.repoInvoke('zinc:db:clearDemo', {})) as number;
+    return (await this.bridge.repoInvoke('ld:db:clearDemo', {})) as number;
   }
 
   async runSelfTest(): Promise<SelfTestResult> {
-    return (await this.bridge.repoInvoke('zinc:db:selfTest', {})) as SelfTestResult;
+    return (await this.bridge.repoInvoke('ld:db:selfTest', {})) as SelfTestResult;
   }
 
   async saveModuleState(input: ModuleSnapshotInput): Promise<ModuleSnapshotRecord> {
-    return (await this.bridge.repoInvoke('zinc:db:saveModuleState', input)) as ModuleSnapshotRecord;
+    return (await this.bridge.repoInvoke('ld:db:saveModuleState', input)) as ModuleSnapshotRecord;
   }
 
   async getModuleState(storageKey: string): Promise<ModuleSnapshotRecord | null> {
-    return (await this.bridge.repoInvoke('zinc:db:getModuleState', {
+    return (await this.bridge.repoInvoke('ld:db:getModuleState', {
       storageKey,
     })) as ModuleSnapshotRecord | null;
   }
 
   async listModuleStates(): Promise<ModuleSnapshotRecord[]> {
-    return (await this.bridge.repoInvoke('zinc:db:listModuleStates', {})) as ModuleSnapshotRecord[];
+    return (await this.bridge.repoInvoke('ld:db:listModuleStates', {})) as ModuleSnapshotRecord[];
   }
 
   async deleteModuleState(storageKey: string): Promise<boolean> {
-    return (await this.bridge.repoInvoke('zinc:db:deleteModuleState', {
+    return (await this.bridge.repoInvoke('ld:db:deleteModuleState', {
       storageKey,
     })) as boolean;
   }
@@ -113,18 +113,18 @@ export class SqliteIpcRepository implements ZincRepository {
   async createSafetySnapshotFile(
     label?: string
   ): Promise<{ ok: boolean; filePath?: string; error?: string }> {
-    return (await this.bridge.repoInvoke('zinc:db:createSafetySnapshotFile', {
+    return (await this.bridge.repoInvoke('ld:db:createSafetySnapshotFile', {
       label,
     })) as { ok: boolean; filePath?: string; error?: string };
   }
 
   async restoreSafetySnapshotFile(filePath: string): Promise<{ ok: boolean; error?: string }> {
-    return (await this.bridge.repoInvoke('zinc:db:restoreSafetySnapshotFile', {
+    return (await this.bridge.repoInvoke('ld:db:restoreSafetySnapshotFile', {
       filePath,
     })) as { ok: boolean; error?: string };
   }
 
   async recordMigrationAudit(entry: Omit<MigrationAuditRecord, 'id' | 'executed_em'>): Promise<void> {
-    await this.bridge.repoInvoke('zinc:db:recordMigrationAudit', entry);
+    await this.bridge.repoInvoke('ld:db:recordMigrationAudit', entry);
   }
 }

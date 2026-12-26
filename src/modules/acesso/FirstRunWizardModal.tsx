@@ -10,8 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { ZincLogo } from '../../components/brand/ZincLogo';
-import { ZincButton, ZincInput, ZincSelect } from '../../shared/ui';
+import { BrandLogo } from '../../components/brand/BrandLogo';
+import { UiButton, UiInput, UiSelect } from '../../shared/ui';
 import { useAccessStore } from './accessStore';
 import { evaluatePasswordStrength } from './crypto';
 import { previewDemoCleanup, type DemoCleanupPreview } from './demoCleanup';
@@ -149,7 +149,7 @@ export const FirstRunWizardModal: React.FC<{
       aria-modal="true"
       aria-label="Assistente de primeiro uso"
     >
-      <div className="zinc-animate-in w-full max-w-[46rem] bg-white rounded-3xl border border-[#DCE3F2] shadow-2xl overflow-hidden flex flex-col">
+      <div className="ld-animate-in w-full max-w-[46rem] bg-white rounded-3xl border border-[#DCE3F2] shadow-2xl overflow-hidden flex flex-col">
         {/* Header with step indicator */}
         <div className="bg-[#071342] px-6 py-4 text-white flex items-center justify-between gap-4">
           <div>
@@ -187,7 +187,7 @@ export const FirstRunWizardModal: React.FC<{
           {step === 0 && (
             <div className="flex flex-col items-center text-center gap-3">
               <div className="bg-[#071342] rounded-2xl px-6 py-2">
-                <ZincLogo theme="dark" compact />
+                <BrandLogo theme="dark" compact />
               </div>
               <h3 className="text-[1.15rem] font-bold text-[#0E1A3B]">
                 Bem-vindo ao {BRAND_CONFIG.productName}!
@@ -200,51 +200,51 @@ export const FirstRunWizardModal: React.FC<{
 
           {step === 1 && (
             <div className="grid grid-cols-2 gap-3">
-              <ZincInput
+              <UiInput
                 label="Nome fantasia"
                 value={company.nomeFantasia}
                 onChange={(e) => setCompany({ ...company, nomeFantasia: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Razão social"
                 value={company.razaoSocial}
                 onChange={(e) => setCompany({ ...company, razaoSocial: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="CNPJ / CPF"
                 value={company.documento}
                 onChange={(e) => setCompany({ ...company, documento: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Telefone / WhatsApp"
                 value={company.telefone}
                 onChange={(e) => setCompany({ ...company, telefone: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="E-mail"
                 value={company.email}
                 onChange={(e) => setCompany({ ...company, email: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Endereço"
                 placeholder="Ex.: Rua das Flores, 120 — Centro"
                 value={company.endereco}
                 onChange={(e) => setCompany({ ...company, endereco: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Cidade (para Pix)"
                 placeholder="Ex.: Sua cidade"
                 value={company.cidade ?? ''}
                 onChange={(e) => setCompany({ ...company, cidade: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Instagram"
                 placeholder="Ex.: @sualocadora"
                 value={company.instagram}
                 onChange={(e) => setCompany({ ...company, instagram: e.target.value })}
               />
               <div className="flex flex-col gap-1">
-                <ZincInput
+                <UiInput
                   label="Chave Pix (opcional)"
                   placeholder="CPF, CNPJ, e-mail, +55DDDNUMERO ou UUID"
                   value={company.chavePix}
@@ -268,19 +268,19 @@ export const FirstRunWizardModal: React.FC<{
 
           {step === 2 && (
             <div className="grid grid-cols-2 gap-3">
-              <ZincInput
+              <UiInput
                 label="Nome do Administrador"
                 value={adminName}
                 onChange={(e) => setAdminName(e.target.value)}
               />
-              <ZincInput
+              <UiInput
                 label="E-mail de acesso"
                 type="email"
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
               />
               <div className="flex flex-col gap-1">
-                <ZincInput
+                <UiInput
                   label="Senha forte"
                   type="password"
                   value={adminPassword}
@@ -301,7 +301,7 @@ export const FirstRunWizardModal: React.FC<{
                   </span>
                 </div>
               </div>
-              <ZincInput
+              <UiInput
                 label="PIN de 4 dígitos (PDV)"
                 maxLength={4}
                 value={adminPin}
@@ -312,32 +312,32 @@ export const FirstRunWizardModal: React.FC<{
 
           {step === 3 && (
             <div className="grid grid-cols-2 gap-3">
-              <ZincInput
+              <UiInput
                 label="Devolução sugerida (dias após evento)"
                 type="number"
                 value={devolucaoDias}
                 onChange={(e) => setDevolucaoDias(e.target.value)}
               />
-              <ZincInput
+              <UiInput
                 label="Folga de higienização louça (horas)"
                 type="number"
                 value={folgaHig}
                 onChange={(e) => setFolgaHig(e.target.value)}
               />
-              <ZincInput
+              <UiInput
                 label="Sinal sugerido para confirmar (%)"
                 type="number"
                 value={sinalPct}
                 onChange={(e) => setSinalPct(e.target.value)}
               />
-              <ZincInput
+              <UiInput
                 label="Carência para atraso (horas)"
                 type="number"
                 value={carenciaHoras}
                 onChange={(e) => setCarenciaHoras(e.target.value)}
               />
               <div className="col-span-2">
-                <ZincSelect
+                <UiSelect
                   label="Modelo de cobrança"
                   defaultValue="unico"
                   options={[
@@ -466,7 +466,7 @@ export const FirstRunWizardModal: React.FC<{
 
         {/* Footer nav */}
         <div className="px-6 py-3.5 bg-[#F5F8FE] border-t border-[#DCE3F2] flex items-center justify-between">
-          <ZincButton
+          <UiButton
             variant="outline"
             size="sm"
             disabled={step === 0 || isFinishing}
@@ -481,15 +481,15 @@ export const FirstRunWizardModal: React.FC<{
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {confirmZeroOpen ? 'Cancelar' : 'Voltar'}
-          </ZincButton>
+          </UiButton>
 
           {step < STEP_LABELS.length - 1 ? (
-            <ZincButton size="sm" onClick={() => setStep((s) => Math.min(STEP_LABELS.length - 1, s + 1))}>
+            <UiButton size="sm" onClick={() => setStep((s) => Math.min(STEP_LABELS.length - 1, s + 1))}>
               Avançar
               <ArrowRight className="w-3.5 h-3.5" />
-            </ZincButton>
+            </UiButton>
           ) : confirmZeroOpen && startMode === 'zero' ? (
-            <ZincButton
+            <UiButton
               size="sm"
               variant="danger"
               disabled={isFinishing}
@@ -506,11 +506,11 @@ export const FirstRunWizardModal: React.FC<{
                   Confirmar limpeza e concluir ({zeroPreview.total})
                 </>
               )}
-            </ZincButton>
+            </UiButton>
           ) : (
-            <ZincButton size="sm" disabled={isFinishing} onClick={handleRequestFinish}>
+            <UiButton size="sm" disabled={isFinishing} onClick={handleRequestFinish}>
               {isFinishing ? 'Concluindo...' : `Concluir e abrir ${BRAND_CONFIG.shortName}`}
-            </ZincButton>
+            </UiButton>
           )}
         </div>
       </div>

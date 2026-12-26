@@ -575,7 +575,7 @@ function buildHtmlHead(input: {
 export function generateStaticVitrineFiles(
   snapshot: VitrineSiteSnapshot
 ): Array<{ path: string; content: string }> {
-  const baseUrl = (snapshot.config.customDomain || snapshot.config.publishedUrl || 'https://zinc-vitrine.pages.dev').replace(/\/$/, '');
+  const baseUrl = (snapshot.config.customDomain || snapshot.config.publishedUrl || 'https://sua-vitrine.example').replace(/\/$/, '');
   const files: Array<{ path: string; content: string }> = [];
 
   // Dados públicos estritamente filtrados (ZERO custo, fornecedor, estoque exato ou cliente)
@@ -655,9 +655,9 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
   function saveCart(c){try{localStorage.setItem(CART_KEY,JSON.stringify(c))}catch(e){console.warn('Armazenamento temporário indisponível.');}}
   function updateBar(){
     var c=readCart();var total=c.reduce(function(s,i){return s+(i.quantidade||1)},0);
-    var el=document.getElementById('zinc-cart-count');if(el)el.textContent=String(total);
+    var el=document.getElementById('ld-cart-count');if(el)el.textContent=String(total);
   }
-  window.zincAddCart=function(item){
+  window.ldAddCart=function(item){
     var c=readCart();var ex=c.find(function(x){return x.id===item.id&&x.kind===item.kind});
     if(ex){ex.quantidade+=1}else{item.quantidade=1;c.push(item)}
     saveCart(c);updateBar();
@@ -688,7 +688,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
       <a href="/faq/">Dúvidas</a>
       <a href="/links/">Links</a>
     </nav>
-    <a class="cta" href="/orcamento/">Orçamento (<span id="zinc-cart-count">0</span>)</a>
+    <a class="cta" href="/orcamento/">Orçamento (<span id="ld-cart-count">0</span>)</a>
   </div>
 </header>`;
 
@@ -874,7 +874,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
     <p class="muted">Medidas: ${escapeHtml(prod.medidas)}</p>
     <p class="price" style="font-size:1.25rem">${escapeHtml(priceLabel)}</p>
     <p class="muted">${escapeHtml(snapshot.availability.disclaimer)}</p>
-    <button class="cta" onclick="zincAddCart(${escapeHtml(
+    <button class="cta" onclick="ldAddCart(${escapeHtml(
       JSON.stringify({
         kind: 'produto',
         id: prod.id,
@@ -947,7 +947,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
     <ul>
       ${kit.itensNomes.map((i) => `<li>${i.quantidade}x ${escapeHtml(i.nome)}</li>`).join('')}
     </ul>
-    <button class="cta" onclick="zincAddCart(${escapeHtml(
+    <button class="cta" onclick="ldAddCart(${escapeHtml(
       JSON.stringify({
         kind: 'kit',
         id: kit.id,

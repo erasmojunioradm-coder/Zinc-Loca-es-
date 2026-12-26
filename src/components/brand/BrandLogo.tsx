@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BRAND_CONFIG } from '../../config/brand.config';
 import type { SidebarTheme } from '../../design/tokens';
 
-interface ZincLogoProps {
+interface BrandLogoProps {
   theme?: SidebarTheme;
   compact?: boolean;
   customImageUrl?: string | null;
@@ -99,7 +99,7 @@ const ProvisionalLdLogo: React.FC<{ isLight: boolean; compact: boolean }> = ({
   );
 };
 
-export const ZincLogo: React.FC<ZincLogoProps> = ({
+export const BrandLogo: React.FC<BrandLogoProps> = ({
   theme = 'light',
   compact = false,
   customImageUrl,

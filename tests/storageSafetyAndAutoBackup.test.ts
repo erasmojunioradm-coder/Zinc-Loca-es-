@@ -20,7 +20,7 @@ import {
   useBackupStore,
 } from '../src/modules/backup/backupStore';
 import { StorageHealthBanner } from '../src/components/layout/StorageHealthBanner';
-import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
+import { APP_SCHEMA_VERSION, PRODUCT_VERSION } from '../src/version';
 
 function createMemoryStorage(initial?: Record<string, string>): Storage {
   const map = new Map<string, string>(Object.entries(initial ?? {}));
@@ -251,7 +251,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
 
     Object.defineProperty(globalThis, 'window', {
       value: {
-        zincDesktop: {
+        ldDesktop: {
           saveBackupToExtraFolder: vi.fn(
             async (input: { targetDirectory: string; fileName: string; zipBase64: string }) => {
               const savedPath = `${input.targetDirectory}/${input.fileName}`;
@@ -357,7 +357,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
         buildBackupZipBytes({
           fileNameBase: createdLegacy.record!.fileName,
           envelopeJson: createdLegacy.record!.payloadRaw!,
-          appVersion: ZINC_VERSION,
+          appVersion: PRODUCT_VERSION,
           schemaVersion: APP_SCHEMA_VERSION,
           createdAtIso: createdLegacy.record!.createdAtIso,
         })
@@ -479,7 +479,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
             fileName: 'ZiNC_backup_teste.zip',
             createdAtIso: '2026-12-21T19:00:00.000Z',
             createdAtLabel: '21/12/2026 às 16:00',
-            appVersion: ZINC_VERSION,
+            appVersion: PRODUCT_VERSION,
             schemaVersion: APP_SCHEMA_VERSION,
             sizeBytes: 2048,
             encrypted: false,

@@ -19,12 +19,12 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
 } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
@@ -155,7 +155,7 @@ export const OperationsView: React.FC<{
   return (
     <div className="h-full min-h-0 flex flex-col gap-3 p-4 overflow-hidden">
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 zinc-no-print">
+      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 ld-no-print">
         <div className="flex items-center gap-2">
           <div className="inline-flex rounded-xl bg-white border border-[#DCE3F2] p-1 gap-1">
             <button
@@ -192,7 +192,7 @@ export const OperationsView: React.FC<{
           </div>
 
           {progress.overdue > 0 && (
-            <ZincStatusTag
+            <UiStatusTag
               label={`⚠ ${progress.overdue} etapa(s) atrasada(s)`}
               bg="#FEE2E2"
               color="#B91C1C"
@@ -201,29 +201,29 @@ export const OperationsView: React.FC<{
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <ZincButton variant="secondary" size="sm" onClick={onOpenStock}>
+          <UiButton variant="secondary" size="sm" onClick={onOpenStock}>
             <ExternalLink className="w-3.5 h-3.5" />
             Estoque &gt; Reposição
-          </ZincButton>
-          <ZincButton variant="secondary" size="sm" onClick={() => setPerfModalOpen(true)}>
+          </UiButton>
+          <UiButton variant="secondary" size="sm" onClick={() => setPerfModalOpen(true)}>
             <Users className="w-3.5 h-3.5" />
             Desempenho
-          </ZincButton>
-          <ZincButton variant="secondary" size="sm" onClick={() => setTeamScreenOpen(true)}>
+          </UiButton>
+          <UiButton variant="secondary" size="sm" onClick={() => setTeamScreenOpen(true)}>
             <Monitor className="w-3.5 h-3.5" />
             Tela da equipe
-          </ZincButton>
-          <ZincButton variant="primary" size="sm" onClick={() => setSummaryModalOpen(true)}>
+          </UiButton>
+          <UiButton variant="primary" size="sm" onClick={() => setSummaryModalOpen(true)}>
             <Send className="w-3.5 h-3.5" />
             Resumo do dia
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       {/* TAB 1: Guided daily steps */}
       {activeTab === 'roteiro' && (
         <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-          <ZincCard className="p-3.5 shrink-0">
+          <UiCard className="p-3.5 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div>
                 <h2 className="text-[0.9rem] font-bold text-[#0E1A3B]">
@@ -233,7 +233,7 @@ export const OperationsView: React.FC<{
                   {progress.completed} concluídas · {progress.inProgress} em andamento · {progress.skipped} puladas · {progress.overdue} atrasada(s)
                 </p>
               </div>
-              <span className="text-[0.72rem] font-semibold text-[#526082] zinc-tabular">
+              <span className="text-[0.72rem] font-semibold text-[#526082] ld-tabular">
                 Horário atual: {nowHHMM}
               </span>
             </div>
@@ -243,7 +243,7 @@ export const OperationsView: React.FC<{
                 style={{ width: `${progress.percent}%` }}
               />
             </div>
-          </ZincCard>
+          </UiCard>
 
           <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
             {dailySteps.map((step) => {
@@ -270,7 +270,7 @@ export const OperationsView: React.FC<{
                   }`}
                 >
                   <div
-                    className={`w-8 h-8 rounded-full text-[0.78rem] font-bold flex items-center justify-center shrink-0 zinc-tabular ${
+                    className={`w-8 h-8 rounded-full text-[0.78rem] font-bold flex items-center justify-center shrink-0 ld-tabular ${
                       overdue
                         ? 'bg-[#DC2626] text-white'
                         : step.status === 'concluida'
@@ -286,16 +286,16 @@ export const OperationsView: React.FC<{
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[0.84rem] font-bold text-[#0E1A3B]">{step.titulo}</span>
-                      <span className="text-[0.7rem] text-[#526082] inline-flex items-center gap-1 zinc-tabular">
+                      <span className="text-[0.7rem] text-[#526082] inline-flex items-center gap-1 ld-tabular">
                         <Clock className="w-3 h-3" />
                         {step.horario}
                       </span>
                       <span className="text-[0.7rem] text-[#526082]">· {step.responsavel}</span>
                       {overdue && (
-                        <ZincStatusTag label="Atrasada" bg="#FEE2E2" color="#B91C1C" />
+                        <UiStatusTag label="Atrasada" bg="#FEE2E2" color="#B91C1C" />
                       )}
                       {step.status === 'pulada' && (
-                        <ZincStatusTag
+                        <UiStatusTag
                           label={`Pulada: ${step.justificativaPulo}`}
                           bg="#F3F4F6"
                           color="#4B5563"
@@ -309,7 +309,7 @@ export const OperationsView: React.FC<{
 
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     {step.status === 'pendente' && (
-                      <ZincButton
+                      <UiButton
                         variant="secondary"
                         size="sm"
                         onClick={() => {
@@ -319,10 +319,10 @@ export const OperationsView: React.FC<{
                       >
                         <Play className="w-3.5 h-3.5" />
                         Iniciar
-                      </ZincButton>
+                      </UiButton>
                     )}
                     {step.status !== 'concluida' && (
-                      <ZincButton
+                      <UiButton
                         variant="primary"
                         size="sm"
                         onClick={() => {
@@ -332,10 +332,10 @@ export const OperationsView: React.FC<{
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Concluir
-                      </ZincButton>
+                      </UiButton>
                     )}
                     {step.status !== 'concluida' && step.status !== 'pulada' && (
-                      <ZincButton
+                      <UiButton
                         variant="ghost"
                         size="sm"
                         onClick={() => {
@@ -345,7 +345,7 @@ export const OperationsView: React.FC<{
                       >
                         <SkipForward className="w-3.5 h-3.5" />
                         Pular
-                      </ZincButton>
+                      </UiButton>
                     )}
                     <button
                       type="button"
@@ -371,7 +371,7 @@ export const OperationsView: React.FC<{
               Clique em um cartão para separação, código de barras, conferência dupla, fotos e assinatura.
             </p>
             <div className="flex items-center gap-2">
-              <ZincSelect
+              <UiSelect
                 value={teamFilter}
                 onChange={(e) => setTeamFilter(e.target.value)}
                 options={[
@@ -398,7 +398,7 @@ export const OperationsView: React.FC<{
                       style={{ backgroundColor: col.accentBg, color: col.accentText }}
                     >
                       <span className="text-[0.74rem] font-bold truncate">{col.label}</span>
-                      <span className="text-[0.7rem] font-bold zinc-tabular">
+                      <span className="text-[0.7rem] font-bold ld-tabular">
                         {colRentals.length + (isHigienizacao ? pendingMaintenance.length : 0)}
                       </span>
                     </div>
@@ -425,11 +425,11 @@ export const OperationsView: React.FC<{
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1 mb-1">
-                              <span className="text-[0.68rem] font-bold text-[#163BB8] zinc-tabular">
+                              <span className="text-[0.68rem] font-bold text-[#163BB8] ld-tabular">
                                 {r.numero}
                               </span>
                               {overdue && (
-                                <ZincStatusTag label="Atraso" bg="#FEE2E2" color="#B91C1C" />
+                                <UiStatusTag label="Atraso" bg="#FEE2E2" color="#B91C1C" />
                               )}
                             </div>
                             <p className="text-[0.78rem] font-bold text-[#0E1A3B] truncate">
@@ -479,7 +479,7 @@ export const OperationsView: React.FC<{
                             <p className="text-[0.66rem] text-[#526082]">
                               {m.tipo === 'higienizacao' ? 'Higienização' : 'Conserto'} · {m.responsavel}
                             </p>
-                            <ZincButton
+                            <UiButton
                               variant="secondary"
                               size="sm"
                               onClick={() => {
@@ -488,7 +488,7 @@ export const OperationsView: React.FC<{
                               }}
                             >
                               Liberar p/ estoque
-                            </ZincButton>
+                            </UiButton>
                           </div>
                         ))}
 
@@ -519,24 +519,24 @@ export const OperationsView: React.FC<{
       />
 
       {/* Skip step justification modal */}
-      <ZincModal
+      <UiModal
         open={Boolean(skipTarget)}
         title={`Pular etapa ${skipTarget?.numero ?? ''}`}
         subtitle={skipTarget?.titulo}
         onClose={() => setSkipTarget(null)}
       >
         <div className="space-y-3">
-          <ZincInput
+          <UiInput
             label="Justificativa obrigatória"
             value={skipReason}
             onChange={(e) => setSkipReason(e.target.value)}
             placeholder="Ex.: Sem entregas agendadas hoje..."
           />
           <div className="flex justify-end gap-2">
-            <ZincButton variant="secondary" size="sm" onClick={() => setSkipTarget(null)}>
+            <UiButton variant="secondary" size="sm" onClick={() => setSkipTarget(null)}>
               Cancelar
-            </ZincButton>
-            <ZincButton
+            </UiButton>
+            <UiButton
               variant="primary"
               size="sm"
               onClick={() => {
@@ -550,31 +550,31 @@ export const OperationsView: React.FC<{
               }}
             >
               Confirmar
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
-      </ZincModal>
+      </UiModal>
 
       {/* Edit step modal */}
-      <ZincModal
+      <UiModal
         open={Boolean(editTarget)}
         title={`Editar etapa ${editTarget?.numero ?? ''}`}
         onClose={() => setEditTarget(null)}
       >
         <div className="space-y-3">
-          <ZincInput
+          <UiInput
             label="Título da etapa"
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
           />
           <div className="grid grid-cols-2 gap-2.5">
-            <ZincInput
+            <UiInput
               label="Horário previsto"
               type="time"
               value={editTime}
               onChange={(e) => setEditTime(e.target.value)}
             />
-            <ZincSelect
+            <UiSelect
               label="Responsável"
               value={editResp}
               onChange={(e) => setEditResp(e.target.value)}
@@ -582,10 +582,10 @@ export const OperationsView: React.FC<{
             />
           </div>
           <div className="flex justify-end gap-2">
-            <ZincButton variant="secondary" size="sm" onClick={() => setEditTarget(null)}>
+            <UiButton variant="secondary" size="sm" onClick={() => setEditTarget(null)}>
               Cancelar
-            </ZincButton>
-            <ZincButton
+            </UiButton>
+            <UiButton
               variant="primary"
               size="sm"
               onClick={() => {
@@ -600,13 +600,13 @@ export const OperationsView: React.FC<{
               }}
             >
               Salvar
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
-      </ZincModal>
+      </UiModal>
 
       {/* Performance modal */}
-      <ZincModal
+      <UiModal
         open={perfModalOpen}
         title="Desempenho por pessoa"
         subtitle="Resumo de locações ativas, finalizadas e volume de peças sob responsabilidade."
@@ -626,34 +626,34 @@ export const OperationsView: React.FC<{
               {performanceRows.map((row) => (
                 <tr key={row.pessoa}>
                   <td className="px-3 py-2 font-semibold text-[#0E1A3B]">{row.pessoa}</td>
-                  <td className="px-3 py-2 text-center zinc-tabular">{row.ativas}</td>
-                  <td className="px-3 py-2 text-center zinc-tabular text-[#15803D] font-bold">
+                  <td className="px-3 py-2 text-center ld-tabular">{row.ativas}</td>
+                  <td className="px-3 py-2 text-center ld-tabular text-[#15803D] font-bold">
                     {row.finalizadas}
                   </td>
-                  <td className="px-3 py-2 text-right zinc-tabular">{row.itensMovimentados}</td>
+                  <td className="px-3 py-2 text-right ld-tabular">{row.itensMovimentados}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </ZincModal>
+      </UiModal>
 
       {/* End-of-day summary modal */}
-      <ZincModal
+      <UiModal
         open={summaryModalOpen}
         title="Resumo do final do dia"
         subtitle="Envie para o dono no WhatsApp ou imprima em PDF."
         onClose={() => setSummaryModalOpen(false)}
       >
         <div className="space-y-3">
-          <pre className="whitespace-pre-wrap text-[0.75rem] bg-[#F5F8FE] border border-[#DCE3F2] rounded-xl p-3 max-h-[45vh] overflow-y-auto font-sans text-[#0E1A3B] zinc-print-expand">
+          <pre className="whitespace-pre-wrap text-[0.75rem] bg-[#F5F8FE] border border-[#DCE3F2] rounded-xl p-3 max-h-[45vh] overflow-y-auto font-sans text-[#0E1A3B] ld-print-expand">
             {summaryText}
           </pre>
-          <div className="flex flex-wrap justify-end gap-2 zinc-no-print">
-            <ZincButton variant="secondary" size="sm" onClick={() => window.print()}>
+          <div className="flex flex-wrap justify-end gap-2 ld-no-print">
+            <UiButton variant="secondary" size="sm" onClick={() => window.print()}>
               <Printer className="w-3.5 h-3.5" />
               Imprimir / PDF
-            </ZincButton>
+            </UiButton>
             <a
               href={defaultWhatsAppProvider.buildSendUrl('', summaryText)}
               target="_blank"
@@ -665,7 +665,7 @@ export const OperationsView: React.FC<{
             </a>
           </div>
         </div>
-      </ZincModal>
+      </UiModal>
 
       {/* Full-screen read-only Warehouse display mode ("Tela da equipe") */}
       {teamScreenOpen && (
@@ -708,7 +708,7 @@ export const OperationsView: React.FC<{
                     <span className="text-lg font-semibold">
                       {s.numero}. {s.titulo}
                     </span>
-                    <span className="text-base font-bold zinc-tabular shrink-0">
+                    <span className="text-base font-bold ld-tabular shrink-0">
                       {s.horario} · {s.status === 'concluida' ? 'OK' : overdue ? 'ATRASO' : s.responsavel.split(' ')[0]}
                     </span>
                   </div>

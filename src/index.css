@@ -6,19 +6,19 @@
   --font-script: "Great Vibes", cursive;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-zinc-bg: #F1F5FC;
-  --color-zinc-primary: #163BB8;
-  --color-zinc-primary-light: #2553E8;
-  --color-zinc-gold: #DFBC72;
-  --color-zinc-gold-light: #F3DC9F;
-  --color-zinc-gold-dark: #B9913F;
-  --color-zinc-ink: #0E1A3B;
-  --color-zinc-muted: #526082;
-  --color-zinc-border: #DCE3F2;
-  --color-zinc-wine: #B0185A;
-  --color-zinc-sidebar-top: #071342;
-  --color-zinc-sidebar-bottom: #0E2780;
-  --color-zinc-section: #7C88A8;
+  --color-ui-bg: #F1F5FC;
+  --color-ui-primary: #163BB8;
+  --color-ui-primary-light: #2553E8;
+  --color-ui-gold: #DFBC72;
+  --color-ui-gold-light: #F3DC9F;
+  --color-ui-gold-dark: #B9913F;
+  --color-ui-ink: #0E1A3B;
+  --color-ui-muted: #526082;
+  --color-ui-border: #DCE3F2;
+  --color-ui-wine: #B0185A;
+  --color-ui-sidebar-top: #071342;
+  --color-ui-sidebar-bottom: #0E2780;
+  --color-ui-section: #7C88A8;
 }
 
 :root {
@@ -60,19 +60,19 @@ body,
 }
 
 /* Frameless Electron titlebar drag region & clickable controls */
-.zinc-titlebar-drag {
+.ld-titlebar-drag {
   -webkit-app-region: drag;
   app-region: drag;
 }
 
-.zinc-titlebar-no-drag {
+.ld-titlebar-no-drag {
   -webkit-app-region: no-drag;
   app-region: no-drag;
   pointer-events: auto;
 }
 
 @layer components {
-  .zinc-card {
+  .ld-card {
     background-color: #FFFFFF;
     border: 1px solid var(--card-border);
     box-shadow: var(--card-shadow);
@@ -80,21 +80,21 @@ body,
   }
 }
 
-.zinc-sidebar-dark {
+.ld-sidebar-dark {
   background: linear-gradient(180deg, var(--sidebar-start) 0%, #0A1B5C 52%, var(--sidebar-end) 100%);
 }
 
-.zinc-sidebar-light {
+.ld-sidebar-light {
   background: #FFFFFF;
   border-right: 1px solid var(--card-border);
 }
 
-.zinc-tabular {
+.ld-tabular {
   font-variant-numeric: tabular-nums;
 }
 
 /* Luminous royal blue & champagne gold atmosphere for hero banner */
-.zinc-banner-bg {
+.ld-banner-bg {
   background:
     radial-gradient(ellipse 38% 72% at 88% 18%, rgba(243, 220, 159, 0.28), transparent 68%),
     radial-gradient(ellipse 34% 66% at 64% 12%, rgba(223, 188, 114, 0.16), transparent 65%),
@@ -104,14 +104,14 @@ body,
 }
 
 /* Login screen royal blue art-deco backdrop & glassmorphism */
-.zinc-login-backdrop {
+.ld-login-backdrop {
   background:
     radial-gradient(circle at 12% 4%, rgba(246, 228, 178, 0.30) 0%, rgba(246, 228, 178, 0.06) 18%, transparent 40%),
     radial-gradient(circle at 88% 4%, rgba(246, 228, 178, 0.32) 0%, rgba(246, 228, 178, 0.07) 18%, transparent 42%),
     radial-gradient(ellipse 58% 68% at 50% 44%, #1E44F0 0%, #1030BF 42%, #081C84 78%, #051360 100%);
 }
 
-.zinc-login-card {
+.ld-login-card {
   background: linear-gradient(
     165deg,
     rgba(30, 62, 184, 0.68) 0%,
@@ -126,7 +126,7 @@ body,
     inset 0 1px 0 rgba(255, 245, 214, 0.22);
 }
 
-.zinc-gold-btn {
+.ld-gold-btn {
   background:
     linear-gradient(
       90deg,
@@ -143,15 +143,15 @@ body,
     inset 0 -1px 0 rgba(120, 84, 22, 0.35);
 }
 
-.zinc-gold-btn:hover {
+.ld-gold-btn:hover {
   filter: brightness(1.05);
 }
 
-.zinc-gold-btn:active {
+.ld-gold-btn:active {
   filter: brightness(0.97);
 }
 
-.zinc-gold-title {
+.ld-gold-title {
   background: linear-gradient(180deg, #FFF0C4 0%, #E7C477 52%, #C49B47 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -159,7 +159,7 @@ body,
   filter: drop-shadow(0 2px 10px rgba(4, 12, 54, 0.45));
 }
 
-@keyframes zincSparkleTwinkle {
+@keyframes ldSparkleTwinkle {
   0%, 100% {
     opacity: 0.45;
     transform: scale(0.92);
@@ -170,19 +170,19 @@ body,
   }
 }
 
-.zinc-sparkle-twinkle {
+.ld-sparkle-twinkle {
   transform-box: fill-box;
   transform-origin: center;
-  animation: zincSparkleTwinkle 3.8s ease-in-out infinite;
+  animation: ldSparkleTwinkle 3.8s ease-in-out infinite;
 }
 
-.zinc-sparkle-twinkle-slow {
+.ld-sparkle-twinkle-slow {
   transform-box: fill-box;
   transform-origin: center;
-  animation: zincSparkleTwinkle 5.2s ease-in-out infinite;
+  animation: ldSparkleTwinkle 5.2s ease-in-out infinite;
 }
 
-.zinc-bokeh-dot {
+.ld-bokeh-dot {
   position: absolute;
   border-radius: 9999px;
   pointer-events: none;
@@ -213,59 +213,59 @@ body,
 }
 
 /* Smooth subtle scrollbar for the Sidebar nav list */
-.zinc-sidebar-scroll {
+.ld-sidebar-scroll {
   scroll-behavior: smooth;
   scrollbar-width: thin;
 }
-.zinc-sidebar-scroll-dark {
+.ld-sidebar-scroll-dark {
   scrollbar-color: rgba(164, 180, 224, 0.35) transparent;
 }
-.zinc-sidebar-scroll-light {
+.ld-sidebar-scroll-light {
   scrollbar-color: rgba(124, 136, 168, 0.45) transparent;
 }
-.zinc-sidebar-scroll::-webkit-scrollbar {
+.ld-sidebar-scroll::-webkit-scrollbar {
   width: 5px;
 }
-.zinc-sidebar-scroll::-webkit-scrollbar-track {
+.ld-sidebar-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
-.zinc-sidebar-scroll-dark::-webkit-scrollbar-thumb {
+.ld-sidebar-scroll-dark::-webkit-scrollbar-thumb {
   background: rgba(164, 180, 224, 0.32);
   border-radius: 9999px;
 }
-.zinc-sidebar-scroll-dark::-webkit-scrollbar-thumb:hover {
+.ld-sidebar-scroll-dark::-webkit-scrollbar-thumb:hover {
   background: rgba(223, 188, 114, 0.65);
 }
-.zinc-sidebar-scroll-light::-webkit-scrollbar-thumb {
+.ld-sidebar-scroll-light::-webkit-scrollbar-thumb {
   background: rgba(124, 136, 168, 0.4);
   border-radius: 9999px;
 }
 
 /* Compact automatic menu adjustment for shorter windows */
 @media (max-height: 760px) {
-  .zinc-compact-hide {
+  .ld-compact-hide {
     display: none;
   }
-  .zinc-compact-nav-item {
+  .ld-compact-nav-item {
     height: 1.66rem;
     padding-top: 0.1rem;
     padding-bottom: 0.1rem;
   }
-  .zinc-compact-section {
+  .ld-compact-section {
     padding-top: 0.3rem;
     padding-bottom: 0.08rem;
   }
-  .zinc-compact-logo-wrap {
+  .ld-compact-logo-wrap {
     padding-top: 0.15rem;
     padding-bottom: 0.1rem;
   }
-  .zinc-compact-logo-wrap img {
+  .ld-compact-logo-wrap img {
     max-height: 7.5rem;
   }
 }
 
 /* Modal / toast subtle entrance */
-@keyframes zincFadeUp {
+@keyframes ldFadeUp {
   from {
     opacity: 0;
     transform: translateY(8px) scale(0.99);
@@ -276,22 +276,22 @@ body,
   }
 }
 
-.zinc-animate-in {
-  animation: zincFadeUp 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.ld-animate-in {
+  animation: ldFadeUp 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zinc-animate-in,
-  .zinc-sparkle-twinkle,
-  .zinc-sparkle-twinkle-slow {
+  .ld-animate-in,
+  .ld-sparkle-twinkle,
+  .ld-sparkle-twinkle-slow {
     animation: none;
   }
 }
 
 /* Elementos exclusivos de impressão (ocultos na tela, visíveis no papel/PDF) */
-.zinc-print-only,
-.zinc-print-only-flex,
-.zinc-print-only-grid {
+.ld-print-only,
+.ld-print-only-flex,
+.ld-print-only-grid {
   display: none;
 }
 
@@ -300,11 +300,11 @@ body,
   size: A4 portrait;
   margin: 10mm 12mm;
 }
-@page zinc-a4-landscape {
+@page ld-a4-landscape {
   size: A4 landscape;
   margin: 9mm 10mm;
 }
-@page zinc-thermal-80 {
+@page ld-thermal-80 {
   size: 80mm auto;
   margin: 3mm;
 }
@@ -325,9 +325,9 @@ body,
   html,
   body,
   #root,
-  .zinc-app-shell,
-  .zinc-app-column,
-  .zinc-app-main {
+  .ld-app-shell,
+  .ld-app-column,
+  .ld-app-main {
     width: auto !important;
     height: auto !important;
     max-height: none !important;
@@ -337,32 +337,32 @@ body,
     display: block !important;
   }
 
-  body[data-zinc-print-mode='a4-landscape'] .zinc-print-shell,
-  body[data-zinc-print-mode='a4-landscape'] .zinc-app-main {
-    page: zinc-a4-landscape;
+  body[data-ld-print-mode='a4-landscape'] .ld-print-shell,
+  body[data-ld-print-mode='a4-landscape'] .ld-app-main {
+    page: ld-a4-landscape;
   }
 
-  body[data-zinc-print-mode='thermal-80mm'] {
-    page: zinc-thermal-80;
+  body[data-ld-print-mode='thermal-80mm'] {
+    page: ld-thermal-80;
     width: 74mm !important;
     margin: 0 auto !important;
   }
 
-  body[data-zinc-print-mode='thermal-80mm'] .zinc-print-shell {
-    page: zinc-thermal-80;
+  body[data-ld-print-mode='thermal-80mm'] .ld-print-shell {
+    page: ld-thermal-80;
     width: 74mm !important;
     max-width: 74mm !important;
     margin: 0 auto !important;
   }
 
-  /* When a modal with .zinc-print-overlay is open, hide everything behind it (sidebar, topbar, lists, cards) */
-  .zinc-app-shell:has(.zinc-print-overlay)
-    *:not(:has(.zinc-print-overlay)):not(.zinc-print-overlay):not(.zinc-print-overlay *) {
+  /* When a modal with .ld-print-overlay is open, hide everything behind it (sidebar, topbar, lists, cards) */
+  .ld-app-shell:has(.ld-print-overlay)
+    *:not(:has(.ld-print-overlay)):not(.ld-print-overlay):not(.ld-print-overlay *) {
     display: none !important;
   }
 
-  /* Flatten wrapper ancestors of .zinc-print-overlay so the modal prints flush without padding/height clipping */
-  .zinc-app-shell:has(.zinc-print-overlay) *:has(.zinc-print-overlay) {
+  /* Flatten wrapper ancestors of .ld-print-overlay so the modal prints flush without padding/height clipping */
+  .ld-app-shell:has(.ld-print-overlay) *:has(.ld-print-overlay) {
     width: auto !important;
     height: auto !important;
     max-height: none !important;
@@ -376,7 +376,7 @@ body,
     display: block !important;
   }
 
-  .zinc-print-overlay {
+  .ld-print-overlay {
     position: static !important;
     inset: auto !important;
     padding: 0 !important;
@@ -384,7 +384,7 @@ body,
     backdrop-filter: none !important;
     display: block !important;
   }
-  .zinc-print-shell {
+  .ld-print-shell {
     max-width: none !important;
     width: 100% !important;
     height: auto !important;
@@ -395,16 +395,16 @@ body,
     overflow: visible !important;
     background: #FFFFFF !important;
   }
-  .zinc-print-grid {
+  .ld-print-grid {
     display: block !important;
     padding: 0 !important;
     overflow: visible !important;
   }
-  .zinc-print-document {
+  .ld-print-document {
     overflow: visible !important;
     padding: 0 !important;
   }
-  .zinc-print-page {
+  .ld-print-page {
     border: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
@@ -414,29 +414,29 @@ body,
     padding: 4mm 2mm !important;
     background: #FFFFFF !important;
   }
-  .zinc-print-page:last-child {
+  .ld-print-page:last-child {
     page-break-after: auto;
     break-after: auto;
   }
-  .zinc-print-expand {
+  .ld-print-expand {
     height: auto !important;
     max-height: none !important;
     min-height: 0 !important;
     overflow: visible !important;
   }
-  .zinc-print-col-full {
+  .ld-print-col-full {
     grid-column: 1 / -1 !important;
   }
-  .zinc-print-only {
+  .ld-print-only {
     display: block !important;
   }
-  .zinc-print-only-flex {
+  .ld-print-only-flex {
     display: flex !important;
   }
-  .zinc-print-only-grid {
+  .ld-print-only-grid {
     display: grid !important;
   }
-  .zinc-print-keep,
+  .ld-print-keep,
   tr,
   section {
     break-inside: avoid;
@@ -445,7 +445,7 @@ body,
   thead {
     display: table-header-group;
   }
-  .zinc-print-thermal {
+  .ld-print-thermal {
     width: 72mm !important;
     max-width: 72mm !important;
     margin: 0 auto !important;
@@ -457,25 +457,25 @@ body,
     font-size: 10.5px !important;
     line-height: 1.35 !important;
   }
-  .zinc-print-labels-grid {
+  .ld-print-labels-grid {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 4mm !important;
     overflow: visible !important;
   }
-  .zinc-print-labels-grid > div {
+  .ld-print-labels-grid > div {
     break-inside: avoid;
     page-break-inside: avoid;
     background: #FFFFFF !important;
     border: 1px dashed #64748B !important;
   }
-  .zinc-print-hide-modal-head {
+  .ld-print-hide-modal-head {
     display: none !important;
   }
 
-  .zinc-no-print,
-  .zinc-app-shell .zinc-no-print,
-  .zinc-app-shell:has(.zinc-print-overlay) .zinc-no-print {
+  .ld-no-print,
+  .ld-app-shell .ld-no-print,
+  .ld-app-shell:has(.ld-print-overlay) .ld-no-print {
     display: none !important;
   }
 }

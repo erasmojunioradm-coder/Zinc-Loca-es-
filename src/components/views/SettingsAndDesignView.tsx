@@ -10,14 +10,14 @@ import { useAccessStore } from '../../modules/acesso/accessStore';
 import { BackupAndUpdatePanel } from '../../modules/backup/BackupAndUpdatePanel';
 import { useAlertsStore, type AlertCategory } from '../../modules/painel/dashboardEngine';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
-} from '../ui/ZincPrimitives';
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
+} from '../ui/UiPrimitives';
 
 interface SettingsAndDesignViewProps {
   sidebarTheme: SidebarTheme;
@@ -83,12 +83,12 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
       </div>
 
       <div className="shrink-0">
-        <ZincTabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
+        <UiTabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
       {activeTab === 'Aparência' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-4">
-          <ZincCard className="p-5 flex flex-col gap-4">
+          <UiCard className="p-5 flex flex-col gap-4">
             <h2 className="flex items-center gap-2 text-[0.98rem] font-bold text-[#0E1A3B]">
               <Palette className="w-4.5 h-4.5 text-[#163BB8]" />
               <span>Tema do Menu Lateral</span>
@@ -156,9 +156,9 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                 <p className="text-[0.72rem] text-[#526082]">Branco + azul royal #E8EEFC</p>
               </button>
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-5 flex flex-col gap-3">
+          <UiCard className="p-5 flex flex-col gap-3">
             <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">Tipografia da Marca</h2>
             <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
               <div className="rounded-xl bg-[#071342] px-4 py-3 flex items-center justify-between">
@@ -187,18 +187,18 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                   <span className="text-[0.88rem] font-semibold text-[#0E1A3B]">
                     Texto legível, contraste alto e respiro
                   </span>
-                  <span className="font-mono text-[0.86rem] font-semibold text-[#163BB8] zinc-tabular">
+                  <span className="font-mono text-[0.86rem] font-semibold text-[#163BB8] ld-tabular">
                     R$ 32.680,00
                   </span>
                 </div>
               </div>
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {activeTab === 'Guia de Design' && (
-        <ZincCard className="flex-1 min-h-0 p-5 flex flex-col gap-3">
+        <UiCard className="flex-1 min-h-0 p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between shrink-0">
             <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
               Paleta de Cores &amp; Tokens Semânticos
@@ -225,45 +225,45 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               </div>
             ))}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {activeTab === 'Componentes Base' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-4">
-          <ZincCard className="p-5 flex flex-col gap-4">
+          <UiCard className="p-5 flex flex-col gap-4">
             <h2 className="text-[0.96rem] font-bold text-[#0E1A3B]">Botões &amp; Etiquetas</h2>
             <div className="flex flex-wrap items-center gap-2.5">
-              <ZincButton onClick={() => onNotify('Botão primário clicado!', 'success')}>
+              <UiButton onClick={() => onNotify('Botão primário clicado!', 'success')}>
                 Salvar locação
-              </ZincButton>
-              <ZincButton variant="gold" onClick={() => onNotify('Destaque dourado da marca!', 'info')}>
+              </UiButton>
+              <UiButton variant="gold" onClick={() => onNotify('Destaque dourado da marca!', 'info')}>
                 Destaque {BRAND_CONFIG.shortName}
-              </ZincButton>
-              <ZincButton variant="secondary" onClick={() => onNotify('Ação secundária.', 'info')}>
+              </UiButton>
+              <UiButton variant="secondary" onClick={() => onNotify('Ação secundária.', 'info')}>
                 Secundário
-              </ZincButton>
-              <ZincButton variant="outline" onClick={() => setDemoModalOpen(true)}>
+              </UiButton>
+              <UiButton variant="outline" onClick={() => setDemoModalOpen(true)}>
                 Abrir modal
-              </ZincButton>
-              <ZincButton variant="danger" onClick={() => onNotify('Ação de risco.', 'warning')}>
+              </UiButton>
+              <UiButton variant="danger" onClick={() => onNotify('Ação de risco.', 'warning')}>
                 Excluir
-              </ZincButton>
+              </UiButton>
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F1F5FC]">
-              <ZincStatusTag label="Locação" bg="#E8EEFC" color="#163BB8" />
-              <ZincStatusTag label="Confirmado" bg="#E7F8EE" color="#15803D" />
-              <ZincStatusTag label="Orçamento" bg="#E8F0FE" color="#1D4ED8" />
-              <ZincStatusTag label="Atrasado" bg="#FEE2E2" color="#B91C1C" />
-              <ZincStatusTag label="Higienização" bg="#FEF3C7" color="#B45309" />
+              <UiStatusTag label="Locação" bg="#E8EEFC" color="#163BB8" />
+              <UiStatusTag label="Confirmado" bg="#E7F8EE" color="#15803D" />
+              <UiStatusTag label="Orçamento" bg="#E8F0FE" color="#1D4ED8" />
+              <UiStatusTag label="Atrasado" bg="#FEE2E2" color="#B91C1C" />
+              <UiStatusTag label="Higienização" bg="#FEF3C7" color="#B45309" />
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-5 flex flex-col gap-3">
+          <UiCard className="p-5 flex flex-col gap-3">
             <h2 className="text-[0.96rem] font-bold text-[#0E1A3B]">Formulários Base</h2>
             <div className="grid grid-cols-2 gap-3">
-              <ZincInput label="Nome do cliente" placeholder="Ex.: Mariana Souza" />
-              <ZincInput label="WhatsApp" placeholder="(11) 98421-3310" />
-              <ZincSelect
+              <UiInput label="Nome do cliente" placeholder="Ex.: Mariana Souza" />
+              <UiInput label="WhatsApp" placeholder="(11) 98421-3310" />
+              <UiSelect
                 label="Tipo de evento"
                 options={[
                   { value: 'casamento', label: 'Casamento' },
@@ -271,9 +271,9 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                   { value: 'corporativo', label: 'Corporativo' },
                 ]}
               />
-              <ZincInput label="Valor único da locação" placeholder="R$ 0,00" />
+              <UiInput label="Valor único da locação" placeholder="R$ 0,00" />
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
@@ -286,9 +286,9 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
       )}
 
       {activeTab === 'Impressão' && (
-        <ZincCard className="flex-1 min-h-0 p-5 flex flex-col gap-4 max-w-2xl">
+        <UiCard className="flex-1 min-h-0 p-5 flex flex-col gap-4 max-w-2xl">
           <h2 className="text-[1rem] font-bold text-[#0E1A3B]">Preferências de Impressão</h2>
-          <ZincSelect
+          <UiSelect
             label="Formato padrão de cupom / recibo"
             value={pFormat}
             onChange={(e) => setPFormat(e.target.value as '80mm' | 'a4')}
@@ -297,18 +297,18 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               { value: 'a4', label: 'Folha A4 (Contratos / Orçamentos)' },
             ]}
           />
-          <ZincInput
+          <UiInput
             label="Cabeçalho padrão"
             value={pHeader}
             onChange={(e) => setPHeader(e.target.value)}
           />
-          <ZincInput
+          <UiInput
             label="Rodapé padrão"
             value={pFooter}
             onChange={(e) => setPFooter(e.target.value)}
           />
           <div className="flex justify-end">
-            <ZincButton
+            <UiButton
               variant="primary"
               size="sm"
               onClick={() => {
@@ -317,13 +317,13 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               }}
             >
               Salvar impressão
-            </ZincButton>
+            </UiButton>
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {activeTab === 'Alertas' && (
-        <ZincCard className="flex-1 min-h-0 p-5 flex flex-col gap-4 overflow-y-auto">
+        <UiCard className="flex-1 min-h-0 p-5 flex flex-col gap-4 overflow-y-auto">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-[1rem] font-bold text-[#0E1A3B]">
@@ -334,7 +334,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <ZincSelect
+              <UiSelect
                 label="Antecedência (horas)"
                 value={String(alertLeadHours)}
                 onChange={(e) => {
@@ -347,7 +347,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                   { value: '48', label: '48 horas' },
                 ]}
               />
-              <ZincButton
+              <UiButton
                 variant="secondary"
                 size="sm"
                 onClick={() => {
@@ -356,7 +356,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                 }}
               >
                 Restaurar padrão
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
 
@@ -394,33 +394,33 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               );
             })}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
-      <ZincModal
+      <UiModal
         open={demoModalOpen}
         title={`Prévia de Modal ${BRAND_CONFIG.shortName}`}
         subtitle="Exemplo compacto sem barras de rolagem e com foco acessível."
         onClose={() => setDemoModalOpen(false)}
       >
         <div className="grid grid-cols-2 gap-3">
-          <ZincInput label="Item" placeholder="Cadeira Tiffany Branca" />
-          <ZincInput label="Quantidade" placeholder="120" />
+          <UiInput label="Item" placeholder="Cadeira Tiffany Branca" />
+          <UiInput label="Quantidade" placeholder="120" />
         </div>
         <div className="flex justify-end gap-2 mt-5">
-          <ZincButton variant="outline" onClick={() => setDemoModalOpen(false)}>
+          <UiButton variant="outline" onClick={() => setDemoModalOpen(false)}>
             Cancelar
-          </ZincButton>
-          <ZincButton
+          </UiButton>
+          <UiButton
             onClick={() => {
               setDemoModalOpen(false);
               onNotify('Exemplo salvo na prévia visual!', 'success');
             }}
           >
             Confirmar
-          </ZincButton>
+          </UiButton>
         </div>
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };

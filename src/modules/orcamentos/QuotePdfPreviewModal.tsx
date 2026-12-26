@@ -1,7 +1,7 @@
 import React from 'react';
 import { Copy, Mail, Printer, X } from 'lucide-react';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
-import { ZincButton } from '../../shared/ui';
+import { UiButton } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
@@ -58,9 +58,9 @@ export const QuotePdfPreviewModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/60 p-4 zinc-print-overlay">
-      <div className="w-full max-w-[56rem] h-[90vh] bg-[#F1F5FC] rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden flex flex-col zinc-print-shell">
-        <div className="flex items-center justify-between px-5 py-3 bg-white border-b border-[#DCE3F2] shrink-0 zinc-no-print">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/60 p-4 ld-print-overlay">
+      <div className="w-full max-w-[56rem] h-[90vh] bg-[#F1F5FC] rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden flex flex-col ld-print-shell">
+        <div className="flex items-center justify-between px-5 py-3 bg-white border-b border-[#DCE3F2] shrink-0 ld-no-print">
           <div>
             <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
               Proposta {quote.numero} · v{quote.versao}
@@ -77,11 +77,11 @@ export const QuotePdfPreviewModal: React.FC<{
               />
               Mostrar valor por item
             </label>
-            <ZincButton size="sm" variant="secondary" onClick={() => void copyWhatsApp()}>
+            <UiButton size="sm" variant="secondary" onClick={() => void copyWhatsApp()}>
               <Copy className="w-3.5 h-3.5" />
               WhatsApp
-            </ZincButton>
-            <ZincButton
+            </UiButton>
+            <UiButton
               size="sm"
               variant="secondary"
               onClick={() => {
@@ -90,8 +90,8 @@ export const QuotePdfPreviewModal: React.FC<{
             >
               <Mail className="w-3.5 h-3.5" />
               E-mail
-            </ZincButton>
-            <ZincButton
+            </UiButton>
+            <UiButton
               size="sm"
               variant="gold"
               onClick={() =>
@@ -103,15 +103,15 @@ export const QuotePdfPreviewModal: React.FC<{
             >
               <Printer className="w-3.5 h-3.5" />
               Imprimir / PDF
-            </ZincButton>
+            </UiButton>
             <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer">
               <X className="w-4.5 h-4.5" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-auto p-5 zinc-print-document">
-          <article className="bg-white rounded-xl border border-[#DCE3F2] shadow-sm p-8 space-y-5 text-[0.8rem] text-[#0E1A3B] zinc-print-page">
+        <div className="flex-1 min-h-0 overflow-auto p-5 ld-print-document">
+          <article className="bg-white rounded-xl border border-[#DCE3F2] shadow-sm p-8 space-y-5 text-[0.8rem] text-[#0E1A3B] ld-print-page">
             <div className="rounded-xl p-5 text-white flex items-center justify-between" style={{ background: 'linear-gradient(120deg, #071342 0%, #2B1760 100%)' }}>
               <div>
                 <p className="font-serif text-[1.6rem] font-bold leading-none">
@@ -160,15 +160,15 @@ export const QuotePdfPreviewModal: React.FC<{
                 {quote.itens.map((i) => (
                   <tr key={i.id}>
                     <td className="py-2 px-3 font-semibold">{i.nome} <span className="text-[0.68rem] text-[#7C88A8]">({i.codigo})</span></td>
-                    <td className="py-2 px-3 text-center zinc-tabular">{i.quantidade}</td>
-                    {quote.mostrarValorUnitario && <td className="py-2 px-3 text-right zinc-tabular">{formatBRL(i.valorUnitarioCents)}</td>}
-                    {quote.mostrarValorUnitario && <td className="py-2 px-3 text-right zinc-tabular font-semibold">{formatBRL(i.valorUnitarioCents * i.quantidade)}</td>}
+                    <td className="py-2 px-3 text-center ld-tabular">{i.quantidade}</td>
+                    {quote.mostrarValorUnitario && <td className="py-2 px-3 text-right ld-tabular">{formatBRL(i.valorUnitarioCents)}</td>}
+                    {quote.mostrarValorUnitario && <td className="py-2 px-3 text-right ld-tabular font-semibold">{formatBRL(i.valorUnitarioCents * i.quantidade)}</td>}
                   </tr>
                 ))}
               </tbody>
             </table>
 
-            <div className="grid grid-cols-3 gap-3 zinc-print-keep">
+            <div className="grid grid-cols-3 gap-3 ld-print-keep">
               {quote.opcoesProposta.map((op) => (
                 <div
                   key={op.nome}
@@ -178,14 +178,14 @@ export const QuotePdfPreviewModal: React.FC<{
                 >
                   <p className="font-bold text-[#0E1A3B]">{op.nome}</p>
                   <p className="text-[0.68rem] text-[#526082] mt-0.5">{op.descricao}</p>
-                  <p className="text-[1.05rem] font-extrabold text-[#163BB8] mt-2 zinc-tabular">
+                  <p className="text-[1.05rem] font-extrabold text-[#163BB8] mt-2 ld-tabular">
                     {formatBRL(op.valorTotalCents)}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#DCE3F2] zinc-print-keep">
+            <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#DCE3F2] ld-print-keep">
               <div className="text-[0.72rem] text-[#2E3D66] space-y-1">
                 <p className="font-bold text-[#0E1A3B]">Condições e cancelamento</p>
                 <p>• Valor único pela locação (NÃO é diária).</p>

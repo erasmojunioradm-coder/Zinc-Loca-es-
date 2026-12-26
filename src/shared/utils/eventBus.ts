@@ -3,7 +3,7 @@
  * Permite atualizar Painel, selos do menu e alertas automaticamente ao salvar qualquer dado.
  */
 
-export type ZincEventMap = {
+export type AppEventMap = {
   'data:changed': { table: string; action: 'create' | 'update' | 'delete' | 'migration' | 'selftest' };
   'alert:created': { title: string; severity: 'info' | 'warning' | 'error' };
   'toast:show': { message: string; tone?: 'info' | 'success' | 'warning' };
@@ -11,10 +11,10 @@ export type ZincEventMap = {
 
 type Listener<T> = (payload: T) => void;
 
-class ZincEventBus {
-  private listeners = new Map<keyof ZincEventMap, Set<Listener<unknown>>>();
+class AppEventBus {
+  private listeners = new Map<keyof AppEventMap, Set<Listener<unknown>>>();
 
-  on<K extends keyof ZincEventMap>(event: K, listener: Listener<ZincEventMap[K]>): () => void {
+  on<K extends keyof AppEventMap>(event: K, listener: Listener<AppEventMap[K]>): () => void {
     const current = this.listeners.get(event) ?? new Set<Listener<unknown>>();
     current.add(listener as Listener<unknown>);
     this.listeners.set(event, current);
@@ -23,7 +23,7 @@ class ZincEventBus {
     };
   }
 
-  emit<K extends keyof ZincEventMap>(event: K, payload: ZincEventMap[K]): void {
+  emit<K extends keyof AppEventMap>(event: K, payload: AppEventMap[K]): void {
     const current = this.listeners.get(event);
     if (!current) return;
     current.forEach((listener) => {
@@ -32,4 +32,4 @@ class ZincEventBus {
   }
 }
 
-export const eventBus = new ZincEventBus();
+export const eventBus = new AppEventBus();

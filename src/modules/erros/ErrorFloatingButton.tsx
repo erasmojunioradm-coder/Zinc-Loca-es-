@@ -23,7 +23,7 @@ export const ErrorFloatingButton: React.FC = () => {
         selectError(latest.id);
         setModalOpen(true);
       }}
-      className="zinc-no-print fixed bottom-4 right-4 z-[70] max-w-[26rem] text-left bg-[#DC2626] hover:bg-[#B91C1C] text-white rounded-2xl px-4 py-2.5 shadow-[0_10px_28px_rgba(220,38,38,0.42)] border border-[#FCA5A5]/40 flex items-center gap-3 transition-transform hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="ld-no-print fixed bottom-4 right-4 z-[70] max-w-[26rem] text-left bg-[#DC2626] hover:bg-[#B91C1C] text-white rounded-2xl px-4 py-2.5 shadow-[0_10px_28px_rgba(220,38,38,0.42)] border border-[#FCA5A5]/40 flex items-center gap-3 transition-transform hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       title="Abrir Central de Erros e copiar relatório para a IA"
     >
       <div className="w-8 h-8 rounded-xl bg-white/18 flex items-center justify-center shrink-0">
@@ -35,7 +35,7 @@ export const ErrorFloatingButton: React.FC = () => {
             Erro: {label}
           </span>
           {openErrors.length > 1 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-white text-[#B91C1C] text-[0.65rem] font-bold zinc-tabular shrink-0">
+            <span className="px-1.5 py-0.5 rounded-full bg-white text-[#B91C1C] text-[0.65rem] font-bold ld-tabular shrink-0">
               {openErrors.length}
             </span>
           )}

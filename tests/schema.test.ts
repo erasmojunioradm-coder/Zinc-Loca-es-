@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildInitialSqliteDdl, APP_TABLES } from '../src/data/schema';
-import { ZINC_MIGRATIONS, getLatestMigrationVersion } from '../src/data/migrations';
-import { ZINC_VERSION } from '../src/version';
+import { APP_MIGRATIONS, getLatestMigrationVersion } from '../src/data/migrations';
+import { PRODUCT_VERSION } from '../src/version';
 
 describe('Integridade do modelo de dados inicial (Prompt 1)', () => {
   it('contém todas as 49 tabelas oficiais sem duplicatas', () => {
@@ -25,7 +25,7 @@ describe('Integridade do modelo de dados inicial (Prompt 1)', () => {
   });
 
   it('mantém migrações numeradas em ordem crescente e versão única', () => {
-    expect(ZINC_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(getLatestMigrationVersion()).toBe(ZINC_MIGRATIONS[ZINC_MIGRATIONS.length - 1].version);
+    expect(PRODUCT_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(getLatestMigrationVersion()).toBe(APP_MIGRATIONS[APP_MIGRATIONS.length - 1].version);
   });
 });

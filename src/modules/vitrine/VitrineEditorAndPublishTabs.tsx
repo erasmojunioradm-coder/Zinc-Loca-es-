@@ -18,11 +18,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincPagination,
-  ZincSelect,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiPagination,
+  UiSelect,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import type { CatalogCategory, CatalogItem } from '../catalogo/types';
@@ -101,7 +101,7 @@ export const VitrineEditorTab: React.FC<{
   return (
     <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
       {/* Coluna esquerda: subnavegação + categorias visíveis */}
-      <ZincCard className="col-span-3 min-h-0 flex flex-col p-3 gap-3 overflow-hidden">
+      <UiCard className="col-span-3 min-h-0 flex flex-col p-3 gap-3 overflow-hidden">
         <div className="space-y-1 shrink-0">
           {[
             { id: 'produtos', label: `Produtos na vitrine (${activeProducts.length})` },
@@ -154,10 +154,10 @@ export const VitrineEditorTab: React.FC<{
             })}
           </div>
         </div>
-      </ZincCard>
+      </UiCard>
 
       {/* Coluna direita */}
-      <ZincCard className="col-span-9 min-h-0 flex flex-col p-4 overflow-hidden">
+      <UiCard className="col-span-9 min-h-0 flex flex-col p-4 overflow-hidden">
         {subMode === 'produtos' && (
           <>
             <div className="flex items-center justify-between mb-2 shrink-0">
@@ -195,9 +195,9 @@ export const VitrineEditorTab: React.FC<{
                     return (
                       <tr key={p.id}>
                         <td className="py-2.5 pr-3 font-semibold text-[#0E1A3B]">{p.nome}</td>
-                        <td className="py-2.5 pr-3 zinc-tabular">{formatBRL(p.valorLocacaoCents)}</td>
+                        <td className="py-2.5 pr-3 ld-tabular">{formatBRL(p.valorLocacaoCents)}</td>
                         <td className="py-2.5 pr-3 w-40">
-                          <ZincSelect
+                          <UiSelect
                             aria-label={`Preço ${p.nome}`}
                             value={ov.priceMode}
                             onChange={(e) =>
@@ -245,7 +245,7 @@ export const VitrineEditorTab: React.FC<{
             </div>
 
             <div className="pt-2.5 border-t border-[#DCE3F2] shrink-0">
-              <ZincPagination
+              <UiPagination
                 page={safePage}
                 totalPages={totalPages}
                 totalItems={activeProducts.length}
@@ -284,9 +284,9 @@ export const VitrineEditorTab: React.FC<{
                         <td className="py-2.5 pr-3 font-semibold text-[#0E1A3B]">
                           {k.nome} <span className="text-[#526082] font-normal">· {k.tema}</span>
                         </td>
-                        <td className="py-2.5 pr-3 zinc-tabular">{formatBRL(k.precoKitCents)}</td>
+                        <td className="py-2.5 pr-3 ld-tabular">{formatBRL(k.precoKitCents)}</td>
                         <td className="py-2.5 pr-3 w-40">
-                          <ZincSelect
+                          <UiSelect
                             aria-label={`Preço ${k.nome}`}
                             value={ov.priceMode}
                             onChange={(e) =>
@@ -317,7 +317,7 @@ export const VitrineEditorTab: React.FC<{
               </table>
             </div>
             <div className="pt-2.5 border-t border-[#DCE3F2] shrink-0">
-              <ZincPagination
+              <UiPagination
                 page={safePage}
                 totalPages={totalPages}
                 totalItems={kits.length}
@@ -333,32 +333,32 @@ export const VitrineEditorTab: React.FC<{
               Textos, Banner, Contato e WhatsApp da Vitrine
             </h2>
             <div className="grid grid-cols-2 gap-3">
-              <ZincInput
+              <UiInput
                 label="Nome do site"
                 value={config.siteTitle}
                 onChange={(e) => updateConfig({ siteTitle: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Logo curta no topo"
                 value={config.logoText}
                 onChange={(e) => updateConfig({ logoText: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="WhatsApp de recebimento (somente números com DDI)"
                 value={config.whatsappNumber}
                 onChange={(e) => updateConfig({ whatsappNumber: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Instagram (@)"
                 value={config.instagramHandle}
                 onChange={(e) => updateConfig({ instagramHandle: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Título principal do banner"
                 value={config.bannerTitle}
                 onChange={(e) => updateConfig({ bannerTitle: e.target.value })}
               />
-              <ZincSelect
+              <UiSelect
                 label="Foto do banner inicial"
                 value={config.bannerImageUrl}
                 onChange={(e) => updateConfig({ bannerImageUrl: e.target.value })}
@@ -369,12 +369,12 @@ export const VitrineEditorTab: React.FC<{
                   { value: VITRINE_MEDIA_ASSETS.galleryParty, label: 'Montagem Casamento Real' },
                 ]}
               />
-              <ZincInput
+              <UiInput
                 label="Endereço público"
                 value={config.address}
                 onChange={(e) => updateConfig({ address: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Horário de atendimento"
                 value={config.openingHours}
                 onChange={(e) => updateConfig({ openingHours: e.target.value })}
@@ -394,7 +394,7 @@ export const VitrineEditorTab: React.FC<{
             </label>
 
             <div className="flex items-center justify-end pt-1">
-              <ZincButton
+              <UiButton
                 size="sm"
                 onClick={() => {
                   logAudit('Vitrine', 'Salvou textos da vitrine', `por ${actorName}`);
@@ -402,7 +402,7 @@ export const VitrineEditorTab: React.FC<{
                 }}
               >
                 Salvar alterações
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
         )}
@@ -436,21 +436,21 @@ export const VitrineEditorTab: React.FC<{
 
             <div className="pt-2 border-t border-[#DCE3F2] grid grid-cols-12 gap-2 shrink-0">
               <div className="col-span-4">
-                <ZincInput
+                <UiInput
                   placeholder="Nova pergunta..."
                   value={newFaqQ}
                   onChange={(e) => setNewFaqQ(e.target.value)}
                 />
               </div>
               <div className="col-span-6">
-                <ZincInput
+                <UiInput
                   placeholder="Resposta clara para o cliente..."
                   value={newFaqA}
                   onChange={(e) => setNewFaqA(e.target.value)}
                 />
               </div>
               <div className="col-span-2 flex items-end">
-                <ZincButton
+                <UiButton
                   size="sm"
                   className="w-full"
                   onClick={() => {
@@ -462,12 +462,12 @@ export const VitrineEditorTab: React.FC<{
                   }}
                 >
                   <Plus className="w-3.5 h-3.5" /> Incluir
-                </ZincButton>
+                </UiButton>
               </div>
             </div>
           </div>
         )}
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };
@@ -483,7 +483,7 @@ export const VitrineInstagramTab: React.FC<{
   const baseUrl = (
     snapshot.config.customDomain ||
     snapshot.config.publishedUrl ||
-    'https://zinc-vitrine.pages.dev'
+    'https://sua-vitrine.example'
   ).replace(/\/$/, '');
 
   const bioUrl = `${baseUrl}/links?origem=instagram`;
@@ -527,7 +527,7 @@ export const VitrineInstagramTab: React.FC<{
   return (
     <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
       {/* Esquerda: Gerador de Legenda + Prévia OpenGraph 1200x630 */}
-      <ZincCard className="col-span-7 min-h-0 flex flex-col p-4 gap-3 overflow-hidden">
+      <UiCard className="col-span-7 min-h-0 flex flex-col p-4 gap-3 overflow-hidden">
         <div className="flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
             <Instagram className="w-4 h-4 text-[#163BB8]" />
@@ -536,7 +536,7 @@ export const VitrineInstagramTab: React.FC<{
             </h2>
           </div>
           <div className="w-60">
-            <ZincSelect
+            <UiSelect
               aria-label="Escolher item para post"
               value={selectedProd?.slug ?? ''}
               onChange={(e) => setSelectedSlug(e.target.value)}
@@ -580,18 +580,18 @@ export const VitrineInstagramTab: React.FC<{
               value={caption}
               className="flex-1 min-h-0 rounded-xl border border-[#CED8EC] bg-[#F5F8FE] p-2.5 text-[0.76rem] text-[#0E1A3B] resize-none"
             />
-            <ZincButton
+            <UiButton
               size="sm"
               onClick={() => copyText(caption, 'Legenda e link do post copiados!')}
             >
               <Copy className="w-3.5 h-3.5" /> Copiar legenda + link
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
-      </ZincCard>
+      </UiCard>
 
       {/* Direita: QR Code + Checklist da Bio */}
-      <ZincCard className="col-span-5 min-h-0 flex flex-col p-4 gap-3 overflow-y-auto">
+      <UiCard className="col-span-5 min-h-0 flex flex-col p-4 gap-3 overflow-y-auto">
         <div className="flex items-start gap-3">
           <div
             className="p-2 bg-white border border-[#DCE3F2] rounded-xl shrink-0"
@@ -604,16 +604,16 @@ export const VitrineInstagramTab: React.FC<{
             <p className="text-[0.74rem] text-[#2E3D66]">
               Use nos Stories, cartões de visita, etiquetas de mesa ou showroom.
             </p>
-            <ZincButton
+            <UiButton
               variant="outline"
               size="sm"
               onClick={() => {
-                triggerFileDownload(qrSvg, 'qr-code-vitrine-zinc.svg', 'image/svg+xml');
+                triggerFileDownload(qrSvg, 'qr-code-vitrine.svg', 'image/svg+xml');
                 onNotify('QR Code SVG baixado em alta definição!', 'success');
               }}
             >
               <Download className="w-3.5 h-3.5" /> Baixar QR Code
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
 
@@ -639,7 +639,7 @@ export const VitrineInstagramTab: React.FC<{
           <p>2. Toque em <strong>Links</strong> → <strong>Adicionar link externo</strong>.</p>
           <p>3. Cole o link curto da página <strong>/links</strong> e escreva “Catálogo e Orçamento”.</p>
         </div>
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };
@@ -655,7 +655,7 @@ export const VitrinePublishTab: React.FC<{
 
   const config: VitrineConfig = snapshot.config;
   const hasUnpublishedChanges = config.lastPublishedHash !== snapshot.contentHash;
-  const activeUrl = (config.customDomain || config.publishedUrl || 'https://zinc-vitrine.pages.dev').replace(/\/$/, '');
+  const activeUrl = (config.customDomain || config.publishedUrl || 'https://sua-vitrine.example').replace(/\/$/, '');
 
   const handleDownloadZip = () => {
     const archive = buildVitrineZipArchive(snapshot);
@@ -687,7 +687,7 @@ export const VitrinePublishTab: React.FC<{
   return (
     <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
       {/* Esquerda: Status + Escolha do método gratuito */}
-      <ZincCard className="col-span-7 min-h-0 flex flex-col p-4 gap-3 overflow-y-auto">
+      <UiCard className="col-span-7 min-h-0 flex flex-col p-4 gap-3 overflow-y-auto">
         <div
           className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
             hasUnpublishedChanges
@@ -709,9 +709,9 @@ export const VitrinePublishTab: React.FC<{
                 : 'Vitrine pronta para a primeira publicação gratuita.'}
             </span>
           </div>
-          <ZincButton size="sm" onClick={handlePublishNow}>
+          <UiButton size="sm" onClick={handlePublishNow}>
             <CloudUpload className="w-3.5 h-3.5" /> Publicar agora
-          </ZincButton>
+          </UiButton>
         </div>
 
         {/* 3 modos de publicação gratuita */}
@@ -757,12 +757,12 @@ export const VitrinePublishTab: React.FC<{
         </div>
 
         <div className="grid grid-cols-2 gap-3 pt-1">
-          <ZincInput
+          <UiInput
             label="Repositório separado no GitHub (só vitrine)"
             value={config.githubVitrineRepo}
             onChange={(e) => updateConfig({ githubVitrineRepo: e.target.value })}
           />
-          <ZincInput
+          <UiInput
             label="Domínio próprio opcional (.com.br) ou endereço gratuito"
             value={config.customDomain || config.publishedUrl}
             onChange={(e) =>
@@ -780,10 +780,10 @@ export const VitrinePublishTab: React.FC<{
           />
           <span>Republicar automaticamente quando houver alteração relevante com internet ativa</span>
         </label>
-      </ZincCard>
+      </UiCard>
 
       {/* Direita: Ações manuais + Verificação de link + Segurança */}
-      <ZincCard className="col-span-5 min-h-0 flex flex-col p-4 justify-between gap-3">
+      <UiCard className="col-span-5 min-h-0 flex flex-col p-4 justify-between gap-3">
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <Globe className="w-4 h-4 text-[#163BB8]" />
@@ -800,7 +800,7 @@ export const VitrinePublishTab: React.FC<{
               <code className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#CED8EC] text-[0.74rem] truncate">
                 {activeUrl}
               </code>
-              <ZincButton
+              <UiButton
                 variant="outline"
                 size="sm"
                 onClick={async () => {
@@ -813,7 +813,7 @@ export const VitrinePublishTab: React.FC<{
                 }}
               >
                 <Copy className="w-3.5 h-3.5" />
-              </ZincButton>
+              </UiButton>
             </div>
             <div className="flex items-center justify-between pt-1">
               <button
@@ -837,14 +837,14 @@ export const VitrinePublishTab: React.FC<{
             </div>
           </div>
 
-          <ZincButton
+          <UiButton
             variant="secondary"
             className="w-full"
             onClick={handleDownloadZip}
           >
             <FileArchive className="w-4 h-4" />
             Gerar e Baixar ZIP do Site Completo ({snapshot.products.length} produtos · {snapshot.kits.length} kits)
-          </ZincButton>
+          </UiButton>
         </div>
 
         <div className="p-3 rounded-xl border border-[#DCE3F2] bg-white space-y-1 text-[0.74rem] text-[#2E3D66]">
@@ -854,7 +854,7 @@ export const VitrinePublishTab: React.FC<{
           <p>• Nunca publica custos de compra, fornecedores, quantidades exatas ou dados de clientes.</p>
           <p>• Inclui sitemap.xml, robots.txt, JSON-LD, OpenGraph 1200×630 e calendário leve de 12 meses.</p>
         </div>
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };

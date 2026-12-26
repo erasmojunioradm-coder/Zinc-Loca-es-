@@ -4,7 +4,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { BRAND_CONFIG } from '../src/config/brand.config';
 import { MIGRATIONS_AUDIT_TABLE } from '../src/config/storageKeys';
-import { ZINC_MIGRATIONS } from '../src/data/migrations';
+import { APP_MIGRATIONS } from '../src/data/migrations';
 import { FACTORY_DEMO_RELATIONAL_IDS } from '../src/data/relationalExtractor';
 import {
   buildInitialSqliteDdl,
@@ -66,7 +66,7 @@ export class SqliteDatabaseManager {
       const insertStmt = db.prepare(
         'INSERT INTO schema_migrations (id, version, name, applied_em) VALUES (?, ?, ?, ?)'
       );
-      for (const mig of ZINC_MIGRATIONS) {
+      for (const mig of APP_MIGRATIONS) {
         const exists = checkStmt.get(mig.version);
         if (!exists) {
           if (mig.version === 2) {

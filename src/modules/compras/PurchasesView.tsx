@@ -10,7 +10,7 @@ import {
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
-import { ZincButton, ZincCard, ZincTabs } from '../../shared/ui';
+import { UiButton, UiCard, UiTabs } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, parseBRLToCents } from '../../shared/utils/money';
 import { printHtmlDocument } from '../../shared/utils/printDocument';
@@ -270,7 +270,7 @@ export const PurchasesView: React.FC<{
 
   const handleExportCsv = () => {
     const csv = buildPurchaseOrdersCsv(filteredOrders);
-    downloadTextFile(`zinc-compras-${todayIso}.csv`, csv, 'text/csv;charset=utf-8');
+    downloadTextFile(`ld-compras-${todayIso}.csv`, csv, 'text/csv;charset=utf-8');
     onNotify('Pedidos de compra exportados em CSV seguro.', 'success');
   };
 
@@ -289,59 +289,59 @@ export const PurchasesView: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <ZincButton variant="secondary" size="sm" onClick={handleExportCsv} disabled={filteredOrders.length === 0}>
+          <UiButton variant="secondary" size="sm" onClick={handleExportCsv} disabled={filteredOrders.length === 0}>
             <Download className="w-3.5 h-3.5" />
             Exportar CSV
-          </ZincButton>
-          <ZincButton size="sm" onClick={() => setActiveTab('Novo pedido')}>
+          </UiButton>
+          <UiButton size="sm" onClick={() => setActiveTab('Novo pedido')}>
             <Plus className="w-3.5 h-3.5" />
             Novo pedido
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       <div className="shrink-0">
-        <ZincTabs tabs={PURCHASE_TABS} activeTab={activeTab} onChange={setActiveTab} />
+        <UiTabs tabs={PURCHASE_TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
       {activeTab === 'Sugestões de compra' && (
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pr-1">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <ZincCard className="p-3.5">
+            <UiCard className="p-3.5">
               <span className="text-[0.72rem] text-[#526082]">Itens precisando reposição</span>
               <strong className="block text-[1.25rem] text-[#0E1A3B] tabular-nums">
                 {suggestions.length}
               </strong>
-            </ZincCard>
-            <ZincCard className="p-3.5">
+            </UiCard>
+            <UiCard className="p-3.5">
               <span className="text-[0.72rem] text-[#526082]">Investimento estimado sugerido</span>
               <strong className="block text-[1.25rem] text-[#163BB8] tabular-nums">
                 {formatBRL(suggestions.reduce((s, i) => s + i.totalEstimadoCents, 0))}
               </strong>
-            </ZincCard>
-            <ZincCard className="p-3.5">
+            </UiCard>
+            <UiCard className="p-3.5">
               <span className="text-[0.72rem] text-[#526082]">Pedidos em aberto</span>
               <strong className="block text-[1.25rem] text-[#15803D] tabular-nums">
                 {formatBRL(totalOpenInvestmentCents)}
               </strong>
-            </ZincCard>
+            </UiCard>
           </div>
 
-          <ZincCard className="p-4 flex flex-col gap-3">
+          <UiCard className="p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <h2 className="text-[0.92rem] font-bold text-[#0E1A3B]">
                   Reposição inteligente por estoque mínimo, demanda perdida e manutenção
                 </h2>
               </div>
-              <ZincButton
+              <UiButton
                 size="sm"
                 disabled={suggestions.length === 0}
                 onClick={handleLoadAllHighPriority}
               >
                 <PackagePlus className="w-3.5 h-3.5" />
                 Carregar prioritários no pedido
-              </ZincButton>
+              </UiButton>
             </div>
 
             {suggestions.length === 0 ? (
@@ -391,9 +391,9 @@ export const PurchasesView: React.FC<{
                             {formatBRL(s.totalEstimadoCents)}
                           </td>
                           <td className="py-2 pl-2 text-right">
-                            <ZincButton size="sm" variant="secondary" onClick={() => handleLoadSuggestionIntoOrder(s)}>
+                            <UiButton size="sm" variant="secondary" onClick={() => handleLoadSuggestionIntoOrder(s)}>
                               Incluir
-                            </ZincButton>
+                            </UiButton>
                           </td>
                         </tr>
                       );
@@ -402,13 +402,13 @@ export const PurchasesView: React.FC<{
                 </table>
               </div>
             )}
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {activeTab === 'Pedidos' && (
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pr-1">
-          <ZincCard className="p-3 flex items-center justify-between gap-3 flex-wrap">
+          <UiCard className="p-3 flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap">
               <label className="text-[0.74rem] font-semibold text-[#526082]">Situação:</label>
               <select
@@ -432,16 +432,16 @@ export const PurchasesView: React.FC<{
               />
               Lançar em Contas a pagar ao receber
             </label>
-          </ZincCard>
+          </UiCard>
 
           {previewOrder && (
-            <ZincCard className="p-3 flex flex-col gap-2">
+            <UiCard className="p-3 flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <strong className="text-[0.82rem] text-[#0E1A3B]">
                   Prévia HTML/PDF — {previewOrder.numero}
                 </strong>
                 <div className="flex items-center gap-2">
-                  <ZincButton
+                  <UiButton
                     size="sm"
                     variant="gold"
                     onClick={() => {
@@ -460,12 +460,12 @@ export const PurchasesView: React.FC<{
                   >
                     <Printer className="w-3.5 h-3.5" />
                     Imprimir / PDF
-                  </ZincButton>
-                  <ZincButton
+                  </UiButton>
+                  <UiButton
                     size="sm"
                     onClick={() =>
                       downloadTextFile(
-                        `zinc-pedido-${previewOrder.numero}.html`,
+                        `ld-pedido-${previewOrder.numero}.html`,
                         previewHtml,
                         'text/html;charset=utf-8'
                       )
@@ -473,10 +473,10 @@ export const PurchasesView: React.FC<{
                   >
                     <Download className="w-3.5 h-3.5" />
                     Baixar HTML
-                  </ZincButton>
-                  <ZincButton size="sm" variant="secondary" onClick={() => setPreviewOrderId(null)}>
+                  </UiButton>
+                  <UiButton size="sm" variant="secondary" onClick={() => setPreviewOrderId(null)}>
                     Fechar
-                  </ZincButton>
+                  </UiButton>
                 </div>
               </div>
               <iframe
@@ -485,13 +485,13 @@ export const PurchasesView: React.FC<{
                 srcDoc={previewHtml}
                 className="w-full h-[360px] rounded-lg border border-[#DCE3F2] bg-white"
               />
-            </ZincCard>
+            </UiCard>
           )}
 
           {filteredOrders.length === 0 ? (
-            <ZincCard className="p-6 text-center text-[0.82rem] text-[#526082]">
+            <UiCard className="p-6 text-center text-[0.82rem] text-[#526082]">
               Nenhum pedido de compra encontrado. Crie um novo pedido ou use as sugestões inteligentes.
-            </ZincCard>
+            </UiCard>
           ) : (
             <div className="flex flex-col gap-2.5 pb-3">
               {filteredOrders.map((order) => {
@@ -500,7 +500,7 @@ export const PurchasesView: React.FC<{
                 const canReceive =
                   order.status !== 'recebido' && order.status !== 'cancelado';
                 return (
-                  <ZincCard key={order.id} className="p-4 flex flex-col gap-2.5">
+                  <UiCard key={order.id} className="p-4 flex flex-col gap-2.5">
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -548,26 +548,26 @@ export const PurchasesView: React.FC<{
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <ZincButton size="sm" variant="secondary" onClick={() => handleSendWhatsApp(order)}>
+                        <UiButton size="sm" variant="secondary" onClick={() => handleSendWhatsApp(order)}>
                           <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
                           WhatsApp
-                        </ZincButton>
-                        <ZincButton
+                        </UiButton>
+                        <UiButton
                           size="sm"
                           variant="secondary"
                           onClick={() => setPreviewOrderId(previewOrderId === order.id ? null : order.id)}
                         >
                           <FileText className="w-3.5 h-3.5" />
                           PDF
-                        </ZincButton>
+                        </UiButton>
                         {canReceive && (
-                          <ZincButton size="sm" onClick={() => handleReceiveFull(order)}>
+                          <UiButton size="sm" onClick={() => handleReceiveFull(order)}>
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Receber no estoque
-                          </ZincButton>
+                          </UiButton>
                         )}
                         {canReceive && (
-                          <ZincButton
+                          <UiButton
                             size="sm"
                             variant="secondary"
                             onClick={() => {
@@ -576,11 +576,11 @@ export const PurchasesView: React.FC<{
                             }}
                           >
                             Cancelar
-                          </ZincButton>
+                          </UiButton>
                         )}
                       </div>
                     </div>
-                  </ZincCard>
+                  </UiCard>
                 );
               })}
             </div>
@@ -590,7 +590,7 @@ export const PurchasesView: React.FC<{
 
       {activeTab === 'Novo pedido' && (
         <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-3">
-          <ZincCard className="p-4 flex flex-col gap-3 max-w-4xl">
+          <UiCard className="p-4 flex flex-col gap-3 max-w-4xl">
             <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">Novo Pedido de Compra</h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -670,10 +670,10 @@ export const PurchasesView: React.FC<{
                     ))}
                 </select>
               </div>
-              <ZincButton variant="secondary" onClick={handleAddProductToDraft} disabled={!selectedProductId}>
+              <UiButton variant="secondary" onClick={handleAddProductToDraft} disabled={!selectedProductId}>
                 <Plus className="w-3.5 h-3.5" />
                 Adicionar item
-              </ZincButton>
+              </UiButton>
             </div>
 
             {draftItems.length > 0 && (
@@ -794,14 +794,14 @@ export const PurchasesView: React.FC<{
             </div>
 
             <div className="flex justify-end gap-2">
-              <ZincButton variant="secondary" onClick={() => setActiveTab('Pedidos')}>
+              <UiButton variant="secondary" onClick={() => setActiveTab('Pedidos')}>
                 Ver pedidos
-              </ZincButton>
-              <ZincButton onClick={handleCreateOrder}>
+              </UiButton>
+              <UiButton onClick={handleCreateOrder}>
                 Salvar pedido de compra
-              </ZincButton>
+              </UiButton>
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       )}
     </div>

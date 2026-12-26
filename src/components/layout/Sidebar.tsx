@@ -6,7 +6,7 @@ import {
   type SidebarTheme,
 } from '../../design/tokens';
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { ZincLogo } from '../brand/ZincLogo';
+import { BrandLogo } from '../brand/BrandLogo';
 
 interface SidebarProps {
   activeRoute: NavRouteId;
@@ -34,20 +34,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`zinc-no-print h-screen w-[clamp(228px,15.2vw,308px)] shrink-0 flex flex-col select-none transition-colors duration-200 ${
-        isLight ? 'zinc-sidebar-light' : 'zinc-sidebar-dark'
+      className={`ld-no-print h-screen w-[clamp(228px,15.2vw,308px)] shrink-0 flex flex-col select-none transition-colors duration-200 ${
+        isLight ? 'ld-sidebar-light' : 'ld-sidebar-dark'
       }`}
       aria-label="Menu principal"
     >
       {/* Logo block (fixed at top, centered 4:3 3D gold crown emblem) */}
-      <div className="zinc-compact-logo-wrap pt-1 pb-0.5 shrink-0 w-full flex items-center justify-center">
-        <ZincLogo theme={theme} customImageUrl={customLogoUrl} />
+      <div className="ld-compact-logo-wrap pt-1 pb-0.5 shrink-0 w-full flex items-center justify-center">
+        <BrandLogo theme={theme} customImageUrl={customLogoUrl} />
       </div>
 
       {/* Scrollable navigation items (respects user permissions, never clips bottom links) */}
       <nav
-        className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-0 py-0.5 zinc-sidebar-scroll ${
-          isLight ? 'zinc-sidebar-scroll-light' : 'zinc-sidebar-scroll-dark'
+        className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-0 py-0.5 ld-sidebar-scroll ${
+          isLight ? 'ld-sidebar-scroll-light' : 'ld-sidebar-scroll-dark'
         }`}
       >
         <div className="flex flex-col justify-start gap-[0.06rem] pb-1.5">
@@ -62,7 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <React.Fragment key={item.id}>
                 {showSection && (
                   <div
-                    className={`zinc-compact-section px-5 pt-1.5 pb-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] shrink-0 ${
+                    className={`ld-compact-section px-5 pt-1.5 pb-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] shrink-0 ${
                       isLight ? 'text-[#7C88A8]' : 'text-[#A7B5DC]'
                     }`}
                   >
@@ -73,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={() => onSelectRoute(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`zinc-compact-nav-item mx-2.5 h-[1.82rem] px-2.5 rounded-[0.625rem] flex items-center justify-between gap-2 text-left transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#DFBC72] ${
+                  className={`ld-compact-nav-item mx-2.5 h-[1.82rem] px-2.5 rounded-[0.625rem] flex items-center justify-between gap-2 text-left transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#DFBC72] ${
                     isActive
                       ? isLight
                         ? 'bg-[#E8EEFC] text-[#163BB8] font-bold border border-[#D4E0FA]/90'
@@ -112,7 +112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     if (typeof count !== 'number' || count <= 0) return null;
                     return (
                       <span
-                        className="w-[1.22rem] h-[1.22rem] rounded-full text-white text-[0.68rem] font-bold flex items-center justify-center shrink-0 zinc-tabular"
+                        className="w-[1.22rem] h-[1.22rem] rounded-full text-white text-[0.68rem] font-bold flex items-center justify-center shrink-0 ld-tabular"
                         style={{
                           backgroundColor:
                             item.badgeTone === 'green' ? '#22C55E' : '#B0185A',

@@ -10,12 +10,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { ZINC_VERSION } from '../../version';
+import { PRODUCT_VERSION } from '../../version';
 import { APP_TABLES } from '../../data/schema';
 import { useRepositoryStatus } from '../hooks/useRepositoryStatus';
 import { useErrorStore } from '../../modules/erros/errorStore';
 import { buildSystemDiagnosticsMarkdown } from '../../modules/erros/reportBuilder';
-import { ZincButton, ZincCard, ZincPagination, ZincStatusTag } from '../ui';
+import { UiButton, UiCard, UiPagination, UiStatusTag } from '../ui';
 
 const PAGE_SIZE = 12;
 
@@ -110,7 +110,7 @@ export const BaseVerificationPanel: React.FC<{
         severity: 'critica',
         contextData: {
           simulacaoTeste: true,
-          canal: 'zinc:db:create',
+          canal: 'ld:db:create',
           plataforma: 'simulado',
         },
       });
@@ -121,7 +121,7 @@ export const BaseVerificationPanel: React.FC<{
   return (
     <div className="flex-1 min-h-0 grid grid-cols-[1.1fr_1.3fr] gap-4">
       {/* Left: Base OK status + Self-test + Error Simulator */}
-      <ZincCard className="p-4 flex flex-col justify-between gap-3">
+      <UiCard className="p-4 flex flex-col justify-between gap-3">
         <div className="flex flex-col gap-2.5">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -143,11 +143,11 @@ export const BaseVerificationPanel: React.FC<{
                   {status.error ? 'Atenção na base' : `${BRAND_CONFIG.shortName}: base OK`}
                 </h2>
                 <p className="text-[0.72rem] text-[#526082]">
-                  Versão v{ZINC_VERSION} · Migração #{String(status.schemaVersion || 1).padStart(3, '0')} · {status.engineLabel}
+                  Versão v{PRODUCT_VERSION} · Migração #{String(status.schemaVersion || 1).padStart(3, '0')} · {status.engineLabel}
                 </p>
               </div>
             </div>
-            <ZincStatusTag
+            <UiStatusTag
               label={status.mode === 'desktop' ? 'Desktop' : 'Preview'}
               bg={status.mode === 'desktop' ? '#E8EEFC' : '#E8F0FE'}
               color={status.mode === 'desktop' ? '#163BB8' : '#1D4ED8'}
@@ -155,21 +155,21 @@ export const BaseVerificationPanel: React.FC<{
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <ZincButton size="sm" onClick={() => void handleRunTest()} disabled={status.runningTest}>
+            <UiButton size="sm" onClick={() => void handleRunTest()} disabled={status.runningTest}>
               {status.runningTest ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Play className="w-3.5 h-3.5" />
               )}
               Rodar autoteste
-            </ZincButton>
-            <ZincButton size="sm" variant="secondary" onClick={() => void handleCopyDiagnostics()}>
+            </UiButton>
+            <UiButton size="sm" variant="secondary" onClick={() => void handleCopyDiagnostics()}>
               <ClipboardCopy className="w-3.5 h-3.5" />
               Copiar diagnóstico do sistema
-            </ZincButton>
-            <ZincButton size="sm" variant="outline" onClick={() => setModalOpen(true)}>
+            </UiButton>
+            <UiButton size="sm" variant="outline" onClick={() => setModalOpen(true)}>
               Central de Erros ({openErrorCount})
-            </ZincButton>
+            </UiButton>
           </div>
 
           {status.lastSelfTest && (
@@ -253,10 +253,10 @@ export const BaseVerificationPanel: React.FC<{
             </button>
           </div>
         </div>
-      </ZincCard>
+      </UiCard>
 
       {/* Right: Paginated list of 49 created tables */}
-      <ZincCard className="p-4 flex flex-col justify-between gap-3">
+      <UiCard className="p-4 flex flex-col justify-between gap-3">
         <div className="flex items-center justify-between shrink-0">
           <div>
             <h2 className="text-[0.94rem] font-bold text-[#0E1A3B]">
@@ -288,14 +288,14 @@ export const BaseVerificationPanel: React.FC<{
         </div>
 
         <div className="pt-2 border-t border-[#F1F5FC] shrink-0">
-          <ZincPagination
+          <UiPagination
             page={tablePage}
             totalPages={totalPages}
             totalItems={APP_TABLES.length}
             onChange={setTablePage}
           />
         </div>
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };

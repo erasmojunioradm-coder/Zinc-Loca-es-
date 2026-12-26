@@ -12,13 +12,13 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincPagination,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiPagination,
+  UiSelect,
+  UiStatusTag,
 } from '../../shared/ui';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { STYLE_THEMES } from '../catalogo/defaults';
@@ -170,20 +170,20 @@ export const GalleryView: React.FC<{
               e.target.value = '';
             }}
           />
-          <ZincButton size="sm" variant="secondary" onClick={() => setAlbumModalOpen(true)}>
+          <UiButton size="sm" variant="secondary" onClick={() => setAlbumModalOpen(true)}>
             <FolderPlus className="w-3.5 h-3.5" />
             Novo álbum
-          </ZincButton>
-          <ZincButton size="sm" onClick={() => uploadRef.current?.click()}>
+          </UiButton>
+          <UiButton size="sm" onClick={() => uploadRef.current?.click()}>
             <UploadCloud className="w-3.5 h-3.5" />
             Enviar fotos
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       {/* Layout em 2 colunas: Álbuns | Grade de fotos */}
       <div className="flex-1 min-h-0 grid grid-cols-[15.5rem_1fr] gap-3 overflow-hidden">
-        <ZincCard className="p-3 flex flex-col gap-2 min-h-0 overflow-hidden">
+        <UiCard className="p-3 flex flex-col gap-2 min-h-0 overflow-hidden">
           <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082] px-1">
             Álbuns ({albums.length})
           </p>
@@ -201,7 +201,7 @@ export const GalleryView: React.FC<{
               }`}
             >
               <span>Todas as fotos</span>
-              <span className="text-[0.7rem] opacity-80 zinc-tabular">{photos.length}</span>
+              <span className="text-[0.7rem] opacity-80 ld-tabular">{photos.length}</span>
             </button>
 
             {albums.map((alb) => {
@@ -220,7 +220,7 @@ export const GalleryView: React.FC<{
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-[0.78rem] font-bold truncate">{alb.nome}</span>
-                    <span className="text-[0.68rem] opacity-75 zinc-tabular shrink-0">{count}</span>
+                    <span className="text-[0.68rem] opacity-75 ld-tabular shrink-0">{count}</span>
                   </div>
                   <div className="flex items-center justify-between mt-0.5 text-[0.66rem] text-[#526082]">
                     <span>{ALBUM_TYPE_LABELS[alb.tipo]}</span>
@@ -249,9 +249,9 @@ export const GalleryView: React.FC<{
               Excluir álbum
             </button>
           )}
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="flex flex-col min-h-0 overflow-hidden">
+        <UiCard className="flex flex-col min-h-0 overflow-hidden">
           {/* Filtros */}
           <div className="px-3.5 py-2.5 border-b border-[#DCE3F2] flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="relative w-64">
@@ -381,18 +381,18 @@ export const GalleryView: React.FC<{
           </div>
 
           <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
-            <ZincPagination
+            <UiPagination
               page={safePage}
               totalPages={totalPages}
               totalItems={filtered.length}
               onChange={setPage}
             />
           </div>
-        </ZincCard>
+        </UiCard>
       </div>
 
       {/* Modal: Novo álbum */}
-      <ZincModal
+      <UiModal
         open={albumModalOpen}
         onClose={() => setAlbumModalOpen(false)}
         title="Novo álbum de fotos"
@@ -400,27 +400,27 @@ export const GalleryView: React.FC<{
         maxWidthClass="max-w-[34rem]"
       >
         <form onSubmit={handleCreateAlbum} className="flex flex-col gap-3">
-          <ZincInput
+          <UiInput
             label="Nome do álbum *"
             placeholder="Ex.: Casamento Sofia & Rafael"
             value={albNome}
             onChange={(e) => setAlbNome(e.target.value)}
           />
           <div className="grid grid-cols-2 gap-3">
-            <ZincSelect
+            <UiSelect
               label="Tipo"
               value={albTipo}
               onChange={(e) => setAlbTipo(e.target.value as AlbumType)}
               options={Object.entries(ALBUM_TYPE_LABELS).map(([value, label]) => ({ value, label }))}
             />
-            <ZincSelect
+            <UiSelect
               label="Tema"
               value={albTema}
               onChange={(e) => setAlbTema(e.target.value)}
               options={STYLE_THEMES.map((t) => ({ value: t, label: t }))}
             />
           </div>
-          <ZincInput
+          <UiInput
             label="Cliente (opcional)"
             placeholder="Nome do cliente para referência"
             value={albCliente}
@@ -436,19 +436,19 @@ export const GalleryView: React.FC<{
             Cliente autorizou uso das imagens na vitrine e redes sociais
           </label>
           <div className="flex justify-end gap-2 pt-2">
-            <ZincButton variant="secondary" size="sm" onClick={() => setAlbumModalOpen(false)}>
+            <UiButton variant="secondary" size="sm" onClick={() => setAlbumModalOpen(false)}>
               Cancelar
-            </ZincButton>
-            <ZincButton type="submit" size="sm">
+            </UiButton>
+            <UiButton type="submit" size="sm">
               <Plus className="w-3.5 h-3.5" />
               Criar álbum
-            </ZincButton>
+            </UiButton>
           </div>
         </form>
-      </ZincModal>
+      </UiModal>
 
       {/* Modal: Detalhes / vínculos da foto */}
-      <ZincModal
+      <UiModal
         open={Boolean(editingPhoto)}
         onClose={() => setEditingPhoto(null)}
         title="Detalhes e vínculos da foto"
@@ -463,12 +463,12 @@ export const GalleryView: React.FC<{
                 alt={editingPhoto.legenda}
                 className="w-full h-48 rounded-xl object-cover border border-[#DCE3F2]"
               />
-              <ZincInput
+              <UiInput
                 label="Legenda"
                 value={editingPhoto.legenda}
                 onChange={(e) => setEditingPhoto({ ...editingPhoto, legenda: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Tags (separadas por vírgula)"
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
@@ -565,12 +565,12 @@ export const GalleryView: React.FC<{
               </div>
 
               <div className="mt-auto pt-2 flex justify-between items-center border-t border-[#F1F5FC]">
-                <ZincStatusTag
+                <UiStatusTag
                   label="Pasta de mídia (backup)"
                   bg="#E7F8EE"
                   color="#15803D"
                 />
-                <ZincButton
+                <UiButton
                   size="sm"
                   onClick={() => {
                     updatePhoto(editingPhoto.id, {
@@ -585,12 +585,12 @@ export const GalleryView: React.FC<{
                   }}
                 >
                   Salvar foto
-                </ZincButton>
+                </UiButton>
               </div>
             </div>
           </div>
         )}
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };

@@ -11,11 +11,11 @@ import {
   Zap,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincPagination,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiPagination,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
@@ -92,10 +92,10 @@ export const RentalsView: React.FC<{
           </div>
         </div>
 
-        <ZincButton
+        <UiButton
           size="sm"
           variant="gold"
-          className="zinc-no-print"
+          className="ld-no-print"
           onClick={() => {
             setQuickCounter(true);
             setActiveTab('Nova locação');
@@ -103,11 +103,11 @@ export const RentalsView: React.FC<{
         >
           <Zap className="w-3.5 h-3.5" />
           Locação rápida balcão
-        </ZincButton>
+        </UiButton>
       </div>
 
-      <div className="shrink-0 zinc-no-print">
-        <ZincTabs
+      <div className="shrink-0 ld-no-print">
+        <UiTabs
           tabs={RENTAL_TABS}
           activeTab={activeTab}
           onChange={(t) => {
@@ -135,7 +135,7 @@ export const RentalsView: React.FC<{
       )}
 
       {(activeTab === 'Em andamento' || activeTab === 'Na rua' || activeTab === 'Histórico') && (
-        <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -163,7 +163,7 @@ export const RentalsView: React.FC<{
                           {r.contratoAssinado ? '· Assinado ✓' : '· Sem assinatura'}
                         </p>
                       </td>
-                      <td className="py-2.5 px-2 text-[0.73rem] zinc-tabular text-[#2E3D66]">
+                      <td className="py-2.5 px-2 text-[0.73rem] ld-tabular text-[#2E3D66]">
                         <p>
                           {r.dataRetirada.split('-').reverse().join('/')} →{' '}
                           {r.dataDevolucaoPrevista.split('-').reverse().join('/')}
@@ -189,19 +189,19 @@ export const RentalsView: React.FC<{
                           );
                         })()}
                       </td>
-                      <td className="py-2.5 px-2 text-right zinc-tabular">
+                      <td className="py-2.5 px-2 text-right ld-tabular">
                         <p className="font-bold text-[#0E1A3B]">{formatBRL(r.totalCents)}</p>
                         <p className="text-[0.68rem] text-[#526082]">Saldo: {formatBRL(r.saldoCents)}</p>
                       </td>
                       <td className="py-2.5 px-2 text-center">
-                        <ZincStatusTag label={st.label} bg={st.bg} color={st.color} />
+                        <UiStatusTag label={st.label} bg={st.bg} color={st.color} />
                       </td>
                       <td className="py-2.5 px-2 text-center">
-                        <ZincStatusTag label={pg.label} bg={pg.bg} color={pg.color} />
+                        <UiStatusTag label={pg.label} bg={pg.bg} color={pg.color} />
                       </td>
                       <td className="py-2.5 px-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          <ZincButton
+                          <UiButton
                             size="sm"
                             variant="secondary"
                             onClick={() => setContractTarget(r)}
@@ -218,15 +218,15 @@ export const RentalsView: React.FC<{
                               );
                             })()}
                             Contrato
-                          </ZincButton>
+                          </UiButton>
                           {r.saldoCents > 0 && r.status !== 'cancelada' && (
-                            <ZincButton size="sm" variant="secondary" onClick={() => setPayTarget(r)}>
+                            <UiButton size="sm" variant="secondary" onClick={() => setPayTarget(r)}>
                               <CreditCard className="w-3.5 h-3.5" />
                               Receber
-                            </ZincButton>
+                            </UiButton>
                           )}
                           {['aguardando_sinal', 'confirmada', 'em_separacao', 'pronta'].includes(r.status) && (
-                            <ZincButton
+                            <UiButton
                               size="sm"
                               onClick={() => {
                                 setOpTarget(r);
@@ -235,10 +235,10 @@ export const RentalsView: React.FC<{
                             >
                               <PackageCheck className="w-3.5 h-3.5" />
                               Saída
-                            </ZincButton>
+                            </UiButton>
                           )}
                           {['na_rua', 'em_evento', 'aguardando_devolucao'].includes(r.status) && (
-                            <ZincButton
+                            <UiButton
                               size="sm"
                               variant="gold"
                               onClick={() => {
@@ -248,7 +248,7 @@ export const RentalsView: React.FC<{
                             >
                               <ClipboardCheck className="w-3.5 h-3.5" />
                               Devolver
-                            </ZincButton>
+                            </UiButton>
                           )}
                           {CANCELABLE_RENTAL_STATUSES.includes(r.status) && (
                             <button
@@ -297,14 +297,14 @@ export const RentalsView: React.FC<{
             </table>
           </div>
           <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
-            <ZincPagination
+            <UiPagination
               page={safePage}
               totalPages={totalPages}
               totalItems={list.length}
               onChange={setPage}
             />
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {payTarget && (

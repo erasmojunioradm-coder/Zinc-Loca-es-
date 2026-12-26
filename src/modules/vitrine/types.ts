@@ -50,7 +50,7 @@ export interface VitrineConfig {
   faqs: VitrineFaqItem[];
   linkTreeButtons: VitrineLinkItem[];
   publishMethod: PublishMethod;
-  githubVitrineRepo: string; // Ex.: usuario/zinc-vitrine (separado do sistema)
+  githubVitrineRepo: string; // Ex.: usuario/minha-vitrine (separado do sistema)
   autoRepublish: boolean;
   publishedUrl: string;
   customDomain: string;

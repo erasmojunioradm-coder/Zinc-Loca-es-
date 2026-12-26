@@ -88,7 +88,7 @@ export function assertDateInOpenMonth(
 
 export interface AccountChartEntry {
   id: string;
-  zincCategory: string;
+  appCategory: string;
   kind: 'receita' | 'despesa';
   accountCode: string;
   accountName: string;
@@ -132,17 +132,17 @@ interface PersistedAccountantState {
 }
 
 export const DEFAULT_CHART_OF_ACCOUNTS: AccountChartEntry[] = [
-  { id: 'coa-rec-loc', zincCategory: 'Locação', kind: 'receita', accountCode: '3.1.01', accountName: 'Receita de Locação de Móveis e Decoração' },
-  { id: 'coa-rec-pdv', zincCategory: 'PDV', kind: 'receita', accountCode: '3.1.02', accountName: 'Receita de Vendas Avulsas (PDV)' },
-  { id: 'coa-rec-out', zincCategory: 'Outros', kind: 'receita', accountCode: '3.1.09', accountName: 'Outras Receitas Operacionais' },
-  { id: 'coa-des-for', zincCategory: 'Fornecedores', kind: 'despesa', accountCode: '4.1.01', accountName: 'Fornecedores e Terceirizados de Eventos' },
-  { id: 'coa-des-rep', zincCategory: 'Reposição', kind: 'despesa', accountCode: '4.1.02', accountName: 'Compras e Reposição de Acervo' },
-  { id: 'coa-des-man', zincCategory: 'Manutenção', kind: 'despesa', accountCode: '4.1.03', accountName: 'Manutenção, Lavanderia e Reparos' },
-  { id: 'coa-des-com', zincCategory: 'Combustível', kind: 'despesa', accountCode: '4.1.04', accountName: 'Logística, Frete e Combustível' },
-  { id: 'coa-des-alu', zincCategory: 'Aluguel', kind: 'despesa', accountCode: '4.2.01', accountName: 'Aluguel de Galpão e Ocupação' },
-  { id: 'coa-des-sal', zincCategory: 'Salários', kind: 'despesa', accountCode: '4.2.02', accountName: 'Folha de Pagamento, Diárias e Comissões' },
-  { id: 'coa-des-imp', zincCategory: 'Impostos', kind: 'despesa', accountCode: '4.3.01', accountName: 'Tributos e Guias Fiscais' },
-  { id: 'coa-des-out', zincCategory: 'Outros', kind: 'despesa', accountCode: '4.9.01', accountName: 'Outras Despesas Administrativas' },
+  { id: 'coa-rec-loc', appCategory: 'Locação', kind: 'receita', accountCode: '3.1.01', accountName: 'Receita de Locação de Móveis e Decoração' },
+  { id: 'coa-rec-pdv', appCategory: 'PDV', kind: 'receita', accountCode: '3.1.02', accountName: 'Receita de Vendas Avulsas (PDV)' },
+  { id: 'coa-rec-out', appCategory: 'Outros', kind: 'receita', accountCode: '3.1.09', accountName: 'Outras Receitas Operacionais' },
+  { id: 'coa-des-for', appCategory: 'Fornecedores', kind: 'despesa', accountCode: '4.1.01', accountName: 'Fornecedores e Terceirizados de Eventos' },
+  { id: 'coa-des-rep', appCategory: 'Reposição', kind: 'despesa', accountCode: '4.1.02', accountName: 'Compras e Reposição de Acervo' },
+  { id: 'coa-des-man', appCategory: 'Manutenção', kind: 'despesa', accountCode: '4.1.03', accountName: 'Manutenção, Lavanderia e Reparos' },
+  { id: 'coa-des-com', appCategory: 'Combustível', kind: 'despesa', accountCode: '4.1.04', accountName: 'Logística, Frete e Combustível' },
+  { id: 'coa-des-alu', appCategory: 'Aluguel', kind: 'despesa', accountCode: '4.2.01', accountName: 'Aluguel de Galpão e Ocupação' },
+  { id: 'coa-des-sal', appCategory: 'Salários', kind: 'despesa', accountCode: '4.2.02', accountName: 'Folha de Pagamento, Diárias e Comissões' },
+  { id: 'coa-des-imp', appCategory: 'Impostos', kind: 'despesa', accountCode: '4.3.01', accountName: 'Tributos e Guias Fiscais' },
+  { id: 'coa-des-out', appCategory: 'Outros', kind: 'despesa', accountCode: '4.9.01', accountName: 'Outras Despesas Administrativas' },
 ];
 
 function canUseStorage(): boolean {
@@ -249,7 +249,7 @@ export const useAccountantStore = create<AccountantStoreState>((set, get) => ({
       if (!category || /categoria|zinc/i.test(category)) continue;
 
       const idx = current.findIndex(
-        (e) => e.zincCategory.toLowerCase() === category.toLowerCase()
+        (e) => e.appCategory.toLowerCase() === category.toLowerCase()
       );
       if (idx >= 0) {
         current[idx] = {

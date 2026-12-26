@@ -8,7 +8,7 @@ import {
   getProductCopyright,
   resolveCompanyDisplayName,
 } from '../src/config/brand.config';
-import { ZincLogo } from '../src/components/brand/ZincLogo';
+import { BrandLogo } from '../src/components/brand/BrandLogo';
 import { DEFAULT_COMPANY_INFO, DEFAULT_RENTAL_RULES } from '../src/modules/acesso/defaults';
 import { LoginOverlay } from '../src/modules/acesso/LoginOverlay';
 import { buildClientEventPortalHtml } from '../src/modules/checklists/checklistEngine';
@@ -85,10 +85,10 @@ describe('Central de marca (src/config/brand.config.ts)', () => {
   });
 
   it('renderiza a logo provisória LD nos temas claro e escuro e aceita customImageUrl', () => {
-    const lightHtml = renderToStaticMarkup(React.createElement(ZincLogo, { theme: 'light' }));
-    const darkHtml = renderToStaticMarkup(React.createElement(ZincLogo, { theme: 'dark', compact: true }));
+    const lightHtml = renderToStaticMarkup(React.createElement(BrandLogo, { theme: 'light' }));
+    const darkHtml = renderToStaticMarkup(React.createElement(BrandLogo, { theme: 'dark', compact: true }));
     const customHtml = renderToStaticMarkup(
-      React.createElement(ZincLogo, {
+      React.createElement(BrandLogo, {
         theme: 'light',
         customImageUrl: 'data:image/png;base64,iVBORw0KGgo=',
       })

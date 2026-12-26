@@ -18,13 +18,13 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { addDaysLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
@@ -306,7 +306,7 @@ export const WhatsAppView: React.FC<{
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-[1.2rem] font-bold text-[#0E1A3B]">Central de WhatsApp</h1>
-              <ZincStatusTag
+              <UiStatusTag
                 label={
                   providerMode === 'official_api'
                     ? serverStatus.configured
@@ -336,24 +336,24 @@ export const WhatsAppView: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <ZincButton
+          <UiButton
             size="sm"
             variant="secondary"
             onClick={() => void copyText(buildTeamDailyScript(), 'Roteiro do dia copiado para o grupo da equipe!')}
           >
             <Copy className="w-3.5 h-3.5" />
             Roteiro do dia (equipe)
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       <div className="shrink-0">
-        <ZincTabs tabs={WA_TABS} activeTab={tab} onChange={setTab} />
+        <UiTabs tabs={WA_TABS} activeTab={tab} onChange={setTab} />
       </div>
 
       {/* HOJE */}
       {tab === 'Hoje' && (
-        <ZincCard className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
+        <UiCard className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
           {queue.length === 0 ? (
             <div className="p-8 text-center text-[0.82rem] text-[#526082]">
               Nenhum atendimento pendente na fila de hoje.
@@ -367,13 +367,13 @@ export const WhatsAppView: React.FC<{
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-bold text-[0.84rem] text-[#0E1A3B]">{item.clienteNome}</p>
-                      <ZincStatusTag
+                      <UiStatusTag
                         label={item.motivo}
                         bg={item.categoria === 'atraso' ? '#FEE2E2' : '#E8EEFC'}
                         color={item.categoria === 'atraso' ? '#B91C1C' : '#163BB8'}
                       />
                       {item.doNotDisturb && (
-                        <ZincStatusTag
+                        <UiStatusTag
                           label="LGPD: Não perturbe"
                           bg="#FEE2E2"
                           color="#B91C1C"
@@ -383,7 +383,7 @@ export const WhatsAppView: React.FC<{
                     <p className="text-[0.75rem] text-[#2E3D66] mt-1">{item.mensagem}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <ZincStatusTag
+                    <UiStatusTag
                       label={item.status}
                       bg={item.status === 'pendente' ? '#FEF3C7' : '#E7F8EE'}
                       color={item.status === 'pendente' ? '#B45309' : '#15803D'}
@@ -401,7 +401,7 @@ export const WhatsAppView: React.FC<{
                       LGPD
                     </button>
                     {providerMode === 'official_api' && (
-                      <ZincButton
+                      <UiButton
                         size="sm"
                         variant="gold"
                         disabled={isSending}
@@ -409,7 +409,7 @@ export const WhatsAppView: React.FC<{
                       >
                         <Zap className="w-3.5 h-3.5" />
                         {isSending ? 'Enviando...' : 'Disparar API'}
-                      </ZincButton>
+                      </UiButton>
                     )}
                     <a
                       href={url}
@@ -425,7 +425,7 @@ export const WhatsAppView: React.FC<{
                       <Send className="w-3.5 h-3.5" />
                       Abrir WhatsApp
                     </a>
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="secondary"
                       onClick={() => {
@@ -434,18 +434,18 @@ export const WhatsAppView: React.FC<{
                       }}
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 </div>
               );
             })
           )}
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* CAIXA DE ENTRADA (WEBHOOK ETAPA B) */}
       {tab === 'Caixa de entrada' && (
-        <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
+        <UiCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
           <div className="flex items-center justify-between gap-3 shrink-0 flex-wrap">
             <div>
               <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
@@ -456,12 +456,12 @@ export const WhatsAppView: React.FC<{
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <ZincStatusTag
+              <UiStatusTag
                 label={serverStatus.webhookConfigured ? 'Webhook ativo (.env)' : 'Webhook em espera (.env)'}
                 bg={serverStatus.webhookConfigured ? '#E7F8EE' : '#FEF3C7'}
                 color={serverStatus.webhookConfigured ? '#15803D' : '#92400E'}
               />
-              <ZincButton
+              <UiButton
                 size="sm"
                 variant="secondary"
                 disabled={syncingInbox}
@@ -493,7 +493,7 @@ export const WhatsAppView: React.FC<{
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncingInbox ? 'animate-spin' : ''}`} />
                 Sincronizar mensagens
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
 
@@ -524,10 +524,10 @@ export const WhatsAppView: React.FC<{
                             {msg.fromPhone} · {msg.timestampIso.slice(0, 16).replace('T', ' ')}
                           </span>
                           {!msg.read && (
-                            <ZincStatusTag label="Nova" bg="#E8EEFC" color="#163BB8" />
+                            <UiStatusTag label="Nova" bg="#E8EEFC" color="#163BB8" />
                           )}
                           {msg.replied && (
-                            <ZincStatusTag label="Respondida" bg="#E7F8EE" color="#15803D" />
+                            <UiStatusTag label="Respondida" bg="#E7F8EE" color="#15803D" />
                           )}
                         </div>
                         <p className="text-[0.8rem] text-[#1E293B] mt-1">{msg.text}</p>
@@ -540,12 +540,12 @@ export const WhatsAppView: React.FC<{
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         {!msg.read && (
-                          <ZincButton size="sm" variant="secondary" onClick={() => markInboxRead(msg.id)}>
+                          <UiButton size="sm" variant="secondary" onClick={() => markInboxRead(msg.id)}>
                             Marcar lida
-                          </ZincButton>
+                          </UiButton>
                         )}
                         {!msg.linkedLeadId ? (
-                          <ZincButton
+                          <UiButton
                             size="sm"
                             variant="gold"
                             onClick={() => {
@@ -557,9 +557,9 @@ export const WhatsAppView: React.FC<{
                           >
                             <UserPlus className="w-3.5 h-3.5" />
                             Criar lead no Funil
-                          </ZincButton>
+                          </UiButton>
                         ) : (
-                          <ZincStatusTag label="No Funil" bg="#E8EEFC" color="#163BB8" />
+                          <UiStatusTag label="No Funil" bg="#E8EEFC" color="#163BB8" />
                         )}
                       </div>
                     </div>
@@ -572,7 +572,7 @@ export const WhatsAppView: React.FC<{
                         placeholder="Responder rapidamente para este cliente..."
                         className="flex-1 rounded-lg border border-[#CED8EC] bg-[#F8FAFF] px-3 py-1.5 text-[0.76rem] text-[#0E1A3B] focus:bg-white focus:border-[#163BB8] focus:outline-none"
                       />
-                      <ZincButton
+                      <UiButton
                         size="sm"
                         variant="primary"
                         onClick={() => {
@@ -592,14 +592,14 @@ export const WhatsAppView: React.FC<{
                       >
                         <Send className="w-3.5 h-3.5" />
                         Responder
-                      </ZincButton>
+                      </UiButton>
                     </div>
                   </div>
                 );
               })
             )}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* FUNIL KANBAN */}
@@ -608,7 +608,7 @@ export const WhatsAppView: React.FC<{
           {FUNNEL_COLS.map((col) => {
             const cards = funnel.filter((c) => c.stage === col.id);
             return (
-              <ZincCard key={col.id} className="p-2 flex flex-col gap-2 min-h-0 overflow-hidden bg-[#F5F8FE]">
+              <UiCard key={col.id} className="p-2 flex flex-col gap-2 min-h-0 overflow-hidden bg-[#F5F8FE]">
                 <div className="flex items-center justify-between px-1 shrink-0">
                   <p className="text-[0.68rem] font-bold uppercase text-[#2E3D66] truncate">{col.label}</p>
                   <span className="text-[0.66rem] font-bold text-[#163BB8]">{cards.length}</span>
@@ -618,7 +618,7 @@ export const WhatsAppView: React.FC<{
                     <div key={card.id} className="rounded-xl bg-white border border-[#DCE3F2] p-2.5 text-[0.7rem] space-y-1 shadow-xs">
                       <p className="font-bold text-[#0E1A3B] leading-tight">{card.contatoNome}</p>
                       <p className="text-[#526082]">{card.eventoTipo} · {card.origem}</p>
-                      <p className="font-bold text-[#163BB8] zinc-tabular">{formatBRL(card.valorEstimadoCents)}</p>
+                      <p className="font-bold text-[#163BB8] ld-tabular">{formatBRL(card.valorEstimadoCents)}</p>
                       <div className="flex flex-wrap gap-1 pt-1">
                         {card.stage !== 'fechado' && card.stage !== 'perdido' && (
                           <button
@@ -642,7 +642,7 @@ export const WhatsAppView: React.FC<{
                     </div>
                   ))}
                 </div>
-              </ZincCard>
+              </UiCard>
             );
           })}
         </div>
@@ -651,12 +651,12 @@ export const WhatsAppView: React.FC<{
       {/* CONVERSAS */}
       {tab === 'Conversas' && (
         <div className="flex-1 min-h-0 grid grid-cols-[20rem_1fr] gap-3">
-          <ZincCard className="p-4 flex flex-col gap-2.5">
+          <UiCard className="p-4 flex flex-col gap-2.5">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Registrar anotação</h3>
-            <ZincInput label="Cliente" value={noteClient} onChange={(e) => setNoteClient(e.target.value)} />
-            <ZincInput label="Resumo da conversa" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
-            <ZincInput label="Próximo passo" value={noteNext} onChange={(e) => setNoteNext(e.target.value)} />
-            <ZincButton
+            <UiInput label="Cliente" value={noteClient} onChange={(e) => setNoteClient(e.target.value)} />
+            <UiInput label="Resumo da conversa" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
+            <UiInput label="Próximo passo" value={noteNext} onChange={(e) => setNoteNext(e.target.value)} />
+            <UiButton
               size="sm"
               variant="gold"
               onClick={() => {
@@ -669,9 +669,9 @@ export const WhatsAppView: React.FC<{
               }}
             >
               Salvar registro
-            </ZincButton>
-          </ZincCard>
-          <ZincCard className="p-4 divide-y divide-[#F1F5FC] min-h-0 overflow-auto">
+            </UiButton>
+          </UiCard>
+          <UiCard className="p-4 divide-y divide-[#F1F5FC] min-h-0 overflow-auto">
             {notes.map((n) => (
               <div key={n.id} className="py-2.5 text-[0.78rem]">
                 <p className="font-bold text-[#0E1A3B]">{n.clienteNome} <span className="text-[0.68rem] text-[#7C88A8]">· {n.dataHora}</span></p>
@@ -679,23 +679,23 @@ export const WhatsAppView: React.FC<{
                 <p className="text-[0.7rem] text-[#163BB8] font-medium">Próximo passo: {n.proximoPasso}</p>
               </div>
             ))}
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {/* MODELOS */}
       {tab === 'Modelos' && (
-        <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
+        <UiCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Modelos, templates Meta e respostas rápidas</h3>
-            <ZincButton
+            <UiButton
               size="sm"
               variant="gold"
               onClick={() => void copyText(exportQuickRepliesText(), 'Lista de respostas rápidas copiada para colar no WhatsApp Business!')}
             >
               <Copy className="w-3.5 h-3.5" />
               Exportar respostas rápidas
-            </ZincButton>
+            </UiButton>
           </div>
           <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 overflow-auto">
             {templates.map((t) => {
@@ -704,27 +704,27 @@ export const WhatsAppView: React.FC<{
                 <div key={t.id} className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 text-[0.76rem] flex flex-col justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <ZincStatusTag label={t.categoria} bg="#E8EEFC" color="#163BB8" />
+                      <UiStatusTag label={t.categoria} bg="#E8EEFC" color="#163BB8" />
                       {t.templateName && (
-                        <ZincStatusTag label={`Meta: ${t.templateName}`} bg="#E7F8EE" color="#15803D" />
+                        <UiStatusTag label={`Meta: ${t.templateName}`} bg="#E7F8EE" color="#15803D" />
                       )}
                     </div>
                     <p className="font-bold text-[#0E1A3B] mt-1">{t.titulo}</p>
                     <p className="text-[#2E3D66] mt-1">{resolvedContent}</p>
                   </div>
-                  <ZincButton size="sm" variant="secondary" onClick={() => void copyText(resolvedContent, `Modelo "${t.titulo}" copiado!`)}>
+                  <UiButton size="sm" variant="secondary" onClick={() => void copyText(resolvedContent, `Modelo "${t.titulo}" copiado!`)}>
                     Copiar modelo
-                  </ZincButton>
+                  </UiButton>
                 </div>
               );
             })}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* AUTOMAÇÕES */}
       {tab === 'Automações' && (
-        <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-auto">
+        <UiCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-auto">
           <div className="rounded-xl bg-[#E8EEFC] p-3 text-[0.74rem] text-[#0D2578] flex items-center justify-between">
             <span><strong>Proteções ativas:</strong> horário permitido {quietHoursEnd} às {quietHoursStart} · limite {dailyLimit}/dia · respeita &quot;não perturbe&quot; (LGPD).</span>
             <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -743,12 +743,12 @@ export const WhatsAppView: React.FC<{
               />
             </div>
           ))}
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* DISPAROS (HISTÓRICO & LOGS) */}
       {tab === 'Disparos' && (
-        <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
+        <UiCard className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
             <div>
               <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Registro de disparos e bloqueios de proteção</h3>
@@ -757,7 +757,7 @@ export const WhatsAppView: React.FC<{
               </p>
             </div>
             {dispatchLogs.length > 0 && (
-              <ZincButton
+              <UiButton
                 size="sm"
                 variant="secondary"
                 onClick={() => {
@@ -767,7 +767,7 @@ export const WhatsAppView: React.FC<{
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Limpar histórico
-              </ZincButton>
+              </UiButton>
             )}
           </div>
           <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
@@ -791,7 +791,7 @@ export const WhatsAppView: React.FC<{
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-[#0E1A3B]">{log.clienteNome}</span>
                         <span className="text-[0.68rem] text-[#7C88A8]">{log.telefone} · {log.timestamp}</span>
-                        <ZincStatusTag label={badge.label} bg={badge.bg} color={badge.color} />
+                        <UiStatusTag label={badge.label} bg={badge.bg} color={badge.color} />
                       </div>
                       <p className="text-[#2E3D66] truncate mt-0.5">{log.detail}</p>
                     </div>
@@ -800,13 +800,13 @@ export const WhatsAppView: React.FC<{
               })
             )}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* CONFIGURAÇÃO */}
       {tab === 'Configuração' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 overflow-auto">
-          <ZincCard className="p-4 space-y-3 text-[0.78rem]">
+          <UiCard className="p-4 space-y-3 text-[0.78rem]">
             <h3 className="text-[0.95rem] font-bold text-[#0E1A3B]">Modo de envio e API Oficial (Meta Cloud)</h3>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -839,12 +839,12 @@ export const WhatsAppView: React.FC<{
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="font-bold text-[#0E1A3B]">Status no servidor (/api/whatsapp/status)</span>
                 <div className="flex items-center gap-1.5">
-                  <ZincStatusTag
+                  <UiStatusTag
                     label={serverStatus.configured ? 'Envio configurado' : 'Envio em espera (.env)'}
                     bg={serverStatus.configured ? '#E7F8EE' : '#FEF3C7'}
                     color={serverStatus.configured ? '#15803D' : '#92400E'}
                   />
-                  <ZincStatusTag
+                  <UiStatusTag
                     label={serverStatus.webhookConfigured ? 'Webhook ativo' : 'Webhook em espera'}
                     bg={serverStatus.webhookConfigured ? '#E7F8EE' : '#FEF3C7'}
                     color={serverStatus.webhookConfigured ? '#15803D' : '#92400E'}
@@ -859,30 +859,30 @@ export const WhatsAppView: React.FC<{
                 Por segurança, tokens e credenciais da Meta (<code>WHATSAPP_PHONE_NUMBER_ID</code>, <code>WHATSAPP_ACCESS_TOKEN</code>, <code>WHATSAPP_WEBHOOK_VERIFY_TOKEN</code> e <code>WHATSAPP_APP_SECRET</code>) ficam apenas nas variáveis de ambiente do servidor. Veja o passo a passo em <code>docs/COMO_LIGAR_WHATSAPP_API.md</code>.
               </p>
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-4 space-y-3 text-[0.78rem]">
+          <UiCard className="p-4 space-y-3 text-[0.78rem]">
             <h3 className="text-[0.95rem] font-bold text-[#0E1A3B]">Regras de horário, limite e guia</h3>
             <div className="grid grid-cols-2 gap-2.5">
-              <ZincInput
+              <UiInput
                 label="Início do silêncio (LGPD)"
                 value={quietHoursStart}
                 onChange={(e) => updateSettings({ quietHoursStart: e.target.value })}
                 placeholder="21:00"
               />
-              <ZincInput
+              <UiInput
                 label="Fim do silêncio"
                 value={quietHoursEnd}
                 onChange={(e) => updateSettings({ quietHoursEnd: e.target.value })}
                 placeholder="08:00"
               />
-              <ZincInput
+              <UiInput
                 label="Limite diário de envios"
                 type="number"
                 value={String(dailyLimit)}
                 onChange={(e) => updateSettings({ dailyLimit: Number(e.target.value) || 80 })}
               />
-              <ZincInput
+              <UiInput
                 label="WhatsApp da loja"
                 value={businessPhone}
                 onChange={(e) => updateSettings({ businessPhone: e.target.value })}
@@ -896,13 +896,13 @@ export const WhatsAppView: React.FC<{
               <p>• Use as etiquetas iguais às colunas do funil: Novo contato, Orçamento enviado, Negociação, Fechado.</p>
               <p>• Em modo API Oficial, os modelos com slug <code>locadecora_*</code> podem ser aprovados no Gerenciador da Meta.</p>
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {/* O QUE POSSO / NÃO POSSO */}
       {tab === 'O que posso/não posso' && (
-        <ZincCard className="flex-1 min-h-0 p-5 grid grid-cols-2 gap-4 text-[0.78rem] overflow-auto">
+        <UiCard className="flex-1 min-h-0 p-5 grid grid-cols-2 gap-4 text-[0.78rem] overflow-auto">
           <div className="rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] p-4 space-y-1.5">
             <h4 className="font-bold text-[#15803D] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
@@ -926,10 +926,10 @@ export const WhatsAppView: React.FC<{
               Arquitetura desacoplada pela interface <code>ProvedorWhatsApp</code>.
             </p>
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
-      <ZincModal
+      <UiModal
         open={Boolean(convertCard)}
         title="Converter lead do funil em locação"
         subtitle={convertCard ? `${convertCard.contatoNome} · ${convertCard.eventoTipo}` : undefined}
@@ -940,7 +940,7 @@ export const WhatsAppView: React.FC<{
           <div className="space-y-3 text-[0.78rem]">
             <div className="flex items-end gap-2">
               <div className="flex-1">
-                <ZincSelect
+                <UiSelect
                   label="Cliente cadastrado (obrigatório)"
                   value={convClienteId}
                   onChange={(e) => setConvClienteId(e.target.value)}
@@ -953,19 +953,19 @@ export const WhatsAppView: React.FC<{
                   ]}
                 />
               </div>
-              <ZincButton size="sm" variant="gold" onClick={() => setQuickCliOpen(true)}>
+              <UiButton size="sm" variant="gold" onClick={() => setQuickCliOpen(true)}>
                 <Zap className="w-3.5 h-3.5" />
                 Cadastrar rápido
-              </ZincButton>
+              </UiButton>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
-              <ZincInput label="Retirada" type="date" value={convRetirada} onChange={(e) => setConvRetirada(e.target.value)} />
-              <ZincInput label="Evento" type="date" value={convEvento} onChange={(e) => setConvEvento(e.target.value)} />
-              <ZincInput label="Devolução" type="date" value={convDevolucao} onChange={(e) => setConvDevolucao(e.target.value)} />
+              <UiInput label="Retirada" type="date" value={convRetirada} onChange={(e) => setConvRetirada(e.target.value)} />
+              <UiInput label="Evento" type="date" value={convEvento} onChange={(e) => setConvEvento(e.target.value)} />
+              <UiInput label="Devolução" type="date" value={convDevolucao} onChange={(e) => setConvDevolucao(e.target.value)} />
             </div>
 
-            <ZincInput
+            <UiInput
               label="Local do evento"
               value={convLocal}
               onChange={(e) => setConvLocal(e.target.value)}
@@ -993,7 +993,7 @@ export const WhatsAppView: React.FC<{
                   onChange={(e) => setPickerQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
                   className="w-16 text-center rounded-lg border border-[#CED8EC] bg-white px-2 py-1.5 text-[0.76rem]"
                 />
-                <ZincButton
+                <UiButton
                   size="sm"
                   variant="secondary"
                   onClick={() => {
@@ -1019,7 +1019,7 @@ export const WhatsAppView: React.FC<{
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Adicionar
-                </ZincButton>
+                </UiButton>
               </div>
 
               {convItens.length === 0 ? (
@@ -1034,7 +1034,7 @@ export const WhatsAppView: React.FC<{
                           {item.quantidade}× {prod?.nome ?? item.productId}
                         </span>
                         <div className="flex items-center gap-3">
-                          <span className="zinc-tabular text-[#2E3D66]">
+                          <span className="ld-tabular text-[#2E3D66]">
                             {formatBRL((prod?.valorLocacaoCents ?? 0) * item.quantidade)}
                           </span>
                           <button
@@ -1088,10 +1088,10 @@ export const WhatsAppView: React.FC<{
             )}
 
             <div className="flex justify-end gap-2 pt-2">
-              <ZincButton variant="secondary" size="sm" onClick={() => setConvertCard(null)}>
+              <UiButton variant="secondary" size="sm" onClick={() => setConvertCard(null)}>
                 Cancelar
-              </ZincButton>
-              <ZincButton
+              </UiButton>
+              <UiButton
                 variant="gold"
                 size="sm"
                 disabled={
@@ -1120,11 +1120,11 @@ export const WhatsAppView: React.FC<{
                 }}
               >
                 Confirmar conversão
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
         )}
-      </ZincModal>
+      </UiModal>
 
       <QuickCustomerModal
         open={quickCliOpen}

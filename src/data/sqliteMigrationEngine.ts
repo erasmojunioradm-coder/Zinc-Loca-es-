@@ -11,9 +11,9 @@ import {
   countModuleRecords,
   extractRelationalBatchesForModule,
   sha256HexFast,
-  ZINC_MIGRATABLE_KEYS,
+  APP_MIGRATABLE_KEYS,
 } from './relationalExtractor';
-import type { ModuleSnapshotRecord, ZincRepository } from './types';
+import type { ModuleSnapshotRecord, AppRepository } from './types';
 
 export const SQLITE_MIGRATION_RECEIPT_KEY = STORAGE_KEYS.sqliteMigration;
 
@@ -273,7 +273,7 @@ function collectLegacyLocalStorageEntries(): Map<string, string> {
   const entries = new Map<string, string>();
   if (!canUseLocalStorage()) return entries;
 
-  for (const key of ZINC_MIGRATABLE_KEYS) {
+  for (const key of APP_MIGRATABLE_KEYS) {
     try {
       const raw = globalThis.localStorage.getItem(key);
       if (raw !== null && raw.trim().length > 0) {
@@ -286,7 +286,7 @@ function collectLegacyLocalStorageEntries(): Map<string, string> {
   return entries;
 }
 
-export function createDatabaseWriter(repo: ZincRepository): (key: string, serializedJson: string) => Promise<void> {
+export function createDatabaseWriter(repo: AppRepository): (key: string, serializedJson: string) => Promise<void> {
   return async (key: string, serializedJson: string) => {
     let parsed: unknown = null;
     try {
@@ -328,7 +328,7 @@ function snapshotsToMap(snapshots: ModuleSnapshotRecord[]): Map<string, string> 
  * 5) Em sucesso, ativa o runtime de banco, limpa as chaves antigas de `localStorage` e rehidrata as stores.
  */
 export async function runSafeLocalStorageToDatabaseMigration(
-  repo: ZincRepository,
+  repo: AppRepository,
   options?: SafeMigrationOptions
 ): Promise<SafeMigrationResult> {
   await repo.init();
@@ -420,7 +420,7 @@ export async function runSafeLocalStorageToDatabaseMigration(
   let skippedUnchangedKeys = 0;
 
   try {
-    for (const key of ZINC_MIGRATABLE_KEYS) {
+    for (const key of APP_MIGRATABLE_KEYS) {
       const raw = legacyEntries.get(key);
       if (raw === undefined) continue;
 

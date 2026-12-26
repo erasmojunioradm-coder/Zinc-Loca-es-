@@ -71,7 +71,7 @@ export const VitrinePreviewFrame: React.FC<{
   const baseUrl = (
     snapshot.config.customDomain ||
     snapshot.config.publishedUrl ||
-    'https://zinc-vitrine.pages.dev'
+    'https://sua-vitrine.example'
   ).replace(/\/$/, '');
 
   const currentPath = useMemo(() => {

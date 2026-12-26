@@ -107,8 +107,8 @@ export function guessMimeTypeFromFileName(fileName: string): string {
 function hasElectronAttachmentBridge(): boolean {
   return (
     typeof window !== 'undefined' &&
-    typeof window.zincDesktop?.saveSignedContractAttachment === 'function' &&
-    typeof window.zincDesktop?.readSignedContractAttachment === 'function'
+    typeof window.ldDesktop?.saveSignedContractAttachment === 'function' &&
+    typeof window.ldDesktop?.readSignedContractAttachment === 'function'
   );
 }
 
@@ -222,7 +222,7 @@ export async function saveSignedAttachment(input: {
   };
 
   if (hasElectronAttachmentBridge()) {
-    const res = await window.zincDesktop!.saveSignedContractAttachment!({
+    const res = await window.ldDesktop!.saveSignedContractAttachment!({
       storageKey: safeKey,
       fileName: entry.fileName,
       mimeType,
@@ -279,7 +279,7 @@ export async function readSignedAttachment(
   if (!safeKey) return { ok: false, error: 'Identificador de anexo inválido.' };
 
   if (hasElectronAttachmentBridge()) {
-    const res = await window.zincDesktop!.readSignedContractAttachment!({ storageKey: safeKey });
+    const res = await window.ldDesktop!.readSignedContractAttachment!({ storageKey: safeKey });
     if (!res.ok || !res.contentBase64) {
       return { ok: false, error: res.error || 'Arquivo assinado não encontrado no disco.' };
     }
@@ -318,8 +318,8 @@ export async function readSignedAttachment(
 }
 
 export async function listAllSignedAttachments(): Promise<StoredSignedAttachment[]> {
-  if (hasElectronAttachmentBridge() && typeof window.zincDesktop?.listSignedContractAttachments === 'function') {
-    const res = await window.zincDesktop.listSignedContractAttachments();
+  if (hasElectronAttachmentBridge() && typeof window.ldDesktop?.listSignedContractAttachments === 'function') {
+    const res = await window.ldDesktop.listSignedContractAttachments();
     if (!res.ok || !Array.isArray(res.items)) return [];
     return res.items.map((item) => {
       const bytes = base64ToBytes(item.contentBase64);
@@ -355,7 +355,7 @@ export async function openOrDownloadSignedAttachment(
 
   if (
     typeof window !== 'undefined' &&
-    typeof window.zincDesktop?.openSignedContractAttachment === 'function'
+    typeof window.ldDesktop?.openSignedContractAttachment === 'function'
   ) {
     if (metaFallback?.expectedSha256?.trim() && hasElectronAttachmentBridge()) {
       const verified = await readSignedAttachment(safeKey, metaFallback);
@@ -366,7 +366,7 @@ export async function openOrDownloadSignedAttachment(
         };
       }
     }
-    const res = await window.zincDesktop.openSignedContractAttachment({ storageKey: safeKey });
+    const res = await window.ldDesktop.openSignedContractAttachment({ storageKey: safeKey });
     if (res.ok) return { ok: true, mode: 'desktop_open' };
     return { ok: false, error: res.error || 'Não foi possível abrir o arquivo assinado.' };
   }

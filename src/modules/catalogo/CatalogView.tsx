@@ -18,10 +18,10 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincPagination,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiPagination,
+  UiStatusTag,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { useSensitivePermission } from '../acesso/permissions';
@@ -162,23 +162,23 @@ export const CatalogView: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <ZincButton
+          <UiButton
             size="sm"
             variant="secondary"
             onClick={() => setCategoriesModalOpen(true)}
           >
             <FolderTree className="w-3.5 h-3.5" />
             Categorias
-          </ZincButton>
-          <ZincButton
+          </UiButton>
+          <UiButton
             size="sm"
             variant="secondary"
             onClick={() => setBatchPhotoOpen(true)}
           >
             <UploadCloud className="w-3.5 h-3.5" />
             Fotos em lote
-          </ZincButton>
-          <ZincButton
+          </UiButton>
+          <UiButton
             size="sm"
             variant="secondary"
             onClick={() => {
@@ -189,8 +189,8 @@ export const CatalogView: React.FC<{
           >
             <Wrench className="w-3.5 h-3.5" />
             Novo serviço
-          </ZincButton>
-          <ZincButton
+          </UiButton>
+          <UiButton
             size="sm"
             onClick={() => {
               setEditingItem(null);
@@ -200,7 +200,7 @@ export const CatalogView: React.FC<{
           >
             <Plus className="w-3.5 h-3.5" />
             Novo produto
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
@@ -242,7 +242,7 @@ export const CatalogView: React.FC<{
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <ZincCard key={kpi.label} className="px-4 py-2.5 flex items-center gap-3">
+            <UiCard key={kpi.label} className="px-4 py-2.5 flex items-center gap-3">
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{ backgroundColor: kpi.bg, color: kpi.color }}
@@ -251,18 +251,18 @@ export const CatalogView: React.FC<{
               </div>
               <div className="min-w-0">
                 <p className="text-[0.68rem] font-semibold text-[#526082] truncate">{kpi.label}</p>
-                <p className="text-[1.08rem] font-extrabold text-[#0E1A3B] zinc-tabular truncate leading-tight">
+                <p className="text-[1.08rem] font-extrabold text-[#0E1A3B] ld-tabular truncate leading-tight">
                   {kpi.value}
                 </p>
                 <p className="text-[0.64rem] text-[#7C88A8] truncate">{kpi.sub}</p>
               </div>
-            </ZincCard>
+            </UiCard>
           );
         })}
       </div>
 
       {/* Barra de filtros + seleção em lote */}
-      <ZincCard className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <UiCard className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           <div className="relative w-56 shrink-0">
             <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -396,7 +396,7 @@ export const CatalogView: React.FC<{
             <LayoutGrid className="w-3.5 h-3.5" />
           </button>
         </div>
-      </ZincCard>
+      </UiCard>
 
       {/* Ações em lote */}
       {selectedIds.length > 0 && (
@@ -463,7 +463,7 @@ export const CatalogView: React.FC<{
       )}
 
       {/* Conteúdo principal (Tabela ou Grade) */}
-      <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {viewMode === 'tabela' ? (
           <div className="flex-1 min-h-0 overflow-hidden">
             <table className="w-full text-left border-collapse">
@@ -527,7 +527,7 @@ export const CatalogView: React.FC<{
                           )}
                           <div className="min-w-0">
                             <p className="font-bold text-[#0E1A3B] truncate">{item.nome}</p>
-                            <p className="text-[0.68rem] text-[#526082] zinc-tabular truncate">
+                            <p className="text-[0.68rem] text-[#526082] ld-tabular truncate">
                               {item.codigo} · {PRODUCT_TYPE_LABELS[item.tipo]}
                               {item.variacoes.length > 0 ? ` · ${item.variacoes.length} var.` : ''}
                               {item.controlePorPeca ? ' · QR/peça' : ''}
@@ -539,7 +539,7 @@ export const CatalogView: React.FC<{
                         <p className="font-medium truncate">{cat?.nome ?? '—'}</p>
                         {sub && <p className="text-[0.67rem] text-[#7C88A8] truncate">{sub.nome}</p>}
                       </td>
-                      <td className="py-2.5 px-2 text-right font-bold text-[#0E1A3B] zinc-tabular">
+                      <td className="py-2.5 px-2 text-right font-bold text-[#0E1A3B] ld-tabular">
                         {item.sobConsulta
                           ? 'Sob consulta'
                           : item.valorLocacaoCents > 0
@@ -548,10 +548,10 @@ export const CatalogView: React.FC<{
                           ? `${formatBRL(item.precoVendaCents)} (PDV)`
                           : '—'}
                       </td>
-                      <td className="py-2.5 px-2 text-right text-[#526082] zinc-tabular">
+                      <td className="py-2.5 px-2 text-right text-[#526082] ld-tabular">
                         {item.valorReposicaoCents > 0 ? formatBRL(item.valorReposicaoCents) : '—'}
                       </td>
-                      <td className="py-2.5 px-2 text-center zinc-tabular">
+                      <td className="py-2.5 px-2 text-center ld-tabular">
                         {item.tipo === 'servico' ? (
                           <span className="text-[0.7rem] text-[#7C88A8]">Serviço</span>
                         ) : (
@@ -566,7 +566,7 @@ export const CatalogView: React.FC<{
                         )}
                       </td>
                       <td className="py-2.5 px-2 text-center">
-                        <ZincStatusTag label={meta.label} bg={meta.bg} color={meta.color} />
+                        <UiStatusTag label={meta.label} bg={meta.bg} color={meta.color} />
                       </td>
                       <td className="py-2.5 pl-2 pr-4">
                         <div className="flex items-center justify-end gap-1">
@@ -638,17 +638,17 @@ export const CatalogView: React.FC<{
                       />
                     )}
                     <span className="absolute top-1.5 right-1.5">
-                      <ZincStatusTag label={meta.label} bg={meta.bg} color={meta.color} />
+                      <UiStatusTag label={meta.label} bg={meta.bg} color={meta.color} />
                     </span>
                   </div>
                   <div className="p-2.5 flex flex-col gap-0.5">
                     <p className="text-[0.65rem] font-mono text-[#7C88A8]">{item.codigo}</p>
                     <p className="text-[0.78rem] font-bold text-[#0E1A3B] truncate">{item.nome}</p>
                     <div className="flex items-center justify-between mt-1 text-[0.74rem]">
-                      <span className="font-extrabold text-[#163BB8] zinc-tabular">
+                      <span className="font-extrabold text-[#163BB8] ld-tabular">
                         {item.sobConsulta ? 'Consulta' : formatBRL(item.valorLocacaoCents)}
                       </span>
-                      <span className="text-[#526082] zinc-tabular">
+                      <span className="text-[#526082] ld-tabular">
                         {item.tipo === 'servico' ? 'Serviço' : `${item.estoqueTotal} ${item.unidade}`}
                       </span>
                     </div>
@@ -660,14 +660,14 @@ export const CatalogView: React.FC<{
         )}
 
         <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
-          <ZincPagination
+          <UiPagination
             page={safePage}
             totalPages={totalPages}
             totalItems={filtered.length}
             onChange={setPage}
           />
         </div>
-      </ZincCard>
+      </UiCard>
 
       {/* Modais */}
       <ProductModal

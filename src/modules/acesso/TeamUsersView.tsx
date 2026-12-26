@@ -16,14 +16,14 @@ import {
 } from 'lucide-react';
 import { z } from 'zod';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincPagination,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiPagination,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { BRAND_CONFIG } from '../../config/brand.config';
 import { useAccessStore } from './accessStore';
@@ -223,20 +223,20 @@ export const TeamUsersView: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <ZincTabs
+          <UiTabs
             tabs={['Usuários', 'Papéis e permissões', 'Segurança e Inatividade', 'Atividade da equipe']}
             activeTab={activeTab}
             onChange={setActiveTab}
           />
-          <ZincButton size="sm" onClick={() => setCreateOpen(true)}>
+          <UiButton size="sm" onClick={() => setCreateOpen(true)}>
             <Plus className="w-3.5 h-3.5" />
             Novo usuário
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       {activeTab === 'Usuários' && (
-        <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <div className="grid grid-cols-[1.5fr_1.3fr_1fr_0.6fr_0.6fr_0.9fr] bg-[#F3F6FC] border-b border-[#DCE3F2] px-4 py-2.5 text-[0.74rem] font-bold text-[#2E3D66] shrink-0">
             <span>Nome</span>
             <span>E-mail</span>
@@ -259,11 +259,11 @@ export const TeamUsersView: React.FC<{
                   </div>
                   <span className="text-[#2E3D66] truncate pr-2">{u.email}</span>
                   <span>
-                    <ZincStatusTag label={role?.name ?? u.papelId} />
+                    <UiStatusTag label={role?.name ?? u.papelId} />
                   </span>
-                  <span className="zinc-tabular text-[#2E3D66]">{u.comissaoPercent}%</span>
+                  <span className="ld-tabular text-[#2E3D66]">{u.comissaoPercent}%</span>
                   <span>
-                    <ZincStatusTag
+                    <UiStatusTag
                       label={u.ativo ? 'Ativo' : 'Inativo'}
                       bg={u.ativo ? '#E7F8EE' : '#FEE2E2'}
                       color={u.ativo ? '#15803D' : '#B91C1C'}
@@ -312,12 +312,12 @@ export const TeamUsersView: React.FC<{
               );
             })}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {activeTab === 'Papéis e permissões' && (
         <div className="flex-1 min-h-0 grid grid-cols-[17rem_1fr] gap-4">
-          <ZincCard className="p-3 flex flex-col gap-1.5">
+          <UiCard className="p-3 flex flex-col gap-1.5">
             <h2 className="text-[0.82rem] font-bold text-[#526082] px-2 py-1">Papéis da equipe</h2>
             {roles.map((r) => (
               <button
@@ -334,9 +334,9 @@ export const TeamUsersView: React.FC<{
                 <p className="text-[0.68rem] text-[#526082] truncate">{r.description}</p>
               </button>
             ))}
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-5 flex flex-col gap-3">
+          <UiCard className="p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-[1rem] font-bold text-[#0E1A3B] flex items-center gap-2">
@@ -378,13 +378,13 @@ export const TeamUsersView: React.FC<{
                 );
               })}
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {activeTab === 'Segurança e Inatividade' && (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-4">
-          <ZincCard className="p-5 flex flex-col justify-between gap-4">
+          <UiCard className="p-5 flex flex-col justify-between gap-4">
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center shrink-0">
@@ -400,7 +400,7 @@ export const TeamUsersView: React.FC<{
                 </div>
               </div>
 
-              <ZincSelect
+              <UiSelect
                 label="Tempo limite sem atividade"
                 value={String(inactivityMinutes)}
                 onChange={(e) => {
@@ -424,18 +424,18 @@ export const TeamUsersView: React.FC<{
             </div>
 
             <div className="flex justify-end pt-2 border-t border-[#F1F5FC]">
-              <ZincButton
+              <UiButton
                 variant="outline"
                 size="sm"
                 onClick={() => lockSession('manual')}
               >
                 <Lock className="w-3.5 h-3.5" />
                 Bloquear tela agora
-              </ZincButton>
+              </UiButton>
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-5 flex flex-col justify-between gap-4">
+          <UiCard className="p-5 flex flex-col justify-between gap-4">
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
@@ -451,7 +451,7 @@ export const TeamUsersView: React.FC<{
                     </p>
                   </div>
                 </div>
-                <ZincStatusTag
+                <UiStatusTag
                   label={recoveryKeyHash ? 'Configurada' : 'Pendente'}
                   bg={recoveryKeyHash ? '#E7F8EE' : '#FEF3C7'}
                   color={recoveryKeyHash ? '#15803D' : '#B45309'}
@@ -467,22 +467,22 @@ export const TeamUsersView: React.FC<{
                     {newRecoveryKey}
                   </p>
                   <div className="flex items-center gap-2 pt-1">
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="gold"
                       onClick={() => void handleCopyRecoveryKey(newRecoveryKey)}
                     >
                       {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       {copiedKey ? 'Copiada' : 'Copiar'}
-                    </ZincButton>
-                    <ZincButton
+                    </UiButton>
+                    <UiButton
                       size="sm"
                       variant="outline"
                       onClick={() => handleDownloadRecoveryKey(newRecoveryKey)}
                     >
                       <Download className="w-3.5 h-3.5" />
                       Baixar (.txt)
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 </div>
               ) : (
@@ -495,28 +495,28 @@ export const TeamUsersView: React.FC<{
             </div>
 
             <div className="flex justify-end pt-2 border-t border-[#F1F5FC]">
-              <ZincButton
+              <UiButton
                 size="sm"
                 disabled={!isAdmin}
                 onClick={handleGenerateRecoveryKey}
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 {recoveryKeyHash ? 'Gerar nova chave de recuperação' : 'Gerar chave de recuperação'}
-              </ZincButton>
+              </UiButton>
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {activeTab === 'Atividade da equipe' && (
-        <ZincCard className="flex-1 min-h-0 flex flex-col p-4 gap-3">
+        <UiCard className="flex-1 min-h-0 flex flex-col p-4 gap-3">
           <div className="flex-1 min-h-0 divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl overflow-hidden">
             {pagedAudit.map((entry) => (
               <div
                 key={entry.id}
                 className="grid grid-cols-[10rem_11rem_10rem_1fr] items-center px-4 py-2.5 text-[0.78rem]"
               >
-                <span className="font-mono text-[0.7rem] text-[#526082] zinc-tabular">
+                <span className="font-mono text-[0.7rem] text-[#526082] ld-tabular">
                   {new Date(entry.dataIso).toLocaleString('pt-BR')}
                 </span>
                 <span className="font-semibold text-[#0E1A3B] truncate pr-2">{entry.usuario}</span>
@@ -525,16 +525,16 @@ export const TeamUsersView: React.FC<{
               </div>
             ))}
           </div>
-          <ZincPagination
+          <UiPagination
             page={auditPage}
             totalPages={auditTotalPages}
             totalItems={auditLogs.length}
             onChange={setAuditPage}
           />
-        </ZincCard>
+        </UiCard>
       )}
 
-      <ZincModal
+      <UiModal
         open={createOpen}
         title="Novo usuário da equipe"
         subtitle="Defina papel, comissão do vendedor e senha própria de acesso."
@@ -542,25 +542,25 @@ export const TeamUsersView: React.FC<{
       >
         <form onSubmit={handleCreate} className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
-            <ZincInput label="Nome completo" value={nome} onChange={(e) => setNome(e.target.value)} />
-            <ZincInput label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <ZincInput label="Telefone / WhatsApp" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
-            <ZincInput label="Cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} />
-            <ZincSelect
+            <UiInput label="Nome completo" value={nome} onChange={(e) => setNome(e.target.value)} />
+            <UiInput label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <UiInput label="Telefone / WhatsApp" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+            <UiInput label="Cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} />
+            <UiSelect
               label="Papel"
               value={papelId}
               onChange={(e) => setPapelId(e.target.value as RoleId)}
               options={roles.map((r) => ({ value: r.id, label: r.name }))}
             />
             <div className="grid grid-cols-2 gap-2">
-              <ZincInput
+              <UiInput
                 label="PIN PDV"
                 maxLength={4}
                 placeholder="4 dígitos"
                 value={pinPdv}
                 onChange={(e) => setPinPdv(e.target.value.replace(/\D/g, '').slice(0, 4))}
               />
-              <ZincInput
+              <UiInput
                 label="Comissão %"
                 type="number"
                 value={comissao}
@@ -568,7 +568,7 @@ export const TeamUsersView: React.FC<{
               />
             </div>
             <div className="col-span-2">
-              <ZincInput
+              <UiInput
                 label="Senha inicial"
                 type="password"
                 placeholder="Mínimo 6 caracteres"
@@ -592,22 +592,22 @@ export const TeamUsersView: React.FC<{
           {formErr && <p className="text-[0.74rem] text-[#DC2626] font-semibold">{formErr}</p>}
 
           <div className="flex justify-end gap-2 mt-2">
-            <ZincButton variant="outline" onClick={() => setCreateOpen(false)}>
+            <UiButton variant="outline" onClick={() => setCreateOpen(false)}>
               Cancelar
-            </ZincButton>
-            <ZincButton type="submit">Criar usuário</ZincButton>
+            </UiButton>
+            <UiButton type="submit">Criar usuário</UiButton>
           </div>
         </form>
-      </ZincModal>
+      </UiModal>
 
-      <ZincModal
+      <UiModal
         open={Boolean(resetTarget)}
         title="Redefinir senha do usuário"
         subtitle={resetTarget ? `${resetTarget.nome} (${resetTarget.email})` : undefined}
         onClose={() => setResetTarget(null)}
       >
         <form onSubmit={handleConfirmResetPassword} className="flex flex-col gap-3">
-          <ZincInput
+          <UiInput
             label="Nova senha (mín. 6 caracteres)"
             type="password"
             value={resetPass}
@@ -627,7 +627,7 @@ export const TeamUsersView: React.FC<{
               </span>
             </div>
           )}
-          <ZincInput
+          <UiInput
             label="Confirmar nova senha"
             type="password"
             value={resetPassConfirm}
@@ -636,13 +636,13 @@ export const TeamUsersView: React.FC<{
           />
           {resetErr && <p className="text-[0.74rem] text-[#DC2626] font-semibold">{resetErr}</p>}
           <div className="flex justify-end gap-2 mt-2">
-            <ZincButton variant="outline" onClick={() => setResetTarget(null)}>
+            <UiButton variant="outline" onClick={() => setResetTarget(null)}>
               Cancelar
-            </ZincButton>
-            <ZincButton type="submit">Salvar nova senha</ZincButton>
+            </UiButton>
+            <UiButton type="submit">Salvar nova senha</UiButton>
           </div>
         </form>
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };

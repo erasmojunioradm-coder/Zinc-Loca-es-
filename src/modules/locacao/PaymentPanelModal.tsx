@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, CreditCard } from 'lucide-react';
 import {
-  ZincButton,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
+  UiButton,
+  UiInput,
+  UiModal,
+  UiSelect,
 } from '../../shared/ui';
 import { PixQrCodeSvg } from '../../shared/ui/PixQrCodeSvg';
 import { DEFAULT_COMPANY_DISPLAY_NAME } from '../../config/brand.config';
@@ -239,7 +239,7 @@ export const PaymentPanelModal: React.FC<{
   };
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       onClose={onClose}
       title="Receber pagamento"
@@ -248,7 +248,7 @@ export const PaymentPanelModal: React.FC<{
     >
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
-          <ZincSelect
+          <UiSelect
             label="O que está sendo pago?"
             value={objetivo}
             onChange={(e) => {
@@ -267,7 +267,7 @@ export const PaymentPanelModal: React.FC<{
               { value: 'caucao', label: 'Caução / garantia' },
             ]}
           />
-          <ZincSelect
+          <UiSelect
             label="Forma de pagamento"
             value={metodo}
             onChange={(e) => setMetodo(e.target.value as PaymentMethod)}
@@ -284,13 +284,13 @@ export const PaymentPanelModal: React.FC<{
         </div>
 
         <div className="space-y-1">
-          <ZincInput
+          <UiInput
             label={metodo === 'dividido' ? 'Valor 1ª forma (R$)' : 'Valor (R$)'}
             value={valorText}
             onChange={(e) => setValorText(e.target.value)}
           />
           {objetivo !== 'caucao' && maxAmountCents !== undefined && (
-            <p className="text-[0.7rem] text-[#526082] zinc-tabular">
+            <p className="text-[0.7rem] text-[#526082] ld-tabular">
               Saldo restante permitido: <strong>{formatBRL(Math.max(0, maxAmountCents))}</strong>
             </p>
           )}
@@ -311,7 +311,7 @@ export const PaymentPanelModal: React.FC<{
             {chaves.length > 1 && (
               <div className="flex items-center gap-2">
                 <div className="flex-1">
-                  <ZincSelect
+                  <UiSelect
                     label="Conta / Chave Pix de Recebimento"
                     value={selectedKeyId || principalKey?.id || ''}
                     onChange={(e) => setSelectedKeyId(e.target.value)}
@@ -364,9 +364,9 @@ export const PaymentPanelModal: React.FC<{
                     <p className="text-[0.72rem] mt-0.5">{pixResult.error}</p>
                   </div>
                 </div>
-                <ZincButton size="sm" variant="secondary" onClick={() => setPixManagerOpen(true)}>
+                <UiButton size="sm" variant="secondary" onClick={() => setPixManagerOpen(true)}>
                   Cadastrar Chave Pix
-                </ZincButton>
+                </UiButton>
               </div>
             )}
           </div>
@@ -374,24 +374,24 @@ export const PaymentPanelModal: React.FC<{
 
         {metodo === 'dividido' && (
           <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2]">
-            <ZincSelect
+            <UiSelect
               label="1ª forma de pagamento"
               value={firstMetodo}
               onChange={(e) => setFirstMetodo(e.target.value as Exclude<PaymentMethod, 'dividido'>)}
               options={SINGLE_PAYMENT_METHODS}
             />
             <div className="flex flex-col justify-end">
-              <p className="text-[0.7rem] text-[#526082] pb-2 zinc-tabular">
+              <p className="text-[0.7rem] text-[#526082] pb-2 ld-tabular">
                 1ª parte: <strong>{formatBRL(valorCents)}</strong>
               </p>
             </div>
-            <ZincSelect
+            <UiSelect
               label="2ª forma de pagamento"
               value={secondMetodo}
               onChange={(e) => setSecondMetodo(e.target.value as Exclude<PaymentMethod, 'dividido'>)}
               options={SINGLE_PAYMENT_METHODS}
             />
-            <ZincInput
+            <UiInput
               label="Valor 2ª forma (R$)"
               placeholder="Ex.: 200,00"
               value={secondValorText}
@@ -402,7 +402,7 @@ export const PaymentPanelModal: React.FC<{
 
         {effectiveFirstMetodo === 'dinheiro' && (
           <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2]">
-            <ZincInput
+            <UiInput
               label="Valor recebido (R$)"
               placeholder={valorText}
               value={recebidoCashText}
@@ -410,7 +410,7 @@ export const PaymentPanelModal: React.FC<{
             />
             <div className="flex flex-col justify-center">
               <span className="text-[0.72rem] text-[#526082]">Troco a devolver</span>
-              <span className="text-[1.1rem] font-extrabold text-[#15803D] zinc-tabular">
+              <span className="text-[1.1rem] font-extrabold text-[#15803D] ld-tabular">
                 {formatBRL(trocoCents)}
               </span>
             </div>
@@ -419,7 +419,7 @@ export const PaymentPanelModal: React.FC<{
 
         {effectiveFirstMetodo === 'credito' && (
           <div className="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-[#E8EEFC]/60 border border-[#CFDCF8]">
-            <ZincInput
+            <UiInput
               label="Parcelas"
               type="number"
               min={1}
@@ -427,7 +427,7 @@ export const PaymentPanelModal: React.FC<{
               value={parcelas}
               onChange={(e) => setParcelas(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
             />
-            <ZincInput
+            <UiInput
               label="Taxa (%)"
               type="number"
               step="0.01"
@@ -436,7 +436,7 @@ export const PaymentPanelModal: React.FC<{
             />
             <div className="flex flex-col justify-center">
               <span className="text-[0.68rem] text-[#163BB8] font-semibold">Líquido empresa</span>
-              <span className="text-[0.95rem] font-extrabold text-[#0E1A3B] zinc-tabular">
+              <span className="text-[0.95rem] font-extrabold text-[#0E1A3B] ld-tabular">
                 {formatBRL(liquidoCard)}
               </span>
             </div>
@@ -449,13 +449,13 @@ export const PaymentPanelModal: React.FC<{
             Lança no recibo e no saldo do contrato
           </span>
           <div className="flex gap-2">
-            <ZincButton variant="secondary" size="sm" onClick={onClose}>
+            <UiButton variant="secondary" size="sm" onClick={onClose}>
               Cancelar
-            </ZincButton>
-            <ZincButton size="sm" disabled={!liveValidation.ok} onClick={handleConfirm}>
+            </UiButton>
+            <UiButton size="sm" disabled={!liveValidation.ok} onClick={handleConfirm}>
               <CheckCircle2 className="w-3.5 h-3.5" />
               Confirmar recebimento
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
       </div>
@@ -465,6 +465,6 @@ export const PaymentPanelModal: React.FC<{
         onClose={() => setPixManagerOpen(false)}
         onNotify={onNotify}
       />
-    </ZincModal>
+    </UiModal>
   );
 };

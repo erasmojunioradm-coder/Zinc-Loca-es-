@@ -11,11 +11,11 @@ import {
   Zap,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincPagination,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiPagination,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { todayLocal } from '../../shared/utils/dates';
@@ -87,11 +87,11 @@ export const CustomersView: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <ZincButton size="sm" variant="gold" onClick={() => setQuickOpen(true)}>
+          <UiButton size="sm" variant="gold" onClick={() => setQuickOpen(true)}>
             <Zap className="w-3.5 h-3.5" />
             Cliente rápido
-          </ZincButton>
-          <ZincButton
+          </UiButton>
+          <UiButton
             size="sm"
             onClick={() => {
               setEditingCustomer(null);
@@ -100,7 +100,7 @@ export const CustomersView: React.FC<{
           >
             <Plus className="w-3.5 h-3.5" />
             Novo cliente
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
@@ -114,7 +114,7 @@ export const CustomersView: React.FC<{
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <ZincCard key={kpi.label} className="px-4 py-2.5 flex items-center gap-3">
+            <UiCard key={kpi.label} className="px-4 py-2.5 flex items-center gap-3">
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{ backgroundColor: kpi.bg, color: kpi.color }}
@@ -123,17 +123,17 @@ export const CustomersView: React.FC<{
               </div>
               <div>
                 <p className="text-[0.68rem] font-semibold text-[#526082]">{kpi.label}</p>
-                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] zinc-tabular leading-tight">
+                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] ld-tabular leading-tight">
                   {kpi.value}
                 </p>
               </div>
-            </ZincCard>
+            </UiCard>
           );
         })}
       </div>
 
       <div className="flex items-center justify-between gap-3 shrink-0">
-        <ZincTabs
+        <UiTabs
           tabs={['Todos', 'Aniversariantes', 'Reativar (+3m)', 'Ranking VIP']}
           activeTab={tab}
           onChange={(t) => {
@@ -173,7 +173,7 @@ export const CustomersView: React.FC<{
         </div>
       </div>
 
-      <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-hidden">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -204,7 +204,7 @@ export const CustomersView: React.FC<{
                             />
                           )}
                         </p>
-                        <p className="text-[0.68rem] text-[#526082] zinc-tabular">
+                        <p className="text-[0.68rem] text-[#526082] ld-tabular">
                           {cli.codigo} · {cli.tipo} {cli.documento ? `· ${cli.documento}` : '· Sem doc.'}
                         </p>
                       </div>
@@ -217,7 +217,7 @@ export const CustomersView: React.FC<{
                   <td className="py-2.5 px-2">
                     <div className="flex flex-wrap gap-1">
                       {cli.etiquetas.map((t) => (
-                        <ZincStatusTag
+                        <UiStatusTag
                           key={t}
                           label={t}
                           bg={CUSTOMER_TAG_COLORS[t].bg}
@@ -225,7 +225,7 @@ export const CustomersView: React.FC<{
                         />
                       ))}
                       {cli.pendenciasAbertasCents > 0 && (
-                        <ZincStatusTag
+                        <UiStatusTag
                           label={`Pend. ${formatBRL(cli.pendenciasAbertasCents)}`}
                           bg="#FEE2E2"
                           color="#B91C1C"
@@ -233,14 +233,14 @@ export const CustomersView: React.FC<{
                       )}
                     </div>
                   </td>
-                  <td className="py-2.5 px-2 text-right font-bold zinc-tabular text-[#0E1A3B]">
+                  <td className="py-2.5 px-2 text-right font-bold ld-tabular text-[#0E1A3B]">
                     {formatBRL(cli.totalGastoCents)}
                   </td>
-                  <td className="py-2.5 px-2 text-center zinc-tabular text-[#2E3D66]">
+                  <td className="py-2.5 px-2 text-center ld-tabular text-[#2E3D66]">
                     {cli.locacoesCount}
                   </td>
                   <td className="py-2.5 px-4 text-right">
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="secondary"
                       onClick={() => {
@@ -250,7 +250,7 @@ export const CustomersView: React.FC<{
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       Ficha
-                    </ZincButton>
+                    </UiButton>
                   </td>
                 </tr>
               ))}
@@ -266,14 +266,14 @@ export const CustomersView: React.FC<{
         </div>
 
         <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
-          <ZincPagination
+          <UiPagination
             page={safePage}
             totalPages={totalPages}
             totalItems={listForTab.length}
             onChange={setPage}
           />
         </div>
-      </ZincCard>
+      </UiCard>
 
       <QuickCustomerModal
         open={quickOpen}

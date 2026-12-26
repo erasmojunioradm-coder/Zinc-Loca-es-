@@ -11,7 +11,7 @@ import {
   Ticket,
   UserPlus,
 } from 'lucide-react';
-import { ZincButton, ZincCard, ZincTabs } from '../../shared/ui';
+import { UiButton, UiCard, UiTabs } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
@@ -207,7 +207,7 @@ export const LoyaltyView: React.FC<{
 
   const handleExportCsv = () => {
     downloadTextFile(
-      `zinc-fidelizacao-${todayIso}.csv`,
+      `ld-fidelizacao-${todayIso}.csv`,
       buildLoyaltyCsv(balances),
       'text/csv;charset=utf-8'
     );
@@ -229,29 +229,29 @@ export const LoyaltyView: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <ZincButton variant="secondary" size="sm" onClick={() => setShowReportPreview((v) => !v)}>
+          <UiButton variant="secondary" size="sm" onClick={() => setShowReportPreview((v) => !v)}>
             <FileText className="w-3.5 h-3.5" />
             {showReportPreview ? 'Ocultar PDF' : 'Relatório PDF'}
-          </ZincButton>
-          <ZincButton size="sm" onClick={handleExportCsv}>
+          </UiButton>
+          <UiButton size="sm" onClick={handleExportCsv}>
             <Download className="w-3.5 h-3.5" />
             Exportar CSV
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       <div className="shrink-0">
-        <ZincTabs tabs={LOYALTY_TABS} activeTab={activeTab} onChange={setActiveTab} />
+        <UiTabs tabs={LOYALTY_TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
       {showReportPreview && (
-        <ZincCard className="p-3 shrink-0 flex flex-col gap-2">
+        <UiCard className="p-3 shrink-0 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <strong className="text-[0.82rem] text-[#0E1A3B]">
               Prévia — Relatório NPS &amp; Fidelização
             </strong>
             <div className="flex items-center gap-2">
-              <ZincButton
+              <UiButton
                 size="sm"
                 variant="gold"
                 onClick={() => {
@@ -270,8 +270,8 @@ export const LoyaltyView: React.FC<{
               >
                 <Printer className="w-3.5 h-3.5" />
                 Imprimir / PDF
-              </ZincButton>
-              <ZincButton
+              </UiButton>
+              <UiButton
                 size="sm"
                 variant="outline"
                 onClick={() => {
@@ -281,7 +281,7 @@ export const LoyaltyView: React.FC<{
               >
                 <Download className="w-3.5 h-3.5" />
                 Baixar HTML
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
           <iframe
@@ -290,35 +290,35 @@ export const LoyaltyView: React.FC<{
             srcDoc={reportHtml}
             className="w-full h-[300px] rounded-lg border border-[#DCE3F2] bg-white"
           />
-        </ZincCard>
+        </UiCard>
       )}
 
       {activeTab === 'Pós-evento & NPS' && (
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pr-1 pb-3">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <ZincCard className="p-3.5">
+            <UiCard className="p-3.5">
               <span className="text-[0.7rem] text-[#526082]">NPS Score</span>
               <strong className="block text-[1.4rem] text-[#163BB8] tabular-nums">{nps.npsScore}</strong>
-            </ZincCard>
-            <ZincCard className="p-3.5">
+            </UiCard>
+            <UiCard className="p-3.5">
               <span className="text-[0.7rem] text-[#526082]">Nota média (0–10)</span>
               <strong className="block text-[1.4rem] text-[#0E1A3B] tabular-nums inline-flex items-center gap-1">
                 <Star className="w-4 h-4 text-[#DFBC72] fill-[#DFBC72]" />
                 {nps.averageRating}
               </strong>
-            </ZincCard>
-            <ZincCard className="p-3.5">
+            </UiCard>
+            <UiCard className="p-3.5">
               <span className="text-[0.7rem] text-[#526082]">Promotores (9–10)</span>
               <strong className="block text-[1.4rem] text-[#15803D] tabular-nums">{nps.promoters}</strong>
-            </ZincCard>
-            <ZincCard className="p-3.5">
+            </UiCard>
+            <UiCard className="p-3.5">
               <span className="text-[0.7rem] text-[#526082]">Detratores (0–6)</span>
               <strong className="block text-[1.4rem] text-[#DC2626] tabular-nums">{nps.detractors}</strong>
-            </ZincCard>
+            </UiCard>
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-            <ZincCard className="p-4 flex flex-col gap-2.5">
+            <UiCard className="p-4 flex flex-col gap-2.5">
               <h2 className="text-[0.9rem] font-bold text-[#0E1A3B]">
                 Eventos concluídos aguardando NPS ({pendingPostEvents.length})
               </h2>
@@ -341,17 +341,17 @@ export const LoyaltyView: React.FC<{
                           Devolvido em {formatDateBR(r.dataDevolucaoPrevista)} · {formatBRL(r.totalCents)}
                         </div>
                       </div>
-                      <ZincButton size="sm" variant="secondary" onClick={() => handleSendNps(r)}>
+                      <UiButton size="sm" variant="secondary" onClick={() => handleSendNps(r)}>
                         <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
                         Enviar NPS
-                      </ZincButton>
+                      </UiButton>
                     </div>
                   ))}
                 </div>
               )}
-            </ZincCard>
+            </UiCard>
 
-            <ZincCard className="p-4 flex flex-col gap-2.5">
+            <UiCard className="p-4 flex flex-col gap-2.5">
               <h2 className="text-[0.9rem] font-bold text-[#0E1A3B]">
                 Pesquisas enviadas ({surveys.length})
               </h2>
@@ -380,7 +380,7 @@ export const LoyaltyView: React.FC<{
                             Nota {s.nota}/10
                           </span>
                         ) : (
-                          <ZincButton
+                          <UiButton
                             size="sm"
                             variant="secondary"
                             onClick={() => {
@@ -390,7 +390,7 @@ export const LoyaltyView: React.FC<{
                             }}
                           >
                             Registrar nota
-                          </ZincButton>
+                          </UiButton>
                         )}
                       </div>
                       {s.comentario && (
@@ -415,19 +415,19 @@ export const LoyaltyView: React.FC<{
                             placeholder="Feedback do cliente"
                             className="h-8 flex-1 min-w-[140px] rounded-lg border border-[#CED8EC] bg-white px-2 text-[0.75rem]"
                           />
-                          <ZincButton size="sm" onClick={() => handleSaveNpsReply(s.id)}>
+                          <UiButton size="sm" onClick={() => handleSaveNpsReply(s.id)}>
                             Salvar
-                          </ZincButton>
+                          </UiButton>
                         </div>
                       )}
                     </div>
                   ))}
                 </div>
               )}
-            </ZincCard>
+            </UiCard>
           </div>
 
-          <ZincCard className="p-4 flex flex-col gap-2.5">
+          <UiCard className="p-4 flex flex-col gap-2.5">
             <h2 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Reativação de clientes inativos (+{rules.inactiveDaysThreshold} dias) — {inactiveCustomers.length}
             </h2>
@@ -450,21 +450,21 @@ export const LoyaltyView: React.FC<{
                         {diasInativo} dias sem locar · Última: {customer.ultimaLocacaoData ? formatDateBR(customer.ultimaLocacaoData) : '—'}
                       </div>
                     </div>
-                    <ZincButton size="sm" variant="secondary" onClick={() => handleReactivate(customer)}>
+                    <UiButton size="sm" variant="secondary" onClick={() => handleReactivate(customer)}>
                       <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
                       Reativar
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 ))}
               </div>
             )}
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {activeTab === 'Cashback & Níveis' && (
         <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-3">
-          <ZincCard className="p-4 flex flex-col gap-3">
+          <UiCard className="p-4 flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-[#163BB8]" />
               <h2 className="text-[0.92rem] font-bold text-[#0E1A3B]">
@@ -505,7 +505,7 @@ export const LoyaltyView: React.FC<{
                         </td>
                         <td className="py-2 pl-2 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
-                            <ZincButton
+                            <UiButton
                               size="sm"
                               variant="secondary"
                               onClick={() => {
@@ -520,8 +520,8 @@ export const LoyaltyView: React.FC<{
                             >
                               <UserPlus className="w-3.5 h-3.5" />
                               Indicação
-                            </ZincButton>
-                            <ZincButton
+                            </UiButton>
+                            <UiButton
                               size="sm"
                               variant="secondary"
                               disabled={b.saldoDisponivelCents <= 0}
@@ -536,7 +536,7 @@ export const LoyaltyView: React.FC<{
                               }}
                             >
                               Resgatar
-                            </ZincButton>
+                            </UiButton>
                           </div>
                         </td>
                       </tr>
@@ -545,13 +545,13 @@ export const LoyaltyView: React.FC<{
                 </tbody>
               </table>
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {activeTab === 'Cupons & Regras' && (
         <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 xl:grid-cols-2 gap-3 pr-1 pb-3 items-start">
-          <ZincCard className="p-4 flex flex-col gap-3">
+          <UiCard className="p-4 flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <Ticket className="w-4 h-4 text-[#163BB8]" />
               <h2 className="text-[0.92rem] font-bold text-[#0E1A3B]">Cupons de Desconto</h2>
@@ -598,10 +598,10 @@ export const LoyaltyView: React.FC<{
               />
             </div>
 
-            <ZincButton size="sm" onClick={handleAddCoupon} className="self-start">
+            <UiButton size="sm" onClick={handleAddCoupon} className="self-start">
               <Plus className="w-3.5 h-3.5" />
               Criar cupom
-            </ZincButton>
+            </UiButton>
 
             <div className="flex flex-col gap-2 pt-1">
               {coupons.map((c) => (
@@ -618,15 +618,15 @@ export const LoyaltyView: React.FC<{
                       Mín.: {formatBRL(c.valorMinimoCents)} · Validade: {formatDateBR(c.validade)} · Usos: {c.usosRealizados}
                     </div>
                   </div>
-                  <ZincButton size="sm" variant="secondary" onClick={() => toggleCouponActive(c.id)}>
+                  <UiButton size="sm" variant="secondary" onClick={() => toggleCouponActive(c.id)}>
                     {c.ativo ? 'Desativar' : 'Ativar'}
-                  </ZincButton>
+                  </UiButton>
                 </div>
               ))}
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-4 flex flex-col gap-3">
+          <UiCard className="p-4 flex flex-col gap-3">
             <h2 className="text-[0.92rem] font-bold text-[#0E1A3B]">Regras de Cashback e Reativação</h2>
             <div className="grid grid-cols-1 gap-2.5">
               <label className="text-[0.74rem] text-[#2E3D66]">
@@ -656,10 +656,10 @@ export const LoyaltyView: React.FC<{
                 />
               </label>
             </div>
-            <ZincButton size="sm" onClick={handleSaveRules} className="self-start">
+            <UiButton size="sm" onClick={handleSaveRules} className="self-start">
               Salvar regras
-            </ZincButton>
-          </ZincCard>
+            </UiButton>
+          </UiCard>
         </div>
       )}
     </div>

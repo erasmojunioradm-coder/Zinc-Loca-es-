@@ -100,7 +100,7 @@ export interface MigrationAuditRecord {
   executed_em: string;
 }
 
-export interface ZincRepository {
+export interface AppRepository {
   readonly mode: RuntimeMode;
   readonly engineLabel: string;
 
@@ -169,9 +169,9 @@ export interface DesktopSecretSaveResult extends DesktopSecretStatus {
 }
 
 /**
- * Interface mínima exposta pelo Electron preload (window.zincDesktop).
+ * Interface mínima exposta pelo Electron preload (window.ldDesktop).
  */
-export interface ZincDesktopBridge {
+export interface AppDesktopBridge {
   isDesktop: true;
   minimizeWindow: () => void;
   maximizeWindow: () => void;
@@ -287,7 +287,7 @@ export interface ZincDesktopBridge {
 
 declare global {
   interface Window {
-    zincDesktop?: ZincDesktopBridge;
+    ldDesktop?: AppDesktopBridge;
   }
 }
 

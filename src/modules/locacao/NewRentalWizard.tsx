@@ -11,11 +11,11 @@ import {
   Zap,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiSelect,
+  UiStatusTag,
 } from '../../shared/ui';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
@@ -647,7 +647,7 @@ export const NewRentalWizard: React.FC<{
   return (
     <div className="flex-1 min-h-0 grid grid-cols-[1.65fr_0.95fr] gap-3 overflow-hidden">
       {/* Esquerda: etapas do assistente */}
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto pb-1">
           {STEPS.map((label, idx) => (
             <button
@@ -672,7 +672,7 @@ export const NewRentalWizard: React.FC<{
             <div className="flex flex-col gap-3">
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <ZincSelect
+                  <UiSelect
                     label="Selecionar cliente"
                     value={clienteId}
                     onChange={(e) => setClienteId(e.target.value)}
@@ -685,10 +685,10 @@ export const NewRentalWizard: React.FC<{
                     ]}
                   />
                 </div>
-                <ZincButton size="sm" variant="gold" onClick={() => setQuickCliOpen(true)}>
+                <UiButton size="sm" variant="gold" onClick={() => setQuickCliOpen(true)}>
                   <Zap className="w-3.5 h-3.5" />
                   Rápido
-                </ZincButton>
+                </UiButton>
               </div>
               {selectedCustomer && (
                 <div className="p-3.5 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] text-[0.78rem] space-y-1">
@@ -716,11 +716,11 @@ export const NewRentalWizard: React.FC<{
 
           {step === 1 && (
             <div className="grid grid-cols-3 gap-3">
-              <ZincInput label="Tipo de evento" value={eventoTipo} onChange={(e) => setEventoTipo(e.target.value)} />
-              <ZincInput label="Convidados" type="number" value={convidados} onChange={(e) => setConvidados(Number(e.target.value))} />
-              <ZincInput label="Equipe / motorista" value={equipeResp} onChange={(e) => setEquipeResp(e.target.value)} />
+              <UiInput label="Tipo de evento" value={eventoTipo} onChange={(e) => setEventoTipo(e.target.value)} />
+              <UiInput label="Convidados" type="number" value={convidados} onChange={(e) => setConvidados(Number(e.target.value))} />
+              <UiInput label="Equipe / motorista" value={equipeResp} onChange={(e) => setEquipeResp(e.target.value)} />
 
-              <ZincInput
+              <UiInput
                 label="Retirada / entrega"
                 type="date"
                 value={dataRetirada}
@@ -737,7 +737,7 @@ export const NewRentalWizard: React.FC<{
                   }
                 }}
               />
-              <ZincInput
+              <UiInput
                 label="Data do evento"
                 type="date"
                 min={dataRetirada || undefined}
@@ -755,7 +755,7 @@ export const NewRentalWizard: React.FC<{
                   }
                 }}
               />
-              <ZincInput
+              <UiInput
                 label="Devolução prevista (sugerida)"
                 type="date"
                 disabled={!canAlterReturnDate}
@@ -816,13 +816,13 @@ export const NewRentalWizard: React.FC<{
                 </div>
               )}
 
-              <ZincInput label="Janela entrega" value={janelaEntrega} onChange={(e) => setJanelaEntrega(e.target.value)} />
+              <UiInput label="Janela entrega" value={janelaEntrega} onChange={(e) => setJanelaEntrega(e.target.value)} />
               <div className="col-span-2">
-                <ZincInput label="Local do evento" placeholder="Ex.: Chácara Bela Vista" value={localEvento} onChange={(e) => setLocalEvento(e.target.value)} />
+                <UiInput label="Local do evento" placeholder="Ex.: Chácara Bela Vista" value={localEvento} onChange={(e) => setLocalEvento(e.target.value)} />
               </div>
               <div className="col-span-3 flex items-end gap-2">
                 <div className="flex-1">
-                  <ZincInput label="Endereço de entrega" placeholder="Rua, número, bairro..." value={enderecoEntrega} onChange={(e) => setEnderecoEntrega(e.target.value)} />
+                  <UiInput label="Endereço de entrega" placeholder="Rua, número, bairro..." value={enderecoEntrega} onChange={(e) => setEnderecoEntrega(e.target.value)} />
                 </div>
                 {enderecoEntrega && (
                   <a
@@ -903,13 +903,13 @@ export const NewRentalWizard: React.FC<{
                             <p className="font-bold text-[#0E1A3B] truncate">
                               {line.codigo} · {line.nome}
                             </p>
-                            <p className="text-[0.68rem] text-[#526082] zinc-tabular">
+                            <p className="text-[0.68rem] text-[#526082] ld-tabular">
                               Valor único: {formatBRL(line.valorUnitarioCents)} × {line.quantidade} ={' '}
                               <strong>{formatBRL(line.valorUnitarioCents * line.quantidade)}</strong>
                             </p>
                           </div>
                           {check && (
-                            <ZincStatusTag
+                            <UiStatusTag
                               label={
                                 check.status === 'disponivel'
                                   ? `${check.availableQty} livres`
@@ -991,7 +991,7 @@ export const NewRentalWizard: React.FC<{
           {step === 3 && (
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <ZincInput
+                <UiInput
                   label="Desconto (R$)"
                   placeholder="0,00"
                   value={descontoText}
@@ -1010,19 +1010,19 @@ export const NewRentalWizard: React.FC<{
                 {!discountCheck.ok && <p className="text-[0.68rem] text-[#B91C1C] font-semibold mt-1">{discountCheck.error}</p>}
               </div>
               <div>
-                <ZincInput label="Frete / entrega (R$)" placeholder="0,00" value={freteText} onChange={(e) => setFreteText(e.target.value)} />
+                <UiInput label="Frete / entrega (R$)" placeholder="0,00" value={freteText} onChange={(e) => setFreteText(e.target.value)} />
                 {freteParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{freteParsed.error}</p>}
               </div>
               <div>
-                <ZincInput label="Montagem / desmontagem (R$)" placeholder="0,00" value={montagemText} onChange={(e) => setMontagemText(e.target.value)} />
+                <UiInput label="Montagem / desmontagem (R$)" placeholder="0,00" value={montagemText} onChange={(e) => setMontagemText(e.target.value)} />
                 {montagemParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{montagemParsed.error}</p>}
               </div>
               <div>
-                <ZincInput label="Taxa urgência / horário (R$)" placeholder="0,00" value={urgenciaText} onChange={(e) => setUrgenciaText(e.target.value)} />
+                <UiInput label="Taxa urgência / horário (R$)" placeholder="0,00" value={urgenciaText} onChange={(e) => setUrgenciaText(e.target.value)} />
                 {urgenciaParsed.error && <p className="text-[0.68rem] text-[#B91C1C] mt-1">{urgenciaParsed.error}</p>}
               </div>
               <div>
-                <ZincInput
+                <UiInput
                   label="Caução / garantia (R$)"
                   placeholder="0,00"
                   value={caucaoText}
@@ -1059,7 +1059,7 @@ export const NewRentalWizard: React.FC<{
               {canViewCostsAndProfit ? (
                 <div className="p-3 rounded-xl bg-[#E7F8EE] border border-[#BBF7D0]">
                   <p className="text-[0.68rem] font-semibold text-[#15803D]">Lucro estimado (Admin)</p>
-                  <p className="text-[1rem] font-extrabold text-[#15803D] zinc-tabular">
+                  <p className="text-[1rem] font-extrabold text-[#15803D] ld-tabular">
                     {formatBRL(financials.estimatedProfitCents)}
                   </p>
                 </div>
@@ -1073,7 +1073,7 @@ export const NewRentalWizard: React.FC<{
               <div className="col-span-3 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] flex flex-col gap-2">
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="flex-1 min-w-[200px]">
-                    <ZincInput
+                    <UiInput
                       label="Cupom promocional (opcional)"
                       placeholder="Ex.: RETORNO50"
                       value={couponInput}
@@ -1086,21 +1086,21 @@ export const NewRentalWizard: React.FC<{
                       }}
                     />
                   </div>
-                  <ZincButton
+                  <UiButton
                     size="sm"
                     variant="secondary"
                     onClick={handleApplyCoupon}
                   >
                     Aplicar cupom
-                  </ZincButton>
+                  </UiButton>
                   {appliedCouponCode && (
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="ghost"
                       onClick={handleClearCoupon}
                     >
                       Remover
-                    </ZincButton>
+                    </UiButton>
                   )}
                 </div>
                 {couponFeedback && (
@@ -1127,9 +1127,9 @@ export const NewRentalWizard: React.FC<{
                     Você pode receber agora (Pix, Dinheiro, Cartão ou Dividido) ou registrar &quot;pagar depois&quot;.
                   </p>
                 </div>
-                <ZincButton size="sm" onClick={() => setPayModalOpen(true)}>
+                <UiButton size="sm" onClick={() => setPayModalOpen(true)}>
                   Receber pagamento
-                </ZincButton>
+                </UiButton>
               </div>
 
               <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
@@ -1143,7 +1143,7 @@ export const NewRentalWizard: React.FC<{
                       <span className="font-semibold uppercase text-[#0E1A3B]">
                         {p.objetivo} · {p.metodo}
                       </span>
-                      <span className="font-bold text-[#15803D] zinc-tabular">
+                      <span className="font-bold text-[#15803D] ld-tabular">
                         {formatBRL(p.valorCents)}
                       </span>
                     </div>
@@ -1253,7 +1253,7 @@ export const NewRentalWizard: React.FC<{
         </div>
 
         <div className="flex items-center justify-between pt-3 border-t border-[#DCE3F2] shrink-0">
-          <ZincButton
+          <UiButton
             size="sm"
             variant="secondary"
             disabled={step === 0}
@@ -1261,14 +1261,14 @@ export const NewRentalWizard: React.FC<{
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Anterior
-          </ZincButton>
+          </UiButton>
           {step < STEPS.length - 1 ? (
-            <ZincButton size="sm" onClick={() => goToStep(step + 1)}>
+            <UiButton size="sm" onClick={() => goToStep(step + 1)}>
               Próxima etapa
               <ArrowRight className="w-3.5 h-3.5" />
-            </ZincButton>
+            </UiButton>
           ) : (
-            <ZincButton
+            <UiButton
               size="sm"
               variant="gold"
               disabled={blockedByStockConflict}
@@ -1276,13 +1276,13 @@ export const NewRentalWizard: React.FC<{
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               Criar locação
-            </ZincButton>
+            </UiButton>
           )}
         </div>
-      </ZincCard>
+      </UiCard>
 
       {/* Direita: Resumo fixo em tempo real */}
-      <ZincCard className="p-4 flex flex-col gap-3 bg-white text-[#0E1A3B] border-[#DCE3F2]">
+      <UiCard className="p-4 flex flex-col gap-3 bg-white text-[#0E1A3B] border-[#DCE3F2]">
         <div className="border-b border-[#DCE3F2] pb-2.5">
           <p className="text-[0.68rem] uppercase tracking-wider text-[#163BB8] font-bold">
             Resumo da locação (valor único)
@@ -1290,7 +1290,7 @@ export const NewRentalWizard: React.FC<{
           <p className="text-[0.95rem] font-bold text-[#0E1A3B] truncate mt-0.5">
             {selectedCustomer?.nome ?? 'Nenhum cliente'}
           </p>
-          <p className="text-[0.72rem] text-[#475569] zinc-tabular">
+          <p className="text-[0.72rem] text-[#475569] ld-tabular">
             {dataRetirada.split('-').reverse().join('/')} → {dataDevolucao.split('-').reverse().join('/')} ({blockWindow.blockedDays}d bloqueio)
           </p>
         </div>
@@ -1301,7 +1301,7 @@ export const NewRentalWizard: React.FC<{
               <span className="truncate pr-2 font-medium">
                 {l.quantidade}× {l.nome}
               </span>
-              <span className="zinc-tabular font-semibold shrink-0">{formatBRL(l.valorUnitarioCents * l.quantidade)}</span>
+              <span className="ld-tabular font-semibold shrink-0">{formatBRL(l.valorUnitarioCents * l.quantidade)}</span>
             </div>
           ))}
           {lines.length === 0 && <p className="text-[#64748B] italic">Sem itens adicionados ainda.</p>}
@@ -1310,34 +1310,34 @@ export const NewRentalWizard: React.FC<{
         <div className="border-t border-[#DCE3F2] pt-3 space-y-1.5 text-[0.78rem]">
           <div className="flex justify-between text-[#475569]">
             <span>Subtotal</span>
-            <span className="zinc-tabular font-semibold text-[#0E1A3B]">{formatBRL(financials.subtotalCents)}</span>
+            <span className="ld-tabular font-semibold text-[#0E1A3B]">{formatBRL(financials.subtotalCents)}</span>
           </div>
           {freteParsed.cents > 0 && (
             <div className="flex justify-between text-[#475569]">
               <span>Frete</span>
-              <span className="zinc-tabular font-semibold text-[#0E1A3B]">{formatBRL(freteParsed.cents)}</span>
+              <span className="ld-tabular font-semibold text-[#0E1A3B]">{formatBRL(freteParsed.cents)}</span>
             </div>
           )}
           {descontoParsed.cents > 0 && (
             <div className="flex justify-between font-bold text-[#15803D]">
               <span>Desconto</span>
-              <span className="zinc-tabular">- {formatBRL(descontoParsed.cents)}</span>
+              <span className="ld-tabular">- {formatBRL(descontoParsed.cents)}</span>
             </div>
           )}
           <div className="flex justify-between text-[1.15rem] font-extrabold text-[#B45309] pt-2 border-t border-[#DCE3F2]">
             <span>TOTAL</span>
-            <span className="zinc-tabular">{formatBRL(financials.totalCents)}</span>
+            <span className="ld-tabular">{formatBRL(financials.totalCents)}</span>
           </div>
           <div className="flex justify-between text-[0.76rem] text-[#334155]">
             <span className="font-medium">Pago agora</span>
-            <span className="zinc-tabular font-bold text-[#15803D]">{formatBRL(valorPagoCents)}</span>
+            <span className="ld-tabular font-bold text-[#15803D]">{formatBRL(valorPagoCents)}</span>
           </div>
           <div className="flex justify-between text-[0.78rem] font-bold text-[#0E1A3B]">
             <span>Saldo a receber</span>
-            <span className="zinc-tabular text-[#163BB8]">{formatBRL(financials.saldoCents)}</span>
+            <span className="ld-tabular text-[#163BB8]">{formatBRL(financials.saldoCents)}</span>
           </div>
         </div>
-      </ZincCard>
+      </UiCard>
 
       <QuickCustomerModal
         open={quickCliOpen}

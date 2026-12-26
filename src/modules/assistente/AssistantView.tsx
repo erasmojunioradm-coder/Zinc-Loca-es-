@@ -20,10 +20,10 @@ import {
 } from 'recharts';
 import type { NavRouteId } from '../../design/tokens';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiTabs,
 } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
@@ -170,43 +170,43 @@ export const AssistantView: React.FC<{
 
       {/* Tabs */}
       <div className="px-6 pt-3 bg-white border-b border-[#DCE3F2] shrink-0">
-        <ZincTabs tabs={TABS} activeTab={tab} onChange={setTab} />
+        <UiTabs tabs={TABS} activeTab={tab} onChange={setTab} />
       </div>
 
       {/* Body */}
       <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-5">
         {/* Top Metrics Strip */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <ZincCard className="p-4">
+          <UiCard className="p-4">
             <p className="text-[0.72rem] text-[#526082]">Confirmado na semana</p>
             <p className="text-[1.25rem] font-bold text-[#0E1A3B] font-mono tabular-nums mt-1">
               {formatBRL(snapshot.weeklyBookedCents)}
             </p>
-          </ZincCard>
-          <ZincCard className="p-4">
+          </UiCard>
+          <UiCard className="p-4">
             <p className="text-[0.72rem] text-[#526082]">Orçamentos em aberto</p>
             <p className="text-[1.25rem] font-bold text-[#0E1A3B] font-mono tabular-nums mt-1">
               {formatBRL(snapshot.openQuotesCents)}
             </p>
-          </ZincCard>
-          <ZincCard className="p-4">
+          </UiCard>
+          <UiCard className="p-4">
             <p className="text-[0.72rem] text-[#526082]">Projeção {horizonWeeks} semanas</p>
             <p className="text-[1.25rem] font-bold text-[#163BB8] font-mono tabular-nums mt-1">
               {formatBRL(snapshot.totalForecastCents)}
             </p>
-          </ZincCard>
-          <ZincCard className="p-4">
+          </UiCard>
+          <UiCard className="p-4">
             <p className="text-[0.72rem] text-[#526082]">Semana de pico prevista</p>
             <p className="text-[1.05rem] font-bold text-[#0E1A3B] font-mono tabular-nums mt-1">
               {snapshot.peakWeek ? `${snapshot.peakWeek.label} · ${formatBRL(snapshot.peakWeek.totalProjectedCents)}` : '—'}
             </p>
-          </ZincCard>
+          </UiCard>
         </div>
 
         {tab === TABS[0] && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Actionable Weekly Priorities */}
-            <ZincCard className="lg:col-span-7 p-5 space-y-4">
+            <UiCard className="lg:col-span-7 p-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">
@@ -262,14 +262,14 @@ export const AssistantView: React.FC<{
                         <p className="text-[0.76rem] text-[#526082]">{act.detail}</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <ZincButton
+                        <UiButton
                           variant="secondary"
                           size="sm"
                           onClick={() => onNavigateRoute(act.route)}
                         >
                           Abrir
                           <ArrowRight className="w-3.5 h-3.5" />
-                        </ZincButton>
+                        </UiButton>
                         <button
                           type="button"
                           onClick={() => dismissAction(act.id)}
@@ -283,10 +283,10 @@ export const AssistantView: React.FC<{
                   ))
                 )}
               </div>
-            </ZincCard>
+            </UiCard>
 
             {/* Offline Natural Query Box */}
-            <ZincCard className="lg:col-span-5 p-5 space-y-4">
+            <UiCard className="lg:col-span-5 p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <HelpCircle className="w-4 h-4 text-[#163BB8]" />
                 <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">Consulta rápida offline</h2>
@@ -297,7 +297,7 @@ export const AssistantView: React.FC<{
 
               <div className="relative">
                 <Search className="w-4 h-4 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
-                <ZincInput
+                <UiInput
                   className="pl-9"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
@@ -328,24 +328,24 @@ export const AssistantView: React.FC<{
                   </ul>
                   {answer.suggestedRoute && answer.suggestedRouteLabel && (
                     <div className="pt-1">
-                      <ZincButton
+                      <UiButton
                         variant="secondary"
                         size="sm"
                         onClick={() => onNavigateRoute(answer.suggestedRoute!)}
                       >
                         {answer.suggestedRouteLabel}
-                      </ZincButton>
+                      </UiButton>
                     </div>
                   )}
                 </div>
               )}
-            </ZincCard>
+            </UiCard>
           </div>
         )}
 
         {tab === TABS[1] && (
           <div className="space-y-5">
-            <ZincCard className="p-5">
+            <UiCard className="p-5">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2">
                   <CalendarRange className="w-4 h-4 text-[#163BB8]" />
@@ -370,9 +370,9 @@ export const AssistantView: React.FC<{
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </ZincCard>
+            </UiCard>
 
-            <ZincCard className="p-5 overflow-x-auto">
+            <UiCard className="p-5 overflow-x-auto">
               <table className="w-full text-[0.78rem]">
                 <thead>
                   <tr className="border-b border-[#DCE3F2] text-left text-[#526082]">
@@ -429,14 +429,14 @@ export const AssistantView: React.FC<{
                   ))}
                 </tbody>
               </table>
-            </ZincCard>
+            </UiCard>
           </div>
         )}
 
         {tab === TABS[2] && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Curva ABC */}
-            <ZincCard className="lg:col-span-7 p-5 space-y-3 overflow-x-auto">
+            <UiCard className="lg:col-span-7 p-5 space-y-3 overflow-x-auto">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-[#163BB8]" />
                 <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">
@@ -476,10 +476,10 @@ export const AssistantView: React.FC<{
                   ))}
                 </tbody>
               </table>
-            </ZincCard>
+            </UiCard>
 
             {/* Simulador E se? */}
-            <ZincCard className="lg:col-span-5 p-5 space-y-4">
+            <UiCard className="lg:col-span-5 p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-[#163BB8]" />
                 <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">Simulador “E se?” (4 semanas)</h2>
@@ -490,7 +490,7 @@ export const AssistantView: React.FC<{
                   <label className="block font-semibold text-[#526082] mb-1">
                     Variação no ticket médio ({extraTicketPercent >= 0 ? '+' : ''}{extraTicketPercent}%)
                   </label>
-                  <ZincInput
+                  <UiInput
                     type="number"
                     min={-30}
                     max={80}
@@ -502,7 +502,7 @@ export const AssistantView: React.FC<{
                   <label className="block font-semibold text-[#526082] mb-1">
                     Conversão extra dos orçamentos em aberto (%)
                   </label>
-                  <ZincInput
+                  <UiInput
                     type="number"
                     min={0}
                     max={100}
@@ -515,7 +515,7 @@ export const AssistantView: React.FC<{
                     <label className="block font-semibold text-[#526082] mb-1">
                       Compra de acervo (R$)
                     </label>
-                    <ZincInput
+                    <UiInput
                       type="number"
                       min={0}
                       value={extraStockInvestReais}
@@ -526,7 +526,7 @@ export const AssistantView: React.FC<{
                     <label className="block font-semibold text-[#526082] mb-1">
                       Receita mensal extra (R$)
                     </label>
-                    <ZincInput
+                    <UiInput
                       type="number"
                       min={0}
                       value={extraMonthlyGainReais}
@@ -557,7 +557,7 @@ export const AssistantView: React.FC<{
                 </div>
                 <p className="text-[0.75rem] text-[#0E1A3B] pt-1">{simResult.summary}</p>
               </div>
-            </ZincCard>
+            </UiCard>
           </div>
         )}
       </div>

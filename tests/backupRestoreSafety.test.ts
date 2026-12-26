@@ -9,7 +9,7 @@ import {
   useBackupStore,
 } from '../src/modules/backup/backupStore';
 import { setRestoreWriteLock } from '../src/modules/backup/restoreLock';
-import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
+import { APP_SCHEMA_VERSION, PRODUCT_VERSION } from '../src/version';
 
 function createMemoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -141,7 +141,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
   it('rejeita backup sem chaves zinc_* e preserva dados atuais sem criar backup de segurança', async () => {
     useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Preservada' });
     const emptyEnvelope = await encodeBackupEnvelope({
-      appVersion: ZINC_VERSION,
+      appVersion: PRODUCT_VERSION,
       schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-21T12:00:00.000Z',
       data: { outra_chave: true },
@@ -325,7 +325,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
     try {
       await expect(
         encodeBackupEnvelope({
-          appVersion: ZINC_VERSION,
+          appVersion: PRODUCT_VERSION,
           schemaVersion: APP_SCHEMA_VERSION,
           createdAtIso: '2026-12-21T12:00:00.000Z',
           data: { locadecora_acesso_v1: { company: { nomeFantasia: 'Segredo' } } },

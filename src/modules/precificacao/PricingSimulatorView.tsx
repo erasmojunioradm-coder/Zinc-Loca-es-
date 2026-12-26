@@ -19,12 +19,12 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents, percentageOfCents } from '../../shared/utils/money';
@@ -232,7 +232,7 @@ export const PricingSimulatorView: React.FC<{
   if (!canViewCostsAndProfit) {
     return (
       <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
-        <ZincCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
+        <UiCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-[#FEE2E2] text-[#B91C1C] flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
@@ -240,7 +240,7 @@ export const PricingSimulatorView: React.FC<{
           <p className="text-[0.8rem] text-[#526082]">
             Seu perfil atual não possui permissão para visualizar custos, margens e lucro estimado. Solicite ao Administrador em Equipe Usuários.
           </p>
-        </ZincCard>
+        </UiCard>
       </div>
     );
   }
@@ -259,24 +259,24 @@ export const PricingSimulatorView: React.FC<{
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <ZincButton variant="secondary" size="sm" onClick={handleExportCsv}>
+          <UiButton variant="secondary" size="sm" onClick={handleExportCsv}>
             <Download className="w-3.5 h-3.5" />
             Exportar CSV
-          </ZincButton>
-          <ZincButton size="sm" onClick={handleSave}>
+          </UiButton>
+          <UiButton size="sm" onClick={handleSave}>
             <Save className="w-3.5 h-3.5" />
             Salvar cenário
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3 shrink-0 flex-wrap">
-        <ZincTabs tabs={PRICING_TABS} activeTab={tab} onChange={setTab} />
+        <UiTabs tabs={PRICING_TABS} activeTab={tab} onChange={setTab} />
         {tab === 'Simulador de lucro' && (
           <div className="flex items-center gap-2 flex-wrap">
             {rentals.length > 0 && (
               <div className="w-56">
-                <ZincSelect
+                <UiSelect
                   value=""
                   onChange={(e) => {
                     if (e.target.value) loadFromRental(e.target.value);
@@ -293,7 +293,7 @@ export const PricingSimulatorView: React.FC<{
             )}
             {quotes.length > 0 && (
               <div className="w-56">
-                <ZincSelect
+                <UiSelect
                   value=""
                   onChange={(e) => {
                     if (e.target.value) loadFromQuote(e.target.value);
@@ -316,20 +316,20 @@ export const PricingSimulatorView: React.FC<{
       {tab === 'Simulador de lucro' && (
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[21rem_1fr] gap-3.5 overflow-hidden">
           {/* Painel de entradas */}
-          <ZincCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-y-auto">
-            <ZincInput
+          <UiCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-y-auto">
+            <UiInput
               label="Nome do cenário"
               value={input.titulo}
               onChange={(e) => setInput((prev) => ({ ...prev, titulo: e.target.value }))}
             />
 
             <div className="grid grid-cols-2 gap-2.5">
-              <ZincInput
+              <UiInput
                 label="Valor locação (R$)"
                 value={textFields.receita}
                 onChange={(e) => applyMoneyField('receita', 'receitaBrutaCents', e.target.value)}
               />
-              <ZincInput
+              <UiInput
                 label="Frete cobrado (R$)"
                 value={textFields.freteCobrado}
                 onChange={(e) =>
@@ -339,7 +339,7 @@ export const PricingSimulatorView: React.FC<{
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <ZincInput
+              <UiInput
                 label="Desconto (%)"
                 type="number"
                 min={0}
@@ -353,7 +353,7 @@ export const PricingSimulatorView: React.FC<{
                   }))
                 }
               />
-              <ZincInput
+              <UiInput
                 label="Margem alvo (%)"
                 type="number"
                 min={5}
@@ -373,7 +373,7 @@ export const PricingSimulatorView: React.FC<{
                 Custos diretos do evento
               </p>
               <div className="grid grid-cols-2 gap-2.5">
-                <ZincInput
+                <UiInput
                   label="Distância ida/volta (km)"
                   type="number"
                   min={0}
@@ -386,7 +386,7 @@ export const PricingSimulatorView: React.FC<{
                     }))
                   }
                 />
-                <ZincInput
+                <UiInput
                   label="Frete real (opcional)"
                   placeholder={`Auto R$ ${((input.distanciaIdaVoltaKm * defaults.custoKmCents) / 100).toFixed(0)}`}
                   value={textFields.custoFrete}
@@ -406,14 +406,14 @@ export const PricingSimulatorView: React.FC<{
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <ZincInput
+                <UiInput
                   label="Equipe / montagem (R$)"
                   value={textFields.custoEquipe}
                   onChange={(e) =>
                     applyMoneyField('custoEquipe', 'custoEquipeCents', e.target.value)
                   }
                 />
-                <ZincInput
+                <UiInput
                   label="Lavanderia (R$)"
                   value={textFields.custoLavanderia}
                   onChange={(e) =>
@@ -423,14 +423,14 @@ export const PricingSimulatorView: React.FC<{
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <ZincInput
+                <UiInput
                   label="Valor reposição (R$)"
                   value={textFields.reposicao}
                   onChange={(e) =>
                     applyMoneyField('reposicao', 'valorReposicaoTotalCents', e.target.value)
                   }
                 />
-                <ZincInput
+                <UiInput
                   label="Outros custos (R$)"
                   value={textFields.outrosCustos}
                   onChange={(e) =>
@@ -444,7 +444,7 @@ export const PricingSimulatorView: React.FC<{
               <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082]">
                 Taxas, impostos e comissão
               </p>
-              <ZincSelect
+              <UiSelect
                 label="Forma de pagamento"
                 value={input.formaPagamento}
                 onChange={(e) => {
@@ -461,7 +461,7 @@ export const PricingSimulatorView: React.FC<{
                 }))}
               />
               <div className="grid grid-cols-3 gap-2">
-                <ZincInput
+                <UiInput
                   label="Imposto %"
                   type="number"
                   step="0.5"
@@ -475,7 +475,7 @@ export const PricingSimulatorView: React.FC<{
                     }))
                   }
                 />
-                <ZincInput
+                <UiInput
                   label="Comissão %"
                   type="number"
                   step="0.5"
@@ -489,7 +489,7 @@ export const PricingSimulatorView: React.FC<{
                     }))
                   }
                 />
-                <ZincInput
+                <UiInput
                   label="Deprec. %"
                   type="number"
                   step="0.5"
@@ -505,19 +505,19 @@ export const PricingSimulatorView: React.FC<{
                 />
               </div>
             </div>
-          </ZincCard>
+          </UiCard>
 
           {/* Painel de resultados */}
           <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
             {/* KPIs */}
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
-              <ZincCard className="p-3.5">
+              <UiCard className="p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[0.72rem] font-semibold text-[#526082]">Lucro líquido</span>
-                  <ZincStatusTag label={badge.label} bg={badge.bg} color={badge.color} />
+                  <UiStatusTag label={badge.label} bg={badge.bg} color={badge.color} />
                 </div>
                 <p
-                  className={`text-[1.3rem] font-extrabold zinc-tabular mt-1 ${
+                  className={`text-[1.3rem] font-extrabold ld-tabular mt-1 ${
                     result.lucroLiquidoCents >= 0 ? 'text-[#15803D]' : 'text-[#DC2626]'
                   }`}
                 >
@@ -526,29 +526,29 @@ export const PricingSimulatorView: React.FC<{
                 <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Margem líquida: <strong>{result.margemLiquidaPercent}%</strong>
                 </p>
-              </ZincCard>
+              </UiCard>
 
-              <ZincCard className="p-3.5">
+              <UiCard className="p-3.5">
                 <p className="text-[0.72rem] font-semibold text-[#526082]">Receita líquida</p>
-                <p className="text-[1.3rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-1">
+                <p className="text-[1.3rem] font-extrabold text-[#0E1A3B] ld-tabular mt-1">
                   {formatBRL(result.receitaLiquidaCents)}
                 </p>
                 <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Custos totais: {formatBRL(result.custoTotalCents)}
                 </p>
-              </ZincCard>
+              </UiCard>
 
-              <ZincCard className="p-3.5">
+              <UiCard className="p-3.5">
                 <p className="text-[0.72rem] font-semibold text-[#526082]">Preço sugerido</p>
-                <p className="text-[1.3rem] font-extrabold text-[#163BB8] zinc-tabular mt-1">
+                <p className="text-[1.3rem] font-extrabold text-[#163BB8] ld-tabular mt-1">
                   {formatBRL(result.precoSugeridoCents)}
                 </p>
                 <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Para meta de {input.margemAlvoPercent}% de lucro
                 </p>
-              </ZincCard>
+              </UiCard>
 
-              <ZincCard className="p-3.5">
+              <UiCard className="p-3.5">
                 <p className="text-[0.72rem] font-semibold text-[#526082]">
                   Desconto máx. seguro
                 </p>
@@ -558,19 +558,19 @@ export const PricingSimulatorView: React.FC<{
                   ) : (
                     <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
                   )}
-                  <span className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular">
+                  <span className="text-[1.25rem] font-extrabold text-[#0E1A3B] ld-tabular">
                     {result.descontoMaximoSeguroPercent}%
                   </span>
                 </div>
                 <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Empate: {formatBRL(result.pontoEquilibrioCents)}
                 </p>
-              </ZincCard>
+              </UiCard>
             </div>
 
             {/* Gráfico + Comparativo por forma de pagamento */}
             <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-2 gap-3 overflow-hidden">
-              <ZincCard className="p-4 flex flex-col min-h-0 overflow-hidden">
+              <UiCard className="p-4 flex flex-col min-h-0 overflow-hidden">
                 <div className="flex items-center gap-2 mb-2 shrink-0">
                   <TrendingUp className="w-4 h-4 text-[#163BB8]" />
                   <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">
@@ -602,9 +602,9 @@ export const PricingSimulatorView: React.FC<{
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-              </ZincCard>
+              </UiCard>
 
-              <ZincCard className="p-4 flex flex-col min-h-0 overflow-hidden">
+              <UiCard className="p-4 flex flex-col min-h-0 overflow-hidden">
                 <h3 className="text-[0.88rem] font-bold text-[#0E1A3B] mb-2 shrink-0">
                   Impacto da forma de pagamento no lucro
                 </h3>
@@ -635,18 +635,18 @@ export const PricingSimulatorView: React.FC<{
                                 </span>
                               )}
                             </td>
-                            <td className="py-2.5 px-2 text-right zinc-tabular text-[#526082]">
+                            <td className="py-2.5 px-2 text-right ld-tabular text-[#526082]">
                               {row.taxaPercent}% ({formatBRL(row.taxaCents)})
                             </td>
                             <td
-                              className={`py-2.5 px-2 text-right zinc-tabular font-bold ${
+                              className={`py-2.5 px-2 text-right ld-tabular font-bold ${
                                 row.lucroCents >= 0 ? 'text-[#15803D]' : 'text-[#DC2626]'
                               }`}
                             >
                               {formatBRL(row.lucroCents)}
                             </td>
                             <td className="py-2.5 px-2 text-right">
-                              <ZincStatusTag
+                              <UiStatusTag
                                 label={`${row.margemPercent}%`}
                                 bg={meta.bg}
                                 color={meta.color}
@@ -658,7 +658,7 @@ export const PricingSimulatorView: React.FC<{
                     </tbody>
                   </table>
                 </div>
-              </ZincCard>
+              </UiCard>
             </div>
           </div>
         </div>
@@ -666,7 +666,7 @@ export const PricingSimulatorView: React.FC<{
 
       {/* ABA 2: CENÁRIOS SALVOS */}
       {tab === 'Cenários salvos' && (
-        <ZincCard className="flex-1 min-h-0 flex flex-col p-4 overflow-hidden">
+        <UiCard className="flex-1 min-h-0 flex flex-col p-4 overflow-hidden">
           <h2 className="text-[0.95rem] font-bold text-[#0E1A3B] mb-2 shrink-0">
             Cenários salvos ({scenarios.length})
           </h2>
@@ -690,21 +690,21 @@ export const PricingSimulatorView: React.FC<{
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <p className="text-[0.88rem] font-extrabold text-[#15803D] zinc-tabular">
+                      <p className="text-[0.88rem] font-extrabold text-[#15803D] ld-tabular">
                         {formatBRL(s.lucroLiquidoCents)}
                       </p>
-                      <p className="text-[0.68rem] text-[#526082] zinc-tabular">
+                      <p className="text-[0.68rem] text-[#526082] ld-tabular">
                         Margem {s.margemLiquidaPercent}%
                       </p>
                     </div>
-                    <ZincButton
+                    <UiButton
                       variant="secondary"
                       size="sm"
                       onClick={() => handleLoadScenario(s)}
                     >
                       Carregar
-                    </ZincButton>
-                    <ZincButton
+                    </UiButton>
+                    <UiButton
                       variant="ghost"
                       size="sm"
                       onClick={() => {
@@ -714,18 +714,18 @@ export const PricingSimulatorView: React.FC<{
                     >
                       <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
                       Excluir
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* ABA 3: PREMISSAS E TAXAS */}
       {tab === 'Premissas e taxas' && (
-        <ZincCard className="p-5 overflow-y-auto flex-1 min-h-0">
+        <UiCard className="p-5 overflow-y-auto flex-1 min-h-0">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
             <div>
               <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
@@ -735,7 +735,7 @@ export const PricingSimulatorView: React.FC<{
                 Estes valores servem de base automática sempre que você abrir o simulador ou carregar um contrato.
               </p>
             </div>
-            <ZincButton
+            <UiButton
               variant="secondary"
               size="sm"
               onClick={() => {
@@ -745,44 +745,44 @@ export const PricingSimulatorView: React.FC<{
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Restaurar padrão
-            </ZincButton>
+            </UiButton>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl">
-            <ZincInput
+            <UiInput
               label="Imposto padrão (%)"
               type="number"
               step="0.5"
               value={String(defaults.impostoPercent)}
               onChange={(e) => updateDefaults({ impostoPercent: Number(e.target.value) || 0 })}
             />
-            <ZincInput
+            <UiInput
               label="Comissão padrão (%)"
               type="number"
               step="0.5"
               value={String(defaults.comissaoPercent)}
               onChange={(e) => updateDefaults({ comissaoPercent: Number(e.target.value) || 0 })}
             />
-            <ZincInput
+            <UiInput
               label="Reserva / depreciação (%)"
               type="number"
               step="0.5"
               value={String(defaults.depreciacaoPercent)}
               onChange={(e) => updateDefaults({ depreciacaoPercent: Number(e.target.value) || 0 })}
             />
-            <ZincInput
+            <UiInput
               label="Margem alvo padrão (%)"
               type="number"
               value={String(defaults.margemAlvoPercent)}
               onChange={(e) => updateDefaults({ margemAlvoPercent: Number(e.target.value) || 0 })}
             />
-            <ZincInput
+            <UiInput
               label="Custo por km (centavos)"
               type="number"
               value={String(defaults.custoKmCents)}
               onChange={(e) => updateDefaults({ custoKmCents: Number(e.target.value) || 0 })}
             />
-            <ZincInput
+            <UiInput
               label="Lavanderia estimada (%)"
               type="number"
               step="0.5"
@@ -798,7 +798,7 @@ export const PricingSimulatorView: React.FC<{
           </h3>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 max-w-4xl">
             {(Object.keys(PAYMENT_PLAN_LABELS) as PaymentFeePlanId[]).map((plan) => (
-              <ZincInput
+              <UiInput
                 key={plan}
                 label={PAYMENT_PLAN_LABELS[plan]}
                 type="number"
@@ -815,7 +815,7 @@ export const PricingSimulatorView: React.FC<{
               />
             ))}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
     </div>
   );

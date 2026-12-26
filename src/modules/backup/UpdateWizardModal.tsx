@@ -10,8 +10,8 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
 import { getLatestMigrationVersion } from '../../data/migrations';
-import { ZincButton, ZincModal } from '../../shared/ui';
-import { ZINC_VERSION } from '../../version';
+import { UiButton, UiModal } from '../../shared/ui';
+import { PRODUCT_VERSION } from '../../version';
 import { usePdvStore } from '../pdv/pdvStore';
 import { triggerFileDownload } from '../relatorios/exportHelpers';
 import { useBackupStore } from './backupStore';
@@ -128,7 +128,7 @@ export const UpdateWizardModal: React.FC<{
       return;
     }
 
-    const desktopBridge = typeof window !== 'undefined' ? window.zincDesktop : undefined;
+    const desktopBridge = typeof window !== 'undefined' ? window.ldDesktop : undefined;
     if (desktopBridge?.isDesktop && typeof desktopBridge.installDesktopUpdate === 'function') {
       setStage('install');
       setBusy(true);
@@ -234,10 +234,10 @@ export const UpdateWizardModal: React.FC<{
   };
 
   return (
-    <ZincModal
+    <UiModal
       open={wizardOpen}
       title={`Assistente de Atualização — ${BRAND_CONFIG.shortName} ${availableRelease.tagName}`}
-      subtitle={`Versão instalada: v${installedVersion || ZINC_VERSION} · ${availableRelease.publishedAtLabel} · ${formatBytesReadable(availableRelease.totalSizeBytes)}`}
+      subtitle={`Versão instalada: v${installedVersion || PRODUCT_VERSION} · ${availableRelease.publishedAtLabel} · ${formatBytesReadable(availableRelease.totalSizeBytes)}`}
       onClose={resetAndClose}
       maxWidthClass="max-w-2xl"
     >
@@ -299,7 +299,7 @@ export const UpdateWizardModal: React.FC<{
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <div className="flex items-center gap-2">
-                <ZincButton
+                <UiButton
                   variant="outline"
                   size="sm"
                   onClick={() => {
@@ -309,8 +309,8 @@ export const UpdateWizardModal: React.FC<{
                   }}
                 >
                   Lembrar amanhã
-                </ZincButton>
-                <ZincButton
+                </UiButton>
+                <UiButton
                   variant="ghost"
                   size="sm"
                   onClick={() => {
@@ -320,15 +320,15 @@ export const UpdateWizardModal: React.FC<{
                   }}
                 >
                   Pular esta versão
-                </ZincButton>
+                </UiButton>
               </div>
               <div className="flex items-center gap-2">
-                <ZincButton variant="outline" size="sm" onClick={resetAndClose}>
+                <UiButton variant="outline" size="sm" onClick={resetAndClose}>
                   Depois
-                </ZincButton>
-                <ZincButton onClick={handleRunBackupStep}>
+                </UiButton>
+                <UiButton onClick={handleRunBackupStep}>
                   <ShieldCheck className="w-4 h-4" /> Fazer backup e atualizar agora
-                </ZincButton>
+                </UiButton>
               </div>
             </div>
           </div>
@@ -366,7 +366,7 @@ export const UpdateWizardModal: React.FC<{
                     <Laptop className="w-4 h-4 text-[#163BB8]" />
                     Instalador ({clientOs === 'windows' ? 'Windows .exe' : 'Linux .deb'}): {matchingAsset.name}
                   </span>
-                  <span className="text-[#526082] zinc-tabular">
+                  <span className="text-[#526082] ld-tabular">
                     {formatBytesReadable(matchingAsset.sizeBytes)}
                   </span>
                 </div>
@@ -386,10 +386,10 @@ export const UpdateWizardModal: React.FC<{
                       <Download className="w-3.5 h-3.5" /> Baixar manual
                     </a>
                   )}
-                  <ZincButton onClick={handleInstallStep} disabled={busy || !isValidNewerRelease}>
+                  <UiButton onClick={handleInstallStep} disabled={busy || !isValidNewerRelease}>
                     <RefreshCw className="w-4 h-4" />{' '}
                     {isValidNewerRelease ? 'Instalar e reiniciar' : 'Já atualizado'}
-                  </ZincButton>
+                  </UiButton>
                 </div>
                 {!isValidNewerRelease && (
                   <p className="text-[0.74rem] text-[#15803D] font-semibold">
@@ -437,18 +437,18 @@ export const UpdateWizardModal: React.FC<{
               </p>
             </div>
             <div className="flex justify-end">
-              <ZincButton
+              <UiButton
                 onClick={() => {
                   if (availableRelease.isSimulatedTest) dismissTestOrVersion('clear');
                   resetAndClose();
                 }}
               >
                 Concluir e continuar no {BRAND_CONFIG.shortName}
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
         )}
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

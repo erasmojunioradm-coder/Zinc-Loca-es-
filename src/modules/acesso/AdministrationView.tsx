@@ -16,13 +16,13 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincPagination,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiPagination,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { useAccessStore } from './accessStore';
 import { useSensitivePermission } from './permissions';
@@ -510,55 +510,55 @@ export const AdministrationView: React.FC<{
             </p>
           </div>
         </div>
-        <ZincButton size="sm" variant="gold" onClick={() => setWizardOpen(true)}>
+        <UiButton size="sm" variant="gold" onClick={() => setWizardOpen(true)}>
           <Sparkles className="w-3.5 h-3.5" />
           Assistente inicial
-        </ZincButton>
+        </UiButton>
       </div>
 
       <div className="shrink-0">
-        <ZincTabs tabs={ADMIN_TABS} activeTab={activeTab} onChange={setActiveTab} />
+        <UiTabs tabs={ADMIN_TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
       {activeTab === 'Empresa' && (
-        <ZincCard className="flex-1 min-h-0 p-5 flex flex-col justify-between gap-4">
+        <UiCard className="flex-1 min-h-0 p-5 flex flex-col justify-between gap-4">
           <div className="grid grid-cols-3 gap-3.5">
-            <ZincInput
+            <UiInput
               label="Nome fantasia"
               value={company.nomeFantasia}
               onChange={(e) => setCompany({ nomeFantasia: e.target.value })}
             />
-            <ZincInput
+            <UiInput
               label="Razão social"
               value={company.razaoSocial}
               onChange={(e) => setCompany({ razaoSocial: e.target.value })}
             />
-            <ZincInput
+            <UiInput
               label="CNPJ / CPF"
               value={company.documento}
               onChange={(e) => setCompany({ documento: e.target.value })}
             />
-            <ZincInput
+            <UiInput
               label="Telefone / WhatsApp"
               value={company.telefone}
               onChange={(e) => setCompany({ telefone: e.target.value })}
             />
-            <ZincInput
+            <UiInput
               label="E-mail"
               value={company.email}
               onChange={(e) => setCompany({ email: e.target.value })}
             />
-            <ZincInput
+            <UiInput
               label="Instagram"
               value={company.instagram}
               onChange={(e) => setCompany({ instagram: e.target.value })}
             />
-            <ZincInput
+            <UiInput
               label="Endereço completo"
               value={company.endereco}
               onChange={(e) => setCompany({ endereco: e.target.value })}
             />
-            <ZincInput
+            <UiInput
               label="Cidade (para Pix)"
               placeholder="Ex.: Sua cidade"
               value={company.cidade ?? ''}
@@ -599,13 +599,13 @@ export const AdministrationView: React.FC<{
                 )}
               </div>
 
-              <ZincButton size="sm" onClick={() => setPixManagerOpen(true)}>
+              <UiButton size="sm" onClick={() => setPixManagerOpen(true)}>
                 Gerenciar Chaves Pix
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
           <div className="flex justify-end pt-2 border-t border-[#F1F5FC]">
-            <ZincButton
+            <UiButton
               onClick={() => {
                 persistNow();
                 logAudit('Administração', 'Salvou dados da empresa', company.nomeFantasia);
@@ -614,9 +614,9 @@ export const AdministrationView: React.FC<{
             >
               <Save className="w-4 h-4" />
               Salvar dados
-            </ZincButton>
+            </UiButton>
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       <PixKeysManagerModal
@@ -626,12 +626,12 @@ export const AdministrationView: React.FC<{
       />
 
       {activeTab === 'Regras da locação' && (
-        <ZincCard className="flex-1 min-h-0 p-4 flex flex-col justify-between gap-3">
+        <UiCard className="flex-1 min-h-0 p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between shrink-0">
             <p className="text-[0.8rem] text-[#526082]">
               Modelo oficial: <strong className="text-[#0E1A3B]">valor único por locação</strong> (sem cobrança por diária). Valores iniciais sugeridos — <span className="text-[#163BB8] font-semibold">ajuste ao seu negócio</span>.
             </p>
-            <ZincStatusTag
+            <UiStatusTag
               label={canEditRentalRules ? 'Editável por contrato' : 'Somente leitura'}
               bg={canEditRentalRules ? undefined : '#FEF3C7'}
               color={canEditRentalRules ? undefined : '#92400E'}
@@ -646,7 +646,7 @@ export const AdministrationView: React.FC<{
           )}
 
           <div className="grid grid-cols-4 gap-3 flex-1 min-h-0 content-start">
-            <ZincSelect
+            <UiSelect
               label="Devolução sugerida"
               disabled={!canEditRentalRules}
               value={rentalRules.devolucaoModo}
@@ -661,21 +661,21 @@ export const AdministrationView: React.FC<{
                 { value: 'retirada_mais_dias', label: 'Retirada + N dias' },
               ]}
             />
-            <ZincInput
+            <UiInput
               label="Dias após evento (padrão)"
               type="number"
               disabled={!canEditRentalRules}
               value={rentalRules.devolucaoDiasPadrao}
               onChange={(e) => setRentalRules({ devolucaoDiasPadrao: Number(e.target.value) })}
             />
-            <ZincInput
+            <UiInput
               label="Folga preparo (horas)"
               type="number"
               disabled={!canEditRentalRules}
               value={rentalRules.folgaPreparoHoras}
               onChange={(e) => setRentalRules({ folgaPreparoHoras: Number(e.target.value) })}
             />
-            <ZincInput
+            <UiInput
               label="Higienização louça (h)"
               type="number"
               disabled={!canEditRentalRules}
@@ -684,7 +684,7 @@ export const AdministrationView: React.FC<{
                 setRentalRules({ folgaHigienizacaoLoucaHoras: Number(e.target.value) })
               }
             />
-            <ZincInput
+            <UiInput
               label="Higienização têxtil (h)"
               type="number"
               disabled={!canEditRentalRules}
@@ -693,14 +693,14 @@ export const AdministrationView: React.FC<{
                 setRentalRules({ folgaHigienizacaoTextilHoras: Number(e.target.value) })
               }
             />
-            <ZincInput
+            <UiInput
               label="Sinal para confirmar (%)"
               type="number"
               disabled={!canEditRentalRules}
               value={rentalRules.sinalPercentPadrao}
               onChange={(e) => setRentalRules({ sinalPercentPadrao: Number(e.target.value) })}
             />
-            <ZincSelect
+            <UiSelect
               label="Vencimento do saldo"
               disabled={!canEditRentalRules}
               value={rentalRules.vencimentoSaldo}
@@ -715,7 +715,7 @@ export const AdministrationView: React.FC<{
                 { value: 'data_fixa', label: 'Data definida no contrato' },
               ]}
             />
-            <ZincSelect
+            <UiSelect
               label="Regra de atraso (sem diária)"
               disabled={!canEditRentalRules}
               value={rentalRules.atrasoTipo}
@@ -730,28 +730,28 @@ export const AdministrationView: React.FC<{
                 { value: 'valor_unico', label: 'Taxa única por atraso' },
               ]}
             />
-            <ZincInput
+            <UiInput
               label="Carência de atraso (horas)"
               type="number"
               disabled={!canEditRentalRules}
               value={rentalRules.atrasoCarenciaHoras}
               onChange={(e) => setRentalRules({ atrasoCarenciaHoras: Number(e.target.value) })}
             />
-            <ZincInput
+            <UiInput
               label="Teto de atraso (%)"
               type="number"
               disabled={!canEditRentalRules}
               value={rentalRules.atrasoTetoPercent}
               onChange={(e) => setRentalRules({ atrasoTetoPercent: Number(e.target.value) })}
             />
-            <ZincInput
+            <UiInput
               label="Dias até não devolvida"
               type="number"
               disabled={!canEditRentalRules}
               value={rentalRules.diasNaoDevolvida}
               onChange={(e) => setRentalRules({ diasNaoDevolvida: Number(e.target.value) })}
             />
-            <ZincInput
+            <UiInput
               label="Tolerância quebra louça (%)"
               type="number"
               disabled={!canEditRentalRules}
@@ -760,7 +760,7 @@ export const AdministrationView: React.FC<{
                 setRentalRules({ toleranciaQuebraLoucaPercent: Number(e.target.value) })
               }
             />
-            <ZincInput
+            <UiInput
               label="Fechamento quantidades (dias)"
               type="number"
               disabled={!canEditRentalRules}
@@ -769,28 +769,28 @@ export const AdministrationView: React.FC<{
                 setRentalRules({ fechamentoQuantidadesDias: Number(e.target.value) })
               }
             />
-            <ZincInput
+            <UiInput
               label="Validade orçamento (dias)"
               type="number"
               disabled={!canEditRentalRules}
               value={rentalRules.validadeOrcamentoDias}
               onChange={(e) => setRentalRules({ validadeOrcamentoDias: Number(e.target.value) })}
             />
-            <ZincInput
+            <UiInput
               label="Validade opção (horas)"
               type="number"
               disabled={!canEditRentalRules}
               value={rentalRules.validadeOpcaoHoras}
               onChange={(e) => setRentalRules({ validadeOpcaoHoras: Number(e.target.value) })}
             />
-            <ZincInput
+            <UiInput
               label="Remarcações grátis"
               type="number"
               disabled={!canEditRentalRules}
               value={rentalRules.remarcacoesGratis}
               onChange={(e) => setRentalRules({ remarcacoesGratis: Number(e.target.value) })}
             />
-            <ZincSelect
+            <UiSelect
               label="Caução automática"
               disabled={!canEditRentalRules}
               value={rentalRules.caucaoAtiva ? 'sim' : 'nao'}
@@ -800,7 +800,7 @@ export const AdministrationView: React.FC<{
                 { value: 'nao', label: 'Desativada (opcional)' },
               ]}
             />
-            <ZincInput
+            <UiInput
               label="Caução sugerida (%)"
               type="number"
               min={0}
@@ -821,7 +821,7 @@ export const AdministrationView: React.FC<{
               {rentalRules.cancelamentoFaixa15DiasPercent}% (15d) ·{' '}
               {rentalRules.cancelamentoFaixa7DiasPercent}% (&lt;7d)
             </span>
-            <ZincButton
+            <UiButton
               size="sm"
               disabled={!canEditRentalRules}
               onClick={() => {
@@ -840,9 +840,9 @@ export const AdministrationView: React.FC<{
             >
               <Save className="w-3.5 h-3.5" />
               Salvar regras
-            </ZincButton>
+            </UiButton>
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {activeTab === 'Modelos' && (
@@ -877,7 +877,7 @@ export const AdministrationView: React.FC<{
           ) : (
             selectedTpl && (
               <div className="flex-1 min-h-0 grid grid-cols-[18rem_1fr] gap-4">
-                <ZincCard className="p-3 flex flex-col gap-1.5">
+                <UiCard className="p-3 flex flex-col gap-1.5">
                   {templates.map((tpl) => (
                     <button
                       key={tpl.id}
@@ -895,12 +895,12 @@ export const AdministrationView: React.FC<{
                       </p>
                     </button>
                   ))}
-                </ZincCard>
+                </UiCard>
 
-                <ZincCard className="p-4 flex flex-col gap-3">
+                <UiCard className="p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-[0.94rem] font-bold text-[#0E1A3B]">{selectedTpl.nome}</h2>
-                    <ZincStatusTag label="Variáveis: {{cliente.nome}}, {{valor_total}}" />
+                    <UiStatusTag label="Variáveis: {{cliente.nome}}, {{valor_total}}" />
                   </div>
                   <textarea
                     value={selectedTpl.conteudo}
@@ -911,7 +911,7 @@ export const AdministrationView: React.FC<{
                     <span className="text-[0.72rem] text-[#B45309] font-medium">
                       Modelo de partida. Revise com um advogado antes de usar contratos reais.
                     </span>
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       onClick={() => {
                         persistNow();
@@ -920,9 +920,9 @@ export const AdministrationView: React.FC<{
                       }}
                     >
                       Salvar modelo
-                    </ZincButton>
+                    </UiButton>
                   </div>
-                </ZincCard>
+                </UiCard>
               </div>
             )
           )}
@@ -930,14 +930,14 @@ export const AdministrationView: React.FC<{
       )}
 
       {activeTab === 'Auditoria' && (
-        <ZincCard className="flex-1 min-h-0 flex flex-col p-4 gap-3">
+        <UiCard className="flex-1 min-h-0 flex flex-col p-4 gap-3">
           <div className="flex-1 min-h-0 divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl overflow-hidden">
             {pagedAudit.map((entry) => (
               <div
                 key={entry.id}
                 className="grid grid-cols-[10rem_11rem_10rem_1fr] items-center px-4 py-2.5 text-[0.78rem]"
               >
-                <span className="font-mono text-[0.7rem] text-[#526082] zinc-tabular">
+                <span className="font-mono text-[0.7rem] text-[#526082] ld-tabular">
                   {new Date(entry.dataIso).toLocaleString('pt-BR')}
                 </span>
                 <span className="font-semibold text-[#0E1A3B] truncate pr-2">{entry.usuario}</span>
@@ -946,17 +946,17 @@ export const AdministrationView: React.FC<{
               </div>
             ))}
           </div>
-          <ZincPagination
+          <UiPagination
             page={auditPage}
             totalPages={auditTotalPages}
             totalItems={auditLogs.length}
             onChange={setAuditPage}
           />
-        </ZincCard>
+        </UiCard>
       )}
 
       {activeTab === 'Lixeira' && (
-        <ZincCard className="flex-1 min-h-0 p-4 flex flex-col gap-3">
+        <UiCard className="flex-1 min-h-0 p-4 flex flex-col gap-3">
           <p className="text-[0.78rem] text-[#526082]">
             Registros excluídos ficam guardados por 90 dias e podem ser restaurados a qualquer momento.
           </p>
@@ -981,7 +981,7 @@ export const AdministrationView: React.FC<{
                         {!hasSnapshot && ' · Sem registro completo (item antigo)'}
                       </p>
                     </div>
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="secondary"
                       className="shrink-0"
@@ -1000,19 +1000,19 @@ export const AdministrationView: React.FC<{
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       Restaurar
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 );
               })
             )}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {activeTab === 'Importar/Exportar' && (
         <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-4">
           {/* 1. Limpar Dados de Demonstração (Começar do Zero) */}
-          <ZincCard className="p-5 flex flex-col gap-3.5 border-l-4 border-l-[#D97706]">
+          <UiCard className="p-5 flex flex-col gap-3.5 border-l-4 border-l-[#D97706]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0">
@@ -1027,7 +1027,7 @@ export const AdministrationView: React.FC<{
                   </p>
                 </div>
               </div>
-              <ZincStatusTag
+              <UiStatusTag
                 label={hasDemo ? 'Dados de teste ativos' : 'Base limpa (Produção)'}
                 bg={hasDemo ? '#FEF3C7' : '#DCFCE7'}
                 color={hasDemo ? '#B45309' : '#15803D'}
@@ -1071,15 +1071,15 @@ export const AdministrationView: React.FC<{
                   Um backup automático será criado antes da remoção. Se o backup falhar, nenhum dado será apagado.
                 </p>
                 <div className="flex items-center gap-2 justify-end">
-                  <ZincButton
+                  <UiButton
                     size="sm"
                     variant="outline"
                     onClick={() => setShowPurgeConfirm(false)}
                     disabled={isPurging}
                   >
                     Cancelar
-                  </ZincButton>
-                  <ZincButton
+                  </UiButton>
+                  <UiButton
                     size="sm"
                     variant="danger"
                     onClick={handleConfirmPurge}
@@ -1096,7 +1096,7 @@ export const AdministrationView: React.FC<{
                         Sim, limpar dados de demonstração
                       </>
                     )}
-                  </ZincButton>
+                  </UiButton>
                 </div>
               </div>
             ) : (
@@ -1106,7 +1106,7 @@ export const AdministrationView: React.FC<{
                     ? `${purgePreview.total} registro(s) de exemplo prontos para revisão e limpeza.`
                     : 'Nenhum registro de exemplo pendente.'}
                 </span>
-                <ZincButton
+                <UiButton
                   size="sm"
                   variant={hasDemo ? 'danger' : 'outline'}
                   onClick={() => {
@@ -1116,14 +1116,14 @@ export const AdministrationView: React.FC<{
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Limpar dados de demonstração
-                </ZincButton>
+                </UiButton>
               </div>
             )}
-          </ZincCard>
+          </UiCard>
 
           {/* 2. Importação e Exportação de Configurações */}
           <div className="grid grid-cols-2 gap-4">
-            <ZincCard className="p-4 flex flex-col justify-between gap-3">
+            <UiCard className="p-4 flex flex-col justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center shrink-0">
                   <FileJson className="w-5 h-5" />
@@ -1139,10 +1139,10 @@ export const AdministrationView: React.FC<{
               </div>
 
               <div className="flex items-center gap-2 pt-2 border-t border-[#F1F5FC]">
-                <ZincButton size="sm" variant="outline" onClick={handleExportJson}>
+                <UiButton size="sm" variant="outline" onClick={handleExportJson}>
                   <Download className="w-3.5 h-3.5" />
                   Exportar JSON
-                </ZincButton>
+                </UiButton>
                 <input
                   type="file"
                   ref={jsonInputRef}
@@ -1150,19 +1150,19 @@ export const AdministrationView: React.FC<{
                   className="hidden"
                   onChange={handleImportJson}
                 />
-                <ZincButton
+                <UiButton
                   size="sm"
                   variant="secondary"
                   onClick={() => jsonInputRef.current?.click()}
                 >
                   <Upload className="w-3.5 h-3.5" />
                   Restaurar JSON
-                </ZincButton>
+                </UiButton>
               </div>
-            </ZincCard>
+            </UiCard>
 
             {/* 3. Importador Rápido de Planilha (Clientes ou Produtos) */}
-            <ZincCard className="p-4 flex flex-col justify-between gap-3">
+            <UiCard className="p-4 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
@@ -1223,16 +1223,16 @@ export const AdministrationView: React.FC<{
                   className="hidden"
                   onChange={handleImportSheet}
                 />
-                <ZincButton
+                <UiButton
                   size="sm"
                   variant="primary"
                   onClick={() => sheetInputRef.current?.click()}
                 >
                   <Upload className="w-3.5 h-3.5" />
                   Carregar arquivo ({importType})
-                </ZincButton>
+                </UiButton>
               </div>
-            </ZincCard>
+            </UiCard>
           </div>
         </div>
       )}

@@ -23,13 +23,13 @@ import {
   Wallet,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincPagination,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiPagination,
+  UiSelect,
+  UiStatusTag,
 } from '../../shared/ui';
 import { formatBRL, parseBRLToCents, roundHalfUp } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
@@ -167,7 +167,7 @@ export const FinanceSummaryTab: React.FC<{
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
       {/* 4 KPI cards */}
       <div className="grid grid-cols-4 gap-3 shrink-0">
-        <ZincCard className="p-3.5 flex flex-col justify-between">
+        <UiCard className="p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[0.74rem] font-semibold text-[#526082]">Receitas do mês</span>
             <span className="inline-flex items-center gap-0.5 text-[0.7rem] font-bold text-[#15803D]">
@@ -175,55 +175,55 @@ export const FinanceSummaryTab: React.FC<{
               {metrics.variacaoPct >= 0 ? `+${metrics.variacaoPct}%` : `${metrics.variacaoPct}%`}
             </span>
           </div>
-          <p className="text-[1.28rem] font-bold text-[#15803D] zinc-tabular mt-1">
+          <p className="text-[1.28rem] font-bold text-[#15803D] ld-tabular mt-1">
             {formatBRL(metrics.totalReceitasMes)}
           </p>
           <span className="text-[0.68rem] text-[#526082]">vs mês anterior (locações + PDV)</span>
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="p-3.5 flex flex-col justify-between">
+        <UiCard className="p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[0.74rem] font-semibold text-[#526082]">Despesas do mês</span>
             <ArrowDownRight className="w-4 h-4 text-[#B91C1C]" />
           </div>
-          <p className="text-[1.28rem] font-bold text-[#B91C1C] zinc-tabular mt-1">
+          <p className="text-[1.28rem] font-bold text-[#B91C1C] ld-tabular mt-1">
             {formatBRL(metrics.totalDespesasMes)}
           </p>
           <span className="text-[0.68rem] text-[#526082]">previstas e pagas no período</span>
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="p-3.5 flex flex-col justify-between">
+        <UiCard className="p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[0.74rem] font-semibold text-[#526082]">Saldo em contas</span>
             <Landmark className="w-4 h-4 text-[#163BB8]" />
           </div>
-          <p className="text-[1.28rem] font-bold text-[#0E1A3B] zinc-tabular mt-1">
+          <p className="text-[1.28rem] font-bold text-[#0E1A3B] ld-tabular mt-1">
             {formatBRL(metrics.saldoTotal)}
           </p>
           <span className="text-[0.68rem] text-[#526082]">
             {accounts.filter((a) => a.ativo).length} conta(s) ativa(s)
           </span>
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="p-3.5 flex flex-col justify-between">
+        <UiCard className="p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[0.74rem] font-semibold text-[#526082]">Lucro do mês</span>
             <TrendingUp className="w-4 h-4 text-[#163BB8]" />
           </div>
           <p
-            className={`text-[1.28rem] font-bold zinc-tabular mt-1 ${
+            className={`text-[1.28rem] font-bold ld-tabular mt-1 ${
               metrics.lucroMes >= 0 ? 'text-[#163BB8]' : 'text-[#DC2626]'
             }`}
           >
             {formatBRL(metrics.lucroMes)}
           </p>
           <span className="text-[0.68rem] text-[#526082]">receitas menos despesas</span>
-        </ZincCard>
+        </UiCard>
       </div>
 
       {/* Main split: Area Chart + 30-day forecast & accounts */}
       <div className="flex-1 min-h-0 grid grid-cols-[1.55fr_1fr] gap-3 overflow-hidden">
-        <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
+        <UiCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
             <div>
               <h3 className="text-[0.92rem] font-bold text-[#0E1A3B]">
@@ -233,19 +233,19 @@ export const FinanceSummaryTab: React.FC<{
                 Entradas (roxo) × Saídas (coral) ao longo das datas de recebimento e vencimento.
               </p>
             </div>
-            <ZincButton size="sm" variant="outline" onClick={() => onJumpTab('Fluxo de caixa')}>
+            <UiButton size="sm" variant="outline" onClick={() => onJumpTab('Fluxo de caixa')}>
               Abrir Fluxo de caixa
-            </ZincButton>
+            </UiButton>
           </div>
           <div className="flex-1 min-h-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="zincFinIn" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="ldFinIn" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#163BB8" stopOpacity={0.28} />
                     <stop offset="95%" stopColor="#163BB8" stopOpacity={0.02} />
                   </linearGradient>
-                  <linearGradient id="zincFinOut" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="ldFinOut" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#E11D48" stopOpacity={0.22} />
                     <stop offset="95%" stopColor="#E11D48" stopOpacity={0.02} />
                   </linearGradient>
@@ -266,7 +266,7 @@ export const FinanceSummaryTab: React.FC<{
                   name="Entradas"
                   stroke="#163BB8"
                   strokeWidth={2.2}
-                  fill="url(#zincFinIn)"
+                  fill="url(#ldFinIn)"
                 />
                 <Area
                   type="monotone"
@@ -274,41 +274,41 @@ export const FinanceSummaryTab: React.FC<{
                   name="Saídas"
                   stroke="#E11D48"
                   strokeWidth={2}
-                  fill="url(#zincFinOut)"
+                  fill="url(#ldFinOut)"
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </ZincCard>
+        </UiCard>
 
         <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
-          <ZincCard className="p-4 flex flex-col gap-2.5 shrink-0">
+          <UiCard className="p-4 flex flex-col gap-2.5 shrink-0">
             <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">
               Previsão próximos 30 dias
             </h3>
             <div className="grid grid-cols-3 gap-2 text-[0.74rem]">
               <div className="rounded-xl bg-[#F0FDF4] border border-[#DCFCE7] p-2.5">
                 <span className="text-[#15803D] block font-semibold">A receber</span>
-                <strong className="text-[0.9rem] text-[#14532D] zinc-tabular">
+                <strong className="text-[0.9rem] text-[#14532D] ld-tabular">
                   {formatBRL(metrics.aReceber30d)}
                 </strong>
               </div>
               <div className="rounded-xl bg-[#FEF2F2] border border-[#FEE2E2] p-2.5">
                 <span className="text-[#B91C1C] block font-semibold">A pagar</span>
-                <strong className="text-[0.9rem] text-[#7F1D1D] zinc-tabular">
+                <strong className="text-[0.9rem] text-[#7F1D1D] ld-tabular">
                   {formatBRL(metrics.aPagar30d)}
                 </strong>
               </div>
               <div className="rounded-xl bg-[#E8EEFC] border border-[#D7E2FA] p-2.5">
                 <span className="text-[#163BB8] block font-semibold">Projetado</span>
-                <strong className="text-[0.9rem] text-[#0E1A3B] zinc-tabular">
+                <strong className="text-[0.9rem] text-[#0E1A3B] ld-tabular">
                   {formatBRL(metrics.saldoProjetado30d)}
                 </strong>
               </div>
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-4 flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+          <UiCard className="p-4 flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
             <h3 className="text-[0.88rem] font-bold text-[#0E1A3B] shrink-0">
               Pendências financeiras de hoje
             </h3>
@@ -322,9 +322,9 @@ export const FinanceSummaryTab: React.FC<{
                     Total aberto: {formatBRL(overdueRecs.reduce((s, r) => s + r.saldoAbertoCents, 0))}
                   </p>
                 </div>
-                <ZincButton size="sm" onClick={() => onJumpTab('Contas a receber')}>
+                <UiButton size="sm" onClick={() => onJumpTab('Contas a receber')}>
                   Cobrar
-                </ZincButton>
+                </UiButton>
               </div>
 
               <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-2.5 flex items-center justify-between gap-2">
@@ -336,9 +336,9 @@ export const FinanceSummaryTab: React.FC<{
                     Total: {formatBRL(overduePays.reduce((s, p) => s + p.saldoAbertoCents, 0))}
                   </p>
                 </div>
-                <ZincButton size="sm" variant="outline" onClick={() => onJumpTab('Contas a pagar')}>
+                <UiButton size="sm" variant="outline" onClick={() => onJumpTab('Contas a pagar')}>
                   Pagar
-                </ZincButton>
+                </UiButton>
               </div>
 
               <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-2.5 flex items-center justify-between gap-2">
@@ -350,12 +350,12 @@ export const FinanceSummaryTab: React.FC<{
                     Valor retido: {formatBRL(activeDeposits.reduce((s, d) => s + d.valorCents, 0))}
                   </p>
                 </div>
-                <ZincButton size="sm" variant="secondary" onClick={() => onJumpTab('Caução')}>
+                <UiButton size="sm" variant="secondary" onClick={() => onJumpTab('Caução')}>
                   Ver cauções
-                </ZincButton>
+                </UiButton>
               </div>
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
       </div>
     </div>
@@ -412,7 +412,7 @@ export const FinanceCashFlowTab: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-      <ZincCard className="p-3.5 flex items-center justify-between gap-3 shrink-0">
+      <UiCard className="p-3.5 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2">
           {(['dia', 'semana', 'mes'] as const).map((g) => (
             <button
@@ -433,7 +433,7 @@ export const FinanceCashFlowTab: React.FC<{
           ))}
         </div>
 
-        <div className="flex items-center gap-4 text-[0.76rem] zinc-tabular">
+        <div className="flex items-center gap-4 text-[0.76rem] ld-tabular">
           <span>
             Prev. Entradas: <strong className="text-[#15803D]">{formatBRL(totals.prevIn)}</strong>
           </span>
@@ -452,7 +452,7 @@ export const FinanceCashFlowTab: React.FC<{
         </div>
 
         <div className="w-56">
-          <ZincSelect
+          <UiSelect
             value={accountFilter}
             onChange={(e) => {
               setAccountFilter(e.target.value);
@@ -464,10 +464,10 @@ export const FinanceCashFlowTab: React.FC<{
             ]}
           />
         </div>
-      </ZincCard>
+      </UiCard>
 
       <div className="flex-1 min-h-0 grid grid-cols-[1fr_1.2fr] gap-3 overflow-hidden">
-        <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
+        <UiCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
           <h3 className="text-[0.88rem] font-bold text-[#0E1A3B] shrink-0">
             Previsto × Realizado
           </h3>
@@ -490,9 +490,9 @@ export const FinanceCashFlowTab: React.FC<{
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="p-4 flex flex-col justify-between gap-2 min-h-0 overflow-hidden">
+        <UiCard className="p-4 flex flex-col justify-between gap-2 min-h-0 overflow-hidden">
           <div className="flex-1 min-h-0 overflow-hidden">
             <table className="w-full text-left text-[0.76rem]">
               <thead>
@@ -508,16 +508,16 @@ export const FinanceCashFlowTab: React.FC<{
                 {paged.map((b) => (
                   <tr key={b.dateKey}>
                     <td className="py-2.5 font-semibold text-[#0E1A3B]">{b.label}</td>
-                    <td className="py-2.5 text-right zinc-tabular text-[#526082]">
+                    <td className="py-2.5 text-right ld-tabular text-[#526082]">
                       {formatBRL(b.previstoEntradaCents)}
                     </td>
-                    <td className="py-2.5 text-right zinc-tabular font-semibold text-[#15803D]">
+                    <td className="py-2.5 text-right ld-tabular font-semibold text-[#15803D]">
                       {formatBRL(b.realizadoEntradaCents)}
                     </td>
-                    <td className="py-2.5 text-right zinc-tabular text-[#B91C1C]">
+                    <td className="py-2.5 text-right ld-tabular text-[#B91C1C]">
                       {formatBRL(b.realizadoSaidaCents || b.previstoSaidaCents)}
                     </td>
-                    <td className="py-2.5 text-right zinc-tabular font-bold text-[#0E1A3B]">
+                    <td className="py-2.5 text-right ld-tabular font-bold text-[#0E1A3B]">
                       {formatBRL(b.saldoProjetadoCents)}
                     </td>
                   </tr>
@@ -526,14 +526,14 @@ export const FinanceCashFlowTab: React.FC<{
             </table>
           </div>
           <div className="pt-2 border-t border-[#DCE3F2] shrink-0">
-            <ZincPagination
+            <UiPagination
               page={Math.min(page, totalPages)}
               totalPages={totalPages}
               totalItems={series.length}
               onChange={setPage}
             />
           </div>
-        </ZincCard>
+        </UiCard>
       </div>
     </div>
   );
@@ -638,16 +638,16 @@ export const FinanceRegistersTab: React.FC<{
     <div className="flex-1 min-h-0 grid grid-cols-[1fr_1.35fr] gap-3 overflow-hidden">
       {/* Esquerda: Contas financeiras + Caixas do PDV */}
       <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
-        <ZincCard className="p-4 flex flex-col gap-2.5 shrink-0">
+        <UiCard className="p-4 flex flex-col gap-2.5 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Wallet className="w-4 h-4 text-[#163BB8]" />
               <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Contas financeiras</h3>
             </div>
-            <ZincButton size="sm" variant="secondary" onClick={() => setAccModalOpen(true)}>
+            <UiButton size="sm" variant="secondary" onClick={() => setAccModalOpen(true)}>
               <Plus className="w-3.5 h-3.5" />
               Nova conta
-            </ZincButton>
+            </UiButton>
           </div>
           <div className="space-y-1.5 max-h-[12rem] overflow-y-auto">
             {accounts.map((acc) => {
@@ -665,7 +665,7 @@ export const FinanceRegistersTab: React.FC<{
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-bold text-[#0E1A3B] zinc-tabular">{formatBRL(bal)}</p>
+                    <p className="font-bold text-[#0E1A3B] ld-tabular">{formatBRL(bal)}</p>
                     <button
                       type="button"
                       onClick={() => toggleAccountActive(acc.id)}
@@ -678,9 +678,9 @@ export const FinanceRegistersTab: React.FC<{
               );
             })}
           </div>
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="p-4 flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+        <UiCard className="p-4 flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
             <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">
               Caixas do PDV (aberturas, sangrias e fechamentos)
@@ -697,7 +697,7 @@ export const FinanceRegistersTab: React.FC<{
                 <div key={ses.id} className="p-3 rounded-xl border border-[#DCE3F2] text-[0.74rem]">
                   <div className="flex items-center justify-between">
                     <strong className="text-[#0E1A3B]">Operador: {ses.operador}</strong>
-                    <ZincStatusTag
+                    <UiStatusTag
                       label={ses.status === 'aberto' ? 'Aberto' : 'Fechado'}
                       bg={ses.status === 'aberto' ? '#E7F8EE' : '#F1F5FC'}
                       color={ses.status === 'aberto' ? '#15803D' : '#2E3D66'}
@@ -708,7 +708,7 @@ export const FinanceRegistersTab: React.FC<{
                     {ses.movimentos.length} movimento(s) (sangria/suprimento)
                   </p>
                   {ses.status === 'fechado' && ses.valorContadoCents !== undefined && (
-                    <p className="text-[#0E1A3B] font-semibold mt-0.5 zinc-tabular">
+                    <p className="text-[#0E1A3B] font-semibold mt-0.5 ld-tabular">
                       Contado: {formatBRL(ses.valorContadoCents)} · Diferença:{' '}
                       {formatBRL(ses.diferencaCents ?? 0)}
                     </p>
@@ -717,11 +717,11 @@ export const FinanceRegistersTab: React.FC<{
               ))}
             </div>
           )}
-        </ZincCard>
+        </UiCard>
       </div>
 
       {/* Direita: Conciliação simples + Importar Extrato OFX/CSV */}
-      <ZincCard className="p-4 flex flex-col justify-between gap-3 min-h-0 overflow-hidden">
+      <UiCard className="p-4 flex flex-col justify-between gap-3 min-h-0 overflow-hidden">
         <div className="flex items-center justify-between gap-2 shrink-0">
           <div>
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
@@ -757,13 +757,13 @@ export const FinanceRegistersTab: React.FC<{
               <tbody className="divide-y divide-[#F1F5FC]">
                 {pagedRecon.map((row) => (
                   <tr key={`${row.kind}-${row.id}`}>
-                    <td className="py-2 text-[#526082] zinc-tabular">{formatDateBr(row.data)}</td>
+                    <td className="py-2 text-[#526082] ld-tabular">{formatDateBr(row.data)}</td>
                     <td className="py-2">
                       <p className="font-semibold text-[#0E1A3B] truncate max-w-[16rem]">{row.descricao}</p>
                       <span className="text-[0.66rem] text-[#526082]">{row.codigo}</span>
                     </td>
                     <td
-                      className={`py-2 text-right font-bold zinc-tabular ${
+                      className={`py-2 text-right font-bold ld-tabular ${
                         row.valorCents >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
                       }`}
                     >
@@ -850,16 +850,16 @@ export const FinanceRegistersTab: React.FC<{
         </div>
 
         <div className="pt-2 border-t border-[#DCE3F2] shrink-0">
-          <ZincPagination
+          <UiPagination
             page={Math.min(reconPage, reconTotalPages)}
             totalPages={reconTotalPages}
             totalItems={paidEntries.length}
             onChange={setReconPage}
           />
         </div>
-      </ZincCard>
+      </UiCard>
 
-      <ZincModal
+      <UiModal
         open={accModalOpen}
         title="Nova conta financeira"
         subtitle="Cadastre caixa, conta bancária ou carteira digital."
@@ -887,7 +887,7 @@ export const FinanceRegistersTab: React.FC<{
           }}
           className="flex flex-col gap-3"
         >
-          <ZincInput
+          <UiInput
             label="Nome da conta"
             placeholder="Ex.: Banco Sicredi · Reserva"
             value={accNome}
@@ -895,7 +895,7 @@ export const FinanceRegistersTab: React.FC<{
             required
           />
           <div className="grid grid-cols-2 gap-3">
-            <ZincSelect
+            <UiSelect
               label="Tipo"
               value={accTipo}
               onChange={(e) => setAccTipo(e.target.value as FinancialAccountKind)}
@@ -905,25 +905,25 @@ export const FinanceRegistersTab: React.FC<{
                 { value: 'carteira_digital', label: 'Carteira digital / maquininha' },
               ]}
             />
-            <ZincInput
+            <UiInput
               label="Saldo inicial (R$)"
               value={accSaldo}
               onChange={(e) => setAccSaldo(e.target.value)}
             />
           </div>
-          <ZincInput
+          <UiInput
             label="Instituição / Agência (opcional)"
             value={accBanco}
             onChange={(e) => setAccBanco(e.target.value)}
           />
           <div className="flex justify-end gap-2 pt-2">
-            <ZincButton variant="outline" onClick={() => setAccModalOpen(false)}>
+            <UiButton variant="outline" onClick={() => setAccModalOpen(false)}>
               Cancelar
-            </ZincButton>
-            <ZincButton type="submit">Salvar conta</ZincButton>
+            </UiButton>
+            <UiButton type="submit">Salvar conta</UiButton>
           </div>
         </form>
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };
@@ -973,7 +973,7 @@ export const FinanceDreCommissionsTab: React.FC<{
   return (
     <div className="flex-1 min-h-0 grid grid-cols-[1fr_1.15fr] gap-3 overflow-hidden">
       {/* DRE simplificado */}
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <div className="flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="w-4 h-4 text-[#163BB8]" />
@@ -992,35 +992,35 @@ export const FinanceDreCommissionsTab: React.FC<{
         <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1F5FC] text-[0.8rem]">
           <div className="py-2.5 flex justify-between">
             <span className="font-semibold text-[#0E1A3B]">(+) Receita de Locações</span>
-            <strong className="zinc-tabular text-[#15803D]">{formatBRL(dre.receitaLocacoesCents)}</strong>
+            <strong className="ld-tabular text-[#15803D]">{formatBRL(dre.receitaLocacoesCents)}</strong>
           </div>
           <div className="py-2.5 flex justify-between">
             <span className="font-semibold text-[#0E1A3B]">(+) Receita PDV / Fiado</span>
-            <strong className="zinc-tabular text-[#15803D]">{formatBRL(dre.receitaPdvCents)}</strong>
+            <strong className="ld-tabular text-[#15803D]">{formatBRL(dre.receitaPdvCents)}</strong>
           </div>
           <div className="py-2.5 flex justify-between">
             <span className="font-semibold text-[#0E1A3B]">(+) Outras receitas</span>
-            <strong className="zinc-tabular text-[#15803D]">{formatBRL(dre.receitaOutrosCents)}</strong>
+            <strong className="ld-tabular text-[#15803D]">{formatBRL(dre.receitaOutrosCents)}</strong>
           </div>
           <div className="py-2.5 flex justify-between">
             <span className="text-[#B91C1C]">(-) Deduções e estornos</span>
-            <strong className="zinc-tabular text-[#B91C1C]">-{formatBRL(dre.deducoesEstornosCents)}</strong>
+            <strong className="ld-tabular text-[#B91C1C]">-{formatBRL(dre.deducoesEstornosCents)}</strong>
           </div>
           <div className="py-2.5 flex justify-between bg-[#F5F8FE] px-2 rounded-lg">
             <span className="font-bold text-[#0E1A3B]">(=) Receita Líquida</span>
-            <strong className="zinc-tabular text-[#0E1A3B]">{formatBRL(dre.receitaLiquidaCents)}</strong>
+            <strong className="ld-tabular text-[#0E1A3B]">{formatBRL(dre.receitaLiquidaCents)}</strong>
           </div>
           <div className="py-2.5 flex justify-between">
             <span className="text-[#B91C1C]">(-) Custos Operacionais (Estoque/Frota/Manutenção)</span>
-            <strong className="zinc-tabular text-[#B91C1C]">-{formatBRL(dre.custosOperacionaisCents)}</strong>
+            <strong className="ld-tabular text-[#B91C1C]">-{formatBRL(dre.custosOperacionaisCents)}</strong>
           </div>
           <div className="py-2.5 flex justify-between">
             <span className="text-[#B91C1C]">(-) Despesas Administrativas (Aluguel/Marketing/Impostos)</span>
-            <strong className="zinc-tabular text-[#B91C1C]">-{formatBRL(dre.despesasAdministrativasCents)}</strong>
+            <strong className="ld-tabular text-[#B91C1C]">-{formatBRL(dre.despesasAdministrativasCents)}</strong>
           </div>
           <div className="py-2.5 flex justify-between">
             <span className="text-[#B91C1C]">(-) Comissões da Equipe</span>
-            <strong className="zinc-tabular text-[#B91C1C]">-{formatBRL(dre.comissoesCents)}</strong>
+            <strong className="ld-tabular text-[#B91C1C]">-{formatBRL(dre.comissoesCents)}</strong>
           </div>
           <div className="py-3 flex justify-between items-center bg-[#E8EEFC] px-3 rounded-xl mt-2">
             <div>
@@ -1028,7 +1028,7 @@ export const FinanceDreCommissionsTab: React.FC<{
               <span className="text-[0.7rem] text-[#526082]">Margem líquida: {dre.margemPercent}%</span>
             </div>
             <strong
-              className={`text-[1.1rem] zinc-tabular ${
+              className={`text-[1.1rem] ld-tabular ${
                 dre.resultadoLiquidoCents >= 0 ? 'text-[#163BB8]' : 'text-[#DC2626]'
               }`}
             >
@@ -1036,10 +1036,10 @@ export const FinanceDreCommissionsTab: React.FC<{
             </strong>
           </div>
         </div>
-      </ZincCard>
+      </UiCard>
 
       {/* Comissões por vendedor/atendente */}
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <div className="flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2">
             <Building2 className="w-4 h-4 text-[#163BB8]" />
@@ -1051,7 +1051,7 @@ export const FinanceDreCommissionsTab: React.FC<{
             </div>
           </div>
           <div className="w-48">
-            <ZincSelect
+            <UiSelect
               value={payAccId}
               onChange={(e) => setPayAccId(e.target.value)}
               options={accounts.filter((a) => a.ativo).map((a) => ({ value: a.id, label: a.nome }))}
@@ -1077,13 +1077,13 @@ export const FinanceDreCommissionsTab: React.FC<{
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <strong className="text-[0.9rem] text-[#163BB8] zinc-tabular">
+                  <strong className="text-[0.9rem] text-[#163BB8] ld-tabular">
                     {formatBRL(com.comissaoCents)}
                   </strong>
                   {com.status === 'pago' ? (
-                    <ZincStatusTag label="Pago" bg="#E7F8EE" color="#15803D" />
+                    <UiStatusTag label="Pago" bg="#E7F8EE" color="#15803D" />
                   ) : (
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       disabled={com.comissaoCents <= 0}
                       onClick={() => {
@@ -1102,14 +1102,14 @@ export const FinanceDreCommissionsTab: React.FC<{
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Marcar pago
-                    </ZincButton>
+                    </UiButton>
                   )}
                 </div>
               </div>
             ))
           )}
         </div>
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };

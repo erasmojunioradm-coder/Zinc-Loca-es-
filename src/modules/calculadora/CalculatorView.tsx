@@ -13,12 +13,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
@@ -304,39 +304,39 @@ export const CalculatorView: React.FC<{
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap zinc-no-print">
-          <ZincButton variant="secondary" size="sm" onClick={handleCopyWhatsApp}>
+        <div className="flex items-center gap-2 flex-wrap ld-no-print">
+          <UiButton variant="secondary" size="sm" onClick={handleCopyWhatsApp}>
             <ClipboardCopy className="w-3.5 h-3.5" />
             Copiar resumo
-          </ZincButton>
-          <ZincButton variant="secondary" size="sm" onClick={handleOpenWhatsApp}>
+          </UiButton>
+          <UiButton variant="secondary" size="sm" onClick={handleOpenWhatsApp}>
             <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
             WhatsApp
-          </ZincButton>
-          <ZincButton variant="secondary" size="sm" onClick={handleExportCsv}>
+          </UiButton>
+          <UiButton variant="secondary" size="sm" onClick={handleExportCsv}>
             <Download className="w-3.5 h-3.5" />
             CSV
-          </ZincButton>
-          <ZincButton variant="secondary" size="sm" onClick={() => window.print()}>
+          </UiButton>
+          <UiButton variant="secondary" size="sm" onClick={() => window.print()}>
             <Printer className="w-3.5 h-3.5" />
             Imprimir
-          </ZincButton>
-          <ZincButton size="sm" onClick={() => handleCreateQuoteFromResult()}>
+          </UiButton>
+          <UiButton size="sm" onClick={() => handleCreateQuoteFromResult()}>
             <ArrowRightCircle className="w-3.5 h-3.5" />
             Gerar Orçamento
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
-      <div className="shrink-0 zinc-no-print">
-        <ZincTabs tabs={CALC_TABS} activeTab={tab} onChange={setTab} />
+      <div className="shrink-0 ld-no-print">
+        <UiTabs tabs={CALC_TABS} activeTab={tab} onChange={setTab} />
       </div>
 
       {/* ABA 1: CALCULAR EVENTO */}
       {tab === 'Calcular evento' && (
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[20.5rem_1fr] gap-3.5 overflow-hidden">
           {/* Painel esquerdo: parâmetros */}
-          <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
+          <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center shrink-0">
                 <Calculator className="w-4 h-4" />
@@ -351,7 +351,7 @@ export const CalculatorView: React.FC<{
               </div>
             </div>
 
-            <ZincSelect
+            <UiSelect
               label="Tipo de evento"
               value={input.eventoTipo}
               onChange={(e) => applyPreset(e.target.value as EventPresetId)}
@@ -361,7 +361,7 @@ export const CalculatorView: React.FC<{
               }))}
             />
 
-            <ZincSelect
+            <UiSelect
               label="Formato das mesas"
               value={input.formatoMesas}
               onChange={(e) =>
@@ -377,7 +377,7 @@ export const CalculatorView: React.FC<{
             />
 
             <div className="grid grid-cols-2 gap-2.5">
-              <ZincInput
+              <UiInput
                 label="Adultos"
                 type="number"
                 min={0}
@@ -390,7 +390,7 @@ export const CalculatorView: React.FC<{
                   }))
                 }
               />
-              <ZincInput
+              <UiInput
                 label="Crianças"
                 type="number"
                 min={0}
@@ -406,7 +406,7 @@ export const CalculatorView: React.FC<{
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <ZincSelect
+              <UiSelect
                 label="Lugares / mesa"
                 value={String(input.lugaresPorMesa)}
                 onChange={(e) =>
@@ -421,7 +421,7 @@ export const CalculatorView: React.FC<{
                   { value: '10', label: '10 lugares' },
                 ]}
               />
-              <ZincInput
+              <UiInput
                 label="Margem extra (%)"
                 type="number"
                 min={0}
@@ -444,14 +444,14 @@ export const CalculatorView: React.FC<{
               <p className="text-[0.72rem] font-bold uppercase tracking-wider text-[#526082]">
                 Datas (checagem de estoque)
               </p>
-              <ZincInput
+              <UiInput
                 label="Data do evento"
                 type="date"
                 value={input.dataEvento}
                 onChange={(e) => handleEventDateChange(e.target.value)}
               />
               <div className="grid grid-cols-2 gap-2">
-                <ZincInput
+                <UiInput
                   label="Retirada"
                   type="date"
                   value={input.dataRetirada}
@@ -459,7 +459,7 @@ export const CalculatorView: React.FC<{
                     setInput((prev) => ({ ...prev, dataRetirada: e.target.value }))
                   }
                 />
-                <ZincInput
+                <UiInput
                   label="Devolução"
                   type="date"
                   value={input.dataDevolucao}
@@ -522,11 +522,11 @@ export const CalculatorView: React.FC<{
                     value={freteText}
                     onChange={(e) => setFreteText(e.target.value)}
                     onBlur={handleFreteBlur}
-                    className="w-full rounded-[0.65rem] border border-[#CED8EC] bg-white disabled:bg-[#F1F5FC] px-3 py-2 text-[0.82rem] text-[#0E1A3B] zinc-tabular focus:border-[#163BB8] focus:outline-none"
+                    className="w-full rounded-[0.65rem] border border-[#CED8EC] bg-white disabled:bg-[#F1F5FC] px-3 py-2 text-[0.82rem] text-[#0E1A3B] ld-tabular focus:border-[#163BB8] focus:outline-none"
                   />
                 </label>
                 <div>
-                  <ZincInput
+                  <UiInput
                     label="Desconto (%)"
                     type="number"
                     min={0}
@@ -549,7 +549,7 @@ export const CalculatorView: React.FC<{
               </div>
 
               {customers.length > 0 && (
-                <ZincSelect
+                <UiSelect
                   label="Cliente (opcional para orçamento/WhatsApp)"
                   value={selectedCustomerId}
                   onChange={(e) => setSelectedCustomerId(e.target.value)}
@@ -557,7 +557,7 @@ export const CalculatorView: React.FC<{
                 />
               )}
 
-              <ZincInput
+              <UiInput
                 label="Nome da simulação"
                 value={simTitulo}
                 onChange={(e) => setSimTitulo(e.target.value)}
@@ -565,7 +565,7 @@ export const CalculatorView: React.FC<{
               />
 
               <div className="flex gap-2">
-                <ZincButton
+                <UiButton
                   variant="secondary"
                   size="sm"
                   onClick={handleSaveSimulation}
@@ -573,8 +573,8 @@ export const CalculatorView: React.FC<{
                 >
                   <Save className="w-3.5 h-3.5" />
                   Salvar
-                </ZincButton>
-                <ZincButton
+                </UiButton>
+                <UiButton
                   variant="ghost"
                   size="sm"
                   onClick={() => {
@@ -585,62 +585,62 @@ export const CalculatorView: React.FC<{
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Resetar
-                </ZincButton>
+                </UiButton>
               </div>
             </div>
-          </ZincCard>
+          </UiCard>
 
           {/* Painel direito: KPIs + lista inteligente */}
           <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
             {/* KPIs */}
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
-              <ZincCard className="p-3.5">
+              <UiCard className="p-3.5">
                 <p className="text-[0.72rem] font-semibold text-[#526082]">Valor único estimado</p>
-                <p className="text-[1.25rem] font-extrabold text-[#163BB8] zinc-tabular mt-0.5">
+                <p className="text-[1.25rem] font-extrabold text-[#163BB8] ld-tabular mt-0.5">
                   {formatBRL(result.summary.totalCents)}
                 </p>
                 <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Subtotal {formatBRL(result.summary.subtotalCents)}
                 </p>
-              </ZincCard>
+              </UiCard>
 
-              <ZincCard className="p-3.5">
+              <UiCard className="p-3.5">
                 <p className="text-[0.72rem] font-semibold text-[#526082]">
                   Sinal sugerido ({result.summary.sinalPercent}%)
                 </p>
-                <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-0.5">
+                <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] ld-tabular mt-0.5">
                   {formatBRL(result.summary.sinalCents)}
                 </p>
                 <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   Reposição {formatBRL(result.summary.reposicaoTotalCents)}
                 </p>
-              </ZincCard>
+              </UiCard>
 
-              <ZincCard className="p-3.5">
+              <UiCard className="p-3.5">
                 <p className="text-[0.72rem] font-semibold text-[#526082]">Estrutura e volume</p>
-                <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-0.5">
+                <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] ld-tabular mt-0.5">
                   {result.summary.totalPecas} peças
                 </p>
                 <p className="text-[0.68rem] text-[#7C88A8] mt-0.5">
                   {result.summary.mesasConvidados} mesas
                   {result.summary.mesasBistro > 0 ? ` · ${result.summary.mesasBistro} bistrôs` : ''}
                 </p>
-              </ZincCard>
+              </UiCard>
 
-              <ZincCard className="p-3.5">
+              <UiCard className="p-3.5">
                 <p className="text-[0.72rem] font-semibold text-[#526082]">Estoque na data</p>
                 <div className="flex items-center gap-1.5 mt-1">
                   {result.summary.itensComFalta > 0 ? (
                     <>
                       <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
-                      <span className="text-[1rem] font-extrabold text-[#B45309] zinc-tabular">
+                      <span className="text-[1rem] font-extrabold text-[#B45309] ld-tabular">
                         {result.summary.itensComFalta} com falta
                       </span>
                     </>
                   ) : (
                     <>
                       <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
-                      <span className="text-[1rem] font-extrabold text-[#15803D] zinc-tabular">
+                      <span className="text-[1rem] font-extrabold text-[#15803D] ld-tabular">
                         {result.summary.itensDisponiveis} livres
                       </span>
                     </>
@@ -651,11 +651,11 @@ export const CalculatorView: React.FC<{
                     ? `${result.summary.itensSemVinculo} sem vínculo no catálogo`
                     : `Período ${formatDateBR(input.dataRetirada)} → ${formatDateBR(input.dataDevolucao)}`}
                 </p>
-              </ZincCard>
+              </UiCard>
             </div>
 
             {/* Tabela de itens sugeridos */}
-            <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <div className="px-4 py-2.5 border-b border-[#DCE3F2] flex items-center justify-between gap-2 shrink-0">
                 <div>
                   <h3 className="text-[0.86rem] font-bold text-[#0E1A3B]">
@@ -666,7 +666,7 @@ export const CalculatorView: React.FC<{
                   </p>
                 </div>
                 {input.descontoPercent > 0 && (
-                  <ZincStatusTag
+                  <UiStatusTag
                     label={`Desconto ${input.descontoPercent}% (-${formatBRL(result.summary.descontoCents)})`}
                     bg="#E7F8EE"
                     color="#15803D"
@@ -738,39 +738,39 @@ export const CalculatorView: React.FC<{
                                 setOverridesQty((prev) => ({ ...prev, [line.key]: qty }));
                               }}
                               aria-label={`Quantidade de ${line.nome}`}
-                              className="w-16 text-center rounded-lg border border-[#CED8EC] bg-white px-1.5 py-1 text-[0.78rem] font-bold text-[#0E1A3B] zinc-tabular focus:border-[#163BB8] focus:outline-none"
+                              className="w-16 text-center rounded-lg border border-[#CED8EC] bg-white px-1.5 py-1 text-[0.78rem] font-bold text-[#0E1A3B] ld-tabular focus:border-[#163BB8] focus:outline-none"
                             />
                           </td>
-                          <td className="py-2 px-3 align-middle text-right zinc-tabular text-[#2E3D66]">
+                          <td className="py-2 px-3 align-middle text-right ld-tabular text-[#2E3D66]">
                             {line.productId ? formatBRL(line.valorUnitarioCents) : '—'}
                           </td>
-                          <td className="py-2 px-3 align-middle text-right zinc-tabular font-bold text-[#0E1A3B]">
+                          <td className="py-2 px-3 align-middle text-right ld-tabular font-bold text-[#0E1A3B]">
                             {line.productId ? formatBRL(line.subtotalCents) : '—'}
                           </td>
                           <td className="py-2 px-3 align-middle text-right">
                             {line.statusDisponibilidade === 'disponivel' && (
-                              <ZincStatusTag
+                              <UiStatusTag
                                 label={`Livre (${line.disponivelQty ?? 0})`}
                                 bg="#E7F8EE"
                                 color="#15803D"
                               />
                             )}
                             {line.statusDisponibilidade === 'parcial' && (
-                              <ZincStatusTag
+                              <UiStatusTag
                                 label={`Faltam ${line.faltamQty}`}
                                 bg="#FEF3C7"
                                 color="#B45309"
                               />
                             )}
                             {line.statusDisponibilidade === 'indisponivel' && (
-                              <ZincStatusTag
+                              <UiStatusTag
                                 label={`Indisp. (${line.disponivelQty ?? 0})`}
                                 bg="#FEE2E2"
                                 color="#B91C1C"
                               />
                             )}
                             {line.statusDisponibilidade === 'sem_vinculo' && (
-                              <ZincStatusTag label="Sem item" bg="#F3F4F6" color="#4B5563" />
+                              <UiStatusTag label="Sem item" bg="#F3F4F6" color="#4B5563" />
                             )}
                           </td>
                         </tr>
@@ -779,14 +779,14 @@ export const CalculatorView: React.FC<{
                   </table>
                 )}
               </div>
-            </ZincCard>
+            </UiCard>
           </div>
         </div>
       )}
 
       {/* ABA 2: SIMULAÇÕES SALVAS */}
       {tab === 'Simulações salvas' && (
-        <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden p-4">
+        <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden p-4">
           <div className="mb-3 shrink-0">
             <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">
               Histórico de simulações salvas ({saved.length})
@@ -817,21 +817,21 @@ export const CalculatorView: React.FC<{
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <p className="text-[0.88rem] font-extrabold text-[#163BB8] zinc-tabular">
+                      <p className="text-[0.88rem] font-extrabold text-[#163BB8] ld-tabular">
                         {formatBRL(sim.totalEstimadoCents)}
                       </p>
-                      <p className="text-[0.68rem] text-[#7C88A8] zinc-tabular">
+                      <p className="text-[0.68rem] text-[#7C88A8] ld-tabular">
                         {sim.totalPecas} peças
                       </p>
                     </div>
-                    <ZincButton
+                    <UiButton
                       variant="secondary"
                       size="sm"
                       onClick={() => handleLoadSimulation(sim)}
                     >
                       Carregar
-                    </ZincButton>
-                    <ZincButton
+                    </UiButton>
+                    <UiButton
                       variant="ghost"
                       size="sm"
                       onClick={() => {
@@ -841,18 +841,18 @@ export const CalculatorView: React.FC<{
                     >
                       <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
                       Excluir
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* ABA 3: FÓRMULAS E MARGENS */}
       {tab === 'Fórmulas e margens' && (
-        <ZincCard className="p-5 overflow-y-auto flex-1 min-h-0">
+        <UiCard className="p-5 overflow-y-auto flex-1 min-h-0">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
             <div>
               <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
@@ -862,7 +862,7 @@ export const CalculatorView: React.FC<{
                 Ajuste as proporções de atendimento da sua locadora. As alterações ficam salvas automaticamente.
               </p>
             </div>
-            <ZincButton
+            <UiButton
               variant="secondary"
               size="sm"
               onClick={() => {
@@ -872,11 +872,11 @@ export const CalculatorView: React.FC<{
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Restaurar padrão
-            </ZincButton>
+            </UiButton>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl">
-            <ZincInput
+            <UiInput
               label="Margem extra de cadeiras (%)"
               type="number"
               min={0}
@@ -886,7 +886,7 @@ export const CalculatorView: React.FC<{
                 updateRatios({ margemCadeirasPercent: Number(e.target.value) || 0 })
               }
             />
-            <ZincInput
+            <UiInput
               label="Taças / copos por convidado"
               type="number"
               step="0.5"
@@ -897,7 +897,7 @@ export const CalculatorView: React.FC<{
                 updateRatios({ tacasPorConvidado: Number(e.target.value) || 1 })
               }
             />
-            <ZincInput
+            <UiInput
               label="Pratos por convidado"
               type="number"
               step="0.5"
@@ -908,7 +908,7 @@ export const CalculatorView: React.FC<{
                 updateRatios({ pratosPorConvidado: Number(e.target.value) || 1 })
               }
             />
-            <ZincInput
+            <UiInput
               label="Guardanapos por convidado"
               type="number"
               step="0.5"
@@ -919,7 +919,7 @@ export const CalculatorView: React.FC<{
                 updateRatios({ guardanaposPorConvidado: Number(e.target.value) || 1 })
               }
             />
-            <ZincInput
+            <UiInput
               label="Convidados por aparador/buffet"
               type="number"
               min={20}
@@ -929,7 +929,7 @@ export const CalculatorView: React.FC<{
                 updateRatios({ convidadosPorAparador: Number(e.target.value) || 60 })
               }
             />
-            <ZincInput
+            <UiInput
               label="Adultos por ponto de bar"
               type="number"
               min={30}
@@ -939,7 +939,7 @@ export const CalculatorView: React.FC<{
                 updateRatios({ convidadosPorBar: Number(e.target.value) || 100 })
               }
             />
-            <ZincInput
+            <UiInput
               label="Convidados por mesa bistrô"
               type="number"
               min={2}
@@ -949,7 +949,7 @@ export const CalculatorView: React.FC<{
                 updateRatios({ convidadosPorBistro: Number(e.target.value) || 6 })
               }
             />
-            <ZincInput
+            <UiInput
               label="Boleiras base (mesa de doces)"
               type="number"
               min={2}
@@ -959,7 +959,7 @@ export const CalculatorView: React.FC<{
                 updateRatios({ boleirasBase: Number(e.target.value) || 6 })
               }
             />
-            <ZincInput
+            <UiInput
               label="Sinal sugerido padrão (%)"
               type="number"
               min={0}
@@ -970,7 +970,7 @@ export const CalculatorView: React.FC<{
               }
             />
           </div>
-        </ZincCard>
+        </UiCard>
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Zap } from 'lucide-react';
-import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
+import { UiButton, UiInput, UiModal } from '../../shared/ui';
 import { maskPhoneBR } from '../../shared/utils/masks';
 import { findDuplicateCustomers } from './customerUtils';
 import { useCustomersStore } from './customersStore';
@@ -42,7 +42,7 @@ export const QuickCustomerModal: React.FC<{
   };
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       onClose={onClose}
       title="Cliente rápido"
@@ -50,14 +50,14 @@ export const QuickCustomerModal: React.FC<{
       maxWidthClass="max-w-[28rem]"
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <ZincInput
+        <UiInput
           label="Nome completo *"
           placeholder="Ex.: Ana Beatriz Lima"
           autoFocus
           value={nome}
           onChange={(e) => setNome(e.target.value)}
         />
-        <ZincInput
+        <UiInput
           label="WhatsApp / Telefone *"
           placeholder="(11) 99999-9999"
           value={telefone}
@@ -75,15 +75,15 @@ export const QuickCustomerModal: React.FC<{
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <ZincButton variant="secondary" size="sm" onClick={onClose}>
+          <UiButton variant="secondary" size="sm" onClick={onClose}>
             Cancelar
-          </ZincButton>
-          <ZincButton type="submit" size="sm">
+          </UiButton>
+          <UiButton type="submit" size="sm">
             <Zap className="w-3.5 h-3.5" />
             Cadastrar agora
-          </ZincButton>
+          </UiButton>
         </div>
       </form>
-    </ZincModal>
+    </UiModal>
   );
 };

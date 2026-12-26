@@ -10,12 +10,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
 } from '../../shared/ui';
 import {
   DEFAULT_COMPANY_DISPLAY_NAME,
@@ -203,7 +203,7 @@ export const PixKeysManagerModal: React.FC<{
 
   return (
     <>
-      <ZincModal
+      <UiModal
         open={open}
         onClose={onClose}
         title="Gerenciador de Chaves Pix"
@@ -220,10 +220,10 @@ export const PixKeysManagerModal: React.FC<{
               </span>
             </div>
             {isAdmin && !showAddForm && (
-              <ZincButton size="sm" onClick={() => setShowAddForm(true)}>
+              <UiButton size="sm" onClick={() => setShowAddForm(true)}>
                 <Plus className="w-3.5 h-3.5" />
                 Nova Chave Pix
-              </ZincButton>
+              </UiButton>
             )}
           </div>
 
@@ -235,7 +235,7 @@ export const PixKeysManagerModal: React.FC<{
           )}
 
           {showAddForm && (
-            <ZincCard className="p-4 border-2 border-[#163BB8]/40 bg-[#F5F8FE] space-y-3">
+            <UiCard className="p-4 border-2 border-[#163BB8]/40 bg-[#F5F8FE] space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-[0.88rem] font-bold text-[#0E1A3B]">Cadastrar Nova Chave Pix</h4>
                 <button
@@ -248,7 +248,7 @@ export const PixKeysManagerModal: React.FC<{
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <ZincSelect
+                <UiSelect
                   label="Tipo de Chave"
                   value={selectedTipo}
                   onChange={(e) => {
@@ -268,7 +268,7 @@ export const PixKeysManagerModal: React.FC<{
                 />
 
                 <div className="flex flex-col gap-1">
-                  <ZincInput
+                  <UiInput
                     label="Chave Pix"
                     placeholder={
                       selectedTipo === 'phone'
@@ -297,14 +297,14 @@ export const PixKeysManagerModal: React.FC<{
                   )}
                 </div>
 
-                <ZincInput
+                <UiInput
                   label="Descrição / Identificação"
                   placeholder="Ex.: Banco Inter (PJ Principal), Nubank Balcão"
                   value={descricaoInput}
                   onChange={(e) => setDescricaoInput(e.target.value)}
                 />
 
-                <ZincInput
+                <UiInput
                   label="Banco / Instituição (opcional)"
                   placeholder="Ex.: Inter, Nubank, Itaú, Bradesco"
                   value={bancoInput}
@@ -324,12 +324,12 @@ export const PixKeysManagerModal: React.FC<{
                   <span>Definir como Chave Principal (usada automaticamente no QR Code padrão)</span>
                 </label>
 
-                <ZincButton size="sm" onClick={handleSaveNewKey}>
+                <UiButton size="sm" onClick={handleSaveNewKey}>
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   Salvar Chave
-                </ZincButton>
+                </UiButton>
               </div>
-            </ZincCard>
+            </UiCard>
           )}
 
           {/* Lista de chaves cadastradas */}
@@ -345,10 +345,10 @@ export const PixKeysManagerModal: React.FC<{
                   Cadastre sua primeira chave para habilitar pagamentos Pix em locações, orçamentos e no PDV.
                 </p>
                 {isAdmin && (
-                  <ZincButton size="sm" className="mt-3" onClick={() => setShowAddForm(true)}>
+                  <UiButton size="sm" className="mt-3" onClick={() => setShowAddForm(true)}>
                     <Plus className="w-3.5 h-3.5" />
                     Cadastrar Primeira Chave
-                  </ZincButton>
+                  </UiButton>
                 )}
               </div>
             ) : (
@@ -363,7 +363,7 @@ export const PixKeysManagerModal: React.FC<{
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="text-[0.82rem] font-bold text-[#0E1A3B]">{k.descricao}</span>
-                        <ZincStatusTag label={k.tipo.toUpperCase()} />
+                        <UiStatusTag label={k.tipo.toUpperCase()} />
                         {k.principal && (
                           <span className="inline-flex items-center gap-1 text-[0.66rem] font-bold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full border border-[#86EFAC]">
                             <Star className="w-3 h-3 fill-current" />
@@ -402,7 +402,7 @@ export const PixKeysManagerModal: React.FC<{
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <ZincButton
+                        <UiButton
                           size="sm"
                           variant="secondary"
                           onClick={() => {
@@ -412,16 +412,16 @@ export const PixKeysManagerModal: React.FC<{
                         >
                           <QrCode className="w-3.5 h-3.5" />
                           Testar QR Code
-                        </ZincButton>
+                        </UiButton>
 
                         {isAdmin && !k.principal && (
-                          <ZincButton
+                          <UiButton
                             size="sm"
                             variant="secondary"
                             onClick={() => handleSetPrincipal(k)}
                           >
                             Tornar Principal
-                          </ZincButton>
+                          </UiButton>
                         )}
 
                         {isAdmin && (
@@ -443,16 +443,16 @@ export const PixKeysManagerModal: React.FC<{
           </div>
 
           <div className="flex justify-end pt-2 border-t border-[#DCE3F2]">
-            <ZincButton variant="secondary" onClick={onClose}>
+            <UiButton variant="secondary" onClick={onClose}>
               Fechar
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
-      </ZincModal>
+      </UiModal>
 
       {/* Sub-modal: Testar QR Code escaneável da chave selecionada */}
       {testKey && testPixResult && (
-        <ZincModal
+        <UiModal
           open={Boolean(testKey)}
           onClose={() => setTestKey(null)}
           title={`Testar QR Code Pix · ${testKey.descricao}`}
@@ -537,12 +537,12 @@ export const PixKeysManagerModal: React.FC<{
             )}
 
             <div className="w-full flex justify-end pt-2 border-t border-[#DCE3F2]">
-              <ZincButton size="sm" variant="secondary" onClick={() => setTestKey(null)}>
+              <UiButton size="sm" variant="secondary" onClick={() => setTestKey(null)}>
                 Fechar Teste
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
-        </ZincModal>
+        </UiModal>
       )}
     </>
   );

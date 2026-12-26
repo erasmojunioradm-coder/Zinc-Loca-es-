@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
 import type { NavRouteId } from '../../design/tokens';
-import { ZincButton, ZincModal } from '../../shared/ui';
+import { UiButton, UiModal } from '../../shared/ui';
 import {
   HELP_ARTICLES,
   HELP_CATEGORIES,
@@ -161,7 +161,7 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
   };
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       onClose={onClose}
       title="Central de Ajuda Offline & Modo Treinamento"
@@ -327,7 +327,7 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
                         Artigo {HELP_ARTICLES.findIndex((a) => a.id === activeArticle.id) + 1} de{' '}
                         {HELP_ARTICLES.length}
                       </span>
-                      <ZincButton
+                      <UiButton
                         size="sm"
                         variant="primary"
                         onClick={() => {
@@ -337,7 +337,7 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
                       >
                         {activeArticle.routeLabel}
                         <ArrowRight className="w-3.5 h-3.5" />
-                      </ZincButton>
+                      </UiButton>
                     </div>
                   </>
                 ) : (
@@ -401,7 +401,7 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
                         <p className="text-[0.73rem] text-[#526082] mt-0.5">{step.description}</p>
                       </div>
                     </label>
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="secondary"
                       onClick={() => {
@@ -410,7 +410,7 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
                       }}
                     >
                       {step.routeLabel}
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 );
               })}
@@ -471,28 +471,28 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
               </div>
 
               {trainingActive ? (
-                <ZincButton
+                <UiButton
                   variant="gold"
                   disabled={trainingBusy}
                   onClick={() => void handleExitTraining()}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   {trainingBusy ? 'Restaurando...' : 'Encerrar e restaurar dados reais'}
-                </ZincButton>
+                </UiButton>
               ) : (
-                <ZincButton
+                <UiButton
                   variant="primary"
                   disabled={trainingBusy}
                   onClick={() => void handleEnterTraining()}
                 >
                   <GraduationCap className="w-3.5 h-3.5" />
                   {trainingBusy ? 'Salvando backup e preparando...' : 'Salvar backup (.zip) e ativar'}
-                </ZincButton>
+                </UiButton>
               )}
             </div>
           </div>
         )}
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

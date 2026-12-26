@@ -13,12 +13,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
@@ -217,27 +217,27 @@ export const ChecklistsView: React.FC<{
 
         {selectedRental && (
           <div className="flex items-center gap-2 flex-wrap">
-            <ZincButton variant="secondary" size="sm" onClick={handleCopyWhatsApp}>
+            <UiButton variant="secondary" size="sm" onClick={handleCopyWhatsApp}>
               <ClipboardCopy className="w-3.5 h-3.5" />
               Copiar resumo
-            </ZincButton>
-            <ZincButton variant="secondary" size="sm" onClick={handleOpenWhatsApp}>
+            </UiButton>
+            <UiButton variant="secondary" size="sm" onClick={handleOpenWhatsApp}>
               <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
               Enviar WhatsApp
-            </ZincButton>
-            <ZincButton size="sm" onClick={handleDownloadPortal}>
+            </UiButton>
+            <UiButton size="sm" onClick={handleDownloadPortal}>
               <Download className="w-3.5 h-3.5" />
               Baixar Portal HTML
-            </ZincButton>
+            </UiButton>
           </div>
         )}
       </div>
 
       <div className="flex items-center justify-between gap-3 shrink-0 flex-wrap">
-        <ZincTabs tabs={VIEW_TABS} activeTab={tab} onChange={setTab} />
+        <UiTabs tabs={VIEW_TABS} activeTab={tab} onChange={setTab} />
         {activeRentals.length > 0 && tab !== 'Modelos padrão' && (
           <div className="w-full sm:w-80">
-            <ZincSelect
+            <UiSelect
               value={selectedRental?.id ?? ''}
               onChange={(e) => setSelectedRentalId(e.target.value)}
               options={activeRentals.map((r) => ({
@@ -251,7 +251,7 @@ export const ChecklistsView: React.FC<{
 
       {/* ESTADO VAZIO */}
       {tab !== 'Modelos padrão' && !selectedRental && (
-        <ZincCard className="flex-1 flex items-center justify-center p-10 text-center">
+        <UiCard className="flex-1 flex items-center justify-center p-10 text-center">
           <div>
             <CheckCircle2 className="w-10 h-10 text-[#C4C0DF] mx-auto mb-2" />
             <p className="text-[0.95rem] font-bold text-[#0E1A3B]">Nenhuma locação ativa encontrada</p>
@@ -259,7 +259,7 @@ export const ChecklistsView: React.FC<{
               Crie uma locação para usar os checklists por evento e gerar o portal do cliente.
             </p>
           </div>
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* ABA 1: CHECKLISTS POR LOCAÇÃO */}
@@ -267,15 +267,15 @@ export const ChecklistsView: React.FC<{
         <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
           {/* Progresso por etapa */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 shrink-0">
-            <ZincCard className="p-3.5">
+            <UiCard className="p-3.5">
               <p className="text-[0.7rem] font-semibold text-[#526082]">Progresso geral</p>
-              <p className="text-[1.25rem] font-extrabold text-[#163BB8] zinc-tabular mt-0.5">
+              <p className="text-[1.25rem] font-extrabold text-[#163BB8] ld-tabular mt-0.5">
                 {overallStats.percent}%
               </p>
               <p className="text-[0.68rem] text-[#7C88A8]">
                 {overallStats.done} de {overallStats.total} itens concluídos
               </p>
-            </ZincCard>
+            </UiCard>
 
             {PHASES.map((phase) => {
               const meta = CHECKLIST_PHASE_META[phase];
@@ -301,7 +301,7 @@ export const ChecklistsView: React.FC<{
                     <span className="text-[0.74rem] font-bold text-[#0E1A3B]">
                       {meta.shortLabel}
                     </span>
-                    <ZincStatusTag
+                    <UiStatusTag
                       label={`${stats.percent}%`}
                       bg={meta.bg}
                       color={meta.color}
@@ -324,7 +324,7 @@ export const ChecklistsView: React.FC<{
 
           {/* Lista de itens da fase + anotações */}
           <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_20rem] gap-3.5 overflow-hidden">
-            <ZincCard className="p-4 flex flex-col min-h-0 overflow-hidden">
+            <UiCard className="p-4 flex flex-col min-h-0 overflow-hidden">
               <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
                 <div>
                   <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">
@@ -334,7 +334,7 @@ export const ChecklistsView: React.FC<{
                     {CHECKLIST_PHASE_META[activePhase].description}
                   </p>
                 </div>
-                <ZincButton
+                <UiButton
                   variant="ghost"
                   size="sm"
                   onClick={() => {
@@ -344,7 +344,7 @@ export const ChecklistsView: React.FC<{
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Zerar marcações
-                </ZincButton>
+                </UiButton>
               </div>
 
               <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1EFFA] pr-1">
@@ -374,10 +374,10 @@ export const ChecklistsView: React.FC<{
                           </span>
                           <div className="flex items-center gap-1.5 mt-1">
                             {item.obrigatorio && (
-                              <ZincStatusTag label="Obrigatório" bg="#FEE2E2" color="#B91C1C" />
+                              <UiStatusTag label="Obrigatório" bg="#FEE2E2" color="#B91C1C" />
                             )}
                             {item.isCustom && (
-                              <ZincStatusTag label="Exclusivo do evento" bg="#E8EEFC" color="#163BB8" />
+                              <UiStatusTag label="Exclusivo do evento" bg="#E8EEFC" color="#163BB8" />
                             )}
                           </div>
                         </div>
@@ -418,15 +418,15 @@ export const ChecklistsView: React.FC<{
                   />
                   Obrig.
                 </label>
-                <ZincButton size="sm" onClick={handleAddCustom}>
+                <UiButton size="sm" onClick={handleAddCustom}>
                   <Plus className="w-3.5 h-3.5" />
                   Adicionar
-                </ZincButton>
+                </UiButton>
               </div>
-            </ZincCard>
+            </UiCard>
 
             {/* Resumo lateral do evento */}
-            <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
+            <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
               <div>
                 <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082]">
                   Contrato selecionado
@@ -475,11 +475,11 @@ export const ChecklistsView: React.FC<{
                 />
               </div>
 
-              <ZincButton variant="secondary" size="sm" onClick={() => setTab('Portal do cliente')}>
+              <UiButton variant="secondary" size="sm" onClick={() => setTab('Portal do cliente')}>
                 <ExternalLink className="w-3.5 h-3.5" />
                 Visualizar Portal do Cliente
-              </ZincButton>
-            </ZincCard>
+              </UiButton>
+            </UiCard>
           </div>
         </div>
       )}
@@ -487,7 +487,7 @@ export const ChecklistsView: React.FC<{
       {/* ABA 2: PORTAL DO CLIENTE */}
       {tab === 'Portal do cliente' && selectedRental && (
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[19rem_1fr] gap-3.5 overflow-hidden">
-          <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
+          <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
             <div>
               <h2 className="text-[0.9rem] font-bold text-[#0E1A3B]">Personalizar página</h2>
               <p className="text-[0.72rem] text-[#526082]">
@@ -535,7 +535,7 @@ export const ChecklistsView: React.FC<{
             </div>
 
             <div className="flex gap-2 pt-1">
-              <ZincButton
+              <UiButton
                 variant={previewDevice === 'desktop' ? 'primary' : 'secondary'}
                 size="sm"
                 className="flex-1"
@@ -543,8 +543,8 @@ export const ChecklistsView: React.FC<{
               >
                 <Monitor className="w-3.5 h-3.5" />
                 Tela
-              </ZincButton>
-              <ZincButton
+              </UiButton>
+              <UiButton
                 variant={previewDevice === 'mobile' ? 'primary' : 'secondary'}
                 size="sm"
                 className="flex-1"
@@ -552,11 +552,11 @@ export const ChecklistsView: React.FC<{
               >
                 <Smartphone className="w-3.5 h-3.5" />
                 Celular
-              </ZincButton>
+              </UiButton>
             </div>
 
             <div className="flex items-center gap-2">
-              <ZincButton
+              <UiButton
                 variant="gold"
                 onClick={() => {
                   const ok = printHtmlDocument(
@@ -574,15 +574,15 @@ export const ChecklistsView: React.FC<{
               >
                 <Printer className="w-3.5 h-3.5" />
                 Imprimir / PDF
-              </ZincButton>
-              <ZincButton onClick={handleDownloadPortal}>
+              </UiButton>
+              <UiButton onClick={handleDownloadPortal}>
                 <Download className="w-3.5 h-3.5" />
                 Baixar HTML pronto
-              </ZincButton>
+              </UiButton>
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-3 min-h-0 flex flex-col items-center overflow-hidden bg-[#E9E7F4]">
+          <UiCard className="p-3 min-h-0 flex flex-col items-center overflow-hidden bg-[#E9E7F4]">
             <iframe
               title="Prévia do Portal do Cliente"
               sandbox=""
@@ -591,13 +591,13 @@ export const ChecklistsView: React.FC<{
                 previewDevice === 'mobile' ? 'w-[390px] max-w-full' : 'w-full'
               }`}
             />
-          </ZincCard>
+          </UiCard>
         </div>
       )}
 
       {/* ABA 3: MODELOS PADRÃO */}
       {tab === 'Modelos padrão' && (
-        <ZincCard className="flex-1 min-h-0 flex flex-col p-4 overflow-hidden">
+        <UiCard className="flex-1 min-h-0 flex flex-col p-4 overflow-hidden">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-3 shrink-0">
             <div>
               <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">
@@ -607,7 +607,7 @@ export const ChecklistsView: React.FC<{
                 Estes itens aparecem automaticamente em todas as locações e no portal enviado ao cliente.
               </p>
             </div>
-            <ZincButton
+            <UiButton
               variant="secondary"
               size="sm"
               onClick={() => {
@@ -617,11 +617,11 @@ export const ChecklistsView: React.FC<{
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Restaurar padrão
-            </ZincButton>
+            </UiButton>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-[12rem_1fr_auto_auto] gap-2.5 items-end mb-3 pb-3 border-b border-[#DCE3F2] shrink-0">
-            <ZincSelect
+            <UiSelect
               label="Fase"
               value={newTplPhase}
               onChange={(e) => setNewTplPhase(e.target.value as ChecklistPhaseId)}
@@ -630,7 +630,7 @@ export const ChecklistsView: React.FC<{
                 label: CHECKLIST_PHASE_META[p].shortLabel,
               }))}
             />
-            <ZincInput
+            <UiInput
               label="Novo item padrão"
               value={newTplText}
               onChange={(e) => setNewTplText(e.target.value)}
@@ -645,10 +645,10 @@ export const ChecklistsView: React.FC<{
               />
               Obrigatório
             </label>
-            <ZincButton size="sm" className="mb-0.5" onClick={handleAddTemplate}>
+            <UiButton size="sm" className="mb-0.5" onClick={handleAddTemplate}>
               <Plus className="w-3.5 h-3.5" />
               Salvar item
-            </ZincButton>
+            </UiButton>
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1EFFA]">
@@ -660,10 +660,10 @@ export const ChecklistsView: React.FC<{
                   className="py-2.5 px-2 flex items-center justify-between gap-3 hover:bg-[#F5F8FE] rounded-lg"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <ZincStatusTag label={meta.shortLabel} bg={meta.bg} color={meta.color} />
+                    <UiStatusTag label={meta.shortLabel} bg={meta.bg} color={meta.color} />
                     <span className="text-[0.8rem] text-[#0E1A3B] truncate">{tpl.texto}</span>
                     {tpl.obrigatorio && (
-                      <ZincStatusTag label="Obrig." bg="#FEE2E2" color="#B91C1C" />
+                      <UiStatusTag label="Obrig." bg="#FEE2E2" color="#B91C1C" />
                     )}
                   </div>
                   <button
@@ -681,7 +681,7 @@ export const ChecklistsView: React.FC<{
               );
             })}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
     </div>
   );

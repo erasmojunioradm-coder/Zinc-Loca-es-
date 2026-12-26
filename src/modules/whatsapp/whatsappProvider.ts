@@ -139,9 +139,9 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
   async checkServerStatus(): Promise<OfficialServerStatus> {
     this.hasCheckedStatus = true;
     // 1. Prioridade no Electron Desktop: canal IPC nativo (sem HTTP local)
-    if (typeof window !== 'undefined' && window.zincDesktop?.getWhatsAppStatus) {
+    if (typeof window !== 'undefined' && window.ldDesktop?.getWhatsAppStatus) {
       try {
-        const desktopStatus = await window.zincDesktop.getWhatsAppStatus();
+        const desktopStatus = await window.ldDesktop.getWhatsAppStatus();
         return {
           configured: Boolean(desktopStatus.configured),
           apiVersion: desktopStatus.apiVersion || 'v21.0',
@@ -195,7 +195,7 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
       }
       const headers: Record<string, string> = {};
       if (this.cachedCsrfToken) {
-        headers['X-Zinc-CSRF-Token'] = this.cachedCsrfToken;
+        headers['X-LD-CSRF-Token'] = this.cachedCsrfToken;
       }
       const res = await fetch('/api/whatsapp/inbox', {
         method: 'GET',
@@ -233,9 +233,9 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
     const fallbackUrl = this.buildSendUrl(payload.phone, payload.message);
 
     // 1. Prioridade no Electron Desktop: canal IPC nativo isolado (Zero HTTP, Zero portas de rede)
-    if (typeof window !== 'undefined' && window.zincDesktop?.sendWhatsAppMessage) {
+    if (typeof window !== 'undefined' && window.ldDesktop?.sendWhatsAppMessage) {
       try {
-        const ipcRes = await window.zincDesktop.sendWhatsAppMessage(payload);
+        const ipcRes = await window.ldDesktop.sendWhatsAppMessage(payload);
         if (!ipcRes.ok) {
           return {
             ok: false,
@@ -279,7 +279,7 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
         'Content-Type': 'application/json',
       };
       if (this.cachedCsrfToken) {
-        headers['X-Zinc-CSRF-Token'] = this.cachedCsrfToken;
+        headers['X-LD-CSRF-Token'] = this.cachedCsrfToken;
       }
 
       const response = await fetch('/api/whatsapp/send', {

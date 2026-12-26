@@ -1,4 +1,4 @@
-import { ZINC_VERSION } from '../version';
+import { PRODUCT_VERSION } from '../version';
 
 export interface AppRepositoryConfig {
   githubOwner: string;
@@ -22,4 +22,4 @@ export const APP_UPDATE_CONFIG: AppRepositoryConfig = {
   backupFolderLabel: '',
 };
 
-export const CURRENT_APP_VERSION = ZINC_VERSION;
+export const CURRENT_APP_VERSION = PRODUCT_VERSION;

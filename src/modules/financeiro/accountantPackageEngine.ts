@@ -97,11 +97,11 @@ const METHOD_LABELS: Record<string, string> = {
 
 function resolveChartAccount(
   chartOfAccounts: AccountChartEntry[],
-  zincCategory: string,
+  appCategory: string,
   kind: 'receita' | 'despesa'
 ): { accountCode: string; accountName: string } {
   const found = chartOfAccounts.find(
-    (c) => c.kind === kind && c.zincCategory.toLowerCase() === zincCategory.toLowerCase()
+    (c) => c.kind === kind && c.appCategory.toLowerCase() === appCategory.toLowerCase()
   );
   if (found) {
     return { accountCode: found.accountCode, accountName: found.accountName };

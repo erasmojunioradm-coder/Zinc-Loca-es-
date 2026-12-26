@@ -73,9 +73,9 @@ export interface NavItemDef {
   sampleRows: Array<{ col1: string; col2: string; col3: string; col4: string }>;
 }
 
-import { ZINC_VERSION } from '../version';
+import { PRODUCT_VERSION } from '../version';
 
-export const APP_VERSION = ZINC_VERSION;
+export const APP_VERSION = PRODUCT_VERSION;
 export const DEMO_USER_NAME = 'Responsável Exemplo';
 
 /**

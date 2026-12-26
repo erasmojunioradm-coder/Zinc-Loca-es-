@@ -4,7 +4,7 @@ import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWhatsAppRouter } from '../server';
 import { NAV_ITEMS } from '../src/design/tokens';
-import { ZINC_MIGRATABLE_KEYS } from '../src/data/relationalExtractor';
+import { APP_MIGRATABLE_KEYS } from '../src/data/relationalExtractor';
 import { APP_TABLES, buildInitialSqliteDdl } from '../src/data/schema';
 import { canAccessRoute, DEFAULT_RENTAL_RULES, DEFAULT_ROLES } from '../src/modules/acesso/defaults';
 import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
@@ -69,8 +69,8 @@ describe('Prompts 25, 27 e 31 (Etapa B) + Integridade do Núcleo', () => {
   it('preserva intacto o núcleo relacional SQLite (49 tabelas / 51 DDL) ao registrar novas rotas e chaves', () => {
     expect(APP_TABLES.length).toBe(49);
     expect(buildInitialSqliteDdl().length).toBe(51);
-    expect(ZINC_MIGRATABLE_KEYS).toContain('locadecora_salao_2d_v1');
-    expect(ZINC_MIGRATABLE_KEYS).toContain('locadecora_assistente_v1');
+    expect(APP_MIGRATABLE_KEYS).toContain('locadecora_salao_2d_v1');
+    expect(APP_MIGRATABLE_KEYS).toContain('locadecora_assistente_v1');
 
     const routeIds = new Set(NAV_ITEMS.map((i) => i.id));
     expect(routeIds.has('salao2d')).toBe(true);
@@ -283,14 +283,14 @@ describe('Prompts 25, 27 e 31 (Etapa B) + Integridade do Núcleo', () => {
       const badOriginInbox = await fetch(`${srv.baseUrl}/api/whatsapp/inbox`, {
         headers: {
           Origin: 'https://evil.example.com',
-          'X-Zinc-Csrf-Token': statusData.csrfToken,
+          'X-LD-CSRF-Token': statusData.csrfToken,
         },
       });
       expect(badOriginInbox.status).toBe(403);
 
       const authInbox = await fetch(`${srv.baseUrl}/api/whatsapp/inbox`, {
         headers: {
-          'X-Zinc-Csrf-Token': statusData.csrfToken,
+          'X-LD-CSRF-Token': statusData.csrfToken,
         },
       });
       expect(authInbox.status).toBe(200);

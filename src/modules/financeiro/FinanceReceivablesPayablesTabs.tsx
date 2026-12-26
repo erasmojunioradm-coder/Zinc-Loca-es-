@@ -11,13 +11,13 @@ import {
   Truck,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincPagination,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiPagination,
+  UiSelect,
+  UiStatusTag,
 } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
@@ -127,7 +127,7 @@ export const FinanceReceivablesTab: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-      <ZincCard className="p-3.5 flex items-center justify-between gap-3 shrink-0">
+      <UiCard className="p-3.5 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-1.5 flex-wrap">
           {(['todos', 'a_vencer', 'vence_hoje', 'atrasado', 'pago', 'estornado'] as const).map((st) => (
             <button
@@ -162,14 +162,14 @@ export const FinanceReceivablesTab: React.FC<{
               className="w-full rounded-lg border border-[#CED8EC] pl-8 pr-3 py-1.5 text-[0.76rem]"
             />
           </div>
-          <ZincButton size="sm" onClick={() => setNewOpen(true)}>
+          <UiButton size="sm" onClick={() => setNewOpen(true)}>
             <Plus className="w-3.5 h-3.5" />
             Nova cobrança
-          </ZincButton>
+          </UiButton>
         </div>
-      </ZincCard>
+      </UiCard>
 
-      <ZincCard className="flex-1 min-h-0 p-4 flex flex-col justify-between gap-2 overflow-hidden">
+      <UiCard className="flex-1 min-h-0 p-4 flex flex-col justify-between gap-2 overflow-hidden">
         <div className="flex-1 min-h-0 overflow-hidden">
           <table className="w-full text-left text-[0.76rem]">
             <thead>
@@ -198,7 +198,7 @@ export const FinanceReceivablesTab: React.FC<{
                       <p className="font-bold text-[#0E1A3B] truncate max-w-[16rem]">{item.clienteNome}</p>
                       <p className="text-[0.68rem] text-[#526082] truncate max-w-[16rem]">{item.descricao}</p>
                     </td>
-                    <td className="py-2.5 zinc-tabular text-[#0E1A3B]">
+                    <td className="py-2.5 ld-tabular text-[#0E1A3B]">
                       {formatDateBr(item.vencimento)}
                       {item.diasAtraso > 0 && (
                         <span className="block text-[0.66rem] font-semibold text-[#B91C1C]">
@@ -206,7 +206,7 @@ export const FinanceReceivablesTab: React.FC<{
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 text-right zinc-tabular text-[#526082]">
+                    <td className="py-2.5 text-right ld-tabular text-[#526082]">
                       {formatBRL(item.valorOriginalCents)}
                       {(item.jurosCents > 0 || item.multaCents > 0) && (
                         <span className="block text-[0.65rem] text-[#B91C1C]">
@@ -214,19 +214,19 @@ export const FinanceReceivablesTab: React.FC<{
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 text-right zinc-tabular font-bold text-[#0E1A3B]">
+                    <td className="py-2.5 text-right ld-tabular font-bold text-[#0E1A3B]">
                       {formatBRL(item.saldoAbertoCents)}
                     </td>
                     <td className="py-2.5">
-                      <ZincStatusTag label={st.label} bg={st.bg} color={st.color} />
+                      <UiStatusTag label={st.label} bg={st.bg} color={st.color} />
                     </td>
                     <td className="py-2.5">
                       <div className="flex items-center justify-end gap-1">
                         {item.status !== 'pago' && item.status !== 'estornado' && (
                           <>
-                            <ZincButton size="sm" onClick={() => openReceiveModal(item)}>
+                            <UiButton size="sm" onClick={() => openReceiveModal(item)}>
                               Receber
-                            </ZincButton>
+                            </UiButton>
                             {item.clienteTelefone ? (
                               <a
                                 href={defaultWhatsAppProvider.buildSendUrl(
@@ -303,17 +303,17 @@ export const FinanceReceivablesTab: React.FC<{
         </div>
 
         <div className="pt-2 border-t border-[#DCE3F2] shrink-0">
-          <ZincPagination
+          <UiPagination
             page={safePage}
             totalPages={totalPages}
             totalItems={filtered.length}
             onChange={setPage}
           />
         </div>
-      </ZincCard>
+      </UiCard>
 
       {/* Modal Baixa de Recebimento */}
-      <ZincModal
+      <UiModal
         open={Boolean(payingTarget)}
         title="Receber pagamento"
         subtitle={payingTarget ? `${payingTarget.codigo} · ${payingTarget.clienteNome}` : ''}
@@ -356,7 +356,7 @@ export const FinanceReceivablesTab: React.FC<{
           >
             <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-3 text-[0.76rem] flex justify-between">
               <span>Saldo atualizado (c/ multa e juros se aplicável):</span>
-              <strong className="text-[#163BB8] zinc-tabular">{formatBRL(payingTarget.saldoAbertoCents)}</strong>
+              <strong className="text-[#163BB8] ld-tabular">{formatBRL(payingTarget.saldoAbertoCents)}</strong>
             </div>
 
             {payingTarget.multaCents + payingTarget.jurosCents > 0 && (
@@ -398,13 +398,13 @@ export const FinanceReceivablesTab: React.FC<{
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              <ZincInput
+              <UiInput
                 label="Valor recebido (R$) — parcial ou total"
                 value={payValueText}
                 onChange={(e) => setPayValueText(e.target.value)}
                 required
               />
-              <ZincSelect
+              <UiSelect
                 label="Forma de pagamento"
                 value={payMethod}
                 onChange={(e) => setPayMethod(e.target.value as FinancePaymentMethod)}
@@ -418,7 +418,7 @@ export const FinanceReceivablesTab: React.FC<{
               />
             </div>
 
-            <ZincSelect
+            <UiSelect
               label="Conta de destino"
               value={payAccountId}
               onChange={(e) => setPayAccountId(e.target.value)}
@@ -438,20 +438,20 @@ export const FinanceReceivablesTab: React.FC<{
             </label>
 
             <div className="flex justify-end gap-2 pt-2">
-              <ZincButton variant="outline" onClick={() => setPayingTarget(null)}>
+              <UiButton variant="outline" onClick={() => setPayingTarget(null)}>
                 Cancelar
-              </ZincButton>
-              <ZincButton type="submit">
+              </UiButton>
+              <UiButton type="submit">
                 <CheckCircle2 className="w-4 h-4" />
                 Confirmar baixa
-              </ZincButton>
+              </UiButton>
             </div>
           </form>
         )}
-      </ZincModal>
+      </UiModal>
 
       {/* Modal Nova Cobrança Manual */}
-      <ZincModal
+      <UiModal
         open={newOpen}
         title="Nova conta a receber"
         subtitle="Gere lançamentos avulsos ou parcelados com vencimento automático."
@@ -490,13 +490,13 @@ export const FinanceReceivablesTab: React.FC<{
           className="flex flex-col gap-3"
         >
           <div className="grid grid-cols-2 gap-3">
-            <ZincInput label="Cliente" value={newClient} onChange={(e) => setNewClient(e.target.value)} required />
-            <ZincInput label="Telefone (WhatsApp)" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
+            <UiInput label="Cliente" value={newClient} onChange={(e) => setNewClient(e.target.value)} required />
+            <UiInput label="Telefone (WhatsApp)" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
           </div>
-          <ZincInput label="Descrição" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} required />
+          <UiInput label="Descrição" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} required />
           <div className="grid grid-cols-3 gap-3">
-            <ZincInput label="Valor total (R$)" value={newTotal} onChange={(e) => setNewTotal(e.target.value)} required />
-            <ZincInput
+            <UiInput label="Valor total (R$)" value={newTotal} onChange={(e) => setNewTotal(e.target.value)} required />
+            <UiInput
               label="Parcelas"
               type="number"
               min={1}
@@ -504,17 +504,17 @@ export const FinanceReceivablesTab: React.FC<{
               value={newParcelas}
               onChange={(e) => setNewParcelas(Math.max(1, Number(e.target.value)))}
             />
-            <ZincInput label="1º vencimento" type="date" value={newDue} onChange={(e) => setNewDue(e.target.value)} />
+            <UiInput label="1º vencimento" type="date" value={newDue} onChange={(e) => setNewDue(e.target.value)} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <ZincButton variant="outline" onClick={() => setNewOpen(false)}>Cancelar</ZincButton>
-            <ZincButton type="submit">Lançar parcelas</ZincButton>
+            <UiButton variant="outline" onClick={() => setNewOpen(false)}>Cancelar</UiButton>
+            <UiButton type="submit">Lançar parcelas</UiButton>
           </div>
         </form>
-      </ZincModal>
+      </UiModal>
 
       {/* Modal Recibo PDF */}
-      <ZincModal
+      <UiModal
         open={Boolean(receiptTarget)}
         title={`Recibo de Pagamento — ${companyDisplayName}`}
         subtitle={receiptTarget ? `Documento ${receiptTarget.codigo}` : ''}
@@ -524,7 +524,7 @@ export const FinanceReceivablesTab: React.FC<{
       >
         {receiptTarget && (
           <div className="flex flex-col gap-3 text-[0.82rem]">
-            <article className="rounded-xl border border-[#DCE3F2] bg-white p-6 space-y-4 zinc-print-keep">
+            <article className="rounded-xl border border-[#DCE3F2] bg-white p-6 space-y-4 ld-print-keep">
               <header className="flex items-start justify-between gap-4 border-b-2 border-[#163BB8] pb-3">
                 <div>
                   <p className="font-serif text-[1.28rem] font-bold text-[#0E1A3B] leading-tight">
@@ -549,7 +549,7 @@ export const FinanceReceivablesTab: React.FC<{
                   <p className="text-[0.95rem] font-bold text-[#163BB8] font-mono">
                     {receiptTarget.codigo}
                   </p>
-                  <p className="text-[0.7rem] text-[#526082] zinc-tabular">
+                  <p className="text-[0.7rem] text-[#526082] ld-tabular">
                     {formatDateBr(receiptTarget.dataPagamento ?? todayLocal())}
                   </p>
                 </div>
@@ -559,7 +559,7 @@ export const FinanceReceivablesTab: React.FC<{
                 <span className="text-[0.76rem] font-semibold text-[#526082]">
                   Valor recebido
                 </span>
-                <strong className="text-[1.35rem] font-extrabold text-[#163BB8] zinc-tabular">
+                <strong className="text-[1.35rem] font-extrabold text-[#163BB8] ld-tabular">
                   {formatBRL(receiptTarget.valorPagoCents)}
                 </strong>
               </div>
@@ -604,9 +604,9 @@ export const FinanceReceivablesTab: React.FC<{
                 </footer>
               )}
             </article>
-            <div className="flex justify-end gap-2 zinc-no-print">
-              <ZincButton variant="outline" onClick={() => setReceiptTarget(null)}>Fechar</ZincButton>
-              <ZincButton
+            <div className="flex justify-end gap-2 ld-no-print">
+              <UiButton variant="outline" onClick={() => setReceiptTarget(null)}>Fechar</UiButton>
+              <UiButton
                 onClick={() => {
                   printCurrentViewWithTitle(
                     `Recibo_${receiptTarget.codigo}_${receiptTarget.clienteNome}`,
@@ -617,11 +617,11 @@ export const FinanceReceivablesTab: React.FC<{
               >
                 <Printer className="w-4 h-4" />
                 Imprimir / Salvar PDF
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
         )}
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };
@@ -643,7 +643,7 @@ export const FinanceDepositsTab: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 grid grid-cols-[1fr_1.6fr] gap-3 overflow-hidden">
-      <ZincCard className="p-4 flex flex-col gap-3">
+      <UiCard className="p-4 flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 text-[#163BB8]" />
           <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Registrar recebimento de caução</h3>
@@ -673,14 +673,14 @@ export const FinanceDepositsTab: React.FC<{
           }}
           className="flex flex-col gap-3"
         >
-          <ZincInput label="Nº da Locação" value={rentalNum} onChange={(e) => setRentalNum(e.target.value)} />
-          <ZincInput label="Cliente" value={clientName} onChange={(e) => setClientName(e.target.value)} required />
-          <ZincInput label="Valor da caução (R$)" value={valText} onChange={(e) => setValText(e.target.value)} required />
-          <ZincButton type="submit">Registrar caução recebida</ZincButton>
+          <UiInput label="Nº da Locação" value={rentalNum} onChange={(e) => setRentalNum(e.target.value)} />
+          <UiInput label="Cliente" value={clientName} onChange={(e) => setClientName(e.target.value)} required />
+          <UiInput label="Valor da caução (R$)" value={valText} onChange={(e) => setValText(e.target.value)} required />
+          <UiButton type="submit">Registrar caução recebida</UiButton>
         </form>
-      </ZincCard>
+      </UiCard>
 
-      <ZincCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
+      <UiCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden">
         <h3 className="text-[0.9rem] font-bold text-[#0E1A3B] shrink-0">Cauções registradas</h3>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
           {deposits.map((dep) => (
@@ -695,7 +695,7 @@ export const FinanceDepositsTab: React.FC<{
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <ZincStatusTag
+                <UiStatusTag
                   label={
                     dep.status === 'retido'
                       ? 'Em custódia'
@@ -708,7 +708,7 @@ export const FinanceDepositsTab: React.FC<{
                 />
                 {dep.status === 'retido' && (
                   <>
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="secondary"
                       onClick={() => {
@@ -732,8 +732,8 @@ export const FinanceDepositsTab: React.FC<{
                       }}
                     >
                       Devolver
-                    </ZincButton>
-                    <ZincButton
+                    </UiButton>
+                    <UiButton
                       size="sm"
                       variant="outline"
                       onClick={() => {
@@ -742,16 +742,16 @@ export const FinanceDepositsTab: React.FC<{
                       }}
                     >
                       Reter
-                    </ZincButton>
+                    </UiButton>
                   </>
                 )}
               </div>
             </div>
           ))}
         </div>
-      </ZincCard>
+      </UiCard>
 
-      <ZincModal
+      <UiModal
         open={Boolean(retainTargetId)}
         title="Reter caução com motivo"
         onClose={() => setRetainTargetId(null)}
@@ -783,14 +783,14 @@ export const FinanceDepositsTab: React.FC<{
           }}
           className="flex flex-col gap-3"
         >
-          <ZincInput label="Valor retido (R$)" value={retainAmount} onChange={(e) => setRetainAmount(e.target.value)} required />
-          <ZincInput label="Motivo da retenção" value={retainReason} onChange={(e) => setRetainReason(e.target.value)} required />
+          <UiInput label="Valor retido (R$)" value={retainAmount} onChange={(e) => setRetainAmount(e.target.value)} required />
+          <UiInput label="Motivo da retenção" value={retainReason} onChange={(e) => setRetainReason(e.target.value)} required />
           <div className="flex justify-end gap-2">
-            <ZincButton variant="outline" onClick={() => setRetainTargetId(null)}>Cancelar</ZincButton>
-            <ZincButton type="submit">Confirmar retenção</ZincButton>
+            <UiButton variant="outline" onClick={() => setRetainTargetId(null)}>Cancelar</UiButton>
+            <UiButton type="submit">Confirmar retenção</UiButton>
           </div>
         </form>
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };
@@ -834,7 +834,7 @@ export const FinancePayablesTab: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-      <ZincCard className="p-3.5 flex items-center justify-between gap-3 shrink-0">
+      <UiCard className="p-3.5 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-1.5 flex-wrap">
           {(['todos', 'a_vencer', 'vence_hoje', 'atrasado', 'pago'] as const).map((st) => (
             <button
@@ -855,7 +855,7 @@ export const FinancePayablesTab: React.FC<{
 
         <div className="flex items-center gap-2">
           <div className="w-44">
-            <ZincSelect
+            <UiSelect
               value={centerFilter}
               onChange={(e) => {
                 setCenterFilter(e.target.value as 'todos' | CostCenter);
@@ -871,14 +871,14 @@ export const FinancePayablesTab: React.FC<{
               ]}
             />
           </div>
-          <ZincButton size="sm" onClick={() => setNewOpen(true)}>
+          <UiButton size="sm" onClick={() => setNewOpen(true)}>
             <Plus className="w-3.5 h-3.5" />
             Nova despesa
-          </ZincButton>
+          </UiButton>
         </div>
-      </ZincCard>
+      </UiCard>
 
-      <ZincCard className="flex-1 min-h-0 p-4 flex flex-col justify-between gap-2 overflow-hidden">
+      <UiCard className="flex-1 min-h-0 p-4 flex flex-col justify-between gap-2 overflow-hidden">
         <div className="flex-1 min-h-0 overflow-hidden">
           <table className="w-full text-left text-[0.76rem]">
             <thead>
@@ -906,18 +906,18 @@ export const FinancePayablesTab: React.FC<{
                     <td className="py-2.5 text-[#2E3D66]">
                       {p.categoria} · <strong>{p.centroCusto}</strong>
                     </td>
-                    <td className="py-2.5 zinc-tabular text-[#0E1A3B]">{formatDateBr(p.vencimento)}</td>
+                    <td className="py-2.5 ld-tabular text-[#0E1A3B]">{formatDateBr(p.vencimento)}</td>
                     <td className="py-2.5 text-[#526082] capitalize">{p.recorrencia}</td>
-                    <td className="py-2.5 text-right font-bold zinc-tabular text-[#0E1A3B]">
+                    <td className="py-2.5 text-right font-bold ld-tabular text-[#0E1A3B]">
                       {formatBRL(p.valorCents)}
                     </td>
                     <td className="py-2.5">
-                      <ZincStatusTag label={st.label} bg={st.bg} color={st.color} />
+                      <UiStatusTag label={st.label} bg={st.bg} color={st.color} />
                     </td>
                     <td className="py-2.5">
                       <div className="flex items-center justify-end gap-1.5">
                         {p.status !== 'pago' && p.status !== 'estornado' && (
-                          <ZincButton
+                          <UiButton
                             size="sm"
                             onClick={() => {
                               try {
@@ -946,7 +946,7 @@ export const FinancePayablesTab: React.FC<{
                             }}
                           >
                             Pagar
-                          </ZincButton>
+                          </UiButton>
                         )}
                         {p.status !== 'estornado' && (
                           <button
@@ -980,11 +980,11 @@ export const FinancePayablesTab: React.FC<{
         </div>
 
         <div className="pt-2 border-t border-[#DCE3F2] shrink-0">
-          <ZincPagination page={safePage} totalPages={totalPages} totalItems={filtered.length} onChange={setPage} />
+          <UiPagination page={safePage} totalPages={totalPages} totalItems={filtered.length} onChange={setPage} />
         </div>
-      </ZincCard>
+      </UiCard>
 
-      <ZincModal open={newOpen} title="Nova conta a pagar" onClose={() => setNewOpen(false)}>
+      <UiModal open={newOpen} title="Nova conta a pagar" onClose={() => setNewOpen(false)}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1016,9 +1016,9 @@ export const FinancePayablesTab: React.FC<{
           }}
           className="flex flex-col gap-3"
         >
-          <ZincInput label="Descrição" value={desc} onChange={(e) => setDesc(e.target.value)} required />
+          <UiInput label="Descrição" value={desc} onChange={(e) => setDesc(e.target.value)} required />
           <div className="grid grid-cols-2 gap-3">
-            <ZincSelect
+            <UiSelect
               label="Categoria"
               value={cat}
               onChange={(e) => setCat(e.target.value as PayableCategory)}
@@ -1033,7 +1033,7 @@ export const FinancePayablesTab: React.FC<{
                 { value: 'Outros', label: 'Outros' },
               ]}
             />
-            <ZincSelect
+            <UiSelect
               label="Centro de custo"
               value={center}
               onChange={(e) => setCenter(e.target.value as CostCenter)}
@@ -1047,7 +1047,7 @@ export const FinancePayablesTab: React.FC<{
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <ZincSelect
+            <UiSelect
               label="Fornecedor (opcional)"
               value={supId}
               onChange={(e) => setSupId(e.target.value)}
@@ -1056,7 +1056,7 @@ export const FinancePayablesTab: React.FC<{
                 ...suppliers.filter((s) => s.ativo).map((s) => ({ value: s.id, label: s.nome })),
               ]}
             />
-            <ZincSelect
+            <UiSelect
               label="Recorrência"
               value={recor}
               onChange={(e) => setRecor(e.target.value as RecurrenceMode)}
@@ -1068,9 +1068,9 @@ export const FinancePayablesTab: React.FC<{
             />
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <ZincInput label="Valor (R$)" value={valText} onChange={(e) => setValText(e.target.value)} required />
-            <ZincInput label="Vencimento" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-            <ZincSelect
+            <UiInput label="Valor (R$)" value={valText} onChange={(e) => setValText(e.target.value)} required />
+            <UiInput label="Vencimento" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+            <UiSelect
               label="Conta prevista"
               value={accId}
               onChange={(e) => setAccId(e.target.value)}
@@ -1078,11 +1078,11 @@ export const FinancePayablesTab: React.FC<{
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <ZincButton variant="outline" onClick={() => setNewOpen(false)}>Cancelar</ZincButton>
-            <ZincButton type="submit">Salvar despesa</ZincButton>
+            <UiButton variant="outline" onClick={() => setNewOpen(false)}>Cancelar</UiButton>
+            <UiButton type="submit">Salvar despesa</UiButton>
           </div>
         </form>
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };
@@ -1110,7 +1110,7 @@ export const FinanceSuppliersTab: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-      <ZincCard className="p-3.5 flex items-center justify-between shrink-0">
+      <UiCard className="p-3.5 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <Truck className="w-4 h-4 text-[#163BB8]" />
           <div>
@@ -1120,11 +1120,11 @@ export const FinanceSuppliersTab: React.FC<{
             </p>
           </div>
         </div>
-        <ZincButton size="sm" onClick={() => setModalOpen(true)}>
+        <UiButton size="sm" onClick={() => setModalOpen(true)}>
           <Plus className="w-3.5 h-3.5" />
           Novo fornecedor
-        </ZincButton>
-      </ZincCard>
+        </UiButton>
+      </UiCard>
 
       <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-y-auto content-start">
         {suppliers.map((sup) => {
@@ -1132,7 +1132,7 @@ export const FinanceSuppliersTab: React.FC<{
             .filter((p) => p.supplierId === sup.id || p.supplierNome === sup.nome)
             .reduce((s, p) => s + p.valorCents, 0);
           return (
-            <ZincCard key={sup.id} className="p-4 flex flex-col justify-between gap-2">
+            <UiCard key={sup.id} className="p-4 flex flex-col justify-between gap-2">
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <strong className="text-[0.86rem] text-[#0E1A3B]">{sup.nome}</strong>
@@ -1152,14 +1152,14 @@ export const FinanceSuppliersTab: React.FC<{
               </div>
               <div className="pt-2 border-t border-[#DCE3F2] flex items-center justify-between text-[0.72rem]">
                 <span className="text-[#526082]">{sup.condicoesPagamento}</span>
-                <strong className="text-[#163BB8] zinc-tabular">Hist: {formatBRL(histTotal)}</strong>
+                <strong className="text-[#163BB8] ld-tabular">Hist: {formatBRL(histTotal)}</strong>
               </div>
-            </ZincCard>
+            </UiCard>
           );
         })}
       </div>
 
-      <ZincModal open={modalOpen} title="Cadastrar fornecedor" onClose={() => setModalOpen(false)}>
+      <UiModal open={modalOpen} title="Cadastrar fornecedor" onClose={() => setModalOpen(false)}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1181,24 +1181,24 @@ export const FinanceSuppliersTab: React.FC<{
           className="flex flex-col gap-3"
         >
           <div className="grid grid-cols-2 gap-3">
-            <ZincInput label="Nome / Razão Social" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} required />
-            <ZincInput label="CNPJ / CPF" value={form.documento} onChange={(e) => setForm({ ...form, documento: e.target.value })} />
+            <UiInput label="Nome / Razão Social" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} required />
+            <UiInput label="CNPJ / CPF" value={form.documento} onChange={(e) => setForm({ ...form, documento: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <ZincInput label="Contato" value={form.contato} onChange={(e) => setForm({ ...form, contato: e.target.value })} />
-            <ZincInput label="Telefone" value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} />
+            <UiInput label="Contato" value={form.contato} onChange={(e) => setForm({ ...form, contato: e.target.value })} />
+            <UiInput label="Telefone" value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} />
           </div>
-          <ZincInput label="O que fornece" value={form.oQueFornece} onChange={(e) => setForm({ ...form, oQueFornece: e.target.value })} required />
+          <UiInput label="O que fornece" value={form.oQueFornece} onChange={(e) => setForm({ ...form, oQueFornece: e.target.value })} required />
           <div className="grid grid-cols-2 gap-3">
-            <ZincInput label="Prazo (dias)" type="number" value={form.prazoDias} onChange={(e) => setForm({ ...form, prazoDias: Number(e.target.value) })} />
-            <ZincInput label="Condições de pagamento" value={form.condicoesPagamento} onChange={(e) => setForm({ ...form, condicoesPagamento: e.target.value })} />
+            <UiInput label="Prazo (dias)" type="number" value={form.prazoDias} onChange={(e) => setForm({ ...form, prazoDias: Number(e.target.value) })} />
+            <UiInput label="Condições de pagamento" value={form.condicoesPagamento} onChange={(e) => setForm({ ...form, condicoesPagamento: e.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <ZincButton variant="outline" onClick={() => setModalOpen(false)}>Cancelar</ZincButton>
-            <ZincButton type="submit">Salvar fornecedor</ZincButton>
+            <UiButton variant="outline" onClick={() => setModalOpen(false)}>Cancelar</UiButton>
+            <UiButton type="submit">Salvar fornecedor</UiButton>
           </div>
         </form>
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };

@@ -13,7 +13,7 @@ import {
   isRemoteVersionNewer,
   normalizeVersion,
 } from '../src/modules/backup/githubUpdateService';
-import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
+import { APP_SCHEMA_VERSION, PRODUCT_VERSION } from '../src/version';
 
 describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', () => {
   it('compara versões SemVer corretamente para decidir atualização', async () => {
@@ -64,7 +64,7 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
   it('gera, compacta em ZIP, extrai e valida integridade do backup sem senha', async () => {
     const sampleData = { locadecora_test_clientes: [{ id: 'c1', nome: 'Mariana Festa' }] };
     const encoded = await encodeBackupEnvelope({
-      appVersion: ZINC_VERSION,
+      appVersion: PRODUCT_VERSION,
       schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-20T10:00:00.000Z',
       data: sampleData,
@@ -73,9 +73,9 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
     expect(encoded.encrypted).toBe(false);
 
     const zipBytes = buildBackupZipBytes({
-      fileNameBase: `LocaDecora_backup_2026-12-20_10-00_v${ZINC_VERSION}.zip`,
+      fileNameBase: `LocaDecora_backup_2026-12-20_10-00_v${PRODUCT_VERSION}.zip`,
       envelopeJson: encoded.envelopeJson,
-      appVersion: ZINC_VERSION,
+      appVersion: PRODUCT_VERSION,
       schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-20T10:00:00.000Z',
     });
@@ -98,7 +98,7 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
   it('protege backup com senha AES-256 e bloqueia senha incorreta ou adulteração', async () => {
     const sampleData = { locadecora_test_financeiro: { saldoCents: 150000 } };
     const encoded = await encodeBackupEnvelope({
-      appVersion: ZINC_VERSION,
+      appVersion: PRODUCT_VERSION,
       schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-20T10:00:00.000Z',
       data: sampleData,
@@ -125,7 +125,7 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
 
     // Adulteração de checksum em modo aberto deve falhar
     const plain = await encodeBackupEnvelope({
-      appVersion: ZINC_VERSION,
+      appVersion: PRODUCT_VERSION,
       schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-20T10:00:00.000Z',
       data: sampleData,

@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ModuleSnapshotInput, ModuleSnapshotRecord, ZincRepository } from '../src/data/types';
+import type { ModuleSnapshotInput, ModuleSnapshotRecord, AppRepository } from '../src/data/types';
 import { useAccessStore } from '../src/modules/acesso/accessStore';
 import { DEFAULT_RENTAL_RULES, DEFAULT_ROLES } from '../src/modules/acesso/defaults';
 import {
@@ -56,11 +56,11 @@ function createFakeRepo(options?: {
   failKey?: string;
   corruptReadBackKey?: string;
 }): {
-  repo: Partial<ZincRepository>;
+  repo: Partial<AppRepository>;
   backingMap: Map<string, ModuleSnapshotRecord>;
 } {
   const backingMap = new Map<string, ModuleSnapshotRecord>();
-  const repo: Partial<ZincRepository> = {
+  const repo: Partial<AppRepository> = {
     mode: 'desktop',
     engineLabel: 'SQLite Teste',
     init: async () => {},
@@ -209,7 +209,7 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
     it('detecta leitura de volta divergente no banco de dados e aborta sem perder dados reais', async () => {
       const { repo } = createFakeRepo({ corruptReadBackKey: TRAINING_MODE_SNAPSHOT_KEY });
       const repoModule = await import('../src/data/repository');
-      vi.spyOn(repoModule, 'getRepository').mockReturnValue(repo as ZincRepository);
+      vi.spyOn(repoModule, 'getRepository').mockReturnValue(repo as AppRepository);
 
       activateDatabaseRuntime(async (key, serializedJson) => {
         await repo.saveModuleState!({
@@ -240,7 +240,7 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
     it('detecta fechamento durante o treinamento e restaura 100% dos dados reais ao reabrir (armazenados no banco)', async () => {
       const { repo, backingMap } = createFakeRepo();
       const repoModule = await import('../src/data/repository');
-      vi.spyOn(repoModule, 'getRepository').mockReturnValue(repo as ZincRepository);
+      vi.spyOn(repoModule, 'getRepository').mockReturnValue(repo as AppRepository);
 
       activateDatabaseRuntime(async (key, serializedJson) => {
         await repo.saveModuleState!({

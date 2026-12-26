@@ -2,24 +2,24 @@ import { z } from 'zod';
 import { APP_TABLES } from '../src/data/schema';
 
 export const ALLOWED_REPO_CHANNELS = [
-  'zinc:db:init',
-  'zinc:db:schemaVersion',
-  'zinc:db:create',
-  'zinc:db:getById',
-  'zinc:db:list',
-  'zinc:db:update',
-  'zinc:db:softDelete',
-  'zinc:db:hardDeleteForTest',
-  'zinc:db:nextNumber',
-  'zinc:db:clearDemo',
-  'zinc:db:selfTest',
-  'zinc:db:saveModuleState',
-  'zinc:db:getModuleState',
-  'zinc:db:listModuleStates',
-  'zinc:db:deleteModuleState',
-  'zinc:db:createSafetySnapshotFile',
-  'zinc:db:restoreSafetySnapshotFile',
-  'zinc:db:recordMigrationAudit',
+  'ld:db:init',
+  'ld:db:schemaVersion',
+  'ld:db:create',
+  'ld:db:getById',
+  'ld:db:list',
+  'ld:db:update',
+  'ld:db:softDelete',
+  'ld:db:hardDeleteForTest',
+  'ld:db:nextNumber',
+  'ld:db:clearDemo',
+  'ld:db:selfTest',
+  'ld:db:saveModuleState',
+  'ld:db:getModuleState',
+  'ld:db:listModuleStates',
+  'ld:db:deleteModuleState',
+  'ld:db:createSafetySnapshotFile',
+  'ld:db:restoreSafetySnapshotFile',
+  'ld:db:recordMigrationAudit',
 ] as const;
 
 export const WindowActionSchema = z.enum(['minimize', 'maximize', 'close']);
@@ -102,10 +102,10 @@ export const WhatsAppSendPayloadSchema = z.object({
   templateParams: z.array(z.string().max(512)).max(10).optional(),
 });
 
-export const ZincTableSchema = z.enum(APP_TABLES);
+export const AppTableSchema = z.enum(APP_TABLES);
 
 export const RepoCreatePayloadSchema = z.object({
-  table: ZincTableSchema,
+  table: AppTableSchema,
   input: z.object({
     numero: z.string().max(64).nullable().optional(),
     prefixoNumero: z.string().max(12).optional(),
@@ -116,13 +116,13 @@ export const RepoCreatePayloadSchema = z.object({
 });
 
 export const RepoGetByIdPayloadSchema = z.object({
-  table: ZincTableSchema,
+  table: AppTableSchema,
   id: z.string().uuid(),
   includeDeleted: z.boolean().optional(),
 });
 
 export const RepoListPayloadSchema = z.object({
-  table: ZincTableSchema,
+  table: AppTableSchema,
   options: z
     .object({
       includeDeleted: z.boolean().optional(),
@@ -134,14 +134,14 @@ export const RepoListPayloadSchema = z.object({
 });
 
 export const RepoUpdatePayloadSchema = z.object({
-  table: ZincTableSchema,
+  table: AppTableSchema,
   id: z.string().uuid(),
   dadosPatch: z.record(z.string(), z.unknown()),
   actor: z.string().max(120).optional(),
 });
 
 export const RepoSoftDeletePayloadSchema = z.object({
-  table: ZincTableSchema,
+  table: AppTableSchema,
   id: z.string().uuid(),
   actor: z.string().max(120).optional(),
 });
@@ -166,7 +166,7 @@ export const SaveModuleStatePayloadSchema = z.object({
   relationalSync: z
     .array(
       z.object({
-        table: ZincTableSchema,
+        table: AppTableSchema,
         rows: z
           .array(
             z.object({

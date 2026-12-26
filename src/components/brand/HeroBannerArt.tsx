@@ -9,7 +9,7 @@ interface HeroBannerArtProps {
 export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabChange }) => {
   return (
     <section
-      className="relative w-full h-full rounded-[1.125rem] overflow-hidden zinc-banner-bg flex items-center justify-between px-7 select-none"
+      className="relative w-full h-full rounded-[1.125rem] overflow-hidden ld-banner-bg flex items-center justify-between px-7 select-none"
       aria-label={`Destaque ${BRAND_CONFIG.productName}`}
     >
       {/* Subtle Art-Deco geometric gold lines & corner flare (no bubble bokeh) */}

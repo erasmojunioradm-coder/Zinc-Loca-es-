@@ -95,7 +95,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [alerts, filter]);
 
   return (
-    <header className="zinc-titlebar-drag relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#DCE3F2]/80 px-3.5 2xl:px-5 flex items-center justify-between gap-2.5 2xl:gap-4 select-none zinc-no-print">
+    <header className="ld-titlebar-drag relative z-30 h-[clamp(52px,6.6vh,72px)] shrink-0 bg-white/85 backdrop-blur-sm border-b border-[#DCE3F2]/80 px-3.5 2xl:px-5 flex items-center justify-between gap-2.5 2xl:gap-4 select-none ld-no-print">
       {/* Left: user greeting + quick switch */}
       <div className="flex items-center gap-2.5 2xl:gap-3 min-w-0 flex-1">
         <div className="w-[2.4rem] h-[2.4rem] rounded-full bg-[#E8EEFC] border border-[#CFDCF8] flex items-center justify-center shrink-0">
@@ -114,7 +114,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={onSwitchUser}
             title="Trocar usuário"
-            className="zinc-titlebar-no-drag ml-0.5 inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1 rounded-lg bg-[#F5F8FE] hover:bg-[#E8EEFC] text-[#163BB8] text-[0.74rem] font-semibold border border-[#D4E0FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="ld-titlebar-no-drag ml-0.5 inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1 rounded-lg bg-[#F5F8FE] hover:bg-[#E8EEFC] text-[#163BB8] text-[0.74rem] font-semibold border border-[#D4E0FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <LogOut className="w-3 h-3" />
             <span>Trocar</span>
@@ -124,7 +124,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       {/* Right: actions, alerts, clock, and frameless window controls */}
-      <div className="zinc-titlebar-no-drag flex items-center gap-1.5 2xl:gap-2.5 shrink-0">
+      <div className="ld-titlebar-no-drag flex items-center gap-1.5 2xl:gap-2.5 shrink-0">
         <button
           type="button"
           onClick={onOpenQuickCheck}
@@ -178,14 +178,14 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             <Bell className="w-[1.15rem] h-[1.15rem]" />
             {unreadCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[1.05rem] h-[1.05rem] px-0.5 rounded-full bg-[#DC2626] text-white text-[0.66rem] font-bold flex items-center justify-center zinc-tabular">
+              <span className="absolute top-0.5 right-0.5 min-w-[1.05rem] h-[1.05rem] px-0.5 rounded-full bg-[#DC2626] text-white text-[0.66rem] font-bold flex items-center justify-center ld-tabular">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {alertsOpen && (
-            <div className="zinc-animate-in absolute right-0 top-[calc(100%+0.5rem)] w-[24rem] bg-white border border-[#DCE3F2] shadow-xl rounded-2xl overflow-hidden z-40">
+            <div className="ld-animate-in absolute right-0 top-[calc(100%+0.5rem)] w-[24rem] bg-white border border-[#DCE3F2] shadow-xl rounded-2xl overflow-hidden z-40">
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#DCE3F2]">
                 <span className="text-[0.84rem] font-bold text-[#0E1A3B]">
                   Central de Alertas ({unreadCount} não lido(s))
@@ -305,19 +305,19 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="flex items-center gap-1.5 2xl:gap-2 text-[#0E1A3B] shrink-0">
           <Calendar className="w-[1.05rem] h-[1.05rem] text-[#163BB8]" />
           <div className="leading-tight">
-            <p className="text-[0.8rem] font-bold zinc-tabular">{clock.dateStr}</p>
-            <p className="text-[0.7rem] text-[#526082] zinc-tabular">{clock.subStr}</p>
+            <p className="text-[0.8rem] font-bold ld-tabular">{clock.dateStr}</p>
+            <p className="text-[0.7rem] text-[#526082] ld-tabular">{clock.subStr}</p>
           </div>
         </div>
 
         {/* Electron frameless window controls */}
-        <div className="zinc-titlebar-no-drag flex items-center gap-0.5 ml-1 pl-2 border-l border-[#DCE3F2]">
+        <div className="ld-titlebar-no-drag flex items-center gap-0.5 ml-1 pl-2 border-l border-[#DCE3F2]">
           <button
             type="button"
             onClick={() => onWindowAction('minimize')}
             aria-label="Minimizar"
             title="Minimizar"
-            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#526082] hover:bg-[#F1F5FC] hover:text-[#0E1A3B] transition-colors cursor-pointer"
+            className="ld-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#526082] hover:bg-[#F1F5FC] hover:text-[#0E1A3B] transition-colors cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -326,7 +326,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={() => onWindowAction('maximize')}
             aria-label="Maximizar"
             title="Maximizar / Restaurar"
-            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#526082] hover:bg-[#F1F5FC] hover:text-[#0E1A3B] transition-colors cursor-pointer"
+            className="ld-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#526082] hover:bg-[#F1F5FC] hover:text-[#0E1A3B] transition-colors cursor-pointer"
           >
             <Square className="w-3 h-3" />
           </button>
@@ -335,7 +335,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={() => onWindowAction('close')}
             aria-label="Fechar"
             title="Fechar"
-            className="zinc-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#526082] hover:bg-[#DC2626] hover:text-white transition-colors cursor-pointer"
+            className="ld-titlebar-no-drag w-7 h-7 rounded-md flex items-center justify-center text-[#526082] hover:bg-[#DC2626] hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>

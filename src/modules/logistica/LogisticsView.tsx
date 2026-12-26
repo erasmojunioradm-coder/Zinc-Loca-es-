@@ -13,12 +13,12 @@ import {
   Truck,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
@@ -184,19 +184,19 @@ export const LogisticsView: React.FC<{
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <ZincButton variant="secondary" size="sm" onClick={handleSendDriverWhatsApp}>
+          <UiButton variant="secondary" size="sm" onClick={handleSendDriverWhatsApp}>
             <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
             Enviar p/ motorista
-          </ZincButton>
-          <ZincButton size="sm" onClick={handleDownloadManifest}>
+          </UiButton>
+          <UiButton size="sm" onClick={handleDownloadManifest}>
             <Download className="w-3.5 h-3.5" />
             Baixar Romaneio
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3 shrink-0 flex-wrap">
-        <ZincTabs tabs={LOG_TABS} activeTab={tab} onChange={setTab} />
+        <UiTabs tabs={LOG_TABS} activeTab={tab} onChange={setTab} />
         {tab !== 'Frota' && (
           <div className="flex items-center gap-3 flex-wrap">
             <input
@@ -223,37 +223,37 @@ export const LogisticsView: React.FC<{
         <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
           {/* KPIs de capacidade */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
-            <ZincCard className="p-3.5">
+            <UiCard className="p-3.5">
               <p className="text-[0.7rem] font-semibold text-[#526082]">Paradas na rota</p>
-              <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-0.5">
+              <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] ld-tabular mt-0.5">
                 {stats.totalStops}
               </p>
               <p className="text-[0.68rem] text-[#7C88A8]">
                 {stats.deliveriesCount} entrega(s) · {stats.pickupsCount} coleta(s)
               </p>
-            </ZincCard>
+            </UiCard>
 
-            <ZincCard className="p-3.5">
+            <UiCard className="p-3.5">
               <p className="text-[0.7rem] font-semibold text-[#526082]">Volume de embarque</p>
-              <p className="text-[1.25rem] font-extrabold text-[#163BB8] zinc-tabular mt-0.5">
+              <p className="text-[1.25rem] font-extrabold text-[#163BB8] ld-tabular mt-0.5">
                 {stats.deliveryPieces} peças
               </p>
               <p className="text-[0.68rem] text-[#7C88A8]">
                 {stats.piecesUsagePercent}% da capacidade ({selectedVehicle?.maxPecas ?? 0} un)
               </p>
-            </ZincCard>
+            </UiCard>
 
-            <ZincCard className="p-3.5">
+            <UiCard className="p-3.5">
               <p className="text-[0.7rem] font-semibold text-[#526082]">Peso estimado</p>
-              <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-0.5">
+              <p className="text-[1.25rem] font-extrabold text-[#0E1A3B] ld-tabular mt-0.5">
                 {stats.deliveryWeightKg} kg
               </p>
               <p className="text-[0.68rem] text-[#7C88A8]">
                 {stats.weightUsagePercent}% de {selectedVehicle?.capacidadeKg ?? 0} kg
               </p>
-            </ZincCard>
+            </UiCard>
 
-            <ZincCard className="p-3.5">
+            <UiCard className="p-3.5">
               <p className="text-[0.7rem] font-semibold text-[#526082]">Situação do veículo</p>
               <div className="flex items-center gap-1.5 mt-1">
                 {stats.overloaded ? (
@@ -271,12 +271,12 @@ export const LogisticsView: React.FC<{
               <p className="text-[0.68rem] text-[#7C88A8] mt-0.5 truncate">
                 {selectedVehicle?.nome ?? '—'}
               </p>
-            </ZincCard>
+            </UiCard>
           </div>
 
           <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_20rem] gap-3.5 overflow-hidden">
             {/* Lista ordenada de paradas */}
-            <ZincCard className="p-4 flex flex-col min-h-0 overflow-hidden">
+            <UiCard className="p-4 flex flex-col min-h-0 overflow-hidden">
               <div className="mb-2.5 shrink-0">
                 <h2 className="text-[0.92rem] font-bold text-[#0E1A3B]">
                   Sequência de paradas ({stops.length})
@@ -331,7 +331,7 @@ export const LogisticsView: React.FC<{
 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <ZincStatusTag
+                            <UiStatusTag
                               label={
                                 stop.kind === 'entrega'
                                   ? 'Entrega'
@@ -393,16 +393,16 @@ export const LogisticsView: React.FC<{
                   })
                 )}
               </div>
-            </ZincCard>
+            </UiCard>
 
             {/* Equipe, veículo e carga consolidada */}
-            <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
+            <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
               <div className="flex items-center gap-2">
                 <Truck className="w-4 h-4 text-[#163BB8]" />
                 <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Expedição</h3>
               </div>
 
-              <ZincSelect
+              <UiSelect
                 label="Veículo"
                 value={selectedVehicle?.id ?? ''}
                 onChange={(e) => updateRouteMeta(selectedDate, { vehicleId: e.target.value })}
@@ -412,7 +412,7 @@ export const LogisticsView: React.FC<{
                 }))}
               />
 
-              <ZincInput
+              <UiInput
                 label="Motorista / equipe"
                 value={routePlan.motorista}
                 onChange={(e) => updateRouteMeta(selectedDate, { motorista: e.target.value })}
@@ -445,7 +445,7 @@ export const LogisticsView: React.FC<{
                         className="flex justify-between gap-2 py-1 border-b border-[#F1F5FC]"
                       >
                         <span className="text-[#0E1A3B] truncate">{item.nome}</span>
-                        <strong className="text-[#163BB8] zinc-tabular shrink-0">
+                        <strong className="text-[#163BB8] ld-tabular shrink-0">
                           {item.quantidadeTotal}x
                         </strong>
                       </li>
@@ -453,20 +453,20 @@ export const LogisticsView: React.FC<{
                   </ul>
                 )}
               </div>
-            </ZincCard>
+            </UiCard>
           </div>
         </div>
       )}
 
       {/* ABA 2: ROMANEIO HTML */}
       {tab === 'Romaneio HTML' && (
-        <ZincCard className="flex-1 min-h-0 p-3 flex flex-col gap-2 overflow-hidden bg-[#E9E7F4]">
+        <UiCard className="flex-1 min-h-0 p-3 flex flex-col gap-2 overflow-hidden bg-[#E9E7F4]">
           <div className="flex items-center justify-between gap-2 shrink-0">
             <strong className="text-[0.84rem] text-[#0E1A3B]">
               Prévia do Romaneio de Carga
             </strong>
             <div className="flex items-center gap-2">
-              <ZincButton
+              <UiButton
                 size="sm"
                 variant="gold"
                 onClick={() => {
@@ -485,8 +485,8 @@ export const LogisticsView: React.FC<{
               >
                 <Printer className="w-3.5 h-3.5" />
                 Imprimir / PDF
-              </ZincButton>
-              <ZincButton
+              </UiButton>
+              <UiButton
                 size="sm"
                 variant="outline"
                 onClick={() => {
@@ -496,7 +496,7 @@ export const LogisticsView: React.FC<{
               >
                 <Download className="w-3.5 h-3.5" />
                 Baixar HTML
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
           <iframe
@@ -505,45 +505,45 @@ export const LogisticsView: React.FC<{
             srcDoc={manifestHtml}
             className="flex-1 w-full bg-white rounded-xl border border-[#D4D0EC]"
           />
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* ABA 3: FROTA */}
       {tab === 'Frota' && (
-        <ZincCard className="flex-1 min-h-0 p-4 flex flex-col overflow-hidden">
+        <UiCard className="flex-1 min-h-0 p-4 flex flex-col overflow-hidden">
           <h2 className="text-[0.95rem] font-bold text-[#0E1A3B] mb-3 shrink-0">
             Veículos da frota ({vehicles.length})
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-[1fr_8rem_8rem_8rem_auto] gap-2.5 items-end pb-3 mb-3 border-b border-[#DCE3F2] shrink-0">
-            <ZincInput
+            <UiInput
               label="Nome do veículo"
               value={vehNome}
               onChange={(e) => setVehNome(e.target.value)}
               placeholder="Ex.: Caminhão Baú Médio"
             />
-            <ZincInput
+            <UiInput
               label="Placa"
               value={vehPlaca}
               onChange={(e) => setVehPlaca(e.target.value)}
               placeholder="XYZ-9K88"
             />
-            <ZincInput
+            <UiInput
               label="Cap. (kg)"
               type="number"
               value={vehKg}
               onChange={(e) => setVehKg(e.target.value)}
             />
-            <ZincInput
+            <UiInput
               label="Máx. peças"
               type="number"
               value={vehPecas}
               onChange={(e) => setVehPecas(e.target.value)}
             />
-            <ZincButton size="sm" className="mb-0.5" onClick={handleAddVehicle}>
+            <UiButton size="sm" className="mb-0.5" onClick={handleAddVehicle}>
               <Plus className="w-3.5 h-3.5" />
               Adicionar
-            </ZincButton>
+            </UiButton>
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1EFFA]">
@@ -576,7 +576,7 @@ export const LogisticsView: React.FC<{
               </div>
             ))}
           </div>
-        </ZincCard>
+        </UiCard>
       )}
     </div>
   );

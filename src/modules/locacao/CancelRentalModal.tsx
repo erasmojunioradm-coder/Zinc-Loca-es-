@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Ban, Lock, ShieldAlert } from 'lucide-react';
-import { ZincButton, ZincModal } from '../../shared/ui';
+import { UiButton, UiModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
@@ -43,7 +43,7 @@ export const CancelRentalModal: React.FC<{
   const canSubmit = !blockedBySignedPermission && motivoValido && confirmado;
 
   return (
-    <ZincModal
+    <UiModal
       open={Boolean(rental)}
       onClose={onClose}
       title={`Cancelar locação · ${rental.numero}`}
@@ -86,7 +86,7 @@ export const CancelRentalModal: React.FC<{
             Regra aplicada: <strong>{summary.faixaLabel}</strong> ({summary.retencaoPercent}% de retenção apenas sobre o sinal).
           </p>
 
-          <div className="divide-y divide-[#DCE3F2] text-[0.76rem] zinc-tabular">
+          <div className="divide-y divide-[#DCE3F2] text-[0.76rem] ld-tabular">
             <div className="py-1.5 flex items-center justify-between text-[#2E3D66]">
               <span>Valor pago na locação (sem caução)</span>
               <span className="font-semibold">{formatBRL(summary.pagoLocacaoCents)}</span>
@@ -161,19 +161,19 @@ export const CancelRentalModal: React.FC<{
         </label>
 
         <div className="flex items-center justify-end gap-2 pt-1">
-          <ZincButton variant="secondary" onClick={onClose}>
+          <UiButton variant="secondary" onClick={onClose}>
             Voltar
-          </ZincButton>
-          <ZincButton
+          </UiButton>
+          <UiButton
             variant="danger"
             disabled={!canSubmit}
             onClick={() => onConfirm(motivo.trim(), summary)}
           >
             <Ban className="w-3.5 h-3.5" />
             Confirmar cancelamento
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

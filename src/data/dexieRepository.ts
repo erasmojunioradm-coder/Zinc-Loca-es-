@@ -12,9 +12,9 @@ import {
   type ModuleSnapshotInput,
   type ModuleSnapshotRecord,
   type SelfTestResult,
-  type ZincRepository,
+  type AppRepository,
 } from './types';
-import { ZINC_MIGRATIONS, getLatestMigrationVersion } from './migrations';
+import { APP_MIGRATIONS, getLatestMigrationVersion } from './migrations';
 import { eventBus, formatFriendlyNumber, generateId, getSequenceKey } from '../shared/utils';
 
 interface SequenceRow {
@@ -32,7 +32,7 @@ interface MigrationRow {
   applied_em: string;
 }
 
-class ZincDexieDB extends Dexie {
+class AppDexieDB extends Dexie {
   sequencias!: Table<SequenceRow, string>;
   schema_migrations!: Table<MigrationRow, string>;
   module_snapshots!: Table<ModuleSnapshotRecord, string>;
@@ -60,15 +60,15 @@ class ZincDexieDB extends Dexie {
   }
 }
 
-export class DexieRepository implements ZincRepository {
+export class DexieRepository implements AppRepository {
   readonly mode = 'preview' as const;
   readonly engineLabel = 'IndexedDB (Dexie · Preview no Navegador)';
-  private db: ZincDexieDB;
+  private db: AppDexieDB;
   private initialized = false;
   private initPromise: Promise<void> | null = null;
 
   constructor() {
-    this.db = new ZincDexieDB();
+    this.db = new AppDexieDB();
   }
 
   async init(): Promise<void> {
@@ -89,7 +89,7 @@ export class DexieRepository implements ZincRepository {
     const now = new Date().toISOString();
     const configTable = this.db.getBusinessTable('configuracoes');
     await this.db.transaction('rw', [this.db.schema_migrations, configTable], async () => {
-      for (const mig of ZINC_MIGRATIONS) {
+      for (const mig of APP_MIGRATIONS) {
         const exists = await this.db.schema_migrations.where('version').equals(mig.version).first();
         if (!exists) {
           if (mig.version === 2) {

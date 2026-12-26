@@ -9,7 +9,7 @@ import {
   Target,
   TrendingUp,
 } from 'lucide-react';
-import { ZincButton, ZincCard } from '../../shared/ui';
+import { UiButton, UiCard } from '../../shared/ui';
 import { formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
@@ -161,7 +161,7 @@ export const FinanceGoalsAndAgingTab: React.FC<{
   const handleExportAgingCsv = () => {
     const csv = buildAgingCsv(collectionQueue);
     downloadTextFile(
-      `zinc-inadimplencia-${todayIso}.csv`,
+      `ld-inadimplencia-${todayIso}.csv`,
       csv,
       'text/csv;charset=utf-8'
     );
@@ -170,7 +170,7 @@ export const FinanceGoalsAndAgingTab: React.FC<{
 
   const handleDownloadExecutiveHtml = () => {
     downloadTextFile(
-      `zinc-metas-inadimplencia-${selectedMonth}.html`,
+      `ld-metas-inadimplencia-${selectedMonth}.html`,
       executiveHtml,
       'text/html;charset=utf-8'
     );
@@ -218,7 +218,7 @@ export const FinanceGoalsAndAgingTab: React.FC<{
     <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pr-1">
       {/* Linha superior: Meta mensal + Previsão */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
-        <ZincCard className="p-4 xl:col-span-2 flex flex-col gap-3">
+        <UiCard className="p-4 xl:col-span-2 flex flex-col gap-3">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center">
@@ -245,9 +245,9 @@ export const FinanceGoalsAndAgingTab: React.FC<{
                 placeholder="Ex: 35000,00"
                 className="h-8 w-28 rounded-lg border border-[#CED8EC] bg-white px-2 text-[0.76rem] text-right tabular-nums text-[#0E1A3B]"
               />
-              <ZincButton size="sm" onClick={handleSaveGoal}>
+              <UiButton size="sm" onClick={handleSaveGoal}>
                 Salvar meta
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
 
@@ -303,9 +303,9 @@ export const FinanceGoalsAndAgingTab: React.FC<{
               />
             </div>
           </div>
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="p-4 flex flex-col gap-2.5">
+        <UiCard className="p-4 flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-[#15803D]" />
@@ -338,7 +338,7 @@ export const FinanceGoalsAndAgingTab: React.FC<{
             ))}
           </div>
           <div className="flex items-center gap-2 mt-auto pt-1">
-            <ZincButton
+            <UiButton
               variant="secondary"
               size="sm"
               className="flex-1"
@@ -346,28 +346,28 @@ export const FinanceGoalsAndAgingTab: React.FC<{
             >
               <FileText className="w-3.5 h-3.5" />
               {showReportPreview ? 'Ocultar prévia' : 'Prévia PDF'}
-            </ZincButton>
-            <ZincButton size="sm" className="flex-1" onClick={handleDownloadExecutiveHtml}>
+            </UiButton>
+            <UiButton size="sm" className="flex-1" onClick={handleDownloadExecutiveHtml}>
               <Download className="w-3.5 h-3.5" />
               Baixar HTML
-            </ZincButton>
+            </UiButton>
           </div>
-        </ZincCard>
+        </UiCard>
       </div>
 
       {showReportPreview && (
-        <ZincCard className="p-3">
+        <UiCard className="p-3">
           <iframe
             title="Prévia do Relatório Financeiro Avançado"
             sandbox=""
             srcDoc={executiveHtml}
             className="w-full h-[380px] rounded-lg border border-[#DCE3F2] bg-white"
           />
-        </ZincCard>
+        </UiCard>
       )}
 
       {/* Régua de Inadimplência (Aging) */}
-      <ZincCard className="p-4 flex flex-col gap-3">
+      <UiCard className="p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-[#FEE2E2] text-[#B91C1C] flex items-center justify-center">
@@ -382,10 +382,10 @@ export const FinanceGoalsAndAgingTab: React.FC<{
               </p>
             </div>
           </div>
-          <ZincButton variant="secondary" size="sm" onClick={handleExportAgingCsv} disabled={collectionQueue.length === 0}>
+          <UiButton variant="secondary" size="sm" onClick={handleExportAgingCsv} disabled={collectionQueue.length === 0}>
             <Download className="w-3.5 h-3.5" />
             Exportar CSV
-          </ZincButton>
+          </UiButton>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -411,11 +411,11 @@ export const FinanceGoalsAndAgingTab: React.FC<{
             );
           })}
         </div>
-      </ZincCard>
+      </UiCard>
 
       {/* Fila de Cobrança + Recorrências */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 pb-3">
-        <ZincCard className="p-4 xl:col-span-2 flex flex-col gap-2.5">
+        <UiCard className="p-4 xl:col-span-2 flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <h2 className="text-[0.9rem] font-bold text-[#0E1A3B]">
               Fila de Cobrança Assistida ({collectionQueue.length})
@@ -466,10 +466,10 @@ export const FinanceGoalsAndAgingTab: React.FC<{
                                 Enviada hoje
                               </span>
                             )}
-                            <ZincButton size="sm" variant="secondary" onClick={() => handleSendCollection(r)}>
+                            <UiButton size="sm" variant="secondary" onClick={() => handleSendCollection(r)}>
                               <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
                               Cobrar
-                            </ZincButton>
+                            </UiButton>
                           </div>
                         </td>
                       </tr>
@@ -479,21 +479,21 @@ export const FinanceGoalsAndAgingTab: React.FC<{
               </table>
             </div>
           )}
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="p-4 flex flex-col gap-2.5">
+        <UiCard className="p-4 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4 text-[#163BB8]" />
               <h2 className="text-[0.9rem] font-bold text-[#0E1A3B]">Despesas Recorrentes</h2>
             </div>
-            <ZincButton
+            <UiButton
               size="sm"
               disabled={pendingRecurringCount === 0}
               onClick={() => handleGenerateRecurring(true)}
             >
               Gerar ({pendingRecurringCount})
-            </ZincButton>
+            </UiButton>
           </div>
           <p className="text-[0.72rem] text-[#526082]">
             Lança o próximo vencimento das contas marcadas como mensal ou semanal sem duplicar registros.
@@ -530,7 +530,7 @@ export const FinanceGoalsAndAgingTab: React.FC<{
               ))}
             </div>
           )}
-        </ZincCard>
+        </UiCard>
       </div>
     </div>
   );

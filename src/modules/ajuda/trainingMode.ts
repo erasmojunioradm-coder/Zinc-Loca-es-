@@ -1,6 +1,6 @@
 import { APP_SCHEMA_VERSION } from '../../version';
 import { STORAGE_KEYS } from '../../config/storageKeys';
-import { sha256HexFast, ZINC_MIGRATABLE_KEYS } from '../../data/relationalExtractor';
+import { sha256HexFast, APP_MIGRATABLE_KEYS } from '../../data/relationalExtractor';
 import { getRepository } from '../../data/repository';
 import {
   canUseLocalStorage,
@@ -46,7 +46,7 @@ const FILE_BACKUP_MAX_AGE_MS = 24 * 60 * 60 * 1000;
  * Chaves operacionais isoladas no Modo Treinamento.
  * Preserva integralmente `locadecora_acesso_v1` (contas/permissões reais) e `locadecora_backup_v1` (backups reais).
  */
-export const TRAINING_SANDBOX_KEYS: readonly string[] = ZINC_MIGRATABLE_KEYS.filter(
+export const TRAINING_SANDBOX_KEYS: readonly string[] = APP_MIGRATABLE_KEYS.filter(
   (k) => k !== STORAGE_KEYS.acesso && k !== STORAGE_KEYS.backup
 );
 

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { APP_UPDATE_CONFIG } from '../../config/app.config';
 import { BRAND_CONFIG } from '../../config/brand.config';
 import { STORAGE_KEYS, STORAGE_PREFIX } from '../../config/storageKeys';
-import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
+import { APP_SCHEMA_VERSION, PRODUCT_VERSION } from '../../version';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
@@ -219,7 +219,7 @@ async function resolveBackupEnvelopeJson(
     return { ok: true, envelopeJson: record.payloadRaw };
   }
   if (record.storageMode === 'file' && record.filePath) {
-    if (typeof window === 'undefined' || !window.zincDesktop?.readBackupFile) {
+    if (typeof window === 'undefined' || !window.ldDesktop?.readBackupFile) {
       return {
         ok: false,
         error:
@@ -227,7 +227,7 @@ async function resolveBackupEnvelopeJson(
       };
     }
     try {
-      const readRes = await window.zincDesktop.readBackupFile({ filePath: record.filePath });
+      const readRes = await window.ldDesktop.readBackupFile({ filePath: record.filePath });
       if (!readRes.ok || !readRes.zipBase64) {
         return {
           ok: false,
@@ -273,7 +273,7 @@ function isBackupPersistedInStorage(backupId: string, record?: BackupRecord): bo
   }
 }
 
-export function collectAllZincStoresSnapshot(): Record<string, unknown> {
+export function collectAllStoresSnapshot(): Record<string, unknown> {
   const snapshot: Record<string, unknown> = {};
   if (!canUseStorage()) {
     snapshot.__memoryOnly = true;
@@ -391,10 +391,10 @@ function formatBackupFileStamp(d: Date): { fileStamp: string; label: string } {
 let volatilePrivateToken = '';
 
 export async function resolveInstalledVersion(): Promise<string> {
-  const pkgVersion = normalizeVersion(ZINC_VERSION);
-  if (typeof window !== 'undefined' && window.zincDesktop?.getAppInfo) {
+  const pkgVersion = normalizeVersion(PRODUCT_VERSION);
+  if (typeof window !== 'undefined' && window.ldDesktop?.getAppInfo) {
     try {
-      const info = await window.zincDesktop.getAppInfo();
+      const info = await window.ldDesktop.getAppInfo();
       if (info?.version) {
         return normalizeVersion(info.version);
       }
@@ -455,7 +455,7 @@ const initial = loadState();
 
 export const useBackupStore = create<BackupStoreState>((set, get) => ({
   ...initial,
-  installedVersion: normalizeVersion(ZINC_VERSION),
+  installedVersion: normalizeVersion(PRODUCT_VERSION),
   checkState: 'idle',
   checkMessage: 'Verificação automática configurada.',
   availableRelease: null,
@@ -485,9 +485,9 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         ? '•••••••• (cofre)'
         : '';
 
-    if (typeof window !== 'undefined' && window.zincDesktop) {
-      if (!trimmed && window.zincDesktop.deleteSecretToken) {
-        void window.zincDesktop
+    if (typeof window !== 'undefined' && window.ldDesktop) {
+      if (!trimmed && window.ldDesktop.deleteSecretToken) {
+        void window.ldDesktop
           .deleteSecretToken({ key: 'github_update_token' })
           .then((status) => {
             get().updateSettings({ tokenVaultHint: status?.maskedHint ?? '' });
@@ -497,8 +497,8 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           });
         return;
       }
-      if (trimmed && window.zincDesktop.setSecretToken) {
-        void window.zincDesktop
+      if (trimmed && window.ldDesktop.setSecretToken) {
+        void window.ldDesktop
           .setSecretToken({ key: 'github_update_token', value: trimmed })
           .then((res) => {
             if (res?.ok) {
@@ -529,11 +529,11 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
     if (resolvedVersion !== get().installedVersion) {
       set({ installedVersion: resolvedVersion });
     }
-    if (typeof window === 'undefined' || !window.zincDesktop?.getSecretTokenStatus) {
+    if (typeof window === 'undefined' || !window.ldDesktop?.getSecretTokenStatus) {
       return;
     }
     try {
-      const status = await window.zincDesktop.getSecretTokenStatus({
+      const status = await window.ldDesktop.getSecretTokenStatus({
         key: 'github_update_token',
       });
       if (status?.hasSecret && status.maskedHint) {
@@ -573,7 +573,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       const now = new Date();
       const createdAtIso = now.toISOString();
       const { fileStamp, label } = formatBackupFileStamp(now);
-      const data = collectAllZincStoresSnapshot();
+      const data = collectAllStoresSnapshot();
       const storedAttachments = await listAllSignedAttachments();
       const hasPassword = Boolean(input?.password && input.password.trim().length > 0);
       if (hasPassword && storedAttachments.length > 0) {
@@ -582,7 +582,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       }
 
       const { envelopeJson, encrypted, checksum } = await encodeBackupEnvelope({
-        appVersion: ZINC_VERSION,
+        appVersion: PRODUCT_VERSION,
         schemaVersion: APP_SCHEMA_VERSION,
         createdAtIso,
         data,
@@ -600,12 +600,12 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       }
 
       const fileName = isTrainingBackup
-        ? `${BRAND_CONFIG.shortName}_TREINAMENTO_backup_${fileStamp}_v${ZINC_VERSION}.zip`
-        : `${BRAND_CONFIG.shortName}_backup_${fileStamp}_v${ZINC_VERSION}.zip`;
+        ? `${BRAND_CONFIG.shortName}_TREINAMENTO_backup_${fileStamp}_v${PRODUCT_VERSION}.zip`
+        : `${BRAND_CONFIG.shortName}_backup_${fileStamp}_v${PRODUCT_VERSION}.zip`;
       const zipBytes = buildBackupZipBytes({
         fileNameBase: fileName,
         envelopeJson,
-        appVersion: ZINC_VERSION,
+        appVersion: PRODUCT_VERSION,
         schemaVersion: APP_SCHEMA_VERSION,
         createdAtIso,
         // Em backups sem senha, grava os arquivos reais dentro do .zip em anexos-contratos/
@@ -615,7 +615,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       let extraFolderSynced = false;
       let savedFilePath: string | undefined;
       const extraPath = get().settings.extraFolderPath?.trim();
-      if (extraPath && typeof window !== 'undefined' && window.zincDesktop?.saveBackupToExtraFolder) {
+      if (extraPath && typeof window !== 'undefined' && window.ldDesktop?.saveBackupToExtraFolder) {
         try {
           let binary = '';
           const bytes = new Uint8Array(zipBytes);
@@ -624,7 +624,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
             binary += String.fromCharCode(bytes[i]);
           }
           const zipBase64 = btoa(binary);
-          const saveRes = await window.zincDesktop.saveBackupToExtraFolder({
+          const saveRes = await window.ldDesktop.saveBackupToExtraFolder({
             targetDirectory: extraPath,
             fileName,
             zipBase64,
@@ -644,7 +644,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         fileName,
         createdAtIso,
         createdAtLabel: label,
-        appVersion: ZINC_VERSION,
+        appVersion: PRODUCT_VERSION,
         schemaVersion: APP_SCHEMA_VERSION,
         sizeBytes: zipBytes.byteLength,
         encrypted,
@@ -734,9 +734,9 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         createdAtIso: rec.createdAtIso,
       });
     }
-    if (rec.storageMode === 'file' && rec.filePath && typeof window !== 'undefined' && window.zincDesktop?.readBackupFile) {
+    if (rec.storageMode === 'file' && rec.filePath && typeof window !== 'undefined' && window.ldDesktop?.readBackupFile) {
       try {
-        const readRes = await window.zincDesktop.readBackupFile({ filePath: rec.filePath });
+        const readRes = await window.ldDesktop.readBackupFile({ filePath: rec.filePath });
         if (readRes.ok && readRes.zipBase64) {
           return base64ToBytes(readRes.zipBase64);
         }
@@ -971,8 +971,8 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         status: 'offline',
         message: 'Sem conexão com a internet no momento. O sistema continua funcionando normalmente.',
       };
-    } else if (typeof window !== 'undefined' && window.zincDesktop?.checkDesktopUpdate) {
-      const ipcRes = await window.zincDesktop.checkDesktopUpdate({
+    } else if (typeof window !== 'undefined' && window.ldDesktop?.checkDesktopUpdate) {
+      const ipcRes = await window.ldDesktop.checkDesktopUpdate({
         owner: settings.githubOwner,
         repo: settings.githubRepo,
         useStoredToken: settings.isPrivateRepo,

@@ -15,11 +15,11 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiSelect,
 } from '../../shared/ui';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
@@ -235,7 +235,7 @@ export const SalonLayoutView: React.FC<{
         <div className="flex items-center gap-2 flex-wrap">
           {hasRealLayouts && (
             <div className="min-w-[17rem] max-w-[23rem]">
-              <ZincSelect
+              <UiSelect
                 value={activeLayout.id}
                 onChange={(e) => {
                   setActiveLayout(e.target.value);
@@ -246,42 +246,42 @@ export const SalonLayoutView: React.FC<{
               />
             </div>
           )}
-          <ZincButton variant="secondary" size="sm" onClick={() => setNewModalOpen(true)}>
+          <UiButton variant="secondary" size="sm" onClick={() => setNewModalOpen(true)}>
             <Plus className="w-3.5 h-3.5" />
             Nova planta
-          </ZincButton>
-          <ZincButton variant="secondary" size="sm" disabled={!hasRealLayouts} onClick={handleDownloadSvg}>
+          </UiButton>
+          <UiButton variant="secondary" size="sm" disabled={!hasRealLayouts} onClick={handleDownloadSvg}>
             <Download className="w-3.5 h-3.5" />
             Baixar SVG
-          </ZincButton>
-          <ZincButton variant="primary" size="sm" disabled={!hasRealLayouts} onClick={handleOpenPrintable}>
+          </UiButton>
+          <UiButton variant="primary" size="sm" disabled={!hasRealLayouts} onClick={handleOpenPrintable}>
             <Printer className="w-3.5 h-3.5" />
             Imprimir / PDF
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
       {!hasRealLayouts ? (
         <div className="flex-1 flex items-center justify-center p-6">
-          <ZincCard className="p-8 max-w-md text-center">
+          <UiCard className="p-8 max-w-md text-center">
             <h2 className="text-[1rem] font-bold text-[#0E1A3B] mb-2">
               Nenhuma planta de salão cadastrada
             </h2>
             <p className="text-[0.8rem] text-[#526082] mb-5">
               Crie uma nova planta 2D com as medidas do espaço para organizar mesas, aparadores e validar o estoque real.
             </p>
-            <ZincButton variant="primary" onClick={() => setNewModalOpen(true)}>
+            <UiButton variant="primary" onClick={() => setNewModalOpen(true)}>
               <Plus className="w-4 h-4" />
               Criar primeira planta 2D
-            </ZincButton>
-          </ZincCard>
+            </UiButton>
+          </UiCard>
         </div>
       ) : (
       /* Main 3-zone Workbench */
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 p-5 overflow-y-auto lg:overflow-hidden">
         {/* Left Palette */}
         <div className="lg:col-span-3 min-h-0 flex flex-col">
-          <ZincCard className="h-full min-h-0 max-h-[18rem] lg:max-h-none flex flex-col p-4 overflow-hidden">
+          <UiCard className="h-full min-h-0 max-h-[18rem] lg:max-h-none flex flex-col p-4 overflow-hidden">
             <div className="shrink-0 mb-3">
               <h2 className="text-[0.82rem] font-bold text-[#0E1A3B] mb-1">
                 Biblioteca de elementos
@@ -310,12 +310,12 @@ export const SalonLayoutView: React.FC<{
                 </button>
               ))}
             </div>
-          </ZincCard>
+          </UiCard>
         </div>
 
         {/* Center 2D Architectural Canvas */}
         <div className="lg:col-span-6 min-h-[24rem] lg:min-h-0 flex flex-col gap-3">
-          <ZincCard className="p-3 flex items-center justify-between gap-3 shrink-0">
+          <UiCard className="p-3 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2 text-[0.75rem] text-[#526082]">
               <button
                 type="button"
@@ -355,9 +355,9 @@ export const SalonLayoutView: React.FC<{
                 <ZoomIn className="w-3.5 h-3.5 text-[#526082]" />
               </button>
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="flex-1 min-h-0 overflow-auto p-4 bg-[#FAFCFF] flex items-start">
+          <UiCard className="flex-1 min-h-0 overflow-auto p-4 bg-[#FAFCFF] flex items-start">
             <svg
               width={svgW}
               height={svgH}
@@ -502,10 +502,10 @@ export const SalonLayoutView: React.FC<{
                 );
               })}
             </svg>
-          </ZincCard>
+          </UiCard>
 
           {(metrics.collisions.length > 0 || metrics.hasStockAlert) && (
-            <ZincCard className="p-3 border-[#FECACA] bg-[#FEF2F2] shrink-0">
+            <UiCard className="p-3 border-[#FECACA] bg-[#FEF2F2] shrink-0">
               <div className="flex items-start gap-2 text-[0.75rem] text-[#991B1B]">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
@@ -521,13 +521,13 @@ export const SalonLayoutView: React.FC<{
                     ))}
                 </div>
               </div>
-            </ZincCard>
+            </UiCard>
           )}
         </div>
 
         {/* Right Inspector & Room Config */}
         <div className="lg:col-span-3 lg:min-h-0 flex flex-col gap-3 lg:overflow-y-auto pr-1">
-          <ZincCard className="p-4 space-y-3 shrink-0">
+          <UiCard className="p-4 space-y-3 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[0.82rem] font-bold text-[#0E1A3B]">Propriedades da planta</h2>
               {layouts.length > 1 && (
@@ -571,7 +571,7 @@ export const SalonLayoutView: React.FC<{
                 <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">
                   Largura (m)
                 </label>
-                <ZincInput
+                <UiInput
                   type="number"
                   min={4}
                   max={60}
@@ -586,7 +586,7 @@ export const SalonLayoutView: React.FC<{
                 <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">
                   Comprimento (m)
                 </label>
-                <ZincInput
+                <UiInput
                   type="number"
                   min={4}
                   max={60}
@@ -603,7 +603,7 @@ export const SalonLayoutView: React.FC<{
                 <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">
                   Convidados meta
                 </label>
-                <ZincInput
+                <UiInput
                   type="number"
                   min={1}
                   value={activeLayout.targetGuests}
@@ -616,7 +616,7 @@ export const SalonLayoutView: React.FC<{
                 <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">
                   Vincular locação
                 </label>
-                <ZincSelect
+                <UiSelect
                   value={activeLayout.rentalId || ''}
                   onChange={(e) => {
                     const r = activeRentals.find((item) => item.id === e.target.value);
@@ -636,9 +636,9 @@ export const SalonLayoutView: React.FC<{
                 />
               </div>
             </div>
-          </ZincCard>
+          </UiCard>
 
-          <ZincCard className="p-4 space-y-3 shrink-0">
+          <UiCard className="p-4 space-y-3 shrink-0">
             <h2 className="text-[0.82rem] font-bold text-[#0E1A3B]">Elemento selecionado</h2>
             {!selectedElement ? (
               <p className="text-[0.75rem] text-[#526082]">
@@ -648,7 +648,7 @@ export const SalonLayoutView: React.FC<{
               <div className="space-y-2.5">
                 <div>
                   <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">Rótulo</label>
-                  <ZincInput
+                  <UiInput
                     value={selectedElement.label}
                     onChange={(e) =>
                       updateElement(activeLayout.id, selectedElement.id, { label: e.target.value })
@@ -658,7 +658,7 @@ export const SalonLayoutView: React.FC<{
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">Larg. (m)</label>
-                    <ZincInput
+                    <UiInput
                       type="number"
                       step={0.1}
                       min={0.3}
@@ -672,7 +672,7 @@ export const SalonLayoutView: React.FC<{
                   </div>
                   <div>
                     <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">Comp. (m)</label>
-                    <ZincInput
+                    <UiInput
                       type="number"
                       step={0.1}
                       min={0.3}
@@ -686,7 +686,7 @@ export const SalonLayoutView: React.FC<{
                   </div>
                   <div>
                     <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">Lugares</label>
-                    <ZincInput
+                    <UiInput
                       type="number"
                       min={0}
                       value={selectedElement.seats}
@@ -703,7 +703,7 @@ export const SalonLayoutView: React.FC<{
                   <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">
                     Item do catálogo (checagem de estoque)
                   </label>
-                  <ZincSelect
+                  <UiSelect
                     value={selectedElement.productId || ''}
                     onChange={(e) =>
                       updateElement(activeLayout.id, selectedElement.id, {
@@ -725,7 +725,7 @@ export const SalonLayoutView: React.FC<{
                     <label className="block text-[0.68rem] font-semibold text-[#526082] mb-1">
                       Quantidade reservada neste elemento
                     </label>
-                    <ZincInput
+                    <UiInput
                       type="number"
                       min={1}
                       value={selectedElement.linkedQty ?? 1}
@@ -739,7 +739,7 @@ export const SalonLayoutView: React.FC<{
                 )}
 
                 <div className="grid grid-cols-2 gap-1.5 pt-1">
-                  <ZincButton
+                  <UiButton
                     variant="secondary"
                     size="sm"
                     className="w-full"
@@ -751,8 +751,8 @@ export const SalonLayoutView: React.FC<{
                   >
                     <RotateCw className="w-3.5 h-3.5" />
                     Girar 15°
-                  </ZincButton>
-                  <ZincButton
+                  </UiButton>
+                  <UiButton
                     variant="secondary"
                     size="sm"
                     className="w-full"
@@ -763,8 +763,8 @@ export const SalonLayoutView: React.FC<{
                   >
                     <Copy className="w-3.5 h-3.5" />
                     Duplicar
-                  </ZincButton>
-                  <ZincButton
+                  </UiButton>
+                  <UiButton
                     variant="secondary"
                     size="sm"
                     className="w-full"
@@ -776,8 +776,8 @@ export const SalonLayoutView: React.FC<{
                   >
                     {selectedElement.locked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                     {selectedElement.locked ? 'Soltar' : 'Travar'}
-                  </ZincButton>
-                  <ZincButton
+                  </UiButton>
+                  <UiButton
                     variant="danger"
                     size="sm"
                     className="w-full"
@@ -788,14 +788,14 @@ export const SalonLayoutView: React.FC<{
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Remover
-                  </ZincButton>
+                  </UiButton>
                 </div>
               </div>
             )}
-          </ZincCard>
+          </UiCard>
 
           {metrics.stockChecks.length > 0 && (
-            <ZincCard className="p-4 space-y-2 shrink-0">
+            <UiCard className="p-4 space-y-2 shrink-0">
               <h2 className="text-[0.82rem] font-bold text-[#0E1A3B]">Conferência de estoque</h2>
               <div className="space-y-1.5 text-[0.74rem]">
                 {metrics.stockChecks.map((s) => (
@@ -812,14 +812,14 @@ export const SalonLayoutView: React.FC<{
                   </div>
                 ))}
               </div>
-            </ZincCard>
+            </UiCard>
           )}
         </div>
       </div>
       )}
 
       {/* Modal: Nova Planta */}
-      <ZincModal
+      <UiModal
         open={newModalOpen}
         title="Nova Planta 2D do Salão"
         subtitle="Configure as medidas reais do espaço e vincule opcionalmente a uma locação."
@@ -828,7 +828,7 @@ export const SalonLayoutView: React.FC<{
         <div className="space-y-3">
           <div>
             <label className="block text-[0.74rem] font-semibold text-[#526082] mb-1">Nome do layout</label>
-            <ZincInput
+            <UiInput
               placeholder="Ex.: Casamento Fazenda Boa Vista · 120 conv."
               value={newNome}
               onChange={(e) => setNewNome(e.target.value)}
@@ -836,7 +836,7 @@ export const SalonLayoutView: React.FC<{
           </div>
           <div>
             <label className="block text-[0.74rem] font-semibold text-[#526082] mb-1">Local / Espaço</label>
-            <ZincInput
+            <UiInput
               placeholder="Ex.: Salão Nobre Imperial"
               value={newLocal}
               onChange={(e) => setNewLocal(e.target.value)}
@@ -845,20 +845,20 @@ export const SalonLayoutView: React.FC<{
           <div className="grid grid-cols-3 gap-2">
             <div>
               <label className="block text-[0.74rem] font-semibold text-[#526082] mb-1">Largura (m)</label>
-              <ZincInput type="number" min={4} value={newWidthM} onChange={(e) => setNewWidthM(Number(e.target.value))} />
+              <UiInput type="number" min={4} value={newWidthM} onChange={(e) => setNewWidthM(Number(e.target.value))} />
             </div>
             <div>
               <label className="block text-[0.74rem] font-semibold text-[#526082] mb-1">Comp. (m)</label>
-              <ZincInput type="number" min={4} value={newLengthM} onChange={(e) => setNewLengthM(Number(e.target.value))} />
+              <UiInput type="number" min={4} value={newLengthM} onChange={(e) => setNewLengthM(Number(e.target.value))} />
             </div>
             <div>
               <label className="block text-[0.74rem] font-semibold text-[#526082] mb-1">Convidados</label>
-              <ZincInput type="number" min={1} value={newGuests} onChange={(e) => setNewGuests(Number(e.target.value))} />
+              <UiInput type="number" min={1} value={newGuests} onChange={(e) => setNewGuests(Number(e.target.value))} />
             </div>
           </div>
           <div>
             <label className="block text-[0.74rem] font-semibold text-[#526082] mb-1">Locação (opcional)</label>
-            <ZincSelect
+            <UiSelect
               value={newRentalId}
               onChange={(e) => setNewRentalId(e.target.value)}
               options={[
@@ -868,14 +868,14 @@ export const SalonLayoutView: React.FC<{
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <ZincButton variant="secondary" onClick={() => setNewModalOpen(false)}>Cancelar</ZincButton>
-            <ZincButton variant="primary" onClick={handleCreateLayout}>Criar planta</ZincButton>
+            <UiButton variant="secondary" onClick={() => setNewModalOpen(false)}>Cancelar</UiButton>
+            <UiButton variant="primary" onClick={handleCreateLayout}>Criar planta</UiButton>
           </div>
         </div>
-      </ZincModal>
+      </UiModal>
 
       {/* Modal: Impressão Segura */}
-      <ZincModal
+      <UiModal
         open={Boolean(previewHtml)}
         title="Prévia de Impressão — Planta 2D"
         subtitle="Revise o layout arquitetônico e a lista de peças antes de imprimir ou salvar em PDF."
@@ -891,8 +891,8 @@ export const SalonLayoutView: React.FC<{
               className="w-full h-[60vh] border border-[#DCE3F2] rounded-xl bg-white"
             />
             <div className="flex justify-end gap-2">
-              <ZincButton variant="secondary" onClick={() => setPreviewHtml(null)}>Fechar</ZincButton>
-              <ZincButton
+              <UiButton variant="secondary" onClick={() => setPreviewHtml(null)}>Fechar</UiButton>
+              <UiButton
                 variant="outline"
                 onClick={() => {
                   downloadHtmlDocument(
@@ -904,8 +904,8 @@ export const SalonLayoutView: React.FC<{
               >
                 <Download className="w-3.5 h-3.5" />
                 Baixar ficha HTML
-              </ZincButton>
-              <ZincButton
+              </UiButton>
+              <UiButton
                 variant="gold"
                 onClick={() => {
                   const ok = printHtmlDocument(
@@ -923,11 +923,11 @@ export const SalonLayoutView: React.FC<{
               >
                 <Printer className="w-3.5 h-3.5" />
                 Imprimir / PDF
-              </ZincButton>
+              </UiButton>
             </div>
           </div>
         )}
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };

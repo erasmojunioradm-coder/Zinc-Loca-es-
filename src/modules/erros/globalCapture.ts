@@ -101,7 +101,7 @@ export function installGlobalErrorCapture(): void {
   );
 
   // 5. Ouve erros enviados pelo processo principal do Electron (quando em modo Desktop)
-  window.zincDesktop?.onMainProcessError?.((payload) => {
+  window.ldDesktop?.onMainProcessError?.((payload) => {
     useErrorStore.getState().captureError({
       error: new Error(payload.message),
       moduleName: payload.source || 'Electron',

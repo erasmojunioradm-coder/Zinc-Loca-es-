@@ -29,8 +29,8 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    delete (globalThis as unknown as { zincDesktop?: unknown }).zincDesktop;
-    delete (globalThis as unknown as { window?: { zincDesktop?: unknown } }).window?.zincDesktop;
+    delete (globalThis as unknown as { ldDesktop?: unknown }).ldDesktop;
+    delete (globalThis as unknown as { window?: { ldDesktop?: unknown } }).window?.ldDesktop;
   });
 
   describe('Item 2 — Sincronização de Pasta Extra (extraFolderSynced)', () => {
@@ -40,8 +40,8 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
         isDesktop: true,
         saveBackupToExtraFolder: saveMock,
       };
-      (globalThis as unknown as { zincDesktop: unknown }).zincDesktop = bridge;
-      (globalThis as unknown as { window: { zincDesktop: unknown } }).window.zincDesktop = bridge;
+      (globalThis as unknown as { ldDesktop: unknown }).ldDesktop = bridge;
+      (globalThis as unknown as { window: { ldDesktop: unknown } }).window.ldDesktop = bridge;
 
       const store = useBackupStore.getState();
       store.updateSettings({ extraFolderPath: '/media/usb' });
@@ -61,8 +61,8 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
         isDesktop: true,
         saveBackupToExtraFolder: saveMock,
       };
-      (globalThis as unknown as { zincDesktop: unknown }).zincDesktop = bridge;
-      (globalThis as unknown as { window: { zincDesktop: unknown } }).window.zincDesktop = bridge;
+      (globalThis as unknown as { ldDesktop: unknown }).ldDesktop = bridge;
+      (globalThis as unknown as { window: { ldDesktop: unknown } }).window.ldDesktop = bridge;
 
       const store = useBackupStore.getState();
       store.updateSettings({ extraFolderPath: '/media/pendrive-falho' });
@@ -77,8 +77,8 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
     });
 
     it('marca extraFolderSynced como false em ambiente web (sem Desktop Bridge)', async () => {
-      delete (globalThis as unknown as { zincDesktop?: unknown }).zincDesktop;
-      delete (globalThis as unknown as { window?: { zincDesktop?: unknown } }).window?.zincDesktop;
+      delete (globalThis as unknown as { ldDesktop?: unknown }).ldDesktop;
+      delete (globalThis as unknown as { window?: { ldDesktop?: unknown } }).window?.ldDesktop;
 
       const store = useBackupStore.getState();
       store.updateSettings({ extraFolderPath: '/qualquer/pasta' });
@@ -169,8 +169,8 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
         sendWhatsAppMessage: ipcSendMock,
         getWhatsAppStatus: ipcStatusMock,
       };
-      (globalThis as unknown as { zincDesktop: unknown }).zincDesktop = bridge;
-      (globalThis as unknown as { window: { zincDesktop: unknown } }).window.zincDesktop = bridge;
+      (globalThis as unknown as { ldDesktop: unknown }).ldDesktop = bridge;
+      (globalThis as unknown as { window: { ldDesktop: unknown } }).window.ldDesktop = bridge;
 
 
       const fetchSpy = vi.spyOn(globalThis, 'fetch');
@@ -265,7 +265,7 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'X-Zinc-CSRF-Token': statusBody.csrfToken || '',
+              'X-LD-CSRF-Token': statusBody.csrfToken || '',
             },
             body: JSON.stringify({
               phone: '11999998888',
@@ -287,7 +287,7 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
 
       // Validações do Cookie HttpOnly e SameSite=Strict
       expect(res.cookieHeader).toBeTruthy();
-      expect(res.cookieHeader).toContain('zinc_session=');
+      expect(res.cookieHeader).toContain('ld_session=');
       expect(res.cookieHeader).toContain('HttpOnly');
       expect(res.cookieHeader).toContain('SameSite=Strict');
 
@@ -299,7 +299,7 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
   });
 
   describe('Item 5 — Identidade Visual Local e CSP Restritiva (Tarefa 28 / Etapa 3b)', () => {
-    it('não referencia /assets/aistudio/, URLs externas nem imagens antigas removidas em LoginOverlay.tsx, ZincLogo.tsx e index.html', async () => {
+    it('não referencia /assets/aistudio/, URLs externas nem imagens antigas removidas em LoginOverlay.tsx, BrandLogo.tsx e index.html', async () => {
       const fs = await import('node:fs');
       const path = await import('node:path');
       const root = path.resolve(import.meta.dirname, '..');
@@ -309,7 +309,7 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
         'utf8'
       );
       const zincLogoCode = fs.readFileSync(
-        path.join(root, 'src/components/brand/ZincLogo.tsx'),
+        path.join(root, 'src/components/brand/BrandLogo.tsx'),
         'utf8'
       );
       const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');

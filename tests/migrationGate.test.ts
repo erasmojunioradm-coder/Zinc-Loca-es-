@@ -159,8 +159,8 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
       path.resolve(process.cwd(), 'src/components/layout/TopBar.tsx'),
       'utf8'
     );
-    expect(topBar).toContain('zinc-titlebar-drag');
-    expect(topBar).toContain('zinc-titlebar-no-drag');
+    expect(topBar).toContain('ld-titlebar-drag');
+    expect(topBar).toContain('ld-titlebar-no-drag');
     expect(topBar).toContain("onWindowAction('minimize')");
     expect(topBar).toContain("onWindowAction('maximize')");
     expect(topBar).toContain("onWindowAction('close')");
@@ -169,16 +169,16 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(preload).toContain('minimizeWindow');
     expect(preload).toContain('maximizeWindow');
     expect(preload).toContain('closeWindow');
-    expect(preload).toContain("ipcRenderer.send('zinc:window:minimize')");
-    expect(preload).toContain("ipcRenderer.send('zinc:window:maximize')");
-    expect(preload).toContain("ipcRenderer.send('zinc:window:close')");
+    expect(preload).toContain("ipcRenderer.send('ld:window:minimize')");
+    expect(preload).toContain("ipcRenderer.send('ld:window:maximize')");
+    expect(preload).toContain("ipcRenderer.send('ld:window:close')");
 
     const mainTs = fs.readFileSync(path.resolve(process.cwd(), 'electron/main.ts'), 'utf8');
-    expect(mainTs).toContain("ipcMain.on('zinc:window:minimize'");
-    expect(mainTs).toContain("ipcMain.on('zinc:window:maximize'");
-    expect(mainTs).toContain("ipcMain.on('zinc:window:close'");
+    expect(mainTs).toContain("ipcMain.on('ld:window:minimize'");
+    expect(mainTs).toContain("ipcMain.on('ld:window:maximize'");
+    expect(mainTs).toContain("ipcMain.on('ld:window:close'");
     expect(mainTs).toContain('resolvePreloadPath()');
-    expect(mainTs).toContain("ipcMain.handle('zinc:update:install'");
+    expect(mainTs).toContain("ipcMain.handle('ld:update:install'");
     expect(mainTs).toContain('autoUpdater.quitAndInstall(false, true)');
     expect(mainTs).toContain("'pkexec'");
     expect(mainTs).toContain("'dpkg', '-i'");
@@ -241,7 +241,7 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     const mainTs = fs.readFileSync(path.resolve(process.cwd(), 'electron/main.ts'), 'utf8');
     expect(mainTs).toContain('app.getVersion()');
     expect(mainTs).toContain('isRemoteVersionNewer');
-    expect(mainTs).toContain("ipcMain.handle('zinc:update:check'");
+    expect(mainTs).toContain("ipcMain.handle('ld:update:check'");
   });
 
   it('aplica migração #002 definindo tema claro padrão no SQLite sem sobrescrever escolha manual posterior', () => {

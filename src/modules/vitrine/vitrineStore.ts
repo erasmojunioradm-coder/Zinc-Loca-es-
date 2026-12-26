@@ -107,9 +107,9 @@ export const DEFAULT_VITRINE_CONFIG: VitrineConfig = {
   faqs: DEFAULT_VITRINE_FAQS,
   linkTreeButtons: DEFAULT_VITRINE_LINKS,
   publishMethod: 'cloudflare_auto',
-  githubVitrineRepo: 'erasmojunior/zinc-vitrine-catalogo',
+  githubVitrineRepo: '',
   autoRepublish: false,
-  publishedUrl: 'https://zinc-vitrine.pages.dev',
+  publishedUrl: '',
   customDomain: '',
   lastPublishedAt: null,
   lastPublishedHash: null,
@@ -122,12 +122,10 @@ export function resolveVitrineConfigWithCompany(
   const companyDisplayName = resolveCompanyDisplayName(company?.nomeFantasia);
   const hasCustomTitle =
     Boolean(config.siteTitle.trim()) &&
-    config.siteTitle !== DEFAULT_VITRINE_CONFIG.siteTitle &&
-    config.siteTitle !== 'ZiNC Decor & Festas';
+    config.siteTitle !== DEFAULT_VITRINE_CONFIG.siteTitle;
   const hasCustomLogo =
     Boolean(config.logoText.trim()) &&
-    config.logoText !== DEFAULT_VITRINE_CONFIG.logoText &&
-    config.logoText !== 'ZiNC Decor';
+    config.logoText !== DEFAULT_VITRINE_CONFIG.logoText;
 
   const siteTitle = hasCustomTitle ? config.siteTitle.trim() : companyDisplayName;
   const logoText = hasCustomLogo ? config.logoText.trim() : siteTitle;
@@ -136,7 +134,7 @@ export function resolveVitrineConfigWithCompany(
       ? company.endereco.trim()
       : config.address;
   const instagramHandle =
-    !config.instagramHandle.trim() && company?.instagram?.trim() && company.instagram !== '@zincdecorfestas'
+    !config.instagramHandle.trim() && company?.instagram?.trim()
       ? company.instagram.trim()
       : config.instagramHandle;
 

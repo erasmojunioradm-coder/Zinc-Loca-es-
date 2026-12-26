@@ -62,7 +62,7 @@ export class ModuleErrorBoundary extends React.Component<BoundaryProps, Boundary
 
     return (
       <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
-        <div className="zinc-card max-w-[34rem] w-full p-6 text-center flex flex-col items-center gap-3">
+        <div className="ld-card max-w-[34rem] w-full p-6 text-center flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center">
             <AlertTriangle className="w-6 h-6" />
           </div>

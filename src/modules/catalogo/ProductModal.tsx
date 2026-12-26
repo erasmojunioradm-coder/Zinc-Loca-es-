@@ -13,12 +13,12 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { generateId } from '../../shared/utils/codes';
@@ -405,7 +405,7 @@ export const ProductModal: React.FC<{
     : draft.unidades;
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       onClose={() => {
         stopCamera();
@@ -419,30 +419,30 @@ export const ProductModal: React.FC<{
       }
       maxWidthClass="max-w-[58rem]"
     >
-      <div className="flex flex-col gap-3.5 max-h-[70vh] min-h-0 zinc-print-expand" onPaste={(e) => void handlePastePhoto(e)}>
-        <div className="shrink-0 zinc-no-print">
-          <ZincTabs tabs={tabs} activeTab={tab} onChange={setTab} />
+      <div className="flex flex-col gap-3.5 max-h-[70vh] min-h-0 ld-print-expand" onPaste={(e) => void handlePastePhoto(e)}>
+        <div className="shrink-0 ld-no-print">
+          <UiTabs tabs={tabs} activeTab={tab} onChange={setTab} />
         </div>
 
-        <div className="flex-1 min-h-[19rem] max-h-[24rem] overflow-y-auto pr-1 zinc-print-expand">
+        <div className="flex-1 min-h-[19rem] max-h-[24rem] overflow-y-auto pr-1 ld-print-expand">
           {/* ---------- GERAL ---------- */}
           {tab === 'Geral' && (
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
-                <ZincInput
+                <UiInput
                   label="Nome do produto ou serviço *"
                   placeholder={isService ? 'Ex.: Montagem e desmontagem' : 'Ex.: Cadeira Tiffany Branca'}
                   value={draft.nome}
                   onChange={(e) => setDraft({ ...draft, nome: e.target.value })}
                 />
               </div>
-              <ZincInput
+              <UiInput
                 label="Código interno"
                 value={draft.codigo}
                 onChange={(e) => setDraft({ ...draft, codigo: e.target.value.toUpperCase() })}
               />
 
-              <ZincSelect
+              <UiSelect
                 label="Tipo"
                 value={draft.tipo}
                 onChange={(e) => {
@@ -460,7 +460,7 @@ export const ProductModal: React.FC<{
                 }))}
               />
 
-              <ZincSelect
+              <UiSelect
                 label="Categoria"
                 value={draft.categoriaId}
                 onChange={(e) => {
@@ -476,7 +476,7 @@ export const ProductModal: React.FC<{
                 options={rootCategories.map((c) => ({ value: c.id, label: c.nome }))}
               />
 
-              <ZincSelect
+              <UiSelect
                 label="Subcategoria"
                 value={draft.subcategoriaId ?? ''}
                 onChange={(e) => setDraft({ ...draft, subcategoriaId: e.target.value || null })}
@@ -486,7 +486,7 @@ export const ProductModal: React.FC<{
                 ]}
               />
 
-              <ZincSelect
+              <UiSelect
                 label="Status"
                 value={draft.status}
                 onChange={(e) => setDraft({ ...draft, status: e.target.value as ProductStatus })}
@@ -497,13 +497,13 @@ export const ProductModal: React.FC<{
                   { value: 'descontinuado', label: 'Descontinuado' },
                 ]}
               />
-              <ZincInput
+              <UiInput
                 label="Unidade"
                 placeholder="un, conj, pct, serv"
                 value={draft.unidade}
                 onChange={(e) => setDraft({ ...draft, unidade: e.target.value })}
               />
-              <ZincInput
+              <UiInput
                 label="Medidas"
                 placeholder="Ex.: 40 × 41 × 92 cm"
                 value={draft.medidas}
@@ -522,7 +522,7 @@ export const ProductModal: React.FC<{
                   />
                 </label>
               </div>
-              <ZincInput
+              <UiInput
                 label="Tags (separadas por vírgula)"
                 placeholder="tiffany, casamento, branca"
                 value={tagsText}
@@ -596,14 +596,14 @@ export const ProductModal: React.FC<{
                       e.target.value = '';
                     }}
                   />
-                  <ZincButton size="sm" onClick={() => fileInputRef.current?.click()}>
+                  <UiButton size="sm" onClick={() => fileInputRef.current?.click()}>
                     <UploadCloud className="w-3.5 h-3.5" />
                     Enviar fotos
-                  </ZincButton>
-                  <ZincButton size="sm" variant="secondary" onClick={() => void handleStartCamera()}>
+                  </UiButton>
+                  <UiButton size="sm" variant="secondary" onClick={() => void handleStartCamera()}>
                     <Camera className="w-3.5 h-3.5" />
                     Câmera
-                  </ZincButton>
+                  </UiButton>
                   <span className="inline-flex items-center gap-1 text-[0.72rem] text-[#526082]">
                     <ClipboardPaste className="w-3.5 h-3.5" />
                     Ou cole com Ctrl+V
@@ -624,12 +624,12 @@ export const ProductModal: React.FC<{
                 <div className="rounded-xl border border-[#CED8EC] bg-[#071342] p-3 flex flex-col items-center gap-2">
                   <video ref={videoRef} className="w-72 rounded-lg" muted playsInline />
                   <div className="flex items-center gap-2">
-                    <ZincButton size="sm" variant="gold" onClick={handleCaptureCamera}>
+                    <UiButton size="sm" variant="gold" onClick={handleCaptureCamera}>
                       Capturar foto
-                    </ZincButton>
-                    <ZincButton size="sm" variant="secondary" onClick={stopCamera}>
+                    </UiButton>
+                    <UiButton size="sm" variant="secondary" onClick={stopCamera}>
                       Fechar câmera
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 </div>
               )}
@@ -723,7 +723,7 @@ export const ProductModal: React.FC<{
               </div>
 
               <div className="grid grid-cols-3 gap-3">
-                <ZincInput
+                <UiInput
                   label={isService ? 'Valor do serviço (R$)' : 'Valor da locação (R$ / un)'}
                   placeholder="Ex.: 14,00"
                   value={locacaoText}
@@ -731,7 +731,7 @@ export const ProductModal: React.FC<{
                 />
                 {isService ? (
                   <>
-                    <ZincSelect
+                    <UiSelect
                       label="Modo de cobrança"
                       value={draft.modoCobrancaServico}
                       onChange={(e) =>
@@ -746,7 +746,7 @@ export const ProductModal: React.FC<{
                         { value: 'por_distancia', label: 'Por distância (km)' },
                       ]}
                     />
-                    <ZincInput
+                    <UiInput
                       label={
                         draft.modoCobrancaServico === 'por_distancia'
                           ? 'Valor por km (R$)'
@@ -769,13 +769,13 @@ export const ProductModal: React.FC<{
                   </>
                 ) : (
                   <>
-                    <ZincInput
+                    <UiInput
                       label="Valor de reposição (R$)"
                       placeholder="Se quebrar ou perder"
                       value={reposicaoText}
                       onChange={(e) => setReposicaoText(e.target.value)}
                     />
-                    <ZincInput
+                    <UiInput
                       label="Preço de venda PDV (R$)"
                       placeholder="Opcional"
                       value={vendaText}
@@ -785,21 +785,21 @@ export const ProductModal: React.FC<{
                 )}
 
                 {canViewCosts ? (
-                  <ZincInput
+                  <UiInput
                     label="Custo de compra / base (R$)"
                     placeholder="Para cálculo de patrimônio"
                     value={custoText}
                     onChange={(e) => setCustoText(e.target.value)}
                   />
                 ) : (
-                  <ZincInput
+                  <UiInput
                     label="Custo de compra / base (R$)"
                     value="Acesso restrito"
                     disabled
                     onChange={() => {}}
                   />
                 )}
-                <ZincInput
+                <UiInput
                   label="Data da compra"
                   type="date"
                   value={draft.dataCompra ?? ''}
@@ -822,14 +822,14 @@ export const ProductModal: React.FC<{
                     Desconto por quantidade (opcional)
                   </p>
                   <div className="flex items-end gap-2 mb-2">
-                    <ZincInput
+                    <UiInput
                       label="A partir de (un)"
                       type="number"
                       min={2}
                       value={discMin}
                       onChange={(e) => setDiscMin(Number(e.target.value))}
                     />
-                    <ZincInput
+                    <UiInput
                       label="Desconto (%)"
                       type="number"
                       min={1}
@@ -837,7 +837,7 @@ export const ProductModal: React.FC<{
                       value={discPct}
                       onChange={(e) => setDiscPct(Number(e.target.value))}
                     />
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="secondary"
                       onClick={() => {
@@ -853,7 +853,7 @@ export const ProductModal: React.FC<{
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Faixa
-                    </ZincButton>
+                    </UiButton>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {draft.descontosPorQtd.length === 0 ? (
@@ -864,7 +864,7 @@ export const ProductModal: React.FC<{
                       draft.descontosPorQtd.map((tier) => (
                         <span
                           key={tier.id}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#CED8EC] text-[0.72rem] font-semibold text-[#0E1A3B] zinc-tabular"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#CED8EC] text-[0.72rem] font-semibold text-[#0E1A3B] ld-tabular"
                         >
                           {tier.minQtd}+ un → -{tier.descontoPercent}%
                           <button
@@ -891,27 +891,27 @@ export const ProductModal: React.FC<{
           {/* ---------- ESTOQUE ---------- */}
           {tab === 'Estoque' && (
             <div className="grid grid-cols-3 gap-3">
-              <ZincInput
+              <UiInput
                 label="Quantidade total própria"
                 type="number"
                 min={0}
                 value={draft.estoqueTotal}
                 onChange={(e) => setDraft({ ...draft, estoqueTotal: Math.max(0, Number(e.target.value)) })}
               />
-              <ZincInput
+              <UiInput
                 label="Estoque mínimo (alerta)"
                 type="number"
                 min={0}
                 value={draft.estoqueMinimo}
                 onChange={(e) => setDraft({ ...draft, estoqueMinimo: Math.max(0, Number(e.target.value)) })}
               />
-              <ZincInput
+              <UiInput
                 label="Local no depósito"
                 placeholder="Ex.: Corredor A · Prat. 2"
                 value={draft.localDeposito}
                 onChange={(e) => setDraft({ ...draft, localDeposito: e.target.value })}
               />
-              <ZincSelect
+              <UiSelect
                 label="Tipo / natureza do item"
                 value={draft.naturezaItem}
                 onChange={(e) => setDraft({ ...draft, naturezaItem: e.target.value as ItemNature })}
@@ -920,7 +920,7 @@ export const ProductModal: React.FC<{
                   label,
                 }))}
               />
-              <ZincInput
+              <UiInput
                 label="Folga de higienização (horas)"
                 type="number"
                 min={0}
@@ -929,7 +929,7 @@ export const ProductModal: React.FC<{
                   setDraft({ ...draft, folgaHigienizacaoHoras: Math.max(0, Number(e.target.value)) })
                 }
               />
-              <ZincInput
+              <UiInput
                 label="Tolerância de quebra (%)"
                 type="number"
                 min={0}
@@ -950,22 +950,22 @@ export const ProductModal: React.FC<{
             <div className="flex flex-col gap-3">
               <div className="grid grid-cols-5 gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
                 <div className="col-span-2">
-                  <ZincInput
+                  <UiInput
                     label="Nome da variação"
                     placeholder="Ex.: Toalha 3m marfim"
                     value={varNome}
                     onChange={(e) => setVarNome(e.target.value)}
                   />
                 </div>
-                <ZincInput label="Cor" value={varCor} onChange={(e) => setVarCor(e.target.value)} />
-                <ZincInput
+                <UiInput label="Cor" value={varCor} onChange={(e) => setVarCor(e.target.value)} />
+                <UiInput
                   label="Estoque"
                   type="number"
                   min={0}
                   value={varEst}
                   onChange={(e) => setVarEst(Math.max(0, Number(e.target.value)))}
                 />
-                <ZincButton
+                <UiButton
                   size="sm"
                   onClick={() => {
                     if (!varNome.trim()) return;
@@ -985,7 +985,7 @@ export const ProductModal: React.FC<{
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Adicionar
-                </ZincButton>
+                </UiButton>
               </div>
 
               <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
@@ -998,12 +998,12 @@ export const ProductModal: React.FC<{
                     <div key={v.id} className="flex items-center justify-between px-3.5 py-2 text-[0.78rem]">
                       <div>
                         <p className="font-semibold text-[#0E1A3B]">{v.nome}</p>
-                        <p className="text-[0.68rem] text-[#526082] zinc-tabular">
+                        <p className="text-[0.68rem] text-[#526082] ld-tabular">
                           SKU: {v.sku} · Cor: {v.cor} · Tamanho: {v.tamanho}
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-bold text-[#0E1A3B] zinc-tabular">{v.estoqueTotal} un</span>
+                        <span className="font-bold text-[#0E1A3B] ld-tabular">{v.estoqueTotal} un</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -1027,7 +1027,7 @@ export const ProductModal: React.FC<{
           {/* ---------- CONTROLE POR PEÇA ---------- */}
           {tab === 'Por peça' && (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2] zinc-no-print">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2] ld-no-print">
                 <label className="inline-flex items-center gap-2 text-[0.78rem] font-semibold text-[#0E1A3B] cursor-pointer">
                   <input
                     type="checkbox"
@@ -1046,15 +1046,15 @@ export const ProductModal: React.FC<{
                     onChange={(e) => setUnitsToGen(Math.max(1, Number(e.target.value)))}
                     className="w-16 rounded-lg border border-[#CED8EC] bg-white px-2 py-1 text-[0.78rem]"
                   />
-                  <ZincButton size="sm" onClick={handleGenerateUnits}>
+                  <UiButton size="sm" onClick={handleGenerateUnits}>
                     <QrCode className="w-3.5 h-3.5" />
                     Gerar etiquetas
-                  </ZincButton>
+                  </UiButton>
                   {currentUnits.length > 0 && (
-                    <ZincButton size="sm" variant="secondary" onClick={handlePrintLabels}>
+                    <UiButton size="sm" variant="secondary" onClick={handlePrintLabels}>
                       <Printer className="w-3.5 h-3.5" />
                       Imprimir
-                    </ZincButton>
+                    </UiButton>
                   )}
                 </div>
               </div>
@@ -1071,17 +1071,17 @@ export const ProductModal: React.FC<{
                       className="rounded-xl border border-[#DCE3F2] bg-white p-3 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <p className="text-[0.8rem] font-bold text-[#0E1A3B] zinc-tabular">
+                        <p className="text-[0.8rem] font-bold text-[#0E1A3B] ld-tabular">
                           {u.numeroPatrimonio}
                         </p>
                         <p className="text-[0.68rem] text-[#526082] font-mono truncate">
                           EAN: {u.codigoBarras}
                         </p>
-                        <p className="text-[0.68rem] text-[#526082] zinc-tabular">
+                        <p className="text-[0.68rem] text-[#526082] ld-tabular">
                           {u.locacoesCount} locações · ROI {formatBRL(u.receitaAcumuladaCents)}
                         </p>
                       </div>
-                      <ZincStatusTag
+                      <UiStatusTag
                         label={
                           u.status === 'disponivel'
                             ? 'Livre'
@@ -1142,7 +1142,7 @@ export const ProductModal: React.FC<{
                         {p.codigo}
                       </span>
                       <span className="font-semibold text-[#0E1A3B] flex-1 truncate">{p.nome}</span>
-                      <span className="text-[0.74rem] text-[#526082] zinc-tabular">
+                      <span className="text-[0.74rem] text-[#526082] ld-tabular">
                         {formatBRL(p.valorLocacaoCents)}
                       </span>
                     </label>
@@ -1158,7 +1158,7 @@ export const ProductModal: React.FC<{
               {editingItem && !isService && (
                 canAdjustStock ? (
                   <div className="grid grid-cols-5 gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
-                    <ZincSelect
+                    <UiSelect
                       label="Tipo"
                       value={adjustTipo}
                       onChange={(e) => setAdjustTipo(e.target.value as typeof adjustTipo)}
@@ -1169,23 +1169,23 @@ export const ProductModal: React.FC<{
                         { value: 'perda', label: 'Perda' },
                       ]}
                     />
-                    <ZincInput
+                    <UiInput
                       label="Qtd (+/-)"
                       type="number"
                       value={adjustDelta}
                       onChange={(e) => setAdjustDelta(Number(e.target.value))}
                     />
                     <div className="col-span-2">
-                      <ZincInput
+                      <UiInput
                         label="Motivo"
                         placeholder="Ex.: Quebra em evento / reposição"
                         value={adjustMotivo}
                         onChange={(e) => setAdjustMotivo(e.target.value)}
                       />
                     </div>
-                    <ZincButton size="sm" onClick={handleApplyInlineAdjust}>
+                    <UiButton size="sm" onClick={handleApplyInlineAdjust}>
                       Registrar
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-[0.74rem] text-[#92400E]">
@@ -1209,7 +1209,7 @@ export const ProductModal: React.FC<{
                         </p>
                       </div>
                       <span
-                        className={`font-bold zinc-tabular ${
+                        className={`font-bold ld-tabular ${
                           mv.quantidade > 0
                             ? 'text-[#15803D]'
                             : mv.quantidade < 0
@@ -1227,10 +1227,10 @@ export const ProductModal: React.FC<{
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[#DCE3F2] shrink-0 zinc-no-print">
+        <div className="flex items-center justify-between pt-3 border-t border-[#DCE3F2] shrink-0 ld-no-print">
           <div>
             {editingItem && (
-              <ZincButton
+              <UiButton
                 variant="secondary"
                 size="sm"
                 onClick={() => {
@@ -1243,20 +1243,20 @@ export const ProductModal: React.FC<{
               >
                 <Copy className="w-3.5 h-3.5" />
                 Duplicar produto
-              </ZincButton>
+              </UiButton>
             )}
           </div>
           <div className="flex items-center gap-2">
-            <ZincButton variant="secondary" size="sm" onClick={onClose}>
+            <UiButton variant="secondary" size="sm" onClick={onClose}>
               Cancelar
-            </ZincButton>
-            <ZincButton size="sm" onClick={handleSave}>
+            </UiButton>
+            <UiButton size="sm" onClick={handleSave}>
               <Save className="w-3.5 h-3.5" />
               Salvar {isService ? 'serviço' : 'produto'}
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

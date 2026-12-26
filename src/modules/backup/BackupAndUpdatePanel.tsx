@@ -15,13 +15,13 @@ import {
   Upload,
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
+import { APP_SCHEMA_VERSION, PRODUCT_VERSION } from '../../version';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincPagination,
-  ZincSelect,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiPagination,
+  UiSelect,
 } from '../../shared/ui';
 import { useAccessStore } from '../acesso/accessStore';
 import { triggerFileDownload } from '../relatorios/exportHelpers';
@@ -131,7 +131,7 @@ export const BackupAndUpdatePanel: React.FC<{
       if (res.zipBytes) {
         triggerFileDownload(
           res.zipBytes,
-          `${BRAND_CONFIG.shortName}_backup_emergencia_v${ZINC_VERSION}.zip`,
+          `${BRAND_CONFIG.shortName}_backup_emergencia_v${PRODUCT_VERSION}.zip`,
           'application/zip'
         );
       }
@@ -143,7 +143,7 @@ export const BackupAndUpdatePanel: React.FC<{
     const folderConfiguredOnDesktop = Boolean(
       settings.extraFolderPath.trim() &&
         typeof window !== 'undefined' &&
-        window.zincDesktop?.saveBackupToExtraFolder
+        window.ldDesktop?.saveBackupToExtraFolder
     );
     if (res.record.storageMode === 'file') {
       onNotify(
@@ -164,8 +164,8 @@ export const BackupAndUpdatePanel: React.FC<{
   };
 
   const handleChooseBackupFolder = async () => {
-    if (typeof window !== 'undefined' && window.zincDesktop?.selectBackupFolder) {
-      const res = await window.zincDesktop.selectBackupFolder();
+    if (typeof window !== 'undefined' && window.ldDesktop?.selectBackupFolder) {
+      const res = await window.ldDesktop.selectBackupFolder();
       if (res.canceled) return;
       if (!res.ok || !res.path) {
         onNotify(res.error || 'Não foi possível selecionar a pasta.', 'warning');
@@ -288,7 +288,7 @@ export const BackupAndUpdatePanel: React.FC<{
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
       {/* Faixa de status + ações principais */}
       <div className="grid grid-cols-12 gap-3 shrink-0">
-        <ZincCard className="col-span-7 p-3.5 flex items-center justify-between gap-3">
+        <UiCard className="col-span-7 p-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
@@ -310,19 +310,19 @@ export const BackupAndUpdatePanel: React.FC<{
                   : 'Nenhum backup criado neste computador ainda'}
               </p>
               <p className="text-[0.72rem] text-[#526082] truncate">
-                {BRAND_CONFIG.shortName} v{ZINC_VERSION} · Banco #00{APP_SCHEMA_VERSION} · Mantém últimos {settings.maxKeepCount} backups
+                {BRAND_CONFIG.shortName} v{PRODUCT_VERSION} · Banco #00{APP_SCHEMA_VERSION} · Mantém últimos {settings.maxKeepCount} backups
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <ZincButton onClick={handleCreateBackupNow} disabled={restoringBusy}>
+            <UiButton onClick={handleCreateBackupNow} disabled={restoringBusy}>
               <HardDriveDownload className="w-4 h-4" /> Fazer Backup Agora
-            </ZincButton>
+            </UiButton>
           </div>
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="col-span-5 p-3.5 flex items-center justify-between gap-3">
+        <UiCard className="col-span-5 p-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[0.82rem] font-bold text-[#0E1A3B] flex items-center gap-1.5">
               <Github className="w-4 h-4 text-[#163BB8]" />
@@ -340,7 +340,7 @@ export const BackupAndUpdatePanel: React.FC<{
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             {import.meta.env.DEV && (
-              <ZincButton
+              <UiButton
                 variant="secondary"
                 size="sm"
                 onClick={() => {
@@ -350,21 +350,21 @@ export const BackupAndUpdatePanel: React.FC<{
                 }}
               >
                 <Sparkles className="w-3.5 h-3.5" /> Simular 1.0.1
-              </ZincButton>
+              </UiButton>
             )}
             {hasValidUpdate && (
-              <ZincButton size="sm" onClick={() => setWizardOpen(true)}>
+              <UiButton size="sm" onClick={() => setWizardOpen(true)}>
                 Atualizar
-              </ZincButton>
+              </UiButton>
             )}
           </div>
-        </ZincCard>
+        </UiCard>
       </div>
 
       {/* Corpo em 2 colunas */}
       <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden">
         {/* Coluna esquerda: Configurações (GitHub ou Backup Avançado) */}
-        <ZincCard className="col-span-5 min-h-0 flex flex-col p-4 gap-3 overflow-y-auto">
+        <UiCard className="col-span-5 min-h-0 flex flex-col p-4 gap-3 overflow-y-auto">
           <h3 className="text-[0.92rem] font-bold text-[#0E1A3B]">
             {mode === 'settings'
               ? 'Repositório de Atualizações (GitHub)'
@@ -373,22 +373,22 @@ export const BackupAndUpdatePanel: React.FC<{
 
           <div className="space-y-2.5">
             <div className="flex items-end gap-2">
-              <ZincInput
+              <UiInput
                 label="Repositório GitHub (usuário/repositório)"
                 value={repoSlug}
                 onChange={(e) => setRepoSlug(e.target.value)}
                 placeholder="erasmojunioradm-coder/Zinc-Loca-es-"
               />
-              <ZincButton variant="outline" size="sm" onClick={handleTestOrCheck}>
+              <UiButton variant="outline" size="sm" onClick={handleTestOrCheck}>
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${checkState === 'checking' ? 'animate-spin' : ''}`}
                 />
                 Testar
-              </ZincButton>
+              </UiButton>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <ZincSelect
+              <UiSelect
                 label="Verificar novas versões"
                 value={settings.checkFrequency}
                 onChange={(e) =>
@@ -401,7 +401,7 @@ export const BackupAndUpdatePanel: React.FC<{
                   { value: 'nunca', label: 'Nunca' },
                 ]}
               />
-              <ZincInput
+              <UiInput
                 label="Quantidade mantida (N)"
                 type="number"
                 min={1}
@@ -422,13 +422,13 @@ export const BackupAndUpdatePanel: React.FC<{
             </label>
 
             {settings.isPrivateRepo && (
-              <ZincInput
+              <UiInput
                 type="password"
                 label={`Token somente-leitura (${settings.tokenVaultHint || 'não salvo'})`}
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
                 placeholder={
-                  typeof window !== 'undefined' && window.zincDesktop?.setSecretToken
+                  typeof window !== 'undefined' && window.ldDesktop?.setSecretToken
                     ? 'Cole o token aqui (salvo no safeStorage)'
                     : 'Cole o token aqui (mantido apenas nesta sessão)'
                 }
@@ -460,22 +460,22 @@ export const BackupAndUpdatePanel: React.FC<{
               </div>
 
               <div className="flex items-end gap-2">
-                <ZincInput
+                <UiInput
                   label="Pasta de backup (PC / Pen drive / Google Drive sincronizado)"
                   value={settings.extraFolderPath}
                   placeholder="Nenhuma pasta escolhida"
                   onChange={(e) => updateSettings({ extraFolderPath: e.target.value })}
                 />
-                <ZincButton variant="outline" size="sm" onClick={handleChooseBackupFolder}>
+                <UiButton variant="outline" size="sm" onClick={handleChooseBackupFolder}>
                   Escolher pasta
-                </ZincButton>
+                </UiButton>
               </div>
               {!settings.extraFolderPath.trim() && (
                 <p className="text-[0.69rem] text-[#B45309]">
                   Sem pasta definida, os backups ficam limitados ao espaço do navegador e ao arquivo .zip baixado.
                 </p>
               )}
-              <ZincInput
+              <UiInput
                 type="password"
                 label="Senha opcional para proteger o próximo backup (AES-256)"
                 value={backupPassword}
@@ -485,7 +485,7 @@ export const BackupAndUpdatePanel: React.FC<{
             </div>
 
             <div className="pt-2 border-t border-[#DCE3F2] space-y-2">
-              <ZincInput
+              <UiInput
                 type="password"
                 label="Senha para importar arquivo protegido (opcional, AES-256)"
                 value={importPassword}
@@ -494,15 +494,15 @@ export const BackupAndUpdatePanel: React.FC<{
                 disabled={restoringBusy}
               />
               <div className="flex flex-wrap gap-2">
-                <ZincButton
+                <UiButton
                   variant="outline"
                   size="sm"
                   onClick={handleExportTransferSnapshot}
                   disabled={restoringBusy}
                 >
                   <FolderSync className="w-3.5 h-3.5" /> Exportar para outro PC
-                </ZincButton>
-                <ZincButton
+                </UiButton>
+                <UiButton
                   variant="outline"
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
@@ -510,7 +510,7 @@ export const BackupAndUpdatePanel: React.FC<{
                 >
                   <Upload className="w-3.5 h-3.5" />{' '}
                   {restoringBusy ? 'Restaurando...' : 'Importar arquivo (.zip / .json)'}
-                </ZincButton>
+                </UiButton>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -521,10 +521,10 @@ export const BackupAndUpdatePanel: React.FC<{
               </div>
             </div>
           </div>
-        </ZincCard>
+        </UiCard>
 
         {/* Coluna direita: Lista de backups & restauração segura */}
-        <ZincCard className="col-span-7 min-h-0 flex flex-col p-4 overflow-hidden">
+        <UiCard className="col-span-7 min-h-0 flex flex-col p-4 overflow-hidden">
           <div className="flex items-center justify-between mb-2 shrink-0">
             <div>
               <h3 className="text-[0.92rem] font-bold text-[#0E1A3B]">
@@ -540,9 +540,9 @@ export const BackupAndUpdatePanel: React.FC<{
             {pagedBackups.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center p-6 text-center text-[0.8rem] text-[#526082] gap-2">
                 <p>Nenhum backup salvo ainda.</p>
-                <ZincButton size="sm" onClick={handleCreateBackupNow}>
+                <UiButton size="sm" onClick={handleCreateBackupNow}>
                   Criar primeiro backup agora
-                </ZincButton>
+                </UiButton>
               </div>
             ) : (
               pagedBackups.map((b) => (
@@ -552,7 +552,7 @@ export const BackupAndUpdatePanel: React.FC<{
                       <p className="text-[0.8rem] font-bold text-[#0E1A3B] truncate">
                         {b.fileName}
                       </p>
-                      <p className="text-[0.7rem] text-[#526082] zinc-tabular">
+                      <p className="text-[0.7rem] text-[#526082] ld-tabular">
                         {b.createdAtLabel} · {BACKUP_REASON_LABELS[b.reason] ?? b.reason} · v{b.appVersion} · {formatBytesReadable(b.sizeBytes)}
                         {b.storageMode === 'file' ? ' · Arquivo na pasta' : ' · Cópia local'}
                         {b.encrypted ? ' · AES-256' : ''}
@@ -561,14 +561,14 @@ export const BackupAndUpdatePanel: React.FC<{
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <ZincButton
+                      <UiButton
                         variant="outline"
                         size="sm"
                         onClick={() => void handleDownloadBackupZip(b.id, b.fileName)}
                       >
                         <Download className="w-3.5 h-3.5" /> ZIP
-                      </ZincButton>
-                      <ZincButton
+                      </UiButton>
+                      <UiButton
                         variant="secondary"
                         size="sm"
                         disabled={restoringBusy}
@@ -577,7 +577,7 @@ export const BackupAndUpdatePanel: React.FC<{
                         }
                       >
                         <RotateCcw className="w-3.5 h-3.5" /> Restaurar
-                      </ZincButton>
+                      </UiButton>
                       <button
                         type="button"
                         aria-label="Excluir backup"
@@ -611,21 +611,21 @@ export const BackupAndUpdatePanel: React.FC<{
                         </span>
                       )}
                       <div className="flex items-center gap-1.5">
-                        <ZincButton
+                        <UiButton
                           variant="outline"
                           size="sm"
                           disabled={restoringBusy}
                           onClick={() => setConfirmRestoreId(null)}
                         >
                           Cancelar
-                        </ZincButton>
-                        <ZincButton
+                        </UiButton>
+                        <UiButton
                           size="sm"
                           disabled={restoringBusy}
                           onClick={() => handleConfirmRestore(b.id)}
                         >
                           {restoringBusy ? 'Restaurando...' : 'Confirmar restauração'}
-                        </ZincButton>
+                        </UiButton>
                       </div>
                     </div>
                   )}
@@ -635,14 +635,14 @@ export const BackupAndUpdatePanel: React.FC<{
           </div>
 
           <div className="pt-2.5 border-t border-[#DCE3F2] shrink-0">
-            <ZincPagination
+            <UiPagination
               page={safePage}
               totalPages={totalPages}
               totalItems={backups.length}
               onChange={setPage}
             />
           </div>
-        </ZincCard>
+        </UiCard>
       </div>
     </div>
   );

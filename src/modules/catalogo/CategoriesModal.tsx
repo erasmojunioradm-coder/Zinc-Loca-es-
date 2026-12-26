@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { FolderPlus, Plus, Trash2 } from 'lucide-react';
-import { ZincButton, ZincInput, ZincModal, ZincSelect } from '../../shared/ui';
+import { UiButton, UiInput, UiModal, UiSelect } from '../../shared/ui';
 import { useCatalogStore } from './catalogStore';
 import { CATEGORY_ICON_OPTIONS, CategoryIcon } from './CategoryIcon';
 import type { CategoryIconKey } from './types';
@@ -59,7 +59,7 @@ export const CategoriesModal: React.FC<{
   };
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       onClose={onClose}
       title="Categorias e subcategorias"
@@ -87,7 +87,7 @@ export const CategoriesModal: React.FC<{
                   <CategoryIcon icon={cat.icone} color={cat.cor} size="sm" />
                   <div className="flex-1 min-w-0">
                     <p className="text-[0.8rem] font-semibold text-[#0E1A3B] truncate">{cat.nome}</p>
-                    <p className="text-[0.68rem] text-[#526082] zinc-tabular">
+                    <p className="text-[0.68rem] text-[#526082] ld-tabular">
                       {subCount} subcategorias · folga {cat.folgaHigienizacaoHoras}h · quebra {cat.toleranciaQuebraPercent}%
                     </p>
                   </div>
@@ -156,14 +156,14 @@ export const CategoriesModal: React.FC<{
             <h3 className="text-[0.86rem] font-bold">Nova categoria ou subcategoria</h3>
           </div>
 
-          <ZincInput
+          <UiInput
             label="Nome"
             placeholder="Ex.: Iluminação cênica"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
           />
 
-          <ZincSelect
+          <UiSelect
             label="Dentro de (opcional)"
             value={newParentId}
             onChange={(e) => setNewParentId(e.target.value)}
@@ -175,7 +175,7 @@ export const CategoriesModal: React.FC<{
 
           {!newParentId && (
             <>
-              <ZincSelect
+              <UiSelect
                 label="Ícone"
                 value={newIcon}
                 onChange={(e) => setNewIcon(e.target.value as CategoryIconKey)}
@@ -204,14 +204,14 @@ export const CategoriesModal: React.FC<{
           )}
 
           <div className="grid grid-cols-2 gap-2.5">
-            <ZincInput
+            <UiInput
               label="Folga higienização (h)"
               type="number"
               min={0}
               value={newFolga}
               onChange={(e) => setNewFolga(Number(e.target.value))}
             />
-            <ZincInput
+            <UiInput
               label="Tolerância quebra (%)"
               type="number"
               min={0}
@@ -222,13 +222,13 @@ export const CategoriesModal: React.FC<{
           </div>
 
           <div className="flex justify-end pt-2 mt-auto">
-            <ZincButton type="submit" size="sm">
+            <UiButton type="submit" size="sm">
               <Plus className="w-3.5 h-3.5" />
               Adicionar
-            </ZincButton>
+            </UiButton>
           </div>
         </form>
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

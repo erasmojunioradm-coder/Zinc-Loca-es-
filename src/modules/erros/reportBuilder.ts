@@ -1,5 +1,5 @@
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
+import { APP_SCHEMA_VERSION, PRODUCT_VERSION } from '../../version';
 import { detectRuntimeMode } from '../../data/repository';
 import { maskTextSensitive, sanitizeValue } from './sanitizer';
 import type { ErrorRecord } from './types';
@@ -43,7 +43,7 @@ function readEnvironmentInfo(dbVersion?: number) {
 export function buildShortErrorSummary(record: ErrorRecord, maskPersonalData = true): string {
   const safeMsg = maskTextSensitive(record.message, maskPersonalData);
   return [
-    `[${BRAND_CONFIG.shortName} v${ZINC_VERSION}] Erro ${record.id} (${record.severity})`,
+    `[${BRAND_CONFIG.shortName} v${PRODUCT_VERSION}] Erro ${record.id} (${record.severity})`,
     `Nome: ${record.name}`,
     `Mensagem: ${safeMsg}`,
     `Módulo/tela: ${record.moduleName} (${record.route})`,
@@ -131,7 +131,7 @@ Você é o engenheiro responsável pelo ${BRAND_CONFIG.shortName}. Corrija o err
 - **Recorrência:** ${record.occurrences} vez(es) (primeiro registro: ${formatHour(record.firstSeenIso)})
 
 ## Ambiente
-- **Versão do ${BRAND_CONFIG.shortName}:** v${ZINC_VERSION}
+- **Versão do ${BRAND_CONFIG.shortName}:** v${PRODUCT_VERSION}
 - **Modo:** ${env.mode}
 - **Sistema / Plataforma:** ${env.os}
 - **Resolução e escala:** ${env.resolution}
@@ -186,7 +186,7 @@ export function buildSystemDiagnosticsMarkdown(
   const env = readEnvironmentInfo(dbVersion);
   const recent = errors.slice(0, 10);
   return `# DIAGNÓSTICO DO SISTEMA — ${BRAND_CONFIG.productName}
-- **Versão:** v${ZINC_VERSION}
+- **Versão:** v${PRODUCT_VERSION}
 - **Modo:** ${env.mode}
 - **Sistema / Plataforma:** ${env.os}
 - **Resolução:** ${env.resolution}

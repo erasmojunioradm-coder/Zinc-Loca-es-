@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Package } from 'lucide-react';
-import { ZincTabs } from '../../shared/ui';
+import { UiTabs } from '../../shared/ui';
 import {
   StockHeatmapTab,
   StockMovementsTab,
@@ -47,8 +47,8 @@ export const StockView: React.FC<{
         </div>
       </div>
 
-      <div className="shrink-0 zinc-no-print">
-        <ZincTabs tabs={STOCK_TABS} activeTab={activeTab} onChange={setActiveTab} />
+      <div className="shrink-0 ld-no-print">
+        <UiTabs tabs={STOCK_TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
       {activeTab === 'Visão geral' && <StockOverviewTab />}

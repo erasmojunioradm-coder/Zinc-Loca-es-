@@ -9,12 +9,12 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
-  ZincTabs,
+  UiButton,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
+  UiTabs,
 } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -164,7 +164,7 @@ export const KitModal: React.FC<{
   };
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       onClose={onClose}
       title={editingKit ? `Editar kit · ${editingKit.codigo}` : 'Novo Kit (Tema)'}
@@ -176,19 +176,19 @@ export const KitModal: React.FC<{
         <div className="grid grid-cols-4 gap-2.5 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] shrink-0">
           <div>
             <p className="text-[0.66rem] font-semibold text-[#526082]">Se alugado separado</p>
-            <p className="text-[0.95rem] font-bold text-[#526082] line-through zinc-tabular">
+            <p className="text-[0.95rem] font-bold text-[#526082] line-through ld-tabular">
               {formatBRL(economics.separateTotalCents)}
             </p>
           </div>
           <div>
             <p className="text-[0.66rem] font-semibold text-[#526082]">Preço do kit</p>
-            <p className="text-[0.95rem] font-extrabold text-[#163BB8] zinc-tabular">
+            <p className="text-[0.95rem] font-extrabold text-[#163BB8] ld-tabular">
               {formatBRL(economics.kitPriceCents)}
             </p>
           </div>
           <div>
             <p className="text-[0.66rem] font-semibold text-[#526082]">Economia ao cliente</p>
-            <p className="text-[0.95rem] font-extrabold text-[#15803D] zinc-tabular">
+            <p className="text-[0.95rem] font-extrabold text-[#15803D] ld-tabular">
               {formatBRL(economics.savingsCents)} ({economics.savingsPercent.toFixed(1)}%)
             </p>
           </div>
@@ -214,7 +214,7 @@ export const KitModal: React.FC<{
           </div>
         </div>
 
-        <ZincTabs
+        <UiTabs
           tabs={['Geral', 'Itens e serviços', 'Fotos', 'Expansão']}
           activeTab={tab}
           onChange={setTab}
@@ -224,32 +224,32 @@ export const KitModal: React.FC<{
           {tab === 'Geral' && (
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
-                <ZincInput
+                <UiInput
                   label="Nome do kit *"
                   placeholder="Ex.: Kit Mesa Posta Rústica"
                   value={draft.nome}
                   onChange={(e) => setDraft({ ...draft, nome: e.target.value })}
                 />
               </div>
-              <ZincInput
+              <UiInput
                 label="Código"
                 value={draft.codigo}
                 onChange={(e) => setDraft({ ...draft, codigo: e.target.value.toUpperCase() })}
               />
-              <ZincSelect
+              <UiSelect
                 label="Tema / estilo"
                 value={draft.tema}
                 onChange={(e) => setDraft({ ...draft, tema: e.target.value })}
                 options={STYLE_THEMES.map((t) => ({ value: t, label: t }))}
               />
-              <ZincInput
+              <UiInput
                 label="Preço do kit (R$ · valor único)"
                 placeholder="Ex.: 389,00"
                 value={priceText}
                 onChange={(e) => setPriceText(e.target.value)}
               />
               <div className="grid grid-cols-2 gap-2">
-                <ZincInput
+                <UiInput
                   label="Pessoas"
                   type="number"
                   min={1}
@@ -258,7 +258,7 @@ export const KitModal: React.FC<{
                     setDraft({ ...draft, capacidadePessoas: Math.max(1, Number(e.target.value)) })
                   }
                 />
-                <ZincInput
+                <UiInput
                   label="Mesas"
                   type="number"
                   min={0}
@@ -304,7 +304,7 @@ export const KitModal: React.FC<{
           {tab === 'Itens e serviços' && (
             <div className="flex flex-col gap-3">
               <div className="grid grid-cols-[1.8fr_0.55fr_0.8fr_auto] gap-2 items-end bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2]">
-                <ZincSelect
+                <UiSelect
                   label="Produto do catálogo"
                   value={addProdId}
                   onChange={(e) => setAddProdId(e.target.value)}
@@ -313,14 +313,14 @@ export const KitModal: React.FC<{
                     label: `${p.codigo} · ${p.nome} (${formatBRL(p.valorLocacaoCents)})`,
                   }))}
                 />
-                <ZincInput
+                <UiInput
                   label="Qtd"
                   type="number"
                   min={1}
                   value={addQty}
                   onChange={(e) => setAddQty(Math.max(1, Number(e.target.value)))}
                 />
-                <ZincSelect
+                <UiSelect
                   label="Regra"
                   value={addMandatory ? 'obrigatorio' : 'opcional'}
                   onChange={(e) => setAddMandatory(e.target.value === 'obrigatorio')}
@@ -329,10 +329,10 @@ export const KitModal: React.FC<{
                     { value: 'opcional', label: 'Opcional' },
                   ]}
                 />
-                <ZincButton size="sm" onClick={handleAddItem}>
+                <UiButton size="sm" onClick={handleAddItem}>
                   <Plus className="w-3.5 h-3.5" />
                   Incluir
-                </ZincButton>
+                </UiButton>
               </div>
 
               <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC]">
@@ -358,11 +358,11 @@ export const KitModal: React.FC<{
                               </span>
                             )}
                           </p>
-                          <p className="text-[0.68rem] text-[#526082] zinc-tabular">
+                          <p className="text-[0.68rem] text-[#526082] ld-tabular">
                             Avulso: {formatBRL((p?.valorLocacaoCents ?? 0) * entry.quantidade)}
                           </p>
                         </div>
-                        <ZincStatusTag
+                        <UiStatusTag
                           label={entry.obrigatorio ? 'Obrigatório' : 'Opcional'}
                           bg={entry.obrigatorio ? '#E8EEFC' : '#F3F4F6'}
                           color={entry.obrigatorio ? '#163BB8' : '#4B5563'}
@@ -433,10 +433,10 @@ export const KitModal: React.FC<{
                     e.target.value = '';
                   }}
                 />
-                <ZincButton size="sm" onClick={() => fileRef.current?.click()}>
+                <UiButton size="sm" onClick={() => fileRef.current?.click()}>
                   <UploadCloud className="w-3.5 h-3.5" />
                   Adicionar fotos do kit
-                </ZincButton>
+                </UiButton>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 {draft.fotos.map((src, idx) => (
@@ -473,7 +473,7 @@ export const KitModal: React.FC<{
                       <span className="font-mono text-[0.7rem] text-[#526082]">{line.codigo}</span>
                       <span className="font-semibold text-[#0E1A3B]">{line.nome}</span>
                     </div>
-                    <span className="font-bold text-[#0E1A3B] zinc-tabular">
+                    <span className="font-bold text-[#0E1A3B] ld-tabular">
                       {line.quantidadeTotal}×
                     </span>
                   </div>
@@ -489,15 +489,15 @@ export const KitModal: React.FC<{
         </div>
 
         <div className="flex justify-end gap-2 pt-3 border-t border-[#DCE3F2] shrink-0">
-          <ZincButton variant="secondary" size="sm" onClick={onClose}>
+          <UiButton variant="secondary" size="sm" onClick={onClose}>
             Cancelar
-          </ZincButton>
-          <ZincButton size="sm" onClick={handleSave}>
+          </UiButton>
+          <UiButton size="sm" onClick={handleSave}>
             <Save className="w-3.5 h-3.5" />
             Salvar kit
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

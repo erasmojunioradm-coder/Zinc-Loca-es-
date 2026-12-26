@@ -151,7 +151,7 @@ describe('Pacote do Contador & Fechamento Mensal (Prompt 32)', () => {
     expect(
       useAccountantStore
         .getState()
-        .chartOfAccounts.find((c) => c.zincCategory === 'Manutenção')?.accountCode
+        .chartOfAccounts.find((c) => c.appCategory === 'Manutenção')?.accountCode
     ).toBe('4.1.99');
 
     useAccountantStore.getState().closeMonth({

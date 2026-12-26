@@ -11,11 +11,11 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiSelect,
+  UiStatusTag,
 } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
@@ -79,7 +79,7 @@ export const StockInventoryTab: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 grid grid-cols-[1.55fr_0.9fr] gap-3 overflow-hidden">
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 flex-wrap">
             <ClipboardCheck className="w-4 h-4 text-[#163BB8]" />
@@ -88,7 +88,7 @@ export const StockInventoryTab: React.FC<{
             </h3>
             {activeSession && (
               <>
-                <ZincStatusTag
+                <UiStatusTag
                   label={activeSession.status === 'aprovada' ? 'Aprovada' : 'Em andamento'}
                   bg={activeSession.status === 'aprovada' ? '#E7F8EE' : '#FEF3C7'}
                   color={activeSession.status === 'aprovada' ? '#15803D' : '#B45309'}
@@ -108,7 +108,7 @@ export const StockInventoryTab: React.FC<{
               className="w-40 rounded-lg border border-[#CED8EC] px-2.5 py-1 text-[0.75rem]"
               placeholder="Nome da contagem"
             />
-            <ZincButton
+            <UiButton
               size="sm"
               onClick={() => {
                 startInventorySession(sessionName, 'Depósito geral');
@@ -118,7 +118,7 @@ export const StockInventoryTab: React.FC<{
             >
               <Plus className="w-3.5 h-3.5" />
               Nova sessão
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
 
@@ -131,9 +131,9 @@ export const StockInventoryTab: React.FC<{
               placeholder="Bipar código exato / EAN / QR (ex.: CAD-001) e Enter..."
               className="flex-1 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] px-3 py-1.5 text-[0.76rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
             />
-            <ZincButton type="submit" size="sm" variant="secondary">
+            <UiButton type="submit" size="sm" variant="secondary">
               +1 bip
-            </ZincButton>
+            </UiButton>
           </form>
         )}
 
@@ -163,7 +163,7 @@ export const StockInventoryTab: React.FC<{
                         {line.codigo}
                       </td>
                       <td className="py-2 px-2 font-semibold text-[#0E1A3B]">{line.nome}</td>
-                      <td className="py-2 px-2 text-center zinc-tabular">{line.esperado}</td>
+                      <td className="py-2 px-2 text-center ld-tabular">{line.esperado}</td>
                       <td className="py-2 px-2 text-center">
                         <input
                           type="number"
@@ -179,11 +179,11 @@ export const StockInventoryTab: React.FC<{
                               raw === '' ? null : Number(raw)
                             );
                           }}
-                          className="w-16 text-center rounded-md border border-[#CED8EC] px-1.5 py-0.5 zinc-tabular"
+                          className="w-16 text-center rounded-md border border-[#CED8EC] px-1.5 py-0.5 ld-tabular"
                         />
                       </td>
                       <td
-                        className={`py-2 px-3 text-center font-bold zinc-tabular ${
+                        className={`py-2 px-3 text-center font-bold ld-tabular ${
                           diff === null
                             ? 'text-[#7C88A8] font-normal'
                             : diff === 0
@@ -234,7 +234,7 @@ export const StockInventoryTab: React.FC<{
                 placeholder="Motivo obrigatório para ajuste..."
                 className="flex-1 rounded-lg border border-[#CED8EC] px-3 py-1.5 text-[0.76rem] disabled:bg-[#F1F5FC] disabled:text-[#7C88A8]"
               />
-              <ZincButton
+              <UiButton
                 size="sm"
                 disabled={!canAdjustStock}
                 title={
@@ -274,7 +274,7 @@ export const StockInventoryTab: React.FC<{
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Aprovar ajustes
-              </ZincButton>
+              </UiButton>
             </div>
             {!canAdjustStock && (
               <p className="text-[0.68rem] font-semibold text-[#92400E]">
@@ -283,9 +283,9 @@ export const StockInventoryTab: React.FC<{
             )}
           </div>
         )}
-      </ZincCard>
+      </UiCard>
 
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <h3 className="text-[0.86rem] font-bold text-[#0E1A3B]">Contagens cíclicas agendadas</h3>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
           {cyclicSchedules.map((c) => (
@@ -298,13 +298,13 @@ export const StockInventoryTab: React.FC<{
           ))}
         </div>
         <div className="pt-2 border-t border-[#DCE3F2] flex flex-col gap-2 shrink-0">
-          <ZincInput
+          <UiInput
             label="Agendar nova rotina"
             placeholder="Ex.: Contar taças toda sexta"
             value={cycTitle}
             onChange={(e) => setCycTitle(e.target.value)}
           />
-          <ZincButton
+          <UiButton
             size="sm"
             variant="secondary"
             onClick={() => {
@@ -320,9 +320,9 @@ export const StockInventoryTab: React.FC<{
             }}
           >
             Agendar contagem
-          </ZincButton>
+          </UiButton>
         </div>
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };
@@ -373,16 +373,16 @@ export const StockMaintenanceTab: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-      <ZincCard className="p-3.5 shrink-0">
+      <UiCard className="p-3.5 shrink-0">
         <form onSubmit={handleSend} className="grid grid-cols-[1.5fr_0.5fr_0.85fr_1fr_0.7fr_auto] gap-2.5 items-end">
-          <ZincSelect
+          <UiSelect
             label="Produto"
             value={prodId}
             onChange={(e) => setProdId(e.target.value)}
             options={products.map((p) => ({ value: p.id, label: `${p.codigo} · ${p.nome}` }))}
           />
-          <ZincInput label="Qtd" type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value)))} />
-          <ZincSelect
+          <UiInput label="Qtd" type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value)))} />
+          <UiSelect
             label="Fila"
             value={tipo}
             onChange={(e) => setTipo(e.target.value as typeof tipo)}
@@ -393,16 +393,16 @@ export const StockMaintenanceTab: React.FC<{
               { value: 'descarte', label: 'Descarte' },
             ]}
           />
-          <ZincInput label="Responsável" value={resp} onChange={(e) => setResp(e.target.value)} />
-          <ZincInput label="Custo (R$)" value={costText} onChange={(e) => setCostText(e.target.value)} />
-          <ZincButton type="submit" size="sm">
+          <UiInput label="Responsável" value={resp} onChange={(e) => setResp(e.target.value)} />
+          <UiInput label="Custo (R$)" value={costText} onChange={(e) => setCostText(e.target.value)} />
+          <UiButton type="submit" size="sm">
             <Wrench className="w-3.5 h-3.5" />
             Enviar
-          </ZincButton>
+          </UiButton>
         </form>
-      </ZincCard>
+      </UiCard>
 
-      <ZincCard className="flex-1 min-h-0 overflow-hidden flex flex-col">
+      <UiCard className="flex-1 min-h-0 overflow-hidden flex flex-col">
         <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#F1F5FC]">
           {maintenanceOrders.map((os) => (
             <div key={os.id} className="px-4 py-3 flex items-center justify-between gap-3 text-[0.78rem]">
@@ -419,13 +419,13 @@ export const StockMaintenanceTab: React.FC<{
                   {os.tipo} · {os.responsavel} · prazo {os.prazo.split('-').reverse().join('/')} · custo {formatBRL(os.custoCents)}
                 </p>
               </div>
-              <ZincStatusTag
+              <UiStatusTag
                 label={os.status === 'concluida' ? 'Liberado' : os.status === 'em_andamento' ? 'Em andamento' : 'Pendente'}
                 bg={os.status === 'concluida' ? '#E7F8EE' : '#FEF3C7'}
                 color={os.status === 'concluida' ? '#15803D' : '#B45309'}
               />
               {os.status !== 'concluida' && (
-                <ZincButton
+                <UiButton
                   size="sm"
                   variant="secondary"
                   onClick={() => {
@@ -435,12 +435,12 @@ export const StockMaintenanceTab: React.FC<{
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   Liberar p/ estoque
-                </ZincButton>
+                </UiButton>
               )}
             </div>
           ))}
         </div>
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };
@@ -454,7 +454,7 @@ export const StockReplenishmentTab: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 grid grid-cols-[1.4fr_1fr] gap-3 overflow-hidden">
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <div className="flex items-center gap-2 shrink-0">
           <ShoppingCart className="w-4 h-4 text-[#163BB8]" />
           <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Lista &quot;A comprar&quot;</h3>
@@ -472,9 +472,9 @@ export const StockReplenishmentTab: React.FC<{
                 </p>
               </div>
               {rep.status === 'comprado' ? (
-                <ZincStatusTag label="Comprado" bg="#E7F8EE" color="#15803D" />
+                <UiStatusTag label="Comprado" bg="#E7F8EE" color="#15803D" />
               ) : (
-                <ZincButton
+                <UiButton
                   size="sm"
                   onClick={() => {
                     try {
@@ -505,14 +505,14 @@ export const StockReplenishmentTab: React.FC<{
                   }}
                 >
                   Registrar compra
-                </ZincButton>
+                </UiButton>
               )}
             </div>
           ))}
         </div>
-      </ZincCard>
+      </UiCard>
 
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
         <h3 className="text-[0.88rem] font-bold text-[#0E1A3B]">Demanda perdida (automática)</h3>
         <p className="text-[0.72rem] text-[#526082]">
           Pedidos que não puderam ser atendidos por falta de disponibilidade ajudam a decidir onde investir.
@@ -527,7 +527,7 @@ export const StockReplenishmentTab: React.FC<{
             </div>
           ))}
         </div>
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };
@@ -552,8 +552,8 @@ export const StockLabelsLocationsTab: React.FC<{
   const displayedLabels = showAllLabels ? products : products.slice(0, 6);
 
   return (
-    <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-hidden zinc-print-expand">
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-print-col-full zinc-print-expand">
+    <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-hidden ld-print-expand">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden ld-print-col-full ld-print-expand">
         <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
           <div className="flex items-center gap-1.5">
             <QrCode className="w-4 h-4 text-[#163BB8]" />
@@ -561,17 +561,17 @@ export const StockLabelsLocationsTab: React.FC<{
               Etiquetas A4 ({displayedLabels.length}/{products.length})
             </h3>
           </div>
-          <div className="flex items-center gap-1.5 zinc-no-print">
+          <div className="flex items-center gap-1.5 ld-no-print">
             {products.length > 6 && (
-              <ZincButton
+              <UiButton
                 size="sm"
                 variant="outline"
                 onClick={() => setShowAllLabels((v) => !v)}
               >
                 {showAllLabels ? 'Mostrar 6' : `Todas (${products.length})`}
-              </ZincButton>
+              </UiButton>
             )}
-            <ZincButton
+            <UiButton
               size="sm"
               variant="secondary"
               onClick={() => {
@@ -584,12 +584,12 @@ export const StockLabelsLocationsTab: React.FC<{
             >
               <Printer className="w-3.5 h-3.5" />
               Imprimir
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 zinc-print-expand zinc-print-labels-grid">
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 ld-print-expand ld-print-labels-grid">
           {displayedLabels.map((p) => (
-            <div key={p.id} className="p-2.5 rounded-xl border border-dashed border-[#C7C1E5] bg-[#F5F8FE] flex items-center justify-between gap-2 text-[0.74rem] zinc-print-keep">
+            <div key={p.id} className="p-2.5 rounded-xl border border-dashed border-[#C7C1E5] bg-[#F5F8FE] flex items-center justify-between gap-2 text-[0.74rem] ld-print-keep">
               <div className="min-w-0">
                 <p className="font-bold text-[#0E1A3B] font-mono">{p.codigo}</p>
                 <p className="text-[0.68rem] text-[#526082] truncate max-w-[11rem]">{p.nome}</p>
@@ -600,9 +600,9 @@ export const StockLabelsLocationsTab: React.FC<{
             </div>
           ))}
         </div>
-      </ZincCard>
+      </UiCard>
 
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-no-print">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden ld-no-print">
         <div className="flex items-center gap-1.5 shrink-0">
           <MapPin className="w-4 h-4 text-[#047857]" />
           <h3 className="text-[0.84rem] font-bold text-[#0E1A3B]">Locais no depósito</h3>
@@ -623,7 +623,7 @@ export const StockLabelsLocationsTab: React.FC<{
             placeholder="Novo local (ex.: Baia F)"
             className="flex-1 rounded-lg border border-[#CED8EC] px-2.5 py-1.5 text-[0.74rem]"
           />
-          <ZincButton
+          <UiButton
             size="sm"
             onClick={() => {
               if (!locName.trim()) return;
@@ -634,11 +634,11 @@ export const StockLabelsLocationsTab: React.FC<{
             }}
           >
             +
-          </ZincButton>
+          </UiButton>
         </div>
-      </ZincCard>
+      </UiCard>
 
-      <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden zinc-no-print">
+      <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden ld-no-print">
         <h3 className="text-[0.84rem] font-bold text-[#0E1A3B] shrink-0">
           Subaluguel (itens de terceiros)
         </h3>
@@ -647,7 +647,7 @@ export const StockLabelsLocationsTab: React.FC<{
             <div key={tp.id} className="p-2.5 rounded-xl bg-[#DBEAFE]/50 border border-[#BFDBFE] text-[0.74rem]">
               <p className="font-bold text-[#1E3A8A]">+{tp.quantidade}× {tp.produtoNome}</p>
               <p className="text-[0.68rem] text-[#1D4ED8]">{tp.fornecedor}</p>
-              <p className="text-[0.66rem] text-[#3B82F6] zinc-tabular">
+              <p className="text-[0.66rem] text-[#3B82F6] ld-tabular">
                 {tp.dataInicio} → {tp.dataFim} · {formatBRL(tp.custoTotalCents)}
               </p>
             </div>
@@ -678,7 +678,7 @@ export const StockLabelsLocationsTab: React.FC<{
               onChange={(e) => setTpQty(Math.max(1, Number(e.target.value)))}
               className="w-16 rounded-lg border border-[#CED8EC] px-2 py-1 text-[0.72rem]"
             />
-            <ZincButton
+            <UiButton
               size="sm"
               onClick={() => {
                 const p = products.find((x) => x.id === tpProdId);
@@ -697,10 +697,10 @@ export const StockLabelsLocationsTab: React.FC<{
               }}
             >
               Add
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
-      </ZincCard>
+      </UiCard>
     </div>
   );
 };

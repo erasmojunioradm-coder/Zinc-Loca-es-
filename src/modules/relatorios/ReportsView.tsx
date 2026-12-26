@@ -24,10 +24,10 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  ZincButton,
-  ZincCard,
-  ZincPagination,
-  ZincSelect,
+  UiButton,
+  UiCard,
+  UiPagination,
+  UiSelect,
 } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
@@ -248,7 +248,7 @@ export const ReportsView: React.FC<{
 
   const handleExportCsv = () => {
     const csv = buildCsvContent(report.columns, report.rows);
-    const filename = `zinc-relatorio-${report.id}-${period.startIso}.csv`;
+    const filename = `ld-relatorio-${report.id}-${period.startIso}.csv`;
     triggerFileDownload(csv, filename, 'text/csv;charset=utf-8;');
     logAudit('Relatórios', 'Exportou CSV', `${report.title} (${period.label}) por ${actorName}`);
     onNotify(`Planilha CSV "${filename}" baixada com sucesso.`, 'success');
@@ -256,7 +256,7 @@ export const ReportsView: React.FC<{
 
   const handleExportXlsx = () => {
     const bytes = buildMinimalXlsxBytes(report.title, report.columns, report.rows);
-    const filename = `zinc-relatorio-${report.id}-${period.startIso}.xlsx`;
+    const filename = `ld-relatorio-${report.id}-${period.startIso}.xlsx`;
     triggerFileDownload(
       bytes,
       filename,
@@ -299,7 +299,7 @@ export const ReportsView: React.FC<{
   if (!canViewReports) {
     return (
       <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
-        <ZincCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
+        <UiCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
@@ -309,7 +309,7 @@ export const ReportsView: React.FC<{
           <p className="text-[0.82rem] text-[#526082]">
             Peça ao administrador para liberar o acesso ao módulo de Relatórios ou entre com um perfil de gerência.
           </p>
-        </ZincCard>
+        </UiCard>
       </div>
     );
   }
@@ -327,22 +327,22 @@ export const ReportsView: React.FC<{
       : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]';
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F1F5FC] zinc-print-expand">
+    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F1F5FC] ld-print-expand">
       {/* Cabeçalho com período, comparação e ações de exportação */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
           <h1 className="text-[1.2rem] font-extrabold text-[#0E1A3B] leading-tight">
             Relatórios e Decisões
           </h1>
-          <p className="text-[0.76rem] text-[#526082] zinc-tabular">
+          <p className="text-[0.76rem] text-[#526082] ld-tabular">
             Período: <strong className="text-[#0E1A3B]">{period.label}</strong> · Comparado com{' '}
             {formatDateBR(period.prevStartIso)} a {formatDateBR(period.prevEndIso)}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 zinc-no-print">
+        <div className="flex flex-wrap items-center gap-2 ld-no-print">
           <div className="w-40">
-            <ZincSelect
+            <UiSelect
               aria-label="Período do relatório"
               value={preset}
               onChange={(e) => {
@@ -379,33 +379,33 @@ export const ReportsView: React.FC<{
             </div>
           )}
 
-          <ZincButton variant="outline" size="sm" onClick={() => handlePrintOrPdf('pdf')}>
+          <UiButton variant="outline" size="sm" onClick={() => handlePrintOrPdf('pdf')}>
             <FileText className="w-3.5 h-3.5 text-[#163BB8]" />
             Exportar PDF
-          </ZincButton>
-          <ZincButton variant="outline" size="sm" onClick={handleExportXlsx}>
+          </UiButton>
+          <UiButton variant="outline" size="sm" onClick={handleExportXlsx}>
             <FileSpreadsheet className="w-3.5 h-3.5 text-[#15803D]" />
             Excel (XLSX)
-          </ZincButton>
-          <ZincButton variant="outline" size="sm" onClick={handleExportCsv}>
+          </UiButton>
+          <UiButton variant="outline" size="sm" onClick={handleExportCsv}>
             <Download className="w-3.5 h-3.5 text-[#2E3D66]" />
             CSV
-          </ZincButton>
-          <ZincButton variant="outline" size="sm" onClick={() => handlePrintOrPdf('print')}>
+          </UiButton>
+          <UiButton variant="outline" size="sm" onClick={() => handlePrintOrPdf('print')}>
             <Printer className="w-3.5 h-3.5 text-[#2E3D66]" />
             Imprimir
-          </ZincButton>
+          </UiButton>
 
           {report.whatsappText && (
             <>
-              <ZincButton variant="secondary" size="sm" onClick={handleCopyWhatsApp}>
+              <UiButton variant="secondary" size="sm" onClick={handleCopyWhatsApp}>
                 {copiedWhatsApp ? (
                   <Check className="w-3.5 h-3.5 text-[#15803D]" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
                 {copiedWhatsApp ? 'Copiado' : 'Copiar resumo'}
-              </ZincButton>
+              </UiButton>
               <a
                 href={defaultWhatsAppProvider.buildSendUrl('', report.whatsappText)}
                 target="_blank"
@@ -428,9 +428,9 @@ export const ReportsView: React.FC<{
       </div>
 
       {/* Corpo principal sem rolagem externa */}
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden zinc-print-expand">
+      <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden ld-print-expand">
         {/* Coluna esquerda: busca e catálogo das 11 categorias */}
-        <ZincCard className="col-span-3 min-h-0 flex flex-col p-3 overflow-hidden zinc-no-print">
+        <UiCard className="col-span-3 min-h-0 flex flex-col p-3 overflow-hidden ld-no-print">
           <div className="relative mb-2.5 shrink-0">
             <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -476,11 +476,11 @@ export const ReportsView: React.FC<{
               ))
             )}
           </div>
-        </ZincCard>
+        </UiCard>
 
         {/* Coluna direita: resumo 1 linha + atenção + KPIs + gráfico + tabela paginada */}
-        <div className="col-span-9 min-h-0 flex flex-col gap-3 overflow-hidden zinc-print-col-full zinc-print-expand">
-          <ZincCard className="p-3.5 shrink-0 flex flex-col gap-2.5">
+        <div className="col-span-9 min-h-0 flex flex-col gap-3 overflow-hidden ld-print-col-full ld-print-expand">
+          <UiCard className="p-3.5 shrink-0 flex flex-col gap-2.5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -507,7 +507,7 @@ export const ReportsView: React.FC<{
               )}
               <span>{report.attentionCallout}</span>
             </div>
-          </ZincCard>
+          </UiCard>
 
           {/* 4 KPIs principais */}
           <div className="grid grid-cols-4 gap-3 shrink-0">
@@ -519,24 +519,24 @@ export const ReportsView: React.FC<{
                   ? 'text-[#15803D]'
                   : 'text-[#DC2626]';
               return (
-                <ZincCard key={kpi.label} className="p-3 flex flex-col justify-between">
+                <UiCard key={kpi.label} className="p-3 flex flex-col justify-between">
                   <p className="text-[0.72rem] font-medium text-[#526082] truncate">
                     {kpi.label}
                   </p>
-                  <p className="text-[1.18rem] font-extrabold text-[#0E1A3B] zinc-tabular mt-1 truncate">
+                  <p className="text-[1.18rem] font-extrabold text-[#0E1A3B] ld-tabular mt-1 truncate">
                     {kpi.value}
                   </p>
                   <p className={`text-[0.7rem] font-semibold mt-0.5 truncate ${deltaColor}`}>
                     {kpi.deltaLabel}
                   </p>
-                </ZincCard>
+                </UiCard>
               );
             })}
           </div>
 
           {/* Gráfico adaptativo + Tabela paginada (zero scroll) */}
-          <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden zinc-print-expand">
-            <ZincCard className="col-span-5 min-h-0 flex flex-col p-3.5 overflow-hidden zinc-print-expand">
+          <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden ld-print-expand">
+            <UiCard className="col-span-5 min-h-0 flex flex-col p-3.5 overflow-hidden ld-print-expand">
               <h3 className="text-[0.82rem] font-bold text-[#0E1A3B] mb-2 shrink-0 truncate">
                 {report.chartTitle}
               </h3>
@@ -598,19 +598,19 @@ export const ReportsView: React.FC<{
                   </ResponsiveContainer>
                 )}
               </div>
-            </ZincCard>
+            </UiCard>
 
-            <ZincCard className="col-span-7 min-h-0 flex flex-col p-3.5 overflow-hidden zinc-print-expand">
+            <UiCard className="col-span-7 min-h-0 flex flex-col p-3.5 overflow-hidden ld-print-expand">
               <div className="flex items-center justify-between mb-2 shrink-0">
                 <h3 className="text-[0.82rem] font-bold text-[#0E1A3B]">
                   Detalhamento analítico
                 </h3>
-                <span className="text-[0.72rem] text-[#526082] zinc-tabular">
+                <span className="text-[0.72rem] text-[#526082] ld-tabular">
                   {report.rows.length} linha(s)
                 </span>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-x-auto zinc-print-expand">
+              <div className="flex-1 min-h-0 overflow-x-auto ld-print-expand">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#DCE3F2] text-[0.68rem] font-bold uppercase tracking-wider text-[#526082]">
@@ -629,7 +629,7 @@ export const ReportsView: React.FC<{
                             key={cIdx}
                             className={`py-2.5 pr-3 whitespace-nowrap ${
                               cIdx === 0 ? 'font-semibold' : ''
-                            } zinc-tabular`}
+                            } ld-tabular`}
                           >
                             {cell}
                           </td>
@@ -640,15 +640,15 @@ export const ReportsView: React.FC<{
                 </table>
               </div>
 
-              <div className="pt-2.5 border-t border-[#DCE3F2] shrink-0 zinc-no-print">
-                <ZincPagination
+              <div className="pt-2.5 border-t border-[#DCE3F2] shrink-0 ld-no-print">
+                <UiPagination
                   page={safePage}
                   totalPages={totalPages}
                   totalItems={report.rows.length}
                   onChange={setPage}
                 />
               </div>
-            </ZincCard>
+            </UiCard>
           </div>
         </div>
       </div>

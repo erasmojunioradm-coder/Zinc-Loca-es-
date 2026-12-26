@@ -14,12 +14,12 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
 import {
-  ZincButton,
-  ZincCard,
-  ZincInput,
-  ZincModal,
-  ZincSelect,
-  ZincStatusTag,
+  UiButton,
+  UiCard,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiStatusTag,
 } from '../../shared/ui';
 import { addDaysLocal, getWeekdayBR, todayLocal, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
@@ -206,7 +206,7 @@ export const AgendaView: React.FC<{
               <h1 className="text-[1.2rem] font-bold text-[#0E1A3B]">
                 Agenda · {formatAgendaMonthTitle(displayedMonth.year, displayedMonth.monthIndex0)}
               </h1>
-              <div className="inline-flex items-center gap-0.5 bg-white p-0.5 rounded-xl border border-[#DCE3F2] zinc-no-print">
+              <div className="inline-flex items-center gap-0.5 bg-white p-0.5 rounded-xl border border-[#DCE3F2] ld-no-print">
                 <button
                   type="button"
                   onClick={() => handleNavigatePeriod(-1)}
@@ -246,7 +246,7 @@ export const AgendaView: React.FC<{
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 zinc-no-print">
+        <div className="flex items-center gap-1.5 shrink-0 ld-no-print">
           <select
             value={filterKind}
             onChange={(e) => setFilterKind(e.target.value)}
@@ -260,11 +260,11 @@ export const AgendaView: React.FC<{
             <option value="orcamento">Orçamentos</option>
             <option value="bloqueio">Bloqueios</option>
           </select>
-          <ZincButton size="sm" variant="secondary" onClick={handleExportIcs}>
+          <UiButton size="sm" variant="secondary" onClick={handleExportIcs}>
             <Download className="w-3.5 h-3.5" />
             .ics
-          </ZincButton>
-          <ZincButton
+          </UiButton>
+          <UiButton
             size="sm"
             variant="secondary"
             title="Imprimir agenda (A4 paisagem)"
@@ -276,11 +276,11 @@ export const AgendaView: React.FC<{
             }
           >
             <Printer className="w-3.5 h-3.5" />
-          </ZincButton>
-          <ZincButton size="sm" variant="gold" onClick={() => setNewOpen(true)}>
+          </UiButton>
+          <UiButton size="sm" variant="gold" onClick={() => setNewOpen(true)}>
             <Plus className="w-3.5 h-3.5" />
             Compromisso
-          </ZincButton>
+          </UiButton>
         </div>
       </div>
 
@@ -311,7 +311,7 @@ export const AgendaView: React.FC<{
 
       {/* Corpo + Painel lateral */}
       <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
-        <ZincCard className="flex-1 min-w-0 min-h-0 p-3 overflow-hidden flex flex-col">
+        <UiCard className="flex-1 min-w-0 min-h-0 p-3 overflow-hidden flex flex-col">
           {/* MÊS */}
           {mode === 'Mês' && (
             <div className="flex-1 min-h-0 flex flex-col">
@@ -538,7 +538,7 @@ export const AgendaView: React.FC<{
                     </p>
                     <p className="text-[0.7rem] text-[#526082]">{ev.detailText} · Resp.: {ev.responsavel}</p>
                   </div>
-                  <ZincStatusTag label={ev.kind} bg={ev.colorBg} color={ev.colorText} />
+                  <UiStatusTag label={ev.kind} bg={ev.colorBg} color={ev.colorText} />
                 </button>
               ))}
             </div>
@@ -571,14 +571,14 @@ export const AgendaView: React.FC<{
               )}
             </div>
           )}
-        </ZincCard>
+        </UiCard>
 
         {/* Painel lateral de detalhes */}
         {selectedItem && (
-          <ZincCard className="w-[20rem] shrink-0 p-4 flex flex-col gap-3 overflow-auto">
+          <UiCard className="w-[20rem] shrink-0 p-4 flex flex-col gap-3 overflow-auto">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <ZincStatusTag label={selectedItem.statusLabel} bg={selectedItem.colorBg} color={selectedItem.colorText} />
+                <UiStatusTag label={selectedItem.statusLabel} bg={selectedItem.colorBg} color={selectedItem.colorText} />
                 <h3 className="text-[0.94rem] font-bold text-[#0E1A3B] mt-1">{selectedItem.title}</h3>
               </div>
               <button type="button" onClick={() => setSelectedItem(null)} className="p-1 text-[#526082] cursor-pointer">
@@ -594,10 +594,10 @@ export const AgendaView: React.FC<{
             </div>
             <div className="flex flex-col gap-2 pt-2 border-t border-[#DCE3F2]">
               {selectedItem.rentalId && (
-                <ZincButton size="sm" variant="gold" onClick={() => onOpenRentals?.()}>
+                <UiButton size="sm" variant="gold" onClick={() => onOpenRentals?.()}>
                   <ExternalLink className="w-3.5 h-3.5" />
                   Abrir locação
-                </ZincButton>
+                </UiButton>
               )}
               {selectedItem.clienteTelefone && (
                 <a
@@ -625,16 +625,16 @@ export const AgendaView: React.FC<{
                 </a>
               )}
             </div>
-          </ZincCard>
+          </UiCard>
         )}
       </div>
 
       {/* Modal novo compromisso / bloqueio */}
-      <ZincModal open={newOpen} title={`Novo item em ${selectedDate.split('-').reverse().join('/')}`} onClose={() => setNewOpen(false)}>
+      <UiModal open={newOpen} title={`Novo item em ${selectedDate.split('-').reverse().join('/')}`} onClose={() => setNewOpen(false)}>
         <div className="space-y-3">
-          <ZincInput label="Título" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Ex.: Feriado municipal / Vistoria" />
+          <UiInput label="Título" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Ex.: Feriado municipal / Vistoria" />
           <div className="grid grid-cols-2 gap-2">
-            <ZincSelect
+            <UiSelect
               label="Tipo"
               value={newKind}
               onChange={(e) => setNewKind(e.target.value as 'compromisso' | 'bloqueio')}
@@ -643,12 +643,12 @@ export const AgendaView: React.FC<{
                 { value: 'bloqueio', label: 'Bloqueio de agenda/estoque' },
               ]}
             />
-            <ZincInput label="Hora" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
+            <UiInput label="Hora" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
           </div>
-          <ZincInput label="Responsável" value={newResp} onChange={(e) => setNewResp(e.target.value)} />
+          <UiInput label="Responsável" value={newResp} onChange={(e) => setNewResp(e.target.value)} />
           <div className="flex justify-end gap-2">
-            <ZincButton variant="secondary" onClick={() => setNewOpen(false)}>Cancelar</ZincButton>
-            <ZincButton
+            <UiButton variant="secondary" onClick={() => setNewOpen(false)}>Cancelar</UiButton>
+            <UiButton
               variant="gold"
               onClick={() => {
                 if (!newTitle.trim()) return;
@@ -666,10 +666,10 @@ export const AgendaView: React.FC<{
               }}
             >
               Salvar na agenda
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
-      </ZincModal>
+      </UiModal>
     </div>
   );
 };

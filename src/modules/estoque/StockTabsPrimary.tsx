@@ -8,9 +8,9 @@ import {
   Truck,
 } from 'lucide-react';
 import {
-  ZincCard,
-  ZincPagination,
-  ZincStatusTag,
+  UiCard,
+  UiPagination,
+  UiStatusTag,
 } from '../../shared/ui';
 import { formatBRL, multiplyCents } from '../../shared/utils/money';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
@@ -88,41 +88,41 @@ export const StockOverviewTab: React.FC = () => {
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
       <div className="grid grid-cols-4 gap-3 shrink-0">
-        <ZincCard className="px-4 py-2.5">
+        <UiCard className="px-4 py-2.5">
           <p className="text-[0.68rem] font-semibold text-[#526082]">Patrimônio (a custo)</p>
-          <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] zinc-tabular">
+          <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] ld-tabular">
             {canViewCosts ? formatBRL(totals.costCents) : 'Acesso restrito'}
           </p>
-        </ZincCard>
-        <ZincCard className="px-4 py-2.5">
+        </UiCard>
+        <UiCard className="px-4 py-2.5">
           <p className="text-[0.68rem] font-semibold text-[#526082]">Patrimônio (reposição)</p>
-          <p className="text-[1.1rem] font-extrabold text-[#163BB8] zinc-tabular">
+          <p className="text-[1.1rem] font-extrabold text-[#163BB8] ld-tabular">
             {formatBRL(totals.replCents)}
           </p>
-        </ZincCard>
-        <ZincCard className="px-4 py-2.5 flex items-center justify-between">
+        </UiCard>
+        <UiCard className="px-4 py-2.5 flex items-center justify-between">
           <div>
             <p className="text-[0.68rem] font-semibold text-[#526082]">Peças atrasadas</p>
-            <p className="text-[1.1rem] font-extrabold text-[#B91C1C] zinc-tabular">
+            <p className="text-[1.1rem] font-extrabold text-[#B91C1C] ld-tabular">
               {totals.lateContracts} contrato(s)
             </p>
           </div>
           <AlertTriangle className="w-5 h-5 text-[#DC2626]" />
-        </ZincCard>
-        <ZincCard className="px-4 py-2.5 flex items-center justify-between">
+        </UiCard>
+        <UiCard className="px-4 py-2.5 flex items-center justify-between">
           <div>
             <p className="text-[0.68rem] font-semibold text-[#526082]">Alertas operacionais</p>
-            <p className="text-[0.8rem] font-bold text-[#B45309] zinc-tabular">
+            <p className="text-[0.8rem] font-bold text-[#B45309] ld-tabular">
               {totals.lowStock} baixo · {totals.pendingHygiene} hig.
             </p>
           </div>
           <Truck className="w-5 h-5 text-[#D97706]" />
-        </ZincCard>
+        </UiCard>
       </div>
 
       <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 content-start overflow-y-auto pr-0.5">
         {categoryCards.map((c) => (
-          <ZincCard key={c.cat.id} className="p-3.5 flex flex-col gap-2">
+          <UiCard key={c.cat.id} className="p-3.5 flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
                 <span
@@ -131,37 +131,37 @@ export const StockOverviewTab: React.FC = () => {
                 />
                 <h3 className="text-[0.86rem] font-bold text-[#0E1A3B] truncate">{c.cat.nome}</h3>
               </div>
-              <span className="text-[0.68rem] text-[#7C88A8] zinc-tabular">
+              <span className="text-[0.68rem] text-[#7C88A8] ld-tabular">
                 {c.itemsCount} SKUs
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-[0.72rem] pt-1">
               <div className="p-2 rounded-lg bg-[#F5F3FC]">
                 <p className="text-[#526082]">Total</p>
-                <p className="font-extrabold text-[#0E1A3B] zinc-tabular">{c.total}</p>
+                <p className="font-extrabold text-[#0E1A3B] ld-tabular">{c.total}</p>
               </div>
               <div className="p-2 rounded-lg bg-[#E7F8EE]">
                 <p className="text-[#15803D]">Livre hoje</p>
-                <p className="font-extrabold text-[#15803D] zinc-tabular">{c.livre}</p>
+                <p className="font-extrabold text-[#15803D] ld-tabular">{c.livre}</p>
               </div>
               <div className="p-2 rounded-lg bg-[#DBEAFE]">
                 <p className="text-[#1D4ED8]">Na rua</p>
-                <p className="font-extrabold text-[#1D4ED8] zinc-tabular">{c.naRua}</p>
+                <p className="font-extrabold text-[#1D4ED8] ld-tabular">{c.naRua}</p>
               </div>
               <div className="p-2 rounded-lg bg-[#F5F8FE] border border-[#DCE3F2]">
                 <p className="text-[#526082]">Reserv.</p>
-                <p className="font-bold text-[#0E1A3B] zinc-tabular">{c.reservado}</p>
+                <p className="font-bold text-[#0E1A3B] ld-tabular">{c.reservado}</p>
               </div>
               <div className="p-2 rounded-lg bg-[#FEF3C7]">
                 <p className="text-[#B45309]">Higieniz.</p>
-                <p className="font-bold text-[#B45309] zinc-tabular">{c.higienizacao}</p>
+                <p className="font-bold text-[#B45309] ld-tabular">{c.higienizacao}</p>
               </div>
               <div className="p-2 rounded-lg bg-[#FEE2E2]">
                 <p className="text-[#B91C1C]">Manut.</p>
-                <p className="font-bold text-[#B91C1C] zinc-tabular">{c.manutencao}</p>
+                <p className="font-bold text-[#B91C1C] ld-tabular">{c.manutencao}</p>
               </div>
             </div>
-          </ZincCard>
+          </UiCard>
         ))}
       </div>
     </div>
@@ -217,7 +217,7 @@ export const StockHeatmapTab: React.FC = () => {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-      <ZincCard className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <UiCard className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2">
           <Calendar className="w-4 h-4 text-[#163BB8]" />
           <select
@@ -250,17 +250,17 @@ export const StockHeatmapTab: React.FC = () => {
             className="rounded-lg border border-[#CED8EC] px-2 py-1 bg-white"
           />
           {periodCheck && (
-            <ZincStatusTag
+            <UiStatusTag
               label={`Mín. ${periodCheck.minFree} livres (${periodCheck.worstDate.slice(8, 10)}/${periodCheck.worstDate.slice(5, 7)})`}
               bg={periodCheck.minFree > 0 ? '#E7F8EE' : '#FEE2E2'}
               color={periodCheck.minFree > 0 ? '#15803D' : '#B91C1C'}
             />
           )}
         </div>
-      </ZincCard>
+      </UiCard>
 
       <div className="flex-1 min-h-0 grid grid-cols-[1.5fr_1fr] gap-3 overflow-hidden">
-        <ZincCard className="p-3.5 flex flex-col gap-2 min-h-0">
+        <UiCard className="p-3.5 flex flex-col gap-2 min-h-0">
           <div className="grid grid-cols-7 gap-1.5 text-center text-[0.66rem] font-bold uppercase text-[#7C88A8]">
             {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((w) => (
               <div key={w}>{w}</div>
@@ -290,38 +290,38 @@ export const StockHeatmapTab: React.FC = () => {
                   <span className="text-[0.64rem] font-semibold opacity-75">
                     {day.date.slice(8, 10)}
                   </span>
-                  <span className="text-[0.88rem] font-extrabold zinc-tabular leading-none mt-0.5">
+                  <span className="text-[0.88rem] font-extrabold ld-tabular leading-none mt-0.5">
                     {day.livre}
                   </span>
                 </button>
               );
             })}
           </div>
-        </ZincCard>
+        </UiCard>
 
-        <ZincCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
           {activeDayInfo && (
             <>
               <div>
                 <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[#526082]">
                   Detalhe do dia {activeDayInfo.date.split('-').reverse().join('/')}
                 </p>
-                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] zinc-tabular">
+                <p className="text-[1.1rem] font-extrabold text-[#0E1A3B] ld-tabular">
                   {activeDayInfo.livre} livres de {activeDayInfo.totalProprio}
                   {activeDayInfo.terceiros > 0 ? ` (+${activeDayInfo.terceiros} terc.)` : ''}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2 text-[0.74rem]">
-                <div className="p-2 rounded-lg bg-[#DBEAFE] text-[#1D4ED8] font-semibold zinc-tabular">
+                <div className="p-2 rounded-lg bg-[#DBEAFE] text-[#1D4ED8] font-semibold ld-tabular">
                   Na rua: {activeDayInfo.naRua}
                 </div>
-                <div className="p-2 rounded-lg bg-[#E8EEFC] text-[#163BB8] font-semibold zinc-tabular">
+                <div className="p-2 rounded-lg bg-[#E8EEFC] text-[#163BB8] font-semibold ld-tabular">
                   Reservado: {activeDayInfo.reservado}
                 </div>
-                <div className="p-2 rounded-lg bg-[#FEF3C7] text-[#B45309] font-semibold zinc-tabular">
+                <div className="p-2 rounded-lg bg-[#FEF3C7] text-[#B45309] font-semibold ld-tabular">
                   Higienização: {activeDayInfo.higienizacao}
                 </div>
-                <div className="p-2 rounded-lg bg-[#FEE2E2] text-[#B91C1C] font-semibold zinc-tabular">
+                <div className="p-2 rounded-lg bg-[#FEE2E2] text-[#B91C1C] font-semibold ld-tabular">
                   Manutenção: {activeDayInfo.emManutencao}
                 </div>
               </div>
@@ -337,7 +337,7 @@ export const StockHeatmapTab: React.FC = () => {
                         <p className="font-semibold text-[#0E1A3B] truncate">{det.label}</p>
                         <p className="text-[0.66rem] text-[#7C88A8]">{det.referencia}</p>
                       </div>
-                      <span className="font-bold zinc-tabular text-[#0E1A3B] shrink-0">
+                      <span className="font-bold ld-tabular text-[#0E1A3B] shrink-0">
                         {det.status === 'terceiros' ? `+${det.quantidade}` : `${det.quantidade} un`}
                       </span>
                     </div>
@@ -346,7 +346,7 @@ export const StockHeatmapTab: React.FC = () => {
               </div>
             </>
           )}
-        </ZincCard>
+        </UiCard>
       </div>
     </div>
   );
@@ -363,7 +363,7 @@ export const StockOnStreetTab: React.FC<{
   );
 
   return (
-    <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="px-4 py-3 border-b border-[#DCE3F2] bg-[#F5F8FE] flex items-center justify-between text-[0.76rem]">
         <span className="font-bold text-[#0E1A3B]">
           Peças fora por contrato (ordenadas por urgência)
@@ -386,23 +386,23 @@ export const StockOnStreetTab: React.FC<{
               <tr key={c.id} className="hover:bg-[#F5F8FE]">
                 <td className="py-3 px-4">
                   <p className="font-bold text-[#0E1A3B]">{c.clienteNome}</p>
-                  <p className="text-[0.68rem] text-[#526082] zinc-tabular">
+                  <p className="text-[0.68rem] text-[#526082] ld-tabular">
                     {c.contratoNumero} · {c.totalPecas} peça(s) · {formatBRL(c.valorTotalCents)}
                   </p>
                 </td>
                 <td className="py-3 px-2 text-[#2E3D66]">{c.itensResumo}</td>
-                <td className="py-3 px-2 text-center font-semibold zinc-tabular">
+                <td className="py-3 px-2 text-center font-semibold ld-tabular">
                   {c.dataDevolucaoPrevista.split('-').reverse().join('/')}
                 </td>
                 <td className="py-3 px-2 text-center">
                   {c.diasAtraso > 0 ? (
-                    <ZincStatusTag
+                    <UiStatusTag
                       label={`${c.diasAtraso} dia(s) atrasado`}
                       bg="#FEE2E2"
                       color="#B91C1C"
                     />
                   ) : (
-                    <ZincStatusTag label="No prazo" bg="#E7F8EE" color="#15803D" />
+                    <UiStatusTag label="No prazo" bg="#E7F8EE" color="#15803D" />
                   )}
                 </td>
                 <td className="py-3 px-4 text-right">
@@ -436,7 +436,7 @@ export const StockOnStreetTab: React.FC<{
           </tbody>
         </table>
       </div>
-    </ZincCard>
+    </UiCard>
   );
 };
 
@@ -464,7 +464,7 @@ export const StockMovementsTab: React.FC = () => {
   const paged = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
-    <ZincCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="px-4 py-2.5 border-b border-[#DCE3F2] flex items-center gap-2 shrink-0">
         <div className="relative w-64">
           <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -512,7 +512,7 @@ export const StockMovementsTab: React.FC = () => {
           <tbody className="divide-y divide-[#F1F5FC] text-[0.76rem]">
             {paged.map((m) => (
               <tr key={m.id} className="hover:bg-[#F5F8FE]">
-                <td className="py-2.5 px-4 zinc-tabular text-[#526082]">{m.data}</td>
+                <td className="py-2.5 px-4 ld-tabular text-[#526082]">{m.data}</td>
                 <td className="py-2.5 px-2 font-semibold text-[#0E1A3B]">{m.produtoNome}</td>
                 <td className="py-2.5 px-2 font-mono text-[0.7rem] text-[#163BB8]">
                   {m.documentoOrigem}
@@ -520,7 +520,7 @@ export const StockMovementsTab: React.FC = () => {
                 <td className="py-2.5 px-2 text-[#2E3D66]">{m.motivo}</td>
                 <td className="py-2.5 px-2 text-[#526082]">{m.usuario}</td>
                 <td
-                  className={`py-2.5 px-4 text-right font-bold zinc-tabular ${
+                  className={`py-2.5 px-4 text-right font-bold ld-tabular ${
                     m.quantidade > 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
                   }`}
                 >
@@ -532,13 +532,13 @@ export const StockMovementsTab: React.FC = () => {
         </table>
       </div>
       <div className="px-4 py-2 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
-        <ZincPagination
+        <UiPagination
           page={safePage}
           totalPages={totalPages}
           totalItems={filtered.length}
           onChange={setPage}
         />
       </div>
-    </ZincCard>
+    </UiCard>
   );
 };

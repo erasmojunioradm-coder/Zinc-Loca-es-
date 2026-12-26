@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ImagePlus, UploadCloud, AlertTriangle } from 'lucide-react';
-import { ZincButton, ZincModal, ZincStatusTag } from '../../shared/ui';
+import { UiButton, UiModal, UiStatusTag } from '../../shared/ui';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from './catalogStore';
 import { matchBatchPhotosToProducts } from './photoBatchMatcher';
@@ -97,7 +97,7 @@ export const BatchPhotoImportModal: React.FC<{
   };
 
   return (
-    <ZincModal
+    <UiModal
       open={open}
       onClose={() => {
         setMatches([]);
@@ -193,16 +193,16 @@ export const BatchPhotoImportModal: React.FC<{
                     ))}
                   </select>
                   {m.matchedBy === 'codigo' && (
-                    <ZincStatusTag label="Por código" bg="#E7F8EE" color="#15803D" />
+                    <UiStatusTag label="Por código" bg="#E7F8EE" color="#15803D" />
                   )}
                   {m.matchedBy === 'nome' && (
-                    <ZincStatusTag label="Por nome" bg="#DBEAFE" color="#1D4ED8" />
+                    <UiStatusTag label="Por nome" bg="#DBEAFE" color="#1D4ED8" />
                   )}
                   {m.matchedBy === 'manual' && (
-                    <ZincStatusTag label="Manual" bg="#E8EEFC" color="#163BB8" />
+                    <UiStatusTag label="Manual" bg="#E8EEFC" color="#163BB8" />
                   )}
                   {m.matchedBy === 'nenhum' && (
-                    <ZincStatusTag label="Sem produto" bg="#FEF3C7" color="#B45309" />
+                    <UiStatusTag label="Sem produto" bg="#FEF3C7" color="#B45309" />
                   )}
                 </div>
               ))}
@@ -228,20 +228,20 @@ export const BatchPhotoImportModal: React.FC<{
             Você pode corrigir manualmente qualquer vínculo acima.
           </span>
           <div className="flex items-center gap-2">
-            <ZincButton variant="secondary" size="sm" onClick={onClose}>
+            <UiButton variant="secondary" size="sm" onClick={onClose}>
               Cancelar
-            </ZincButton>
-            <ZincButton
+            </UiButton>
+            <UiButton
               size="sm"
               onClick={handleCommit}
               disabled={matches.filter((m) => m.matchedProductId).length === 0}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               Gravar fotos vinculadas
-            </ZincButton>
+            </UiButton>
           </div>
         </div>
       </div>
-    </ZincModal>
+    </UiModal>
   );
 };

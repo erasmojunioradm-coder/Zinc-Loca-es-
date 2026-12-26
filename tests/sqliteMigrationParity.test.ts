@@ -17,7 +17,7 @@ import {
   safeReadJson,
   safeWriteJson,
 } from '../src/shared/storage/safeLocalStorage';
-import type { ZincRepository } from '../src/data/types';
+import type { AppRepository } from '../src/data/types';
 import { APP_TABLES } from '../src/data/schema';
 import { APP_SCHEMA_VERSION } from '../src/version';
 
@@ -34,8 +34,8 @@ function createMockSafeStorage(available = true) {
   };
 }
 
-// Adaptador que expõe SqliteDatabaseManager diretamente como ZincRepository em testes
-function createSqliteTestRepo(manager: SqliteDatabaseManager): ZincRepository {
+// Adaptador que expõe SqliteDatabaseManager diretamente como AppRepository em testes
+function createSqliteTestRepo(manager: SqliteDatabaseManager): AppRepository {
   return {
     mode: 'desktop',
     engineLabel: 'better-sqlite3 (desktop)',
@@ -489,7 +489,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
         value: { onLine: false, userAgent: 'Linux' },
       });
       (globalThis as unknown as { window: unknown }).window = {
-        zincDesktop: {
+        ldDesktop: {
           isDesktop: true,
           checkDesktopUpdate: async () => {
             ipcCalled = true;

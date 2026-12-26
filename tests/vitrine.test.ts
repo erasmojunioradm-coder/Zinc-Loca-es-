@@ -152,14 +152,14 @@ describe('Módulo Vitrine Site — Catálogo Online (Prompt 20)', () => {
   });
 
   it('gera matriz QR Code SVG válida e determinística para bio e stories', () => {
-    const matrix = generateQrMatrix('https://zinc-vitrine.pages.dev/links?origem=instagram');
+    const matrix = generateQrMatrix('https://sua-vitrine.example/links?origem=instagram');
     expect(matrix.length).toBeGreaterThanOrEqual(25);
     expect(matrix.length).toBe(matrix[0].length);
     // Padrão localizador canto superior esquerdo (célula 0,0 escura)
     expect(matrix[0][0]).toBe(true);
     expect(matrix[1][1]).toBe(false);
 
-    const svg = buildQrSvgMarkup('https://zinc-vitrine.pages.dev/links', 180);
+    const svg = buildQrSvgMarkup('https://sua-vitrine.example/links', 180);
     expect(svg).toContain('<svg');
     expect(svg).toContain('</svg>');
   });

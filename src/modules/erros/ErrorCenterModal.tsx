@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { ZincButton, ZincPagination, ZincStatusTag } from '../../shared/ui';
+import { UiButton, UiPagination, UiStatusTag } from '../../shared/ui';
 import { useErrorStore } from './errorStore';
 import {
   buildFullErrorReportMarkdown,
@@ -106,7 +106,7 @@ export const ErrorCenterModal: React.FC<{
       onClick={() => setModalOpen(false)}
     >
       <div
-        className="zinc-animate-in w-full max-w-[68rem] h-[82vh] max-h-[42rem] bg-white rounded-2xl border border-[#DCE3F2] shadow-2xl flex flex-col overflow-hidden"
+        className="ld-animate-in w-full max-w-[68rem] h-[82vh] max-h-[42rem] bg-white rounded-2xl border border-[#DCE3F2] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -126,7 +126,7 @@ export const ErrorCenterModal: React.FC<{
           </div>
           <div className="flex items-center gap-2">
             {errors.length > 0 && (
-              <ZincButton
+              <UiButton
                 size="sm"
                 variant="outline"
                 onClick={() => {
@@ -136,7 +136,7 @@ export const ErrorCenterModal: React.FC<{
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Limpar todos
-              </ZincButton>
+              </UiButton>
             )}
             <button
               type="button"
@@ -181,7 +181,7 @@ export const ErrorCenterModal: React.FC<{
                         <span className="font-mono text-[0.68rem] font-bold text-[#163BB8]">
                           {err.id}
                         </span>
-                        <ZincStatusTag label={sev.label} bg={sev.bg} color={sev.color} />
+                        <UiStatusTag label={sev.label} bg={sev.bg} color={sev.color} />
                       </div>
                       <p className="text-[0.78rem] font-bold text-[#0E1A3B] truncate mt-1">
                         {err.name}
@@ -199,7 +199,7 @@ export const ErrorCenterModal: React.FC<{
                 })}
               </div>
               <div className="pt-2 border-t border-[#DCE3F2] shrink-0">
-                <ZincPagination
+                <UiPagination
                   page={safePage}
                   totalPages={totalPages}
                   totalItems={errors.length}
@@ -217,7 +217,7 @@ export const ErrorCenterModal: React.FC<{
                       <h3 className="text-[0.98rem] font-bold text-[#0E1A3B] truncate">
                         {activeError.name}
                       </h3>
-                      <ZincStatusTag
+                      <UiStatusTag
                         label={SEVERITY_STYLE[activeError.severity].label}
                         bg={SEVERITY_STYLE[activeError.severity].bg}
                         color={SEVERITY_STYLE[activeError.severity].color}
@@ -244,7 +244,7 @@ export const ErrorCenterModal: React.FC<{
                   </div>
                   <div className="rounded-lg bg-[#F3F6FC] border border-[#DCE3F2] px-3 py-2">
                     <span className="text-[#526082] block">Ocorrências</span>
-                    <strong className="text-[#0E1A3B] zinc-tabular">{activeError.occurrences} vez(es)</strong>
+                    <strong className="text-[#0E1A3B] ld-tabular">{activeError.occurrences} vez(es)</strong>
                   </div>
                 </div>
 
@@ -275,20 +275,20 @@ export const ErrorCenterModal: React.FC<{
                 {/* Primary & secondary actions */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#DCE3F2] shrink-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <ZincButton onClick={() => void handleCopyFull()}>
+                    <UiButton onClick={() => void handleCopyFull()}>
                       <Copy className="w-4 h-4" />
                       Copiar relatório completo para a IA
-                    </ZincButton>
-                    <ZincButton size="sm" variant="secondary" onClick={() => void handleCopySummary()}>
+                    </UiButton>
+                    <UiButton size="sm" variant="secondary" onClick={() => void handleCopySummary()}>
                       Copiar só o resumo
-                    </ZincButton>
-                    <ZincButton size="sm" variant="outline" onClick={handleDownloadTxt}>
+                    </UiButton>
+                    <UiButton size="sm" variant="outline" onClick={handleDownloadTxt}>
                       <Download className="w-3.5 h-3.5" />
                       Salvar .txt
-                    </ZincButton>
+                    </UiButton>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <ZincButton
+                    <UiButton
                       size="sm"
                       variant="ghost"
                       onClick={() => {
@@ -298,8 +298,8 @@ export const ErrorCenterModal: React.FC<{
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
                       Corrigido · Limpar
-                    </ZincButton>
-                    <ZincButton
+                    </UiButton>
+                    <UiButton
                       size="sm"
                       variant="ghost"
                       onClick={() => {
@@ -309,7 +309,7 @@ export const ErrorCenterModal: React.FC<{
                     >
                       <EyeOff className="w-3.5 h-3.5" />
                       Ignorar
-                    </ZincButton>
+                    </UiButton>
                   </div>
                 </div>
               </div>

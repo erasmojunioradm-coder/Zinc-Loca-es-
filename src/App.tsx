@@ -69,10 +69,10 @@ import {
   type TrainingStartupInspection,
 } from './modules/ajuda/trainingMode';
 import {
-  ZincModal,
-  ZincToastContainer,
+  UiModal,
+  UiToastContainer,
   type ToastItem,
-} from './components/ui/ZincPrimitives';
+} from './components/ui/UiPrimitives';
 
 export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -221,7 +221,7 @@ export default function App() {
             )}
           </div>
         </div>
-        <ZincToastContainer toasts={toasts} onDismiss={dismissToast} />
+        <UiToastContainer toasts={toasts} onDismiss={dismissToast} />
       </div>
     );
   }
@@ -230,7 +230,7 @@ export default function App() {
     return (
       <div className="w-screen h-screen overflow-hidden bg-[#071342]">
         <LoginOverlay onNotify={notify} />
-        <ZincToastContainer toasts={toasts} onDismiss={dismissToast} />
+        <UiToastContainer toasts={toasts} onDismiss={dismissToast} />
       </div>
     );
   }
@@ -241,7 +241,7 @@ export default function App() {
         currentUser={authenticatedUser}
         notify={notify}
       />
-      <ZincToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <UiToastContainer toasts={toasts} onDismiss={dismissToast} />
     </>
   );
 }
@@ -558,7 +558,7 @@ const AuthenticatedAppShell: React.FC<{
   };
 
   return (
-    <div className="zinc-app-shell w-screen h-screen overflow-hidden flex bg-[#F1F5FC] text-[#0E1A3B]">
+    <div className="ld-app-shell w-screen h-screen overflow-hidden flex bg-[#F1F5FC] text-[#0E1A3B]">
       {/* Fixed-order sidebar respecting permissions and live badges */}
       <Sidebar
         activeRoute={activeRoute}
@@ -569,7 +569,7 @@ const AuthenticatedAppShell: React.FC<{
       />
 
       {/* Right column: TopBar + Main content */}
-      <div className="zinc-app-column flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+      <div className="ld-app-column flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         <TopBar
           alerts={alerts}
           unreadCount={unreadAlerts.length}
@@ -587,7 +587,7 @@ const AuthenticatedAppShell: React.FC<{
           }}
           onOpenHelp={() => setHelpOpen(true)}
           onWindowAction={(action) => {
-            const bridge = window.zincDesktop;
+            const bridge = window.ldDesktop;
             if (bridge?.isDesktop) {
               if (action === 'minimize') {
                 if (typeof bridge.minimizeWindow === 'function') bridge.minimizeWindow();
@@ -614,7 +614,7 @@ const AuthenticatedAppShell: React.FC<{
         <StorageHealthBanner onOpenBackup={() => handleSelectRoute('administracao')} />
 
         {trainingActive && (
-          <div className="shrink-0 bg-[#FFFBEB] border-b border-[#FDE68A] px-5 py-2 flex items-center justify-between gap-3 zinc-no-print">
+          <div className="shrink-0 bg-[#FFFBEB] border-b border-[#FDE68A] px-5 py-2 flex items-center justify-between gap-3 ld-no-print">
             <div className="flex items-center gap-2 text-[0.76rem] text-[#92400E] min-w-0">
               <GraduationCap className="w-4 h-4 shrink-0 text-[#B45309]" />
               <span className="truncate">
@@ -648,7 +648,7 @@ const AuthenticatedAppShell: React.FC<{
           </div>
         )}
 
-        <main className="zinc-app-main flex-1 min-h-0 overflow-hidden">
+        <main className="ld-app-main flex-1 min-h-0 overflow-hidden">
           <ModuleErrorBoundary moduleName={currentNavItem.label} resetKey={activeRoute}>
             {activeRoute === 'painel' && (
               <DashboardView
@@ -801,7 +801,7 @@ const AuthenticatedAppShell: React.FC<{
       />
 
       {/* Modal: Busca global real agrupada (Ctrl+K) */}
-      <ZincModal
+      <UiModal
         open={globalSearchOpen}
         title="Buscar em tudo (Ctrl+K)"
         subtitle="Encontre clientes, contratos, orçamentos, produtos, kits, peças e módulos permitidos."
@@ -880,7 +880,7 @@ const AuthenticatedAppShell: React.FC<{
         <p className="mt-2 text-[0.68rem] text-[#7C88A8]">
           Dica: use as setas ↑ ↓ e pressione Enter para abrir o item selecionado.
         </p>
-      </ZincModal>
+      </UiModal>
 
       <HelpAndTrainingModal
         open={helpOpen}

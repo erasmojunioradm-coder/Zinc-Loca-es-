@@ -5,7 +5,7 @@ import {
   Smartphone,
   Store,
 } from 'lucide-react';
-import { ZincButton, ZincCard, ZincTabs } from '../../shared/ui';
+import { UiButton, UiCard, UiTabs } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -102,7 +102,7 @@ export const VitrineView: React.FC<{
   if (!canAccessVitrine) {
     return (
       <div className="w-full h-full flex items-center justify-center p-6 bg-[#F1F5FC]">
-        <ZincCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
+        <UiCard className="max-w-md p-6 text-center flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
@@ -112,7 +112,7 @@ export const VitrineView: React.FC<{
           <p className="text-[0.82rem] text-[#526082]">
             Peça ao administrador para liberar a gestão da Vitrine Online neste perfil.
           </p>
-        </ZincCard>
+        </UiCard>
       </div>
     );
   }
@@ -136,23 +136,23 @@ export const VitrineView: React.FC<{
         </div>
 
         <div className="flex items-center gap-2">
-          <ZincTabs tabs={VITRINE_TABS} activeTab={activeTab} onChange={setActiveTab} />
+          <UiTabs tabs={VITRINE_TABS} activeTab={activeTab} onChange={setActiveTab} />
           {activeTab === 'Pré-visualização' && (
             <div className="flex items-center gap-1 p-1 bg-white border border-[#CED8EC] rounded-xl">
-              <ZincButton
+              <UiButton
                 size="sm"
                 variant={previewDevice === 'mobile' ? 'primary' : 'ghost'}
                 onClick={() => setPreviewDevice('mobile')}
               >
                 <Smartphone className="w-3.5 h-3.5" /> Celular
-              </ZincButton>
-              <ZincButton
+              </UiButton>
+              <UiButton
                 size="sm"
                 variant={previewDevice === 'desktop' ? 'primary' : 'ghost'}
                 onClick={() => setPreviewDevice('desktop')}
               >
                 <Laptop className="w-3.5 h-3.5" /> Computador
-              </ZincButton>
+              </UiButton>
             </div>
           )}
         </div>

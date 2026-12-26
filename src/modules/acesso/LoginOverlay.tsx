@@ -284,7 +284,7 @@ export const LoginOverlay: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center p-4 overflow-hidden zinc-login-backdrop select-none"
+      className="fixed inset-0 z-[75] flex items-center justify-center p-4 overflow-hidden ld-login-backdrop select-none"
       role="dialog"
       aria-modal="true"
       aria-label={`Autenticação obrigatória no ${BRAND_CONFIG.productName}`}
@@ -297,52 +297,52 @@ export const LoginOverlay: React.FC<{
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="zincGoldLine" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id="ldGoldLine" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#F5DDA0" stopOpacity="0.58" />
             <stop offset="50%" stopColor="#D7B263" stopOpacity="0.34" />
             <stop offset="100%" stopColor="#F7E5B4" stopOpacity="0.55" />
           </linearGradient>
-          <linearGradient id="zincGoldLineSoft" x1="0%" y1="100%" x2="100%" y2="0%">
+          <linearGradient id="ldGoldLineSoft" x1="0%" y1="100%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#E9CC87" stopOpacity="0.16" />
             <stop offset="50%" stopColor="#F3D999" stopOpacity="0.48" />
             <stop offset="100%" stopColor="#C49A45" stopOpacity="0.18" />
           </linearGradient>
-          <linearGradient id="zincRibbonLeft" x1="0%" y1="80%" x2="100%" y2="20%">
+          <linearGradient id="ldRibbonLeft" x1="0%" y1="80%" x2="100%" y2="20%">
             <stop offset="0%" stopColor="#DFBD74" stopOpacity="0.62" />
             <stop offset="35%" stopColor="#FFF0C7" stopOpacity="0.82" />
             <stop offset="70%" stopColor="#C9A04F" stopOpacity="0.52" />
             <stop offset="100%" stopColor="#F4DA9C" stopOpacity="0.15" />
           </linearGradient>
-          <linearGradient id="zincRibbonLeftSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id="ldRibbonLeftSheen" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#FFF6D6" stopOpacity="0.55" />
             <stop offset="50%" stopColor="#D8B364" stopOpacity="0.22" />
             <stop offset="100%" stopColor="#FFF0C2" stopOpacity="0.68" />
           </linearGradient>
-          <linearGradient id="zincRibbonRight" x1="0%" y1="65%" x2="100%" y2="10%">
+          <linearGradient id="ldRibbonRight" x1="0%" y1="65%" x2="100%" y2="10%">
             <stop offset="0%" stopColor="#C49945" stopOpacity="0.22" />
             <stop offset="30%" stopColor="#F6DF9F" stopOpacity="0.72" />
             <stop offset="62%" stopColor="#FFF4D2" stopOpacity="0.84" />
             <stop offset="100%" stopColor="#D2AA59" stopOpacity="0.54" />
           </linearGradient>
-          <radialGradient id="zincCornerGlow" cx="50%" cy="50%" r="50%">
+          <radialGradient id="ldCornerGlow" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#FFF7DE" stopOpacity="0.85" />
             <stop offset="30%" stopColor="#F3D894" stopOpacity="0.32" />
             <stop offset="100%" stopColor="#F3D894" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id="zincLightRayL" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id="ldLightRayL" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FFF0C4" stopOpacity="0.26" />
             <stop offset="100%" stopColor="#FFF0C4" stopOpacity="0" />
           </linearGradient>
-          <linearGradient id="zincLightRayR" x1="100%" y1="0%" x2="0%" y2="100%">
+          <linearGradient id="ldLightRayR" x1="100%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#FFF0C4" stopOpacity="0.26" />
             <stop offset="100%" stopColor="#FFF0C4" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        <polygon points="0,0 240,0 410,360 110,430" fill="url(#zincLightRayL)" />
-        <polygon points="1440,0 1200,0 1030,360 1330,430" fill="url(#zincLightRayR)" />
+        <polygon points="0,0 240,0 410,360 110,430" fill="url(#ldLightRayL)" />
+        <polygon points="1440,0 1200,0 1030,360 1330,430" fill="url(#ldLightRayR)" />
 
-        <g fill="none" stroke="url(#zincGoldLine)" strokeLinecap="round">
+        <g fill="none" stroke="url(#ldGoldLine)" strokeLinecap="round">
           <path d="M 330 900 L 330 430 A 390 390 0 0 1 1110 430 L 1110 900" strokeWidth="1.25" opacity="0.65" />
           <path d="M 368 900 L 368 430 A 352 352 0 0 1 1072 430 L 1072 900" strokeWidth="0.9" opacity="0.45" />
           <path d="M 426 900 L 426 420 A 294 294 0 0 1 1014 420 L 1014 900" strokeWidth="1.15" opacity="0.55" />
@@ -353,7 +353,7 @@ export const LoginOverlay: React.FC<{
           <path d="M 1075 520 A 90 90 0 0 1 1255 520 L 1255 900" strokeWidth="0.8" opacity="0.3" />
         </g>
 
-        <g fill="none" stroke="url(#zincGoldLine)" strokeWidth="1.2">
+        <g fill="none" stroke="url(#ldGoldLine)" strokeWidth="1.2">
           <path d="M 60 60 L 160 60 L 160 155 L 60 155 Z" opacity="0.6" />
           <path d="M 60 108 L 310 108 M 110 60 L 110 840 M 60 792 L 320 792" opacity="0.55" />
           <path d="M 60 745 L 160 745 L 160 840 L 60 840 Z" opacity="0.6" />
@@ -364,19 +364,19 @@ export const LoginOverlay: React.FC<{
           <path d="M 1280 745 L 1380 745 L 1380 840 L 1280 840 Z" opacity="0.6" />
           <path d="M 1440 190 L 1315 65 M 1440 225 L 1280 65 M 1440 710 L 1310 840 M 1440 675 L 1275 840" opacity="0.45" />
           <path d="M 1440 385 L 1372 450 L 1440 515 M 1440 405 L 1392 450 L 1440 495" opacity="0.62" />
-          <line x1="250" y1="60" x2="1190" y2="60" stroke="url(#zincGoldLineSoft)" strokeWidth="0.9" />
-          <line x1="250" y1="840" x2="1190" y2="840" stroke="url(#zincGoldLineSoft)" strokeWidth="0.9" />
+          <line x1="250" y1="60" x2="1190" y2="60" stroke="url(#ldGoldLineSoft)" strokeWidth="0.9" />
+          <line x1="250" y1="840" x2="1190" y2="840" stroke="url(#ldGoldLineSoft)" strokeWidth="0.9" />
         </g>
 
-        <circle cx="160" cy="155" r="32" fill="url(#zincCornerGlow)" />
-        <circle cx="1280" cy="155" r="32" fill="url(#zincCornerGlow)" />
-        <circle cx="160" cy="745" r="28" fill="url(#zincCornerGlow)" />
-        <circle cx="1280" cy="745" r="28" fill="url(#zincCornerGlow)" />
+        <circle cx="160" cy="155" r="32" fill="url(#ldCornerGlow)" />
+        <circle cx="1280" cy="155" r="32" fill="url(#ldCornerGlow)" />
+        <circle cx="160" cy="745" r="28" fill="url(#ldCornerGlow)" />
+        <circle cx="1280" cy="745" r="28" fill="url(#ldCornerGlow)" />
 
         <g>
           <path
             d="M -40 690 C 90 540, 210 735, 360 660 C 445 618, 495 570, 560 548 L 570 598 C 495 628, 445 688, 345 724 C 190 778, 82 595, -40 735 Z"
-            fill="url(#zincRibbonLeft)"
+            fill="url(#ldRibbonLeft)"
             opacity="0.72"
           />
           <path
@@ -396,7 +396,7 @@ export const LoginOverlay: React.FC<{
           <path
             d="M 10 648 C 125 568, 228 712, 375 655"
             fill="none"
-            stroke="url(#zincRibbonLeftSheen)"
+            stroke="url(#ldRibbonLeftSheen)"
             strokeWidth="10"
             opacity="0.26"
           />
@@ -405,7 +405,7 @@ export const LoginOverlay: React.FC<{
         <g>
           <path
             d="M 885 415 C 965 345, 1020 265, 1140 278 C 1265 292, 1345 270, 1475 110 L 1475 178 C 1352 332, 1265 352, 1138 336 C 1030 322, 982 396, 895 458 Z"
-            fill="url(#zincRibbonRight)"
+            fill="url(#ldRibbonRight)"
             opacity="0.76"
           />
           <path
@@ -425,18 +425,18 @@ export const LoginOverlay: React.FC<{
         </g>
 
         <g>
-          <StarFourPoint x={160} y={155} size={13} opacity={0.95} className="zinc-sparkle-twinkle" />
-          <StarFourPoint x={1280} y={155} size={13} opacity={0.95} className="zinc-sparkle-twinkle-slow" />
-          <StarFourPoint x={160} y={745} size={11} opacity={0.9} className="zinc-sparkle-twinkle-slow" />
-          <StarFourPoint x={1280} y={745} size={11} opacity={0.9} className="zinc-sparkle-twinkle" />
-          <StarFourPoint x={988} y={248} size={8} opacity={0.85} className="zinc-sparkle-twinkle" />
-          <StarFourPoint x={1056} y={366} size={10} opacity={0.9} className="zinc-sparkle-twinkle-slow" />
-          <StarFourPoint x={410} y={732} size={9} opacity={0.85} className="zinc-sparkle-twinkle" />
+          <StarFourPoint x={160} y={155} size={13} opacity={0.95} className="ld-sparkle-twinkle" />
+          <StarFourPoint x={1280} y={155} size={13} opacity={0.95} className="ld-sparkle-twinkle-slow" />
+          <StarFourPoint x={160} y={745} size={11} opacity={0.9} className="ld-sparkle-twinkle-slow" />
+          <StarFourPoint x={1280} y={745} size={11} opacity={0.9} className="ld-sparkle-twinkle" />
+          <StarFourPoint x={988} y={248} size={8} opacity={0.85} className="ld-sparkle-twinkle" />
+          <StarFourPoint x={1056} y={366} size={10} opacity={0.9} className="ld-sparkle-twinkle-slow" />
+          <StarFourPoint x={410} y={732} size={9} opacity={0.85} className="ld-sparkle-twinkle" />
         </g>
       </svg>
 
       {/* Translucent royal-blue glassmorphism card with double champagne-gold border (NO X close button) */}
-      <div className="zinc-animate-in zinc-login-card relative z-10 w-full max-w-[28.5rem] max-h-[94vh] overflow-y-auto rounded-[1.15rem] px-8 pt-6 pb-7">
+      <div className="ld-animate-in ld-login-card relative z-10 w-full max-w-[28.5rem] max-h-[94vh] overflow-y-auto rounded-[1.15rem] px-8 pt-6 pb-7">
         <div
           className="pointer-events-none absolute inset-[0.42rem] rounded-[0.82rem] border border-[#E6C983]/55"
           aria-hidden="true"
@@ -453,7 +453,7 @@ export const LoginOverlay: React.FC<{
             <LocaDecoraEmblemSvg />
           </div>
 
-          <h1 className="zinc-gold-title font-serif font-bold text-[1.65rem] sm:text-[1.85rem] leading-tight tracking-[0.03em]">
+          <h1 className="ld-gold-title font-serif font-bold text-[1.65rem] sm:text-[1.85rem] leading-tight tracking-[0.03em]">
             {BRAND_CONFIG.productName}
           </h1>
           <p className="font-serif text-[0.82rem] text-[#F5ECD4]/95 leading-snug mt-0.5 tracking-[0.015em] max-w-[22rem]">
@@ -465,7 +465,7 @@ export const LoginOverlay: React.FC<{
 
           <svg viewBox="0 0 320 20" className="w-full max-w-[18.5rem] h-[1rem] mt-2 mb-3.5" aria-hidden="true">
             <defs>
-              <linearGradient id="zincFlourishGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <linearGradient id="ldFlourishGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#E6C983" stopOpacity="0" />
                 <stop offset="28%" stopColor="#E6C983" stopOpacity="0.62" />
                 <stop offset="50%" stopColor="#FFF0C4" stopOpacity="0.9" />
@@ -473,8 +473,8 @@ export const LoginOverlay: React.FC<{
                 <stop offset="100%" stopColor="#E6C983" stopOpacity="0" />
               </linearGradient>
             </defs>
-            <line x1="0" y1="10" x2="122" y2="10" stroke="url(#zincFlourishGrad)" strokeWidth="1" />
-            <line x1="198" y1="10" x2="320" y2="10" stroke="url(#zincFlourishGrad)" strokeWidth="1" />
+            <line x1="0" y1="10" x2="122" y2="10" stroke="url(#ldFlourishGrad)" strokeWidth="1" />
+            <line x1="198" y1="10" x2="320" y2="10" stroke="url(#ldFlourishGrad)" strokeWidth="1" />
             <path d="M 122 10 Q 134 2 146 10 Q 152 14 156 10 M 198 10 Q 186 2 174 10 Q 168 14 164 10" fill="none" stroke="#EAD093" strokeWidth="1.05" strokeLinecap="round" />
             <path d="M 160 5 L 163 10 L 160 15 L 157 10 Z" fill="#FFF0C4" opacity="0.92" />
           </svg>
@@ -511,7 +511,7 @@ export const LoginOverlay: React.FC<{
                 setConfirmCorruptedReset(false);
                 onNotify('Cadastro de acesso reiniciado. Crie seu Administrador agora.', 'info');
               }}
-              className="zinc-gold-btn w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.84rem] disabled:opacity-45 cursor-pointer"
+              className="ld-gold-btn w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.84rem] disabled:opacity-45 cursor-pointer"
             >
               Configurar novo Administrador
             </button>
@@ -578,7 +578,7 @@ export const LoginOverlay: React.FC<{
                 confirmRecoveryKeySaved();
                 onNotify(`Bem-vindo ao ${BRAND_CONFIG.productName}! Acesso de Administrador liberado.`, 'success');
               }}
-              className="zinc-gold-btn w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.86rem] disabled:opacity-45 flex items-center justify-center gap-2 cursor-pointer"
+              className="ld-gold-btn w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.86rem] disabled:opacity-45 flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>Entrar no sistema</span>
@@ -605,11 +605,11 @@ export const LoginOverlay: React.FC<{
               )}
 
               <div className="space-y-1">
-                <label htmlFor="zinc-setup-name" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
+                <label htmlFor="ld-setup-name" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
                   Nome completo do Administrador
                 </label>
                 <input
-                  id="zinc-setup-name"
+                  id="ld-setup-name"
                   type="text"
                   required
                   value={setupName}
@@ -621,11 +621,11 @@ export const LoginOverlay: React.FC<{
 
               <div className="grid grid-cols-[1fr_7.5rem] gap-2.5">
                 <div className="space-y-1">
-                  <label htmlFor="zinc-setup-email" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
+                  <label htmlFor="ld-setup-email" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
                     E-mail de acesso
                   </label>
                   <input
-                    id="zinc-setup-email"
+                    id="ld-setup-email"
                     type="email"
                     required
                     value={setupEmail}
@@ -636,11 +636,11 @@ export const LoginOverlay: React.FC<{
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="zinc-setup-pin" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
+                  <label htmlFor="ld-setup-pin" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
                     PIN PDV (4 díg.)
                   </label>
                   <input
-                    id="zinc-setup-pin"
+                    id="ld-setup-pin"
                     type="password"
                     inputMode="numeric"
                     maxLength={4}
@@ -654,12 +654,12 @@ export const LoginOverlay: React.FC<{
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="zinc-setup-pass" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
+                <label htmlFor="ld-setup-pass" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
                   Senha própria (mín. 6 caracteres)
                 </label>
                 <div className="relative">
                   <input
-                    id="zinc-setup-pass"
+                    id="ld-setup-pass"
                     type={showPass ? 'text' : 'password'}
                     required
                     minLength={6}
@@ -697,11 +697,11 @@ export const LoginOverlay: React.FC<{
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="zinc-setup-pass-confirm" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
+                <label htmlFor="ld-setup-pass-confirm" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
                   Confirmar senha
                 </label>
                 <input
-                  id="zinc-setup-pass-confirm"
+                  id="ld-setup-pass-confirm"
                   type={showPass ? 'text' : 'password'}
                   required
                   minLength={6}
@@ -721,7 +721,7 @@ export const LoginOverlay: React.FC<{
 
               <button
                 type="submit"
-                className="zinc-gold-btn mt-1 w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.85rem] flex items-center justify-center gap-2 cursor-pointer"
+                className="ld-gold-btn mt-1 w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.85rem] flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>
@@ -778,7 +778,7 @@ export const LoginOverlay: React.FC<{
                     setRecoveryViewOpen(false);
                     setErrorMsg(null);
                   }}
-                  className="zinc-gold-btn w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.84rem] cursor-pointer"
+                  className="ld-gold-btn w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.84rem] cursor-pointer"
                 >
                   Voltar para entrar com a nova senha
                 </button>
@@ -795,11 +795,11 @@ export const LoginOverlay: React.FC<{
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="zinc-rec-email" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
+                  <label htmlFor="ld-rec-email" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
                     E-mail do Administrador
                   </label>
                   <input
-                    id="zinc-rec-email"
+                    id="ld-rec-email"
                     type="email"
                     required
                     value={recEmail}
@@ -811,11 +811,11 @@ export const LoginOverlay: React.FC<{
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="zinc-rec-key" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
+                  <label htmlFor="ld-rec-key" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
                     Chave Mestra de Recuperação
                   </label>
                   <input
-                    id="zinc-rec-key"
+                    id="ld-rec-key"
                     type="text"
                     required
                     value={recKeyInput}
@@ -826,11 +826,11 @@ export const LoginOverlay: React.FC<{
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="zinc-rec-pass" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
+                  <label htmlFor="ld-rec-pass" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
                     Nova senha (mín. 6 caracteres)
                   </label>
                   <input
-                    id="zinc-rec-pass"
+                    id="ld-rec-pass"
                     type="password"
                     required
                     minLength={6}
@@ -859,11 +859,11 @@ export const LoginOverlay: React.FC<{
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="zinc-rec-pass-confirm" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
+                  <label htmlFor="ld-rec-pass-confirm" className="text-[0.74rem] font-semibold text-[#F4ECDC] block">
                     Confirmar nova senha
                   </label>
                   <input
-                    id="zinc-rec-pass-confirm"
+                    id="ld-rec-pass-confirm"
                     type="password"
                     required
                     minLength={6}
@@ -895,7 +895,7 @@ export const LoginOverlay: React.FC<{
                   </button>
                   <button
                     type="submit"
-                    className="zinc-gold-btn flex-1 py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.84rem] flex items-center justify-center gap-2 cursor-pointer"
+                    className="ld-gold-btn flex-1 py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.84rem] flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <KeyRound className="w-4 h-4 shrink-0" />
                     <span>Redefinir senha</span>
@@ -922,14 +922,14 @@ export const LoginOverlay: React.FC<{
 
               <div className="space-y-1.5">
                 <label
-                  htmlFor="zinc-login-email"
+                  htmlFor="ld-login-email"
                   className="text-[0.76rem] font-semibold text-[#F4ECDC] block tracking-[0.01em]"
                 >
                   E-mail corporativo
                 </label>
                 <div className="relative">
                   <input
-                    id="zinc-login-email"
+                    id="ld-login-email"
                     type="email"
                     required
                     value={email}
@@ -947,14 +947,14 @@ export const LoginOverlay: React.FC<{
 
               <div className="space-y-1.5">
                 <label
-                  htmlFor="zinc-login-password"
+                  htmlFor="ld-login-password"
                   className="text-[0.76rem] font-semibold text-[#F4ECDC] block tracking-[0.01em]"
                 >
                   Senha de acesso
                 </label>
                 <div className="relative">
                   <input
-                    id="zinc-login-password"
+                    id="ld-login-password"
                     type={showPass ? 'text' : 'password'}
                     required
                     value={password}
@@ -986,7 +986,7 @@ export const LoginOverlay: React.FC<{
 
               <button
                 type="submit"
-                className="zinc-gold-btn mt-1 w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.86rem] flex items-center justify-center gap-2 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF0C4]"
+                className="ld-gold-btn mt-1 w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.86rem] flex items-center justify-center gap-2 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF0C4]"
               >
                 <Lock className="w-4 h-4 shrink-0" strokeWidth={2.2} />
                 <span>Entrar no sistema</span>

@@ -14,7 +14,7 @@ export interface MigrationDef {
  * Regra permanente: toda alteração futura de estrutura entra como nova migração numerada,
  * sem nunca apagar dados existentes do usuário.
  */
-export const ZINC_MIGRATIONS: MigrationDef[] = [
+export const APP_MIGRATIONS: MigrationDef[] = [
   {
     version: 1,
     name: '001_estrutura_inicial',
@@ -38,5 +38,5 @@ export const ZINC_MIGRATIONS: MigrationDef[] = [
 ];
 
 export function getLatestMigrationVersion(): number {
-  return ZINC_MIGRATIONS[ZINC_MIGRATIONS.length - 1]?.version ?? 1;
+  return APP_MIGRATIONS[APP_MIGRATIONS.length - 1]?.version ?? 1;
 }
