@@ -44,6 +44,7 @@ import {
 } from './whatsappProvider';
 import {
   countDispatchesOnDate,
+  interpolateCompanyTemplate,
   type ConvertFunnelCardItemInput,
   useWhatsAppStore,
 } from './whatsappStore';
@@ -104,6 +105,7 @@ export const WhatsAppView: React.FC<{
     buildTeamDailyScript,
   } = useWhatsAppStore();
 
+  const companyName = useAccessStore((s) => s.company.nomeFantasia);
   const rentalRules = useAccessStore((s) => s.rentalRules);
   const currentUserId = useAccessStore((s) => s.currentUserId);
   const users = useAccessStore((s) => s.users);
@@ -696,23 +698,26 @@ export const WhatsAppView: React.FC<{
             </ZincButton>
           </div>
           <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 overflow-auto">
-            {templates.map((t) => (
-              <div key={t.id} className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 text-[0.76rem] flex flex-col justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <ZincStatusTag label={t.categoria} bg="#E8EEFC" color="#163BB8" />
-                    {t.templateName && (
-                      <ZincStatusTag label={`Meta: ${t.templateName}`} bg="#E7F8EE" color="#15803D" />
-                    )}
+            {templates.map((t) => {
+              const resolvedContent = interpolateCompanyTemplate(t.conteudo, companyName);
+              return (
+                <div key={t.id} className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 text-[0.76rem] flex flex-col justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <ZincStatusTag label={t.categoria} bg="#E8EEFC" color="#163BB8" />
+                      {t.templateName && (
+                        <ZincStatusTag label={`Meta: ${t.templateName}`} bg="#E7F8EE" color="#15803D" />
+                      )}
+                    </div>
+                    <p className="font-bold text-[#0E1A3B] mt-1">{t.titulo}</p>
+                    <p className="text-[#2E3D66] mt-1">{resolvedContent}</p>
                   </div>
-                  <p className="font-bold text-[#0E1A3B] mt-1">{t.titulo}</p>
-                  <p className="text-[#2E3D66] mt-1">{t.conteudo}</p>
+                  <ZincButton size="sm" variant="secondary" onClick={() => void copyText(resolvedContent, `Modelo "${t.titulo}" copiado!`)}>
+                    Copiar modelo
+                  </ZincButton>
                 </div>
-                <ZincButton size="sm" variant="secondary" onClick={() => void copyText(t.conteudo, `Modelo "${t.titulo}" copiado!`)}>
-                  Copiar modelo
-                </ZincButton>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </ZincCard>
       )}

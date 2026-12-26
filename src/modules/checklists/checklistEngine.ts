@@ -1,5 +1,6 @@
 import type { CompanyInfo, RentalRules } from '../acesso/types';
 import type { RentalContract } from '../locacao/types';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import type {
@@ -114,8 +115,9 @@ export function buildChecklistWhatsAppMessage(params: {
   includePix: boolean;
 }): string {
   const { rental, company, clientItems, includeValues, includePix } = params;
+  const companyDisplayName = resolveCompanyDisplayName(company.nomeFantasia);
   const lines: string[] = [
-    `*Resumo do seu Evento — ${company.nomeFantasia}*`,
+    `*Resumo do seu Evento — ${companyDisplayName}*`,
     `Contrato: ${rental.numero}`,
     `Cliente: ${rental.clienteNome}`,
     `Evento: ${rental.eventoTipo} · ${formatDateBR(rental.dataEvento)} às ${rental.horaEvento}`,
@@ -146,7 +148,7 @@ export function buildChecklistWhatsAppMessage(params: {
   }
 
   lines.push('');
-  lines.push(`Qualquer dúvida, fale com a ${company.nomeFantasia}: ${company.telefone}`);
+  lines.push(`Qualquer dúvida, fale com a ${companyDisplayName}${company.telefone ? `: ${company.telefone}` : ''}`);
   return lines.join('\n');
 }
 
@@ -163,6 +165,7 @@ export function buildClientEventPortalHtml(params: {
 }): string {
   const { rental, company, rules, clientItems, options } = params;
   const e = escapeHtml;
+  const companyDisplayName = resolveCompanyDisplayName(company.nomeFantasia);
 
   const itemRows = rental.itens
     .map(
@@ -204,7 +207,7 @@ export function buildClientEventPortalHtml(params: {
         </div>
         ${
           options.incluirPix && rental.saldoCents > 0 && company.chavePix
-            ? `<div class="pix-box"><strong>Pagamento via Pix:</strong> ${e(company.chavePix)} <span class="muted">(${e(company.nomeFantasia)})</span></div>`
+            ? `<div class="pix-box"><strong>Pagamento via Pix:</strong> ${e(company.chavePix)} <span class="muted">(${e(companyDisplayName)})</span></div>`
             : ''
         }
       </section>`
@@ -235,7 +238,7 @@ export function buildClientEventPortalHtml(params: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Resumo do Evento ${e(rental.numero)} — ${e(company.nomeFantasia)}</title>
+  <title>Resumo do Evento ${e(rental.numero)} — ${e(companyDisplayName)}</title>
   <style>
     :root { --primary:#163BB8; --ink:#0E1A3B; --muted:#526082; --bg:#F1F5FC; --line:#DCE3F2; }
     * { box-sizing:border-box; }
@@ -285,7 +288,7 @@ export function buildClientEventPortalHtml(params: {
       <button type="button" onclick="window.print()">Imprimir / Salvar PDF</button>
     </div>
     <header>
-      <div class="brand">${e(company.nomeFantasia)}</div>
+      <div class="brand">${e(companyDisplayName)}</div>
       <h1>${e(rental.eventoTipo)} · ${e(rental.clienteNome)}</h1>
       <p>Contrato ${e(rental.numero)} · ${e(rental.convidados)} convidados${rental.localEvento ? ` · ${e(rental.localEvento)}` : ''}</p>
     </header>
@@ -339,12 +342,12 @@ export function buildClientEventPortalHtml(params: {
       <p class="small">Conferimos os itens listados acima no momento da entrega/retirada e devolução. Este resumo facilita a comunicação entre as partes e não substitui o contrato oficial assinado.</p>
       <div class="sign-grid">
         <div class="sign-line">${e(rental.clienteNome)} (Cliente / Autorizado)</div>
-        <div class="sign-line">${e(company.nomeFantasia)} (Equipe)</div>
+        <div class="sign-line">${e(companyDisplayName)} (Equipe)</div>
       </div>
     </section>
 
     <footer>
-      ${e(company.nomeFantasia)} · ${e(company.endereco)} · ${e(company.telefone)}
+      ${e(companyDisplayName)} · ${e(company.endereco)} · ${e(company.telefone)}
     </footer>
   </div>
 </body>

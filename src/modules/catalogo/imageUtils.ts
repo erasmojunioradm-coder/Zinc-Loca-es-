@@ -1,16 +1,18 @@
 /**
  * Utilitários de imagem do catálogo (lado cliente):
- * redução automática de resolução, marca d'água opcional com a marca ZiNC
+ * redução automática de resolução, marca d'água opcional com o nome da empresa
  * e leitura de arquivos / colagem de imagem.
  */
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 
 export async function processImageFileToDataUrl(
   file: Blob,
-  options?: { maxWidth?: number; quality?: number; watermark?: boolean }
+  options?: { maxWidth?: number; quality?: number; watermark?: boolean; watermarkText?: string }
 ): Promise<string> {
   const maxWidth = options?.maxWidth ?? 960;
   const quality = options?.quality ?? 0.82;
   const watermark = options?.watermark ?? false;
+  const watermarkLabel = resolveCompanyDisplayName(options?.watermarkText);
 
   const rawDataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -43,9 +45,9 @@ export async function processImageFileToDataUrl(
         const padX = Math.max(12, Math.round(w * 0.025));
         const fontSize = Math.max(13, Math.round(w * 0.032));
         ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
-        const text = 'ZiNC · Decor & Festas';
+        const text = watermarkLabel;
         const metrics = ctx.measureText(text);
-        const boxW = metrics.width + padX * 1.4;
+        const boxW = Math.min(w - 28, metrics.width + padX * 1.4);
         const boxH = fontSize + 14;
         ctx.beginPath();
         ctx.roundRect(w - boxW - 14, h - boxH - 14, boxW, boxH, 10);
@@ -53,7 +55,7 @@ export async function processImageFileToDataUrl(
 
         ctx.fillStyle = '#E8C670';
         ctx.textBaseline = 'middle';
-        ctx.fillText(text, w - boxW - 14 + padX * 0.7, h - boxH / 2 - 14);
+        ctx.fillText(text, w - boxW - 14 + padX * 0.7, h - boxH / 2 - 14, Math.max(40, boxW - padX * 1.4));
         ctx.restore();
       }
 
@@ -66,7 +68,8 @@ export async function processImageFileToDataUrl(
 
 export function extractDataUrlFromCanvas(
   video: HTMLVideoElement,
-  watermark = false
+  watermark = false,
+  watermarkText?: string
 ): string | null {
   if (!video.videoWidth || !video.videoHeight) return null;
   const maxWidth = 960;
@@ -82,11 +85,20 @@ export function extractDataUrlFromCanvas(
 
   ctx.drawImage(video, 0, 0, w, h);
   if (watermark) {
+    ctx.save();
+    const text = resolveCompanyDisplayName(watermarkText);
+    const padX = Math.max(10, Math.round(w * 0.02));
+    const fontSize = Math.max(13, Math.round(w * 0.028));
+    ctx.font = `700 ${fontSize}px sans-serif`;
+    const metrics = ctx.measureText(text);
+    const boxW = Math.min(w - 28, metrics.width + padX * 1.4);
+    const boxH = fontSize + 13;
     ctx.fillStyle = 'rgba(7, 19, 66, 0.55)';
-    ctx.fillRect(w - 190, h - 38, 178, 26);
+    ctx.fillRect(w - boxW - 14, h - boxH - 14, boxW, boxH);
     ctx.fillStyle = '#E8C670';
-    ctx.font = '700 13px sans-serif';
-    ctx.fillText('ZiNC · Decor & Festas', w - 180, h - 20);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, w - boxW - 14 + padX * 0.7, h - boxH / 2 - 14, Math.max(40, boxW - padX * 1.4));
+    ctx.restore();
   }
   return canvas.toDataURL('image/jpeg', 0.84);
 }

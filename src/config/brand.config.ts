@@ -26,3 +26,10 @@ export const BRAND_CONFIG: ProductBrandConfig = {
   supportContact: '',
   projectUrl: '',
 };
+
+export const DEFAULT_COMPANY_DISPLAY_NAME = 'Sua empresa';
+
+export function resolveCompanyDisplayName(nomeFantasia?: string | null): string {
+  const trimmed = typeof nomeFantasia === 'string' ? nomeFantasia.trim() : '';
+  return trimmed || DEFAULT_COMPANY_DISPLAY_NAME;
+}

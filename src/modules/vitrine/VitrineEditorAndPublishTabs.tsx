@@ -659,7 +659,7 @@ export const VitrinePublishTab: React.FC<{
 
   const handleDownloadZip = () => {
     const archive = buildVitrineZipArchive(snapshot);
-    const filename = `zinc-vitrine-site-${snapshot.availability.generatedIso}.zip`;
+    const filename = `vitrine-site-${snapshot.availability.generatedIso}.zip`;
     triggerFileDownload(archive.bytes, filename, 'application/zip');
     logAudit('Vitrine', 'Baixou pacote ZIP estático', `${archive.fileCount} arquivos por ${actorName}`);
     onNotify(

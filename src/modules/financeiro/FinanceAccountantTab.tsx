@@ -66,6 +66,7 @@ export const FinanceAccountantTab: React.FC<{
   } = useAccountantStore();
   const canViewFinance = useSensitivePermission('verFinanceiro');
   const currentUserId = useAccessStore((s) => s.currentUserId);
+  const companyName = useAccessStore((s) => s.company.nomeFantasia);
   const canManageMonthLock = useMemo(
     () => canViewFinance && hasModuleAction('financeiro', 'editar'),
     [canViewFinance, currentUserId]
@@ -96,8 +97,8 @@ export const FinanceAccountantTab: React.FC<{
   const closedInfo = closedMonths[monthPrefix];
 
   const handleDownloadZip = () => {
-    const { zipBytes, fileNames } = createAccountantPackageZipBytes(summary);
-    triggerFileDownload(zipBytes, `pacote-contador-zinc-${monthPrefix}.zip`, 'application/zip');
+    const { zipBytes, fileNames } = createAccountantPackageZipBytes(summary, companyName);
+    triggerFileDownload(zipBytes, `pacote-contador-${monthPrefix}.zip`, 'application/zip');
     recordGeneratedPackage({
       generatedAtIso: new Date().toISOString(),
       generatedBy: actorName,
@@ -212,7 +213,7 @@ export const FinanceAccountantTab: React.FC<{
           <ZincButton
             size="sm"
             variant="secondary"
-            onClick={() => setPreviewHtml(buildAccountantSummaryHtml(summary))}
+            onClick={() => setPreviewHtml(buildAccountantSummaryHtml(summary, companyName))}
           >
             <FileText className="w-3.5 h-3.5" />
             Resumo 1 pág.

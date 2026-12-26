@@ -526,7 +526,9 @@ export function buildInstagramCaption(input: {
     `📅 Consulte disponibilidade para a data da sua festa e peça o orçamento pelo link:`,
     `👉 ${input.itemUrl}`,
     '',
-    `Ou clique no link da nossa bio ${input.config.instagramHandle}`,
+    input.config.instagramHandle
+      ? `Ou clique no link da nossa bio ${input.config.instagramHandle}`
+      : 'Ou clique no link da nossa bio',
     `#decoracaodefestas #locacaodepecas #mesaposta #eventos #festas`,
   ]
     .filter(Boolean)

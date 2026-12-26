@@ -22,6 +22,7 @@ import {
 } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { generateId } from '../../shared/utils/codes';
+import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
 import { suggestNextProductCode, useCatalogStore } from './catalogStore';
 import {
@@ -100,6 +101,7 @@ export const ProductModal: React.FC<{
   onClose: () => void;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ open, editingItem, initialType = 'locacao', actorName, onClose, onNotify }) => {
+  const companyName = useAccessStore((s) => s.company.nomeFantasia);
   const categories = useCatalogStore((s) => s.categories);
   const items = useCatalogStore((s) => s.items);
   const saveItem = useCatalogStore((s) => s.saveItem);
@@ -225,6 +227,7 @@ export const ProductModal: React.FC<{
         maxWidth: 960,
         quality: 0.82,
         watermark: applyWatermark,
+        watermarkText: companyName,
       });
       nextPhotos.push({
         id: `ph-${generateId().slice(0, 8)}`,
@@ -269,7 +272,7 @@ export const ProductModal: React.FC<{
 
   const handleCaptureCamera = () => {
     if (!videoRef.current) return;
-    const dataUrl = extractDataUrlFromCanvas(videoRef.current, applyWatermark);
+    const dataUrl = extractDataUrlFromCanvas(videoRef.current, applyWatermark, companyName);
     if (!dataUrl) return;
     setDraft((prev) => ({
       ...prev,

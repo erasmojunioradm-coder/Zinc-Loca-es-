@@ -1,3 +1,4 @@
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import type { MaintenanceOrder } from '../estoque/types';
 import type { RentalContract } from '../locacao/types';
@@ -208,9 +209,11 @@ export function buildTeamPerformance(
 export function buildEndOfDaySummaryText(
   steps: DailyStepRecord[],
   nowHHMM: string,
-  dateLabel = formatDateBR(todayLocal())
+  dateLabel = formatDateBR(todayLocal()),
+  companyName?: string | null
 ): string {
   const stats = computeDailyProgress(steps, nowHHMM);
+  const resolvedCompany = resolveCompanyDisplayName(companyName);
   const doneLines = steps
     .filter((s) => s.status === 'concluida')
     .map((s) => `✅ ${s.numero}. ${s.titulo}`);
@@ -223,7 +226,7 @@ export function buildEndOfDaySummaryText(
     });
 
   return [
-    `*ZiNC Decor & Festas — Resumo do Dia (${dateLabel})*`,
+    `*${resolvedCompany} — Resumo do Dia (${dateLabel})*`,
     `Progresso: *${stats.percent}%* (${stats.completed}/${stats.total} concluídas · ${stats.overdue} atrasada(s))`,
     '',
     '*Concluídas hoje:*',

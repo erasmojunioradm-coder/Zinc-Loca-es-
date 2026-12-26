@@ -21,6 +21,7 @@ import {
   ZincModal,
   ZincSelect,
 } from '../../shared/ui';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -54,7 +55,7 @@ export const SalonLayoutView: React.FC<{
     removeElement,
   } = useSalonStore();
 
-  const companyName = useAccessStore((s) => s.company.nomeFantasia || 'ZiNC Decor & Festas');
+  const companyName = useAccessStore((s) => resolveCompanyDisplayName(s.company.nomeFantasia));
   const rentalRules = useAccessStore((s) => s.rentalRules);
   const catalogItems = useCatalogStore((s) => s.items);
   const rentals = useRentalsStore((s) => s.rentals);

@@ -7,6 +7,7 @@ import {
 } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal } from '../../shared/utils/dates';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatBRL } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -192,9 +193,19 @@ export const DEFAULT_WA_TEMPLATES: WhatsAppTemplate[] = [
     categoria: 'Pós-evento',
     titulo: 'Agradecimento + pesquisa',
     templateName: 'zinc_pos_evento_nps_v1',
-    conteudo: 'Obrigado por escolher a ZiNC, {{cliente}}! Como foi seu evento em {{data_evento}}? De 0 a 10, quanto nos indicaria?',
+    conteudo: 'Obrigado por escolher a {{empresa}}, {{cliente}}! Como foi seu evento em {{data_evento}}? De 0 a 10, quanto nos indicaria?',
   },
 ];
+
+/**
+ * Preenche SOMENTE a variável {{empresa}} com o nome cadastrado da empresa
+ * (ou "Sua empresa"), preservando {{cliente}}, {{data_evento}} e demais campos
+ * que o usuário preenche manualmente.
+ */
+export function interpolateCompanyTemplate(content: string, companyName?: string | null): string {
+  const resolved = resolveCompanyDisplayName(companyName);
+  return content.replace(/\{\{\s*empresa\s*\}\}/gi, resolved);
+}
 
 export const DEFAULT_AUTOMATIONS: AutomationRule[] = [
   { id: 'au-1', gatilho: 'Orçamento sem resposta há 2 dias', ativo: true, detalhe: 'Cria lembrete na fila Hoje' },
@@ -992,14 +1003,20 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
     return { ok: true, newCount, webhookConfigured: res.webhookConfigured };
   },
 
-  exportQuickRepliesText: () =>
-    get()
-      .templates.map((t) => `[/${t.categoria.toLowerCase().replace(/\s+/g, '-')}] ${t.titulo}:\n${t.conteudo}`)
-      .join('\n\n'),
+  exportQuickRepliesText: () => {
+    const companyName = useAccessStore.getState().company.nomeFantasia;
+    return get()
+      .templates.map(
+        (t) =>
+          `[/${t.categoria.toLowerCase().replace(/\s+/g, '-')}] ${t.titulo}:\n${interpolateCompanyTemplate(t.conteudo, companyName)}`
+      )
+      .join('\n\n');
+  },
 
   buildTeamDailyScript: () => {
     const rentals = useRentalsStore.getState().rentals;
-    const lines = ['*ROTEIRO DO DIA — ZiNC DECOR & FESTAS*'];
+    const companyName = resolveCompanyDisplayName(useAccessStore.getState().company.nomeFantasia);
+    const lines = [`*ROTEIRO DO DIA — ${companyName}*`];
     for (const r of rentals.slice(0, 5)) {
       lines.push(
         `• *${r.numero}* (${r.status.replace('_', ' ')}): ${r.clienteNome} — ${r.localEvento} (${formatBRL(r.totalCents)})`

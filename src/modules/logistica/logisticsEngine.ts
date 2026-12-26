@@ -2,6 +2,7 @@ import type { CompanyInfo } from '../acesso/types';
 import type { CatalogItem } from '../catalogo/types';
 import { escapeHtml } from '../checklists/checklistEngine';
 import type { RentalContract, RentalStatus } from '../locacao/types';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import type { ConsolidatedLoadItem, FleetVehicle, LogisticsStop } from './types';
 
@@ -260,7 +261,7 @@ export function buildManifestHtml(params: {
   <div class="wrap">
     <div class="actions"><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></div>
     <header>
-      <div class="brand">${e(params.company.nomeFantasia)} · Romaneio de Expedição</div>
+      <div class="brand">${e(resolveCompanyDisplayName(params.company.nomeFantasia))} · Romaneio de Expedição</div>
       <h1>Rota do dia ${e(formatDateBR(params.date))}</h1>
       <p>Motorista/Equipe: ${e(params.motorista || 'A definir')} · Veículo: ${e(params.vehicle ? `${params.vehicle.nome} (${params.vehicle.placa})` : 'Não definido')} · ${e(params.stops.length)} parada(s)</p>
     </header>

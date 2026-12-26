@@ -561,7 +561,7 @@ export const ChecklistsView: React.FC<{
                 onClick={() => {
                   const ok = printHtmlDocument(
                     portalHtml,
-                    'Portal_do_Cliente_ZiNC',
+                    'Portal_do_Cliente',
                     'a4-portrait'
                   );
                   onNotify(

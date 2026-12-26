@@ -507,9 +507,11 @@ export const VitrinePreviewFrame: React.FC<{
                     <MapPin className="w-3.5 h-3.5" /> {snapshot.config.address}
                   </span>
                   <span>· {snapshot.config.openingHours}</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Instagram className="w-3.5 h-3.5" /> {snapshot.config.instagramHandle}
-                  </span>
+                  {snapshot.config.instagramHandle && (
+                    <span className="inline-flex items-center gap-1">
+                      <Instagram className="w-3.5 h-3.5" /> {snapshot.config.instagramHandle}
+                    </span>
+                  )}
                 </div>
               </section>
             </>
@@ -1111,14 +1113,14 @@ export const VitrinePreviewFrame: React.FC<{
                 className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-[#DFBC72] font-extrabold text-[1.4rem]"
                 style={{ backgroundColor: snapshot.config.primaryColor }}
               >
-                {snapshot.config.logoText.slice(0, 1) || 'Z'}
+                {snapshot.config.logoText.slice(0, 1) || snapshot.config.siteTitle.slice(0, 1) || 'S'}
               </div>
               <div>
                 <h2 className="text-[1.1rem] font-extrabold text-[#0E1A3B]">
                   {snapshot.config.siteTitle}
                 </h2>
                 <p className="text-[0.78rem] text-[#526082] mt-0.5">
-                  {snapshot.config.instagramHandle} · {snapshot.config.tagline}
+                  {[snapshot.config.instagramHandle, snapshot.config.tagline].filter(Boolean).join(' · ')}
                 </p>
               </div>
 

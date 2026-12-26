@@ -1,6 +1,7 @@
 import type { CompanyInfo, RentalRules } from '../acesso/types';
 import type { Customer } from '../clientes/types';
 import type { RentalContract } from '../locacao/types';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatBRL } from '../../shared/utils/money';
 import { DEFAULT_DAMAGE_TABLE } from './defaults';
 import type {
@@ -51,7 +52,7 @@ export function buildTemplateVars(
     .join('; ');
 
   return {
-    'empresa.nome': company.nomeFantasia || 'ZiNC Decor & Festas',
+    'empresa.nome': resolveCompanyDisplayName(company.nomeFantasia),
     'empresa.documento': company.documento || 'Não informado',
     'empresa.endereco': company.endereco || 'Endereço comercial',
     'empresa.telefone': company.telefone || 'Não informado',

@@ -30,6 +30,7 @@ import {
   ZincSelect,
 } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { getActivePermissionContext } from '../acesso/permissions';
@@ -204,7 +205,7 @@ export const ReportsView: React.FC<{
         dailySteps,
         cardsByRentalId,
         users,
-        companyName: company.nomeFantasia || 'ZiNC Decor & Festas',
+        companyName: resolveCompanyDisplayName(company.nomeFantasia),
       }),
     [
       selectedId,

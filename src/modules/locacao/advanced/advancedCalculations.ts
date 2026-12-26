@@ -1,3 +1,4 @@
+import { resolveCompanyDisplayName } from '../../../config/brand.config';
 import { multiplyCents, percentageOfCents, type Cents } from '../../../shared/utils/money';
 import type { RentalRules } from '../../acesso/types';
 import { diffDaysLocal, type LocalDate } from '../../../shared/utils/dates';
@@ -86,8 +87,9 @@ export function buildWaitlistWhatsAppMessage(
   clienteNome: string,
   produtoNome: string,
   quantidade: number,
-  dataDesejada: LocalDate
+  dataDesejada: LocalDate,
+  companyName?: string | null
 ): string {
   const br = dataDesejada.split('-').reverse().join('/');
-  return `Olá, ${clienteNome}! Boa notícia: abriu disponibilidade de *${quantidade}x ${produtoNome}* para *${br}* na ZiNC Decor & Festas! Como você estava na nossa lista de espera, quer confirmar a reserva agora?`;
+  return `Olá, ${clienteNome}! Boa notícia: abriu disponibilidade de *${quantidade}x ${produtoNome}* para *${br}* na ${resolveCompanyDisplayName(companyName)}! Como você estava na nossa lista de espera, quer confirmar a reserva agora?`;
 }

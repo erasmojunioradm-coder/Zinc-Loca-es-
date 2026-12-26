@@ -472,7 +472,7 @@ export const LogisticsView: React.FC<{
                 onClick={() => {
                   const ok = printHtmlDocument(
                     manifestHtml,
-                    'Romaneio_de_Carga_ZiNC',
+                    'Romaneio_de_Carga',
                     'a4-portrait'
                   );
                   onNotify(

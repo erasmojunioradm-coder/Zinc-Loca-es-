@@ -8,7 +8,12 @@ import {
   normalizeBrPhoneForWa,
   officialWhatsAppProvider,
 } from '../src/modules/whatsapp/whatsappProvider';
-import { countDispatchesOnDate, useWhatsAppStore } from '../src/modules/whatsapp/whatsappStore';
+import { useAccessStore } from '../src/modules/acesso/accessStore';
+import {
+  countDispatchesOnDate,
+  interpolateCompanyTemplate,
+  useWhatsAppStore,
+} from '../src/modules/whatsapp/whatsappStore';
 
 describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
   beforeEach(() => {
@@ -174,5 +179,49 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
     const latestLog = useWhatsAppStore.getState().dispatchLogs[0];
     expect(latestLog.status).toBe('bloqueado_regra');
     expect(latestLog.detail).toContain('LGPD');
+  });
+
+  it('preenche SOMENTE {{empresa}} nos modelos do WhatsApp sem alterar {{cliente}}, {{data_evento}} nem demais variáveis', () => {
+    const template =
+      'Obrigado por escolher a {{empresa}}, {{cliente}}! Evento em {{data_evento}} no valor de {{valor}}.';
+
+    const withCompany = interpolateCompanyTemplate(template, 'Encanto Festas');
+    expect(withCompany).toBe(
+      'Obrigado por escolher a Encanto Festas, {{cliente}}! Evento em {{data_evento}} no valor de {{valor}}.'
+    );
+    expect(withCompany).toContain('{{cliente}}');
+    expect(withCompany).toContain('{{data_evento}}');
+    expect(withCompany).toContain('{{valor}}');
+
+    const withBlank = interpolateCompanyTemplate(template, '   ');
+    expect(withBlank).toBe(
+      'Obrigado por escolher a Sua empresa, {{cliente}}! Evento em {{data_evento}} no valor de {{valor}}.'
+    );
+
+    const wt4 = useWhatsAppStore.getState().templates.find((t) => t.id === 'wt-4');
+    expect(wt4?.conteudo).toContain('{{empresa}}');
+    expect(wt4?.conteudo).not.toContain('ZiNC');
+
+    const prevCompany = useAccessStore.getState().company;
+    try {
+      useAccessStore.setState((s) => ({
+        company: { ...s.company, nomeFantasia: 'Atelier Aurora' },
+      }));
+      const exported = useWhatsAppStore.getState().exportQuickRepliesText();
+      expect(exported).toContain('Atelier Aurora');
+      expect(exported).toContain('{{cliente}}');
+      expect(exported).toContain('{{data_evento}}');
+      expect(useWhatsAppStore.getState().buildTeamDailyScript()).toContain('ROTEIRO DO DIA — Atelier Aurora');
+
+      useAccessStore.setState((s) => ({
+        company: { ...s.company, nomeFantasia: '' },
+      }));
+      const exportedFallback = useWhatsAppStore.getState().exportQuickRepliesText();
+      expect(exportedFallback).toContain('Sua empresa');
+      expect(exportedFallback).toContain('{{cliente}}');
+      expect(useWhatsAppStore.getState().buildTeamDailyScript()).toContain('ROTEIRO DO DIA — Sua empresa');
+    } finally {
+      useAccessStore.setState({ company: prevCompany });
+    }
   });
 });

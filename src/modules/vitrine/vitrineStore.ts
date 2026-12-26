@@ -5,7 +5,9 @@ import {
   safeReadJson,
   safeWriteJson,
 } from '../../shared/storage/safeLocalStorage';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { DEFAULT_COMPANY_INFO } from '../acesso/defaults';
+import type { CompanyInfo } from '../acesso/types';
 import type {
   PublishMethod,
   VitrineConfig,
@@ -85,17 +87,17 @@ export const DEFAULT_VITRINE_LINKS: VitrineLinkItem[] = [
 ];
 
 export const DEFAULT_VITRINE_CONFIG: VitrineConfig = {
-  siteTitle: DEFAULT_COMPANY_INFO.nomeFantasia || 'ZiNC Decor & Festas',
+  siteTitle: 'Sua empresa',
   tagline: 'Locação de móveis, mesas postas e peças autorais para festas inesquecíveis.',
   bannerTitle: 'Curadoria completa para sua festa, sem complicação',
   bannerSubtitle:
     'Explore o acervo real, confira a disponibilidade para a sua data e peça o orçamento em segundos pelo WhatsApp.',
   bannerImageUrl: VITRINE_MEDIA_ASSETS.heroBanner,
-  logoText: 'ZiNC Decor',
+  logoText: 'Sua empresa',
   primaryColor: '#163BB8',
   goldColor: '#B9913F',
   whatsappNumber: '5511998881000',
-  instagramHandle: '@zincdecorfestas',
+  instagramHandle: '',
   address: DEFAULT_COMPANY_INFO.endereco || 'Rua das Flores, 420 · Centro',
   openingHours: 'Seg a Sex 09h às 18h · Sáb 09h às 13h',
   aboutText:
@@ -112,6 +114,40 @@ export const DEFAULT_VITRINE_CONFIG: VitrineConfig = {
   lastPublishedAt: null,
   lastPublishedHash: null,
 };
+
+export function resolveVitrineConfigWithCompany(
+  config: VitrineConfig,
+  company?: Partial<CompanyInfo> | null
+): VitrineConfig {
+  const companyDisplayName = resolveCompanyDisplayName(company?.nomeFantasia);
+  const hasCustomTitle =
+    Boolean(config.siteTitle.trim()) &&
+    config.siteTitle !== DEFAULT_VITRINE_CONFIG.siteTitle &&
+    config.siteTitle !== 'ZiNC Decor & Festas';
+  const hasCustomLogo =
+    Boolean(config.logoText.trim()) &&
+    config.logoText !== DEFAULT_VITRINE_CONFIG.logoText &&
+    config.logoText !== 'ZiNC Decor';
+
+  const siteTitle = hasCustomTitle ? config.siteTitle.trim() : companyDisplayName;
+  const logoText = hasCustomLogo ? config.logoText.trim() : siteTitle;
+  const address =
+    !config.address.trim() && company?.endereco?.trim()
+      ? company.endereco.trim()
+      : config.address;
+  const instagramHandle =
+    !config.instagramHandle.trim() && company?.instagram?.trim() && company.instagram !== '@zincdecorfestas'
+      ? company.instagram.trim()
+      : config.instagramHandle;
+
+  return {
+    ...config,
+    siteTitle,
+    logoText,
+    address,
+    instagramHandle,
+  };
+}
 
 interface PersistedVitrineState {
   config: VitrineConfig;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Copy, Mail, Printer, X } from 'lucide-react';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { ZincButton } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
@@ -25,18 +26,19 @@ export const QuotePdfPreviewModal: React.FC<{
 
   if (!quote) return null;
 
+  const companyDisplayName = resolveCompanyDisplayName(company.nomeFantasia);
   const sinalCents = Math.round((quote.totalCents * quote.sinalPercent) / 100);
   const pixResult = buildPixBrCodeResult({
     chavePix: company.chavePix,
     valorCents: sinalCents,
     ref: quote.numero,
-    merchantName: company.nomeFantasia || company.razaoSocial,
+    merchantName: company.nomeFantasia?.trim() || company.razaoSocial?.trim() || companyDisplayName,
     merchantCity: company.cidade,
     merchantAddressFallback: company.endereco,
   });
 
   const shareText = [
-    `Olá, ${quote.clienteNome}! Segue a sua proposta *${quote.numero}* da *${company.nomeFantasia}*:`,
+    `Olá, ${quote.clienteNome}! Segue a sua proposta *${quote.numero}* da *${companyDisplayName}*:`,
     `• Evento: ${quote.eventoTipo} (${brDate(quote.dataEvento)})`,
     `• Retirada: ${brDate(quote.dataRetirada)} · Devolução: ${brDate(quote.dataDevolucaoPrevista)}`,
     `• Valor único da locação (sem diária): *${formatBRL(quote.totalCents)}*`,
@@ -113,7 +115,7 @@ export const QuotePdfPreviewModal: React.FC<{
             <div className="rounded-xl p-5 text-white flex items-center justify-between" style={{ background: 'linear-gradient(120deg, #071342 0%, #2B1760 100%)' }}>
               <div>
                 <p className="font-serif text-[1.6rem] font-bold leading-none">
-                  ZiNC <span className="text-[#DFBC72] text-[0.95rem]">Decor &amp; Festas</span>
+                  {companyDisplayName}
                 </p>
                 <p className="text-[0.76rem] text-white/80 mt-1">
                   Proposta {quote.numero} · {quote.eventoTipo} · {quote.convidados} convidados

@@ -49,6 +49,7 @@ export const AdvancedRentalsPanel: React.FC<{
   const contracts = useContractsStore((s) => s.contracts);
   const catalogItems = useCatalogStore((s) => s.items).filter((i) => !i.excluidoEm && i.tipo !== 'servico');
   const rentalRules = useAccessStore((s) => s.rentalRules);
+  const companyName = useAccessStore((s) => s.company.nomeFantasia);
 
   const {
     addendums,
@@ -176,7 +177,7 @@ export const AdvancedRentalsPanel: React.FC<{
   };
 
   const handleCopyWaitlist = async (cliente: string, prod: string, qtd: number, data: string, id: string) => {
-    const msg = buildWaitlistWhatsAppMessage(cliente, prod, qtd, data);
+    const msg = buildWaitlistWhatsAppMessage(cliente, prod, qtd, data, companyName);
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(msg);

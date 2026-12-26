@@ -1,3 +1,4 @@
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatBRL, type Cents } from '../../shared/utils/money';
 import type { Customer } from '../clientes/types';
 import {
@@ -280,7 +281,10 @@ export function buildAccountantPackageData(input: {
   };
 }
 
-export function buildAccountantSummaryHtml(summary: AccountantPackageSummary): string {
+export function buildAccountantSummaryHtml(
+  summary: AccountantPackageSummary,
+  companyName?: string | null
+): string {
   const rowsDaily = summary.dailyRevenues
     .map(
       (d) =>
@@ -322,7 +326,7 @@ export function buildAccountantSummaryHtml(summary: AccountantPackageSummary): s
 </style>
 </head>
 <body>
-  <h1>Pacote do Contador — ZiNC Decor &amp; Festas</h1>
+  <h1>Pacote do Contador — ${escapeHtml(resolveCompanyDisplayName(companyName))}</h1>
   <div class="meta">Competência: <strong>${escapeHtml(summary.monthPrefix)}</strong> · Conferência em centavos: <strong>${summary.reconciled ? '100% Batido' : 'Verificar divergência'}</strong></div>
   <div class="grid">
     <div class="box"><div class="lbl">Receita Bruta</div><div class="val">${escapeHtml(formatBRL(summary.dre.receitaBrutaCents))}</div></div>
@@ -362,7 +366,8 @@ export function buildAccountantSummaryHtml(summary: AccountantPackageSummary): s
 }
 
 export function buildAccountantZipFiles(
-  summary: AccountantPackageSummary
+  summary: AccountantPackageSummary,
+  companyName?: string | null
 ): Array<{ name: string; content: string | Uint8Array }> {
   const dailyCsv = buildCsvContent(
     ['Data', 'Qtd Titulos', 'Locacoes (R$)', 'PDV (R$)', 'Outros (R$)', 'Total Dia (R$)'],
@@ -386,7 +391,7 @@ export function buildAccountantZipFiles(
   );
 
   const expensesCsv = buildCsvContent(
-    ['Codigo Contabil', 'Conta Contabil', 'Categoria ZiNC', 'Centro de Custo', 'Qtd', 'Total Previsto (R$)', 'Total Pago (R$)'],
+    ['Codigo Contabil', 'Conta Contabil', 'Categoria', 'Centro de Custo', 'Qtd', 'Total Previsto (R$)', 'Total Pago (R$)'],
     summary.expensesByAccount.map((e) => [
       e.accountCode,
       e.accountName,
@@ -438,7 +443,7 @@ export function buildAccountantZipFiles(
     ])
   );
 
-  const htmlSummary = buildAccountantSummaryHtml(summary);
+  const htmlSummary = buildAccountantSummaryHtml(summary, companyName);
 
   return [
     { name: `01-faturamento-diario-${summary.monthPrefix}.csv`, content: dailyCsv },
@@ -453,9 +458,10 @@ export function buildAccountantZipFiles(
 }
 
 export function createAccountantPackageZipBytes(
-  summary: AccountantPackageSummary
+  summary: AccountantPackageSummary,
+  companyName?: string | null
 ): { zipBytes: Uint8Array; fileNames: string[] } {
-  const files = buildAccountantZipFiles(summary);
+  const files = buildAccountantZipFiles(summary, companyName);
   return {
     zipBytes: createStoredZip(files),
     fileNames: files.map((f) => f.name),

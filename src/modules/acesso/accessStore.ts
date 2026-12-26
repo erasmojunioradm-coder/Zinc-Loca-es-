@@ -436,11 +436,11 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   printHeader:
     typeof persistedAccess?.printHeader === 'string'
       ? persistedAccess.printHeader
-      : 'ZiNC Decor & Festas · Excelência para o seu evento',
+      : 'Sua empresa · Excelência para o seu evento',
   printFooter:
     typeof persistedAccess?.printFooter === 'string'
       ? persistedAccess.printFooter
-      : 'Agradecemos a preferência! Siga @zincdecorfestas',
+      : 'Agradecemos a preferência!',
   alertLeadHours:
     typeof persistedAccess?.alertLeadHours === 'number'
       ? persistedAccess.alertLeadHours
@@ -1629,11 +1629,11 @@ registerStoreRehydrator(ACCESS_STORAGE_KEY, () => {
       printHeader:
         typeof nextPersisted?.printHeader === 'string'
           ? nextPersisted.printHeader
-          : 'ZiNC Decor & Festas · Excelência para o seu evento',
+          : 'Sua empresa · Excelência para o seu evento',
       printFooter:
         typeof nextPersisted?.printFooter === 'string'
           ? nextPersisted.printFooter
-          : 'Agradecemos a preferência! Siga @zincdecorfestas',
+          : 'Agradecemos a preferência!',
       alertLeadHours:
         typeof nextPersisted?.alertLeadHours === 'number' ? nextPersisted.alertLeadHours : 24,
     });

@@ -21,6 +21,7 @@ import {
 } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
@@ -119,8 +120,10 @@ export const FinanceReceivablesTab: React.FC<{
     setPayProof('');
   };
 
+  const companyDisplayName = resolveCompanyDisplayName(company.nomeFantasia);
+
   const buildReminderMsg = (item: ComputedReceivable) =>
-    `Olá ${item.clienteNome}! Passando para lembrar do pagamento referente a ${item.descricao} (${item.codigo}), vencimento ${formatDateBr(item.vencimento)}, no valor de ${formatBRL(item.saldoAbertoCents)}. Qualquer dúvida estamos à disposição! — ZiNC Decor & Festas`;
+    `Olá ${item.clienteNome}! Passando para lembrar do pagamento referente a ${item.descricao} (${item.codigo}), vencimento ${formatDateBr(item.vencimento)}, no valor de ${formatBRL(item.saldoAbertoCents)}. Qualquer dúvida estamos à disposição! — ${companyDisplayName}`;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
@@ -513,7 +516,7 @@ export const FinanceReceivablesTab: React.FC<{
       {/* Modal Recibo PDF */}
       <ZincModal
         open={Boolean(receiptTarget)}
-        title={`Recibo de Pagamento — ${company.nomeFantasia}`}
+        title={`Recibo de Pagamento — ${companyDisplayName}`}
         subtitle={receiptTarget ? `Documento ${receiptTarget.codigo}` : ''}
         onClose={() => setReceiptTarget(null)}
         maxWidthClass="max-w-[44rem]"
@@ -525,7 +528,7 @@ export const FinanceReceivablesTab: React.FC<{
               <header className="flex items-start justify-between gap-4 border-b-2 border-[#163BB8] pb-3">
                 <div>
                   <p className="font-serif text-[1.28rem] font-bold text-[#0E1A3B] leading-tight">
-                    {company.nomeFantasia}
+                    {companyDisplayName}
                   </p>
                   <p className="text-[0.72rem] text-[#526082]">
                     {[company.razaoSocial, company.documento].filter(Boolean).join(' · ')}
@@ -583,7 +586,7 @@ export const FinanceReceivablesTab: React.FC<{
               <div className="pt-8 grid grid-cols-2 gap-8 text-center text-[0.74rem] text-[#526082]">
                 <div>
                   <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
-                    {company.nomeFantasia}
+                    {companyDisplayName}
                   </div>
                   <span>Emitente / Assinatura</span>
                 </div>

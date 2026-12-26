@@ -19,7 +19,7 @@ import {
 } from './VitrineEditorAndPublishTabs';
 import { VitrinePreviewFrame } from './VitrinePreviewFrame';
 import { buildVitrineSnapshot } from './vitrineEngine';
-import { useVitrineStore } from './vitrineStore';
+import { resolveVitrineConfigWithCompany, useVitrineStore } from './vitrineStore';
 
 const VITRINE_TABS = [
   'Pré-visualização',
@@ -36,7 +36,7 @@ export const VitrineView: React.FC<{
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'desktop'>('mobile');
   const todayIso = todayLocal();
 
-  const { users, roles, currentUserId, rentalRules, logAudit } = useAccessStore();
+  const { users, roles, currentUserId, company, rentalRules, logAudit } = useAccessStore();
   const currentUser = users.find((u) => u.id === currentUserId) ?? users[0];
   const currentRole = roles.find((r) => r.id === currentUser?.papelId);
   const canAccessVitrine = Boolean(
@@ -56,10 +56,15 @@ export const VitrineView: React.FC<{
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }, []);
 
+  const effectiveConfig = useMemo(
+    () => resolveVitrineConfigWithCompany(config, company),
+    [config, company]
+  );
+
   const snapshot = useMemo(
     () =>
       buildVitrineSnapshot({
-        config,
+        config: effectiveConfig,
         categories,
         products,
         kits,
@@ -76,7 +81,7 @@ export const VitrineView: React.FC<{
         nowTimeLabel,
       }),
     [
-      config,
+      effectiveConfig,
       categories,
       products,
       kits,

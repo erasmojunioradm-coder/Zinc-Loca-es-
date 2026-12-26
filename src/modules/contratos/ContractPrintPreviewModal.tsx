@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { ZincButton, ZincInput, ZincStatusTag } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
@@ -118,7 +119,7 @@ export const ContractPrintPreviewModal: React.FC<{
       {
         clienteNome: rental.clienteNome,
         clienteDataUrl: clientSigUrl,
-        empresaNome: company.nomeFantasia || 'ZiNC Decor & Festas',
+        empresaNome: resolveCompanyDisplayName(company.nomeFantasia),
         empresaDataUrl: companySigUrl,
         testemunha1: witness1.trim() || undefined,
         testemunha2: witness2.trim() || undefined,
@@ -382,7 +383,7 @@ export const ContractPrintPreviewModal: React.FC<{
                   <header className="flex items-start justify-between border-b-2 border-[#163BB8] pb-3">
                     <div>
                       <p className="font-serif text-[1.4rem] font-bold text-[#0E1A3B] leading-none">
-                        ZiNC <span className="text-[#B88628] text-[0.85rem]">Decor &amp; Festas</span>
+                        {resolveCompanyDisplayName(company.nomeFantasia)}
                       </p>
                       <p className="text-[0.68rem] text-[#526082] mt-1">
                         {company.razaoSocial} · {company.documento}

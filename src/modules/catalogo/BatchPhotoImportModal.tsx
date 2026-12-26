@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ImagePlus, UploadCloud, AlertTriangle } from 'lucide-react';
 import { ZincButton, ZincModal, ZincStatusTag } from '../../shared/ui';
+import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from './catalogStore';
 import { matchBatchPhotosToProducts } from './photoBatchMatcher';
 import { processImageFileToDataUrl } from './imageUtils';
@@ -11,6 +12,7 @@ export const BatchPhotoImportModal: React.FC<{
   onClose: () => void;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ open, onClose, onNotify }) => {
+  const companyName = useAccessStore((s) => s.company.nomeFantasia);
   const items = useCatalogStore((s) => s.items);
   const attachBatchPhotos = useCatalogStore((s) => s.attachBatchPhotos);
   const activeProducts = useMemo(() => items.filter((i) => !i.excluidoEm), [items]);
@@ -49,6 +51,7 @@ export const BatchPhotoImportModal: React.FC<{
             maxWidth: 960,
             quality: 0.82,
             watermark: applyWatermark,
+            watermarkText: companyName,
           }),
         }))
       );

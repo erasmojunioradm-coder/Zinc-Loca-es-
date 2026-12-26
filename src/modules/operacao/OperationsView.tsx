@@ -27,6 +27,7 @@ import {
   ZincStatusTag,
 } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
+import { useAccessStore } from '../acesso/accessStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import type { RentalContract } from '../locacao/types';
@@ -58,6 +59,7 @@ export const OperationsView: React.FC<{
   onOpenStock: () => void;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onOpenStock, onNotify }) => {
+  const companyName = useAccessStore((s) => s.company.nomeFantasia);
   const rentals = useRentalsStore((s) => s.rentals);
   const quotes = useQuotesStore((s) => s.quotes);
   const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
@@ -124,8 +126,8 @@ export const OperationsView: React.FC<{
   const selectedCard = selectedRental ? cardsByRentalId[selectedRental.id] ?? null : null;
 
   const summaryText = useMemo(
-    () => buildEndOfDaySummaryText(dailySteps, nowHHMM, todayBr),
-    [dailySteps, nowHHMM, todayBr]
+    () => buildEndOfDaySummaryText(dailySteps, nowHHMM, todayBr, companyName),
+    [dailySteps, nowHHMM, todayBr, companyName]
   );
 
   const handleOpenCard = (rental: RentalContract) => {
