@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -22,7 +23,7 @@ import {
 import { multiplyCents, percentageOfCents, roundHalfUp, type Cents } from '../../shared/utils/money';
 import { hasSensitivePermission, logPermissionDenial } from '../acesso/permissions';
 
-const STORAGE_KEY = 'zinc_catalogo_v1';
+const STORAGE_KEY = STORAGE_KEYS.catalogo;
 
 interface PersistedCatalogState {
   categories: CatalogCategory[];
@@ -205,7 +206,7 @@ export const useCatalogStore = create<CatalogStoreState>((set, get) => ({
     });
   },
 
-  saveItem: (input, actorName = 'Equipe ZiNC') => {
+  saveItem: (input, actorName = 'Equipe padrão') => {
     const now = new Date().toISOString();
     const existing = input.id ? get().items.find((i) => i.id === input.id) : undefined;
     const category = get().categories.find((c) => c.id === input.categoriaId);
@@ -248,7 +249,7 @@ export const useCatalogStore = create<CatalogStoreState>((set, get) => ({
     return saved;
   },
 
-  duplicateItem: (id, actorName = 'Equipe ZiNC') => {
+  duplicateItem: (id, actorName = 'Equipe padrão') => {
     const original = get().items.find((i) => i.id === id);
     if (!original) return null;
     const prefix = original.codigo.split('-')[0] || (original.tipo === 'servico' ? 'SRV' : 'ITM');
@@ -294,7 +295,7 @@ export const useCatalogStore = create<CatalogStoreState>((set, get) => ({
     });
   },
 
-  adjustStock: (id, delta, motivo, tipo, actorName = 'Equipe ZiNC', options) => {
+  adjustStock: (id, delta, motivo, tipo, actorName = 'Equipe padrão', options) => {
     if (!options?.systemSource && !hasSensitivePermission('ajustarEstoque')) {
       logPermissionDenial(
         'Ajuste manual de estoque',

@@ -162,7 +162,7 @@ describe('Tarefa 9 · Pix válido com CRC-16, validação de chave e sem chave d
     });
     useAccessStore.getState().persistNow();
 
-    const saved = JSON.parse(localStorage.getItem('zinc_acesso_v1') || '{}') as {
+    const saved = JSON.parse(localStorage.getItem('locadecora_acesso_v1') || '{}') as {
       company?: { chavePix?: string; cidade?: string; nomeFantasia?: string };
     };
     expect(saved.company?.chavePix).toBe('+5511999998888');

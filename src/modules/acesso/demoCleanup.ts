@@ -11,6 +11,7 @@
  *   fechamentos contábeis, fidelização, logs de cobrança e histórico de WhatsApp reais;
  * - modelos de contrato, dados da empresa, regras da locação e usuário administrador atual.
  */
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import type { CatalogCategory } from '../catalogo/types';
@@ -413,7 +414,7 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
 
   // Confirma que o backup foi realmente gravado no armazenamento ativo (SQLite/Dexie ou localStorage)
   if (canUseAnyPersistentStorage()) {
-    const rawBackup = safeReadTextOrNull('zinc_backup_v1');
+    const rawBackup = safeReadTextOrNull(STORAGE_KEYS.backup);
     if (!rawBackup || !rawBackup.includes(backupRes.record.id)) {
       throw new Error(
         'O backup de segurança não pôde ser salvo no armazenamento local (espaço insuficiente?). Nenhum dado foi apagado.'
@@ -440,11 +441,11 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     backupId: backupRes.record.id,
   };
 
-  // 1. Clientes (chave: zinc_clientes_v1)
+  // 1. Clientes
   useCustomersStore.setState({ customers: p.realCustomers });
-  writeStorageJson('zinc_clientes_v1', p.realCustomers);
+  writeStorageJson(STORAGE_KEYS.clientes, p.realCustomers);
 
-  // 2. Catálogo e Categorias (chave: zinc_catalogo_v1)
+  // 2. Catálogo e Categorias
   const defaultCategory: CatalogCategory = {
     id: 'cat-geral',
     nome: 'Geral',
@@ -460,17 +461,17 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     items: p.realItems,
     categories: finalCategories,
   });
-  writeStorageJson('zinc_catalogo_v1', {
+  writeStorageJson(STORAGE_KEYS.catalogo, {
     categories: finalCategories,
     items: p.realItems,
     unitSeq: p.catalogStore.unitSeq,
   });
 
-  // 3. Locações (chave: zinc_locacoes_v1)
+  // 3. Locações
   useRentalsStore.setState({ rentals: p.realRentals });
-  writeStorageJson('zinc_locacoes_v1', p.realRentals);
+  writeStorageJson(STORAGE_KEYS.locacoes, p.realRentals);
 
-  // 4. Locação Avançada (chave: zinc_locacao_avancada_v1) — remove apenas IDs de exemplo / flag demonstracao
+  // 4. Locação Avançada — remove apenas IDs de exemplo / flag demonstracao
   const nextAdv = {
     addendums: p.realAddendums,
     optionHolds: p.realOptionHolds,
@@ -479,32 +480,32 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     damageRules: p.advStore.damageRules,
   };
   useAdvancedRentalsStore.setState(nextAdv);
-  writeStorageJson('zinc_locacao_avancada_v1', nextAdv);
+  writeStorageJson(STORAGE_KEYS.locacaoAvancada, nextAdv);
 
-  // 5. Kits e Galeria (chave: zinc_kits_galeria_v1)
+  // 5. Kits e Galeria
   useKitsGalleryStore.setState({
     kits: p.realKits,
     albums: p.realAlbums,
     photos: p.realPhotos,
   });
-  writeStorageJson('zinc_kits_galeria_v1', {
+  writeStorageJson(STORAGE_KEYS.kitsGaleria, {
     kits: p.realKits,
     albums: p.realAlbums,
     photos: p.realPhotos,
   });
 
-  // 6. Contratos (chave: zinc_contratos_v1) — preserva templates e contratos reais
+  // 6. Contratos — preserva templates e contratos reais
   useContractsStore.setState({ contracts: p.realContracts });
-  writeStorageJson('zinc_contratos_v1', {
+  writeStorageJson(STORAGE_KEYS.contratos, {
     templates: p.contractsStore.templates,
     contracts: p.realContracts,
   });
 
-  // 7. Orçamentos (chave: zinc_orcamentos_v1) — remove apenas IDs de exemplo / flag demonstracao
+  // 7. Orçamentos — remove apenas IDs de exemplo / flag demonstracao
   useQuotesStore.setState({ quotes: p.realQuotes });
-  writeStorageJson('zinc_orcamentos_v1', p.realQuotes);
+  writeStorageJson(STORAGE_KEYS.orcamentos, p.realQuotes);
 
-  // 8. Financeiro (chave: zinc_financeiro_v1) — preserva contas, fornecedores, overrides, comissões, extratos e lançamentos reais
+  // 8. Financeiro — preserva contas, fornecedores, overrides, comissões, extratos e lançamentos reais
   const nextFin = {
     accounts: p.finStore.accounts,
     suppliers: p.finStore.suppliers,
@@ -516,12 +517,12 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     statementLines: p.finStore.statementLines,
   };
   useFinanceStore.setState(nextFin);
-  writeStorageJson('zinc_financeiro_v1', nextFin);
+  writeStorageJson(STORAGE_KEYS.financeiro, nextFin);
 
-  // 8b. Metas & Cobrança (zinc_financeiro_metas_v1): não possui registros de exemplo -> preservado integralmente
-  // 8c. Pacote do Contador (zinc_contador_v1): fechamentos/reaberturas/pacotes são reais -> preservados integralmente
+  // 8b. Metas & Cobrança: não possui registros de exemplo -> preservado integralmente
+  // 8c. Pacote do Contador: fechamentos/reaberturas/pacotes são reais -> preservados integralmente
 
-  // 9. Estoque (chave: zinc_estoque_v1) — remove apenas IDs de exemplo / flag demonstracao; preserva inventários e locais
+  // 9. Estoque — remove apenas IDs de exemplo / flag demonstracao; preserva inventários e locais
   const nextStock = {
     allocations: p.realAllocations,
     onStreet: p.realOnStreet,
@@ -535,19 +536,19 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     thirdPartyItems: p.realThirdPartyItems,
   };
   useStockStore.setState(nextStock);
-  writeStorageJson('zinc_estoque_v1', nextStock);
+  writeStorageJson(STORAGE_KEYS.estoque, nextStock);
 
-  // 10. Operação (chave: zinc_operacao_v1) — preserva dailySteps e cartões de locações reais
+  // 10. Operação — preserva dailySteps e cartões de locações reais
   const nextOp = {
     dailySteps: p.opStore.dailySteps,
     cardsByRentalId: p.nextCardsByRentalId,
   };
   useOperationStore.setState(nextOp);
-  writeStorageJson('zinc_operacao_v1', nextOp);
+  writeStorageJson(STORAGE_KEYS.operacao, nextOp);
 
-  // 11. PDV (zinc_pdv_v1): não possui dados demo de fábrica -> caixa aberto, vendas, suspensas e histórico preservados integralmente
+  // 11. PDV: não possui dados demo de fábrica -> caixa aberto, vendas, suspensas e histórico preservados integralmente
 
-  // 12. WhatsApp (chave: zinc_whatsapp_v1) — remove apenas IDs de exemplo; preserva dispatchLogs, templates e automações
+  // 12. WhatsApp — remove apenas IDs de exemplo; preserva dispatchLogs, templates e automações
   const nextWa = {
     providerMode: p.waStore.providerMode,
     queue: p.realWaQueue,
@@ -562,17 +563,17 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     businessPhone: p.waStore.businessPhone,
   };
   useWhatsAppStore.setState(nextWa);
-  writeStorageJson('zinc_whatsapp_v1', nextWa);
+  writeStorageJson(STORAGE_KEYS.whatsapp, nextWa);
 
-  // 13. Agenda (chave: zinc_agenda_v1) — remove apenas compromisso de exemplo
+  // 13. Agenda — remove apenas compromisso de exemplo
   const nextAgenda = {
     customEntries: p.realCustomEntries,
     dailyCapacityLimit: p.agendaStore.dailyCapacityLimit,
   };
   useAgendaStore.setState(nextAgenda);
-  writeStorageJson('zinc_agenda_v1', nextAgenda);
+  writeStorageJson(STORAGE_KEYS.agenda, nextAgenda);
 
-  // 13b. Checklists (chave: zinc_checklists_v1) — remove apenas progresso de locações demo removidas
+  // 13b. Checklists — remove apenas progresso de locações demo removidas
   const nextChecklists = {
     templates: p.checklistStore.templates,
     progressByRentalId: p.nextProgressByRentalId,
@@ -580,11 +581,11 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useChecklistsStore.setState(nextChecklists);
   writeStorageJson(CHECKLISTS_STORAGE_KEY, nextChecklists);
 
-  // 13c. Logística / Rotas (zinc_logistica_v1): não possui rotas de exemplo -> preservada integralmente
-  // 13d. Compras & Reposição (zinc_compras_v1): não possui pedidos de exemplo -> preservada integralmente
-  // 13e. Pós-Evento, NPS & Fidelização (zinc_fidelizacao_v1): não possui pesquisas/ajustes de exemplo -> preservada integralmente
+  // 13c. Logística / Rotas: não possui rotas de exemplo -> preservada integralmente
+  // 13d. Compras & Reposição: não possui pedidos de exemplo -> preservada integralmente
+  // 13e. Pós-Evento, NPS & Fidelização: não possui pesquisas/ajustes de exemplo -> preservada integralmente
 
-  // 13f. Layout do Salão 2D (chave: zinc_salao_2d_v1) — remove apenas plantas marcadas como demonstracao
+  // 13f. Layout do Salão 2D — remove apenas plantas marcadas como demonstracao
   const nextActiveSalonId =
     p.realSalons.find((l) => l.id === p.salonStore.activeLayoutId)?.id ??
     p.realSalons[0]?.id ??

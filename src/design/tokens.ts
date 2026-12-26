@@ -76,7 +76,7 @@ export interface NavItemDef {
 import { ZINC_VERSION } from '../version';
 
 export const APP_VERSION = ZINC_VERSION;
-export const DEMO_USER_NAME = 'Erasmo Lemos Sousa Júnior';
+export const DEMO_USER_NAME = 'Responsável Exemplo';
 
 /**
  * Ordem FIXA do menu exatamente conforme ZiNC Guia Mestre v2.1 (Prompt 2).
@@ -177,9 +177,9 @@ export const NAV_ITEMS: NavItemDef[] = [
     tabs: ['Caixa rápido', 'Vendas suspensas', 'Histórico', 'Fechamento'],
     columnsHint: ['Venda', 'Operador', 'Forma', 'Total'],
     sampleRows: [
-      { col1: 'PDV-2026-0309', col2: 'Erasmo Júnior', col3: 'Pix', col4: 'R$ 380,00' },
+      { col1: 'PDV-2026-0309', col2: 'Responsável Exemplo', col3: 'Pix', col4: 'R$ 380,00' },
       { col1: 'PDV-2026-0310', col2: 'Ana Paula', col3: 'Crédito 2x', col4: 'R$ 620,00' },
-      { col1: 'PDV-2026-0311', col2: 'Erasmo Júnior', col3: 'Dividido', col4: 'R$ 490,00' },
+      { col1: 'PDV-2026-0311', col2: 'Responsável Exemplo', col3: 'Dividido', col4: 'R$ 490,00' },
     ],
   },
   {
@@ -390,7 +390,7 @@ export const NAV_ITEMS: NavItemDef[] = [
     tabs: ['Usuários', 'Papéis e permissões', 'Atividade da equipe'],
     columnsHint: ['Usuário', 'Papel', 'Comissão', 'Status'],
     sampleRows: [
-      { col1: 'Erasmo Lemos Sousa Júnior', col2: 'Administrador', col3: '0%', col4: 'Ativo' },
+      { col1: 'Responsável Exemplo', col2: 'Administrador', col3: '0%', col4: 'Ativo' },
       { col1: 'Ana Paula Mendes', col2: 'Atendimento/Vendas', col3: '5%', col4: 'Ativo' },
       { col1: 'Carlos Lima', col2: 'Operação/Estoquista', col3: '0%', col4: 'Ativo' },
     ],

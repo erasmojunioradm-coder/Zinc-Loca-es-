@@ -1,40 +1,41 @@
 import type { RelationalSyncBatch, RelationalSyncRow } from './types';
-import { ZINC_TABLES, type ZincTableName } from './schema';
+import { STORAGE_KEYS } from '../config/storageKeys';
+import { APP_TABLES, type AppTableName } from './schema';
 
-const ZINC_TABLE_SET = new Set<string>(ZINC_TABLES);
+const ZINC_TABLE_SET = new Set<string>(APP_TABLES);
 
 /**
- * Ordem canônica das 25 chaves de negócio ZiNC para migração segura
+ * Ordem canônica das 27 chaves de negócio para migração segura
  * (da base de acesso/configurações -> catálogos -> operações -> finanças -> apoio).
  */
 export const ZINC_MIGRATABLE_KEYS: readonly string[] = [
-  'zinc_acesso_v1',
-  'zinc_catalogo_v1',
-  'zinc_precificacao_v1',
-  'zinc_clientes_v1',
-  'zinc_kits_galeria_v1',
-  'zinc_orcamentos_v1',
-  'zinc_locacoes_v1',
-  'zinc_locacao_avancada_v1',
-  'zinc_contratos_v1',
-  'zinc_estoque_v1',
-  'zinc_operacao_v1',
-  'zinc_checklists_v1',
-  'zinc_logistica_v1',
-  'zinc_compras_v1',
-  'zinc_financeiro_v1',
-  'zinc_financeiro_metas_v1',
-  'zinc_contador_v1',
-  'zinc_pdv_v1',
-  'zinc_whatsapp_v1',
-  'zinc_agenda_v1',
-  'zinc_fidelizacao_v1',
-  'zinc_calculadora_v1',
-  'zinc_salao_2d_v1',
-  'zinc_assistente_v1',
-  'zinc_vitrine_v1',
-  'zinc_alert_prefs_v1',
-  'zinc_backup_v1',
+  STORAGE_KEYS.acesso,
+  STORAGE_KEYS.catalogo,
+  STORAGE_KEYS.precificacao,
+  STORAGE_KEYS.clientes,
+  STORAGE_KEYS.kitsGaleria,
+  STORAGE_KEYS.orcamentos,
+  STORAGE_KEYS.locacoes,
+  STORAGE_KEYS.locacaoAvancada,
+  STORAGE_KEYS.contratos,
+  STORAGE_KEYS.estoque,
+  STORAGE_KEYS.operacao,
+  STORAGE_KEYS.checklists,
+  STORAGE_KEYS.logistica,
+  STORAGE_KEYS.compras,
+  STORAGE_KEYS.financeiro,
+  STORAGE_KEYS.financeiroMetas,
+  STORAGE_KEYS.contador,
+  STORAGE_KEYS.pdv,
+  STORAGE_KEYS.whatsapp,
+  STORAGE_KEYS.agenda,
+  STORAGE_KEYS.fidelizacao,
+  STORAGE_KEYS.calculadora,
+  STORAGE_KEYS.salao2d,
+  STORAGE_KEYS.assistente,
+  STORAGE_KEYS.vitrine,
+  STORAGE_KEYS.alertPrefs,
+  STORAGE_KEYS.backup,
 ] as const;
 
 export const ZINC_MIGRATABLE_KEY_SET = new Set<string>(ZINC_MIGRATABLE_KEYS);
@@ -75,7 +76,7 @@ const FACTORY_DEMO_WA_FUNNEL_IDS = new Set(['fn-1', 'fn-2', 'fn-3', 'fn-4']);
 /**
  * Mapa de IDs de exemplo de fábrica nas tabelas relacionais (garante remoção completa na limpeza de demonstração).
  */
-export const FACTORY_DEMO_RELATIONAL_IDS: Partial<Record<ZincTableName, readonly string[]>> = {
+export const FACTORY_DEMO_RELATIONAL_IDS: Partial<Record<AppTableName, readonly string[]>> = {
   aditivos: ['adt-1'],
   reservas: ['opt-1'],
   orcamentos: ['orc-1', 'orc-2'],
@@ -134,7 +135,7 @@ function toSyncRow(
   };
 }
 
-function makeBatch(table: ZincTableName, rows: RelationalSyncRow[]): RelationalSyncBatch {
+function makeBatch(table: AppTableName, rows: RelationalSyncRow[]): RelationalSyncBatch {
   return { table, rows };
 }
 
@@ -166,29 +167,29 @@ export async function sha256HexFast(text: string): Promise<string> {
 }
 
 /**
- * Conta registros de domínio dentro do payload JSON de cada chave `zinc_*`.
+ * Conta registros de domínio dentro do payload JSON de cada chave `locadecora_*`.
  */
 export function countModuleRecords(storageKey: string, parsed: unknown): number {
   if (Array.isArray(parsed)) return parsed.length;
   if (!isObj(parsed)) return 0;
 
   switch (storageKey) {
-    case 'zinc_acesso_v1':
+    case STORAGE_KEYS.acesso:
       return (
         asArray(parsed.users).length +
         asArray(parsed.roles).length +
         asArray(parsed.auditLogs).length +
         asArray(parsed.trashItems).length
       );
-    case 'zinc_catalogo_v1':
+    case STORAGE_KEYS.catalogo:
       return asArray(parsed.categories).length + asArray(parsed.items).length;
-    case 'zinc_kits_galeria_v1':
+    case STORAGE_KEYS.kitsGaleria:
       return (
         asArray(parsed.kits).length +
         asArray(parsed.albums).length +
         asArray(parsed.photos).length
       );
-    case 'zinc_locacao_avancada_v1':
+    case STORAGE_KEYS.locacaoAvancada:
       return (
         asArray(parsed.addendums).length +
         asArray(parsed.optionHolds).length +
@@ -196,9 +197,9 @@ export function countModuleRecords(storageKey: string, parsed: unknown): number 
         asArray(parsed.venues).length +
         asArray(parsed.damageRules).length
       );
-    case 'zinc_contratos_v1':
+    case STORAGE_KEYS.contratos:
       return asArray(parsed.templates).length + asArray(parsed.contracts).length;
-    case 'zinc_estoque_v1':
+    case STORAGE_KEYS.estoque:
       return (
         asArray(parsed.allocations).length +
         asArray(parsed.onStreet).length +
@@ -211,17 +212,17 @@ export function countModuleRecords(storageKey: string, parsed: unknown): number 
         asArray(parsed.locations).length +
         asArray(parsed.thirdPartyItems).length
       );
-    case 'zinc_operacao_v1':
+    case STORAGE_KEYS.operacao:
       return (
         asArray(parsed.dailySteps).length +
         (isObj(parsed.cardsByRentalId) ? Object.keys(parsed.cardsByRentalId).length : 0)
       );
-    case 'zinc_checklists_v1':
+    case STORAGE_KEYS.checklists:
       return (
         asArray(parsed.templates).length +
         (isObj(parsed.progressByRentalId) ? Object.keys(parsed.progressByRentalId).length : 0)
       );
-    case 'zinc_financeiro_v1':
+    case STORAGE_KEYS.financeiro:
       return (
         asArray(parsed.accounts).length +
         asArray(parsed.suppliers).length +
@@ -231,14 +232,14 @@ export function countModuleRecords(storageKey: string, parsed: unknown): number 
         asArray(parsed.paidCommissions).length +
         asArray(parsed.statementLines).length
       );
-    case 'zinc_pdv_v1':
+    case STORAGE_KEYS.pdv:
       return (
         (isObj(parsed.register) ? 1 : 0) +
         asArray(parsed.sales).length +
         asArray(parsed.suspended).length +
         asArray(parsed.pastRegisters).length
       );
-    case 'zinc_whatsapp_v1':
+    case STORAGE_KEYS.whatsapp:
       return (
         asArray(parsed.queue).length +
         asArray(parsed.funnel).length +
@@ -247,9 +248,9 @@ export function countModuleRecords(storageKey: string, parsed: unknown): number 
         asArray(parsed.notes).length +
         asArray(parsed.dispatchLogs).length
       );
-    case 'zinc_agenda_v1':
+    case STORAGE_KEYS.agenda:
       return asArray(parsed.customEntries).length;
-    case 'zinc_backup_v1':
+    case STORAGE_KEYS.backup:
       return asArray(parsed.backups).length;
     default: {
       let sum = 0;
@@ -275,7 +276,7 @@ export function extractRelationalBatchesForModule(
 ): RelationalSyncBatch[] {
   const batches: RelationalSyncBatch[] = [];
 
-  if (storageKey === 'zinc_clientes_v1') {
+  if (storageKey === STORAGE_KEYS.clientes) {
     batches.push(
       makeBatch(
         'clientes',
@@ -287,7 +288,7 @@ export function extractRelationalBatchesForModule(
     return batches;
   }
 
-  if (storageKey === 'zinc_locacoes_v1') {
+  if (storageKey === STORAGE_KEYS.locacoes) {
     batches.push(
       makeBatch(
         'locacoes',
@@ -297,7 +298,7 @@ export function extractRelationalBatchesForModule(
     return batches;
   }
 
-  if (storageKey === 'zinc_orcamentos_v1') {
+  if (storageKey === STORAGE_KEYS.orcamentos) {
     batches.push(
       makeBatch(
         'orcamentos',
@@ -312,7 +313,7 @@ export function extractRelationalBatchesForModule(
   if (!isObj(parsed)) return batches;
 
   switch (storageKey) {
-    case 'zinc_acesso_v1': {
+    case STORAGE_KEYS.acesso: {
       batches.push(
         makeBatch(
           'usuarios',
@@ -343,7 +344,7 @@ export function extractRelationalBatchesForModule(
       break;
     }
 
-    case 'zinc_catalogo_v1': {
+    case STORAGE_KEYS.catalogo: {
       batches.push(
         makeBatch(
           'categorias',
@@ -359,7 +360,7 @@ export function extractRelationalBatchesForModule(
       break;
     }
 
-    case 'zinc_kits_galeria_v1': {
+    case STORAGE_KEYS.kitsGaleria: {
       batches.push(
         makeBatch(
           'kits',
@@ -375,7 +376,7 @@ export function extractRelationalBatchesForModule(
       break;
     }
 
-    case 'zinc_locacao_avancada_v1': {
+    case STORAGE_KEYS.locacaoAvancada: {
       batches.push(
         makeBatch(
           'aditivos',
@@ -401,7 +402,7 @@ export function extractRelationalBatchesForModule(
       break;
     }
 
-    case 'zinc_contratos_v1': {
+    case STORAGE_KEYS.contratos: {
       batches.push(
         makeBatch(
           'contratos',
@@ -411,7 +412,7 @@ export function extractRelationalBatchesForModule(
       break;
     }
 
-    case 'zinc_estoque_v1': {
+    case STORAGE_KEYS.estoque: {
       batches.push(
         makeBatch(
           'movimentacoes_estoque',
@@ -429,7 +430,7 @@ export function extractRelationalBatchesForModule(
       break;
     }
 
-    case 'zinc_financeiro_v1': {
+    case STORAGE_KEYS.financeiro: {
       batches.push(
         makeBatch(
           'lancamentos',
@@ -448,7 +449,7 @@ export function extractRelationalBatchesForModule(
       break;
     }
 
-    case 'zinc_pdv_v1': {
+    case STORAGE_KEYS.pdv: {
       const regList: Record<string, unknown>[] = [];
       if (isObj(parsed.register)) regList.push(parsed.register);
       regList.push(...asArray(parsed.pastRegisters));
@@ -465,7 +466,7 @@ export function extractRelationalBatchesForModule(
       break;
     }
 
-    case 'zinc_whatsapp_v1': {
+    case STORAGE_KEYS.whatsapp: {
       batches.push(
         makeBatch(
           'atendimentos',
@@ -486,7 +487,7 @@ export function extractRelationalBatchesForModule(
       break;
     }
 
-    case 'zinc_backup_v1': {
+    case STORAGE_KEYS.backup: {
       batches.push(
         makeBatch(
           'backups',

@@ -241,7 +241,7 @@ describe('Agenda (Prompt 15)', () => {
       },
     };
     memStorage.setItem(
-      'zinc_locacoes_v1',
+      'locadecora_locacoes_v1',
       JSON.stringify([
         {
           ...DEFAULT_RENTALS[0],

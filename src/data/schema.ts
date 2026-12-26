@@ -1,11 +1,13 @@
+import { MIGRATIONS_AUDIT_TABLE } from '../config/storageKeys';
+
 /**
- * Definição oficial das tabelas iniciais do ZiNC (Prompt 1 — Migração 001).
+ * Definição oficial das tabelas iniciais do LocaDecora Er. Jr (Migração 001).
  * Todas as tabelas de negócio possuem:
  *   id (UUID), numero (opcional), criado_em, atualizado_em, criado_por,
  *   excluido_em (soft delete) e demonstracao (boolean).
  */
 
-export const ZINC_TABLES = [
+export const APP_TABLES = [
   // Configuração, acesso e sistema
   'configuracoes',
   'usuarios',
@@ -65,22 +67,22 @@ export const ZINC_TABLES = [
   'backups',
 ] as const;
 
-export const ZINC_INFRA_TABLES = ['sequencias', 'schema_migrations'] as const;
+export const APP_INFRA_TABLES = ['sequencias', 'schema_migrations'] as const;
 
-export type ZincTableName = (typeof ZINC_TABLES)[number];
-export type ZincInfraTableName = (typeof ZINC_INFRA_TABLES)[number];
-export type AnyZincTableName = ZincTableName | ZincInfraTableName;
+export type AppTableName = (typeof APP_TABLES)[number];
+export type AppInfraTableName = (typeof APP_INFRA_TABLES)[number];
+export type AnyAppTableName = AppTableName | AppInfraTableName;
 
-export const ALL_ZINC_STORES: readonly AnyZincTableName[] = [
-  ...ZINC_TABLES,
-  ...ZINC_INFRA_TABLES,
+export const ALL_APP_STORES: readonly AnyAppTableName[] = [
+  ...APP_TABLES,
+  ...APP_INFRA_TABLES,
 ];
 
 /**
  * Gera SQL DDL inicial parametrizado para o banco SQLite (modo Desktop Electron).
  */
 export function buildInitialSqliteDdl(): string[] {
-  const statements = ZINC_TABLES.map(
+  const statements = APP_TABLES.map(
     (table) => `
 CREATE TABLE IF NOT EXISTS ${table} (
   id TEXT PRIMARY KEY,
@@ -138,7 +140,7 @@ CREATE TABLE IF NOT EXISTS module_snapshots (
 CREATE INDEX IF NOT EXISTS idx_module_snapshots_updated ON module_snapshots(atualizado_em);
 `.trim(),
     `
-CREATE TABLE IF NOT EXISTS zinc_migrations_audit (
+CREATE TABLE IF NOT EXISTS ${MIGRATIONS_AUDIT_TABLE} (
   id TEXT PRIMARY KEY,
   migration_key TEXT NOT NULL,
   status TEXT NOT NULL,
@@ -147,7 +149,7 @@ CREATE TABLE IF NOT EXISTS zinc_migrations_audit (
   summary_json TEXT NOT NULL DEFAULT '{}',
   executed_em TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_zinc_migrations_audit_key ON zinc_migrations_audit(migration_key);
+CREATE INDEX IF NOT EXISTS idx_${MIGRATIONS_AUDIT_TABLE}_key ON ${MIGRATIONS_AUDIT_TABLE}(migration_key);
 `.trim(),
   ];
 }

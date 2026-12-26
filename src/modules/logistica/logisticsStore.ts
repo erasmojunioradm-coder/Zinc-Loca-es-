@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -9,7 +10,7 @@ import { generateId } from '../../shared/utils/codes';
 import type { LocalDate } from '../../shared/utils/dates';
 import type { DailyRoutePlan, FleetVehicle } from './types';
 
-export const LOGISTICS_STORAGE_KEY = 'zinc_logistica_v1';
+export const LOGISTICS_STORAGE_KEY = STORAGE_KEYS.logistica;
 
 export const DEFAULT_VEHICLES: FleetVehicle[] = [
   { id: 'veh-fiorino', nome: 'Utilitário Leve (Fiorino)', placa: 'ABC-1D23', capacidadeKg: 650, maxPecas: 160, ativo: true },

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -17,7 +18,7 @@ import { useFinanceStore } from '../financeiro/financeStore';
 import { computeOrderTotalCents, formatOrderNumber } from './purchaseEngine';
 import type { PurchaseOrder, PurchaseOrderItem, PurchaseOrderStatus } from './types';
 
-export const PURCHASES_STORAGE_KEY = 'zinc_compras_v1';
+export const PURCHASES_STORAGE_KEY = STORAGE_KEYS.compras;
 
 interface PersistedPurchaseState {
   orders: PurchaseOrder[];

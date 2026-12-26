@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   canUseAnyPersistentStorage,
   isPlainObject,
@@ -8,7 +9,7 @@ import {
 } from '../../shared/storage/safeLocalStorage';
 import type { Cents } from '../../shared/utils/money';
 
-export const ASSISTANT_STORAGE_KEY = 'zinc_assistente_v1';
+export const ASSISTANT_STORAGE_KEY = STORAGE_KEYS.assistente;
 
 interface PersistedAssistantState {
   horizonWeeks: 8 | 10 | 12;

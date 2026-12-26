@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ZINC_TABLES } from '../src/data/schema';
+import { APP_TABLES } from '../src/data/schema';
 
 export const ALLOWED_REPO_CHANNELS = [
   'zinc:db:init',
@@ -102,7 +102,7 @@ export const WhatsAppSendPayloadSchema = z.object({
   templateParams: z.array(z.string().max(512)).max(10).optional(),
 });
 
-export const ZincTableSchema = z.enum(ZINC_TABLES);
+export const ZincTableSchema = z.enum(APP_TABLES);
 
 export const RepoCreatePayloadSchema = z.object({
   table: ZincTableSchema,
@@ -152,11 +152,11 @@ export const RepoNextNumberPayloadSchema = z.object({
 });
 
 export const ModuleStorageKeyPayloadSchema = z.object({
-  storageKey: z.string().regex(/^zinc_[a-z0-9_]{2,64}$/, 'Chave de módulo inválida.'),
+  storageKey: z.string().regex(/^locadecora_[a-z0-9_]{2,64}$/, 'Chave de módulo inválida.'),
 });
 
 export const SaveModuleStatePayloadSchema = z.object({
-  storageKey: z.string().regex(/^zinc_[a-z0-9_]{2,64}$/, 'Chave de módulo inválida.'),
+  storageKey: z.string().regex(/^locadecora_[a-z0-9_]{2,64}$/, 'Chave de módulo inválida.'),
   moduleLabel: z.string().min(1).max(120),
   payloadJson: z.string().max(25_000_000),
   recordCount: z.number().int().min(0),

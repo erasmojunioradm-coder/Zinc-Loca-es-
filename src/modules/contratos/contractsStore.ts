@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -29,7 +30,7 @@ import type {
   SignatureMethod,
 } from './types';
 
-const STORAGE_KEY = 'zinc_contratos_v1';
+const STORAGE_KEY = STORAGE_KEYS.contratos;
 
 interface PersistedContractsState {
   templates: ContractDocumentTemplate[];

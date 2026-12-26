@@ -147,7 +147,7 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
 
     const okRes = await useWhatsAppStore
       .getState()
-      .dispatchQueueItem('wa-q1', { now: businessHour, templateName: 'zinc_devolucao_lembrete_v1' });
+      .dispatchQueueItem('wa-q1', { now: businessHour, templateName: 'locadecora_devolucao_lembrete_v1' });
     expect(okRes.ok).toBe(true);
     expect(okRes.status).toBe('enviado_api');
     expect(okRes.externalMessageId).toBe('wamid.HBgNNTUxMTk5OTk5MDAwMBAA');

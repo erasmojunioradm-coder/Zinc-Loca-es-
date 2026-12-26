@@ -139,7 +139,7 @@ export const DEFAULT_ALBUMS: GalleryAlbum[] = [
     tema: 'Luxo',
     clienteNome: '',
     autorizacaoUsoImagem: true,
-    descricao: 'Portfólio oficial de eventos e cenários produzidos pela equipe ZiNC.',
+    descricao: 'Portfólio oficial de eventos e cenários produzidos pela equipe.',
     criadoEm: NOW_ISO,
     demonstracao: true,
   },

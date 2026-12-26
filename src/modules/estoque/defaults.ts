@@ -155,7 +155,7 @@ export const DEFAULT_STOCK_MOVEMENTS: StockMovementRecord[] = [
     quantidade: 40,
     documentoOrigem: 'NF-4821',
     motivo: 'Reforço de estoque para temporada de dezembro',
-    usuario: 'Erasmo Júnior',
+    usuario: 'Responsável Exemplo',
   },
 ];
 

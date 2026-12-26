@@ -387,9 +387,11 @@ export const ContractPrintPreviewModal: React.FC<{
                       <p className="font-serif text-[1.4rem] font-bold text-[#0E1A3B] leading-none">
                         {resolveCompanyDisplayName(company.nomeFantasia)}
                       </p>
-                      <p className="text-[0.68rem] text-[#526082] mt-1">
-                        {company.razaoSocial} · {company.documento}
-                      </p>
+                      {(company.razaoSocial || company.documento) && (
+                        <p className="text-[0.68rem] text-[#526082] mt-1">
+                          {[company.razaoSocial, company.documento].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
                       {printHeader.trim() && (
                         <p className="text-[0.68rem] text-[#163BB8] font-semibold mt-0.5 whitespace-pre-line">
                           {printHeader}

@@ -1,7 +1,8 @@
 import Dexie, { type Table } from 'dexie';
 import { BRAND_CONFIG } from '../config/brand.config';
+import { DEXIE_DB_NAME, MIGRATIONS_AUDIT_TABLE } from '../config/storageKeys';
 import { FACTORY_DEMO_RELATIONAL_IDS } from './relationalExtractor';
-import { ZINC_TABLES, type ZincTableName } from './schema';
+import { APP_TABLES, type AppTableName } from './schema';
 import {
   CreateInputSchema,
   type BaseRecord,
@@ -35,26 +36,26 @@ class ZincDexieDB extends Dexie {
   sequencias!: Table<SequenceRow, string>;
   schema_migrations!: Table<MigrationRow, string>;
   module_snapshots!: Table<ModuleSnapshotRecord, string>;
-  zinc_migrations_audit!: Table<MigrationAuditRecord, string>;
+  locadecora_migrations_audit!: Table<MigrationAuditRecord, string>;
 
   constructor() {
-    super('zinc_decor_festas_db');
+    super(DEXIE_DB_NAME);
 
     const schemaMap: Record<string, string> = {
       sequencias: 'id, prefixo, ano',
       schema_migrations: 'id, &version',
       module_snapshots: 'storageKey, atualizado_em',
-      zinc_migrations_audit: 'id, migration_key, executed_em',
+      [MIGRATIONS_AUDIT_TABLE]: 'id, migration_key, executed_em',
     };
 
-    for (const name of ZINC_TABLES) {
+    for (const name of APP_TABLES) {
       schemaMap[name] = 'id, numero, criado_em, atualizado_em, excluido_em, demonstracao';
     }
 
     this.version(getLatestMigrationVersion()).stores(schemaMap);
   }
 
-  getBusinessTable(name: ZincTableName): Table<BaseRecord, string> {
+  getBusinessTable(name: AppTableName): Table<BaseRecord, string> {
     return this.table<BaseRecord, string>(name);
   }
 }
@@ -138,8 +139,8 @@ export class DexieRepository implements ZincRepository {
     return rows.reduce((max, r) => (r.version > max ? r.version : max), 0);
   }
 
-  getTableNames(): readonly ZincTableName[] {
-    return ZINC_TABLES;
+  getTableNames(): readonly AppTableName[] {
+    return APP_TABLES;
   }
 
   async nextFriendlyNumber(prefix: string, year = new Date().getFullYear()): Promise<string> {
@@ -165,7 +166,7 @@ export class DexieRepository implements ZincRepository {
 
   private async writeAudit(
     acao: 'create' | 'update' | 'delete',
-    tabela: ZincTableName,
+    tabela: AppTableName,
     registroId: string,
     actor: string,
     detalhe: Record<string, unknown>
@@ -184,7 +185,7 @@ export class DexieRepository implements ZincRepository {
     });
   }
 
-  async create(table: ZincTableName, input: CreateInput): Promise<BaseRecord> {
+  async create(table: AppTableName, input: CreateInput): Promise<BaseRecord> {
     await this.init();
     const parsed = CreateInputSchema.parse(input);
     const now = new Date().toISOString();
@@ -219,7 +220,7 @@ export class DexieRepository implements ZincRepository {
   }
 
   async getById(
-    table: ZincTableName,
+    table: AppTableName,
     id: string,
     includeDeleted = false
   ): Promise<BaseRecord | null> {
@@ -230,7 +231,7 @@ export class DexieRepository implements ZincRepository {
     return found;
   }
 
-  async list(table: ZincTableName, options?: ListOptions): Promise<BaseRecord[]> {
+  async list(table: AppTableName, options?: ListOptions): Promise<BaseRecord[]> {
     await this.init();
     let rows = await this.db.getBusinessTable(table).toArray();
     if (!options?.includeDeleted) {
@@ -246,7 +247,7 @@ export class DexieRepository implements ZincRepository {
   }
 
   async update(
-    table: ZincTableName,
+    table: AppTableName,
     id: string,
     dadosPatch: Record<string, unknown>,
     actor = 'sistema'
@@ -275,7 +276,7 @@ export class DexieRepository implements ZincRepository {
     return updated;
   }
 
-  async softDelete(table: ZincTableName, id: string, actor = 'sistema'): Promise<boolean> {
+  async softDelete(table: AppTableName, id: string, actor = 'sistema'): Promise<boolean> {
     await this.init();
     const bizTable = this.db.getBusinessTable(table);
     const auditTable = this.db.getBusinessTable('auditoria');
@@ -296,7 +297,7 @@ export class DexieRepository implements ZincRepository {
     return ok;
   }
 
-  async hardDeleteForTest(table: ZincTableName, id: string): Promise<boolean> {
+  async hardDeleteForTest(table: AppTableName, id: string): Promise<boolean> {
     await this.init();
     await this.db.getBusinessTable(table).delete(id);
     return true;
@@ -305,7 +306,7 @@ export class DexieRepository implements ZincRepository {
   async clearDemoRecords(): Promise<number> {
     await this.init();
     let removed = 0;
-    for (const table of ZINC_TABLES) {
+    for (const table of APP_TABLES) {
       const bizTable = this.db.getBusinessTable(table);
       const legacyDemoSet = new Set(FACTORY_DEMO_RELATIONAL_IDS[table] ?? []);
       const demoRows = (await bizTable.toArray()).filter(
@@ -347,7 +348,7 @@ export class DexieRepository implements ZincRepository {
         mode: this.mode,
         engineLabel: this.engineLabel,
         schemaVersion,
-        tableCount: ZINC_TABLES.length,
+        tableCount: APP_TABLES.length,
         recordId: created.id,
         friendlyNumber: created.numero ?? 'N/A',
         elapsedMs: Math.round(performance.now() - start),
@@ -359,7 +360,7 @@ export class DexieRepository implements ZincRepository {
         mode: this.mode,
         engineLabel: this.engineLabel,
         schemaVersion: 0,
-        tableCount: ZINC_TABLES.length,
+        tableCount: APP_TABLES.length,
         recordId: '',
         friendlyNumber: '',
         elapsedMs: Math.round(performance.now() - start),
@@ -435,7 +436,7 @@ export class DexieRepository implements ZincRepository {
 
   async recordMigrationAudit(entry: Omit<MigrationAuditRecord, 'id' | 'executed_em'>): Promise<void> {
     await this.init();
-    await this.db.zinc_migrations_audit.put({
+    await this.db.locadecora_migrations_audit.put({
       ...entry,
       id: generateId(),
       executed_em: new Date().toISOString(),

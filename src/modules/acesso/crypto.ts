@@ -1,13 +1,13 @@
 /**
- * Utilitários criptográficos de senha e PIN (Prompt 4 + Tarefa 22).
+ * Utilitários criptográficos de senha e PIN.
  *
  * - Hash principal: PBKDF2-HMAC-SHA256 (RFC 2898) com sal criptográfico aleatório de 16 bytes
  *   e comparação em tempo constante.
- * - Formato de senha/chave: "zinc-pbkdf2$sha256$<iterations>$<saltHex>$<digestHex>"
- * - Formato de PIN PDV:     "zinc-pin-pbkdf2$sha256$<iterations>$<saltHex>$<digestHex>"
- * - Compatibilidade legada: aceita "zinc-h1$<salt>$<hex>" e PIN legível de 4 dígitos
- *   APENAS na verificação para migração imediata ao formato PBKDF2.
+ * - Formato de senha/chave: "locadecora-pbkdf2$sha256$<iterations>$<saltHex>$<digestHex>"
+ * - Formato de PIN PDV:     "locadecora-pin-pbkdf2$sha256$<iterations>$<saltHex>$<digestHex>"
  */
+
+import { PASSWORD_PBKDF2_PREFIX, PIN_PBKDF2_PREFIX as STORAGE_PIN_PBKDF2_PREFIX } from '../../config/storageKeys';
 
 export interface PasswordStrength {
   score: 0 | 1 | 2 | 3 | 4;
@@ -15,9 +15,8 @@ export interface PasswordStrength {
   color: string;
 }
 
-export const PBKDF2_PREFIX = 'zinc-pbkdf2';
-export const PIN_PBKDF2_PREFIX = 'zinc-pin-pbkdf2';
-export const LEGACY_H1_PREFIX = 'zinc-h1';
+export const PBKDF2_PREFIX = PASSWORD_PBKDF2_PREFIX;
+export const PIN_PBKDF2_PREFIX = STORAGE_PIN_PBKDF2_PREFIX;
 export const PBKDF2_ITERATIONS = 100_000;
 const SALT_BYTES = 16;
 const DERIVED_KEY_BYTES = 32;
@@ -288,25 +287,6 @@ export function derivePbkdf2Sha256(
   return derived.slice(0, dkLen);
 }
 
-/**
- * Verificação legada "zinc-h1" mantida EXCLUSIVAMENTE para validar e migrar senhas antigas.
- * Nunca deve ser usada para gerar novos hashes.
- */
-function computeLegacyH1(password: string, salt: string): string {
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  const seed = `${salt}::${password}::zinc-decor-festas`;
-  for (let round = 0; round < 64; round++) {
-    for (let i = 0; i < seed.length; i++) {
-      const c = seed.charCodeAt(i);
-      h1 = Math.imul(h1 ^ (c + round), 0x01000193);
-      h2 = Math.imul(h2 ^ (c + i + round * 3), 0x85ebca6b);
-    }
-  }
-  const digest = `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
-  return `${LEGACY_H1_PREFIX}$${salt}$${digest}`;
-}
-
 export function evaluatePasswordStrength(password: string): PasswordStrength {
   let score = 0;
   if (password.length >= 6) score += 1;
@@ -360,17 +340,13 @@ function verifyPbkdf2Hash(secret: string, storedHash: string, expectedPrefix: st
   return constantTimeEqualBytes(derivedBytes, expectedBytes);
 }
 
-export function isLegacyPasswordHash(storedHash: string): boolean {
-  return typeof storedHash === 'string' && storedHash.startsWith(`${LEGACY_H1_PREFIX}$`);
-}
-
 export function isCurrentPasswordHash(storedHash: string): boolean {
   return typeof storedHash === 'string' && storedHash.startsWith(`${PBKDF2_PREFIX}$`);
 }
 
 /**
  * Gera hash seguro PBKDF2-HMAC-SHA256 com sal criptográfico aleatório.
- * Formato: "zinc-pbkdf2$sha256$100000$<saltHex>$<digestHex>"
+ * Formato: "locadecora-pbkdf2$sha256$100000$<saltHex>$<digestHex>"
  */
 export function hashPasswordWithSalt(password: string, existingSaltHex?: string): string {
   return hashSecretWithPbkdf2(password, PBKDF2_PREFIX, existingSaltHex);
@@ -382,9 +358,8 @@ export interface SecretVerificationResult {
 }
 
 /**
- * Verifica uma senha/chave de recuperação contra o hash armazenado.
- * Se o hash ainda estiver no formato legado `zinc-h1$`, retorna `upgradedHash` com o novo
- * formato PBKDF2-HMAC-SHA256 para conversão imediata no banco local.
+ * Verifica uma senha/chave de recuperação contra o hash PBKDF2-HMAC-SHA256 armazenado.
+ * Se o custo de iterações for inferior ao atual, retorna `upgradedHash` para atualização.
  */
 export function verifyPasswordWithUpgrade(
   password: string,
@@ -404,23 +379,6 @@ export function verifyPasswordWithUpgrade(
       return { valid: true, upgradedHash: hashPasswordWithSalt(password) };
     }
     return { valid: true };
-  }
-
-  if (storedHash.startsWith(`${LEGACY_H1_PREFIX}$`)) {
-    const parts = storedHash.split('$');
-    if (parts.length !== 3 || !parts[1] || !parts[2]) {
-      return { valid: false };
-    }
-    const candidate = computeLegacyH1(password, parts[1]);
-    const valid = constantTimeEqualBytes(
-      textEncoder.encode(candidate),
-      textEncoder.encode(storedHash)
-    );
-    if (!valid) return { valid: false };
-    return {
-      valid: true,
-      upgradedHash: hashPasswordWithSalt(password),
-    };
   }
 
   return { valid: false };

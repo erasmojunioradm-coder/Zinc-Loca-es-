@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ZincTableName } from './schema';
+import type { AppTableName } from './schema';
 
 export type RuntimeMode = 'preview' | 'desktop';
 
@@ -64,7 +64,7 @@ export interface RelationalSyncRow {
 }
 
 export interface RelationalSyncBatch {
-  table: ZincTableName;
+  table: AppTableName;
   rows: RelationalSyncRow[];
 }
 
@@ -106,19 +106,19 @@ export interface ZincRepository {
 
   init(): Promise<void>;
   getSchemaVersion(): Promise<number>;
-  getTableNames(): readonly ZincTableName[];
+  getTableNames(): readonly AppTableName[];
 
-  create(table: ZincTableName, input: CreateInput): Promise<BaseRecord>;
-  getById(table: ZincTableName, id: string, includeDeleted?: boolean): Promise<BaseRecord | null>;
-  list(table: ZincTableName, options?: ListOptions): Promise<BaseRecord[]>;
+  create(table: AppTableName, input: CreateInput): Promise<BaseRecord>;
+  getById(table: AppTableName, id: string, includeDeleted?: boolean): Promise<BaseRecord | null>;
+  list(table: AppTableName, options?: ListOptions): Promise<BaseRecord[]>;
   update(
-    table: ZincTableName,
+    table: AppTableName,
     id: string,
     dadosPatch: Record<string, unknown>,
     actor?: string
   ): Promise<BaseRecord | null>;
-  softDelete(table: ZincTableName, id: string, actor?: string): Promise<boolean>;
-  hardDeleteForTest(table: ZincTableName, id: string): Promise<boolean>;
+  softDelete(table: AppTableName, id: string, actor?: string): Promise<boolean>;
+  hardDeleteForTest(table: AppTableName, id: string): Promise<boolean>;
   nextFriendlyNumber(prefix: string, year?: number): Promise<string>;
   runSelfTest(): Promise<SelfTestResult>;
   clearDemoRecords(): Promise<number>;

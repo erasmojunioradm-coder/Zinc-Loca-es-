@@ -1,3 +1,5 @@
+import { RECOVERY_KEY_PREFIX } from '../../config/storageKeys';
+
 /**
  * Utilitários de bloqueio por inatividade e chave mestra de recuperação offline.
  */
@@ -69,7 +71,7 @@ function randomInt(maxExclusive: number): number {
 }
 
 /**
- * Gera chave de recuperação de alta entropia (ex.: ZINC-ABCD-2345-EFGH-6789).
+ * Gera chave de recuperação de alta entropia (ex.: LD-ABCD-2345-EFGH-6789).
  * Nunca é persistida em texto puro — apenas seu hash salgado é salvo.
  */
 export function generateRecoveryKey(): string {
@@ -81,7 +83,7 @@ export function generateRecoveryKey(): string {
     }
     groups.push(chunk);
   }
-  return `ZINC-${groups.join('-')}`;
+  return `${RECOVERY_KEY_PREFIX}-${groups.join('-')}`;
 }
 
 export function normalizeRecoveryKey(input: string): string {

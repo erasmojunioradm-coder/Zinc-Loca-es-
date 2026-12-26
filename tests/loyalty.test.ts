@@ -182,7 +182,7 @@ describe('Módulo Pós-Evento, NPS & Fidelização (Prompt 30)', () => {
     ).toContain('RETORNO50');
   });
 
-  it('persiste pesquisas, respostas, ajustes e cupons em zinc_fidelizacao_v1', () => {
+  it('persiste pesquisas, respostas, ajustes e cupons em locadecora_fidelizacao_v1', () => {
     const storeMap = new Map<string, string>();
     const prevStorage = globalThis.localStorage;
     Object.defineProperty(globalThis, 'localStorage', {

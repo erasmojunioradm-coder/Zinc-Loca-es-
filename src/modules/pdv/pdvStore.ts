@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -37,7 +38,7 @@ import type {
   SuspendedSale,
 } from './types';
 
-const STORAGE_KEY = 'zinc_pdv_v1';
+const STORAGE_KEY = STORAGE_KEYS.pdv;
 
 interface PersistedPdvState {
   register: CashRegisterSession | null;

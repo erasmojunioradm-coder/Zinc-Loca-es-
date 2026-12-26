@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -47,7 +48,7 @@ import type {
   Supplier,
 } from './types';
 
-const STORAGE_KEY = 'zinc_financeiro_v1';
+const STORAGE_KEY = STORAGE_KEYS.financeiro;
 
 interface LinkedMeta {
   contaId?: string;

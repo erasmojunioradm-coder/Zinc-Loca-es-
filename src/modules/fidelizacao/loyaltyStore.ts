@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -16,7 +17,7 @@ import type {
   NpsSurveyEntry,
 } from './types';
 
-export const LOYALTY_STORAGE_KEY = 'zinc_fidelizacao_v1';
+export const LOYALTY_STORAGE_KEY = STORAGE_KEYS.fidelizacao;
 
 interface PersistedLoyaltyState {
   rules: LoyaltyRules;

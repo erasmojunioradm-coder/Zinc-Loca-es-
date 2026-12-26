@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -9,7 +10,7 @@ import type { GalleryAlbum, GalleryPhoto, ThemeKit } from './types';
 import { DEFAULT_ALBUMS, DEFAULT_GALLERY_PHOTOS, DEFAULT_KITS } from './defaults';
 import { generateId, generateInternalCode } from '../../shared/utils/codes';
 
-const STORAGE_KEY = 'zinc_kits_galeria_v1';
+const STORAGE_KEY = STORAGE_KEYS.kitsGaleria;
 
 interface PersistedState {
   kits: ThemeKit[];

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -10,7 +11,7 @@ import { todayLocal } from '../../shared/utils/dates';
 import { DEFAULT_PRICING_CONFIG } from './pricingEngine';
 import type { PricingDefaults, PricingInput, SavedPricingScenario } from './types';
 
-export const PRICING_STORAGE_KEY = 'zinc_precificacao_v1';
+export const PRICING_STORAGE_KEY = STORAGE_KEYS.precificacao;
 
 interface PersistedPricingState {
   defaults: PricingDefaults;

@@ -233,14 +233,14 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
 ];
 
 export const DEFAULT_COMPANY_INFO: CompanyInfo = {
-  nomeFantasia: 'ZiNC Decor & Festas',
-  razaoSocial: 'ZiNC Locações de Artigos para Eventos LTDA',
-  documento: '00.000.000/0001-00',
-  telefone: '(11) 99999-0000',
-  email: 'contato@zincdecorfestas.com.br',
-  endereco: 'Rua das Flores, 120 — Centro',
-  cidade: 'São Paulo',
-  instagram: '@zincdecorfestas',
+  nomeFantasia: '',
+  razaoSocial: '',
+  documento: '',
+  telefone: '',
+  email: '',
+  endereco: '',
+  cidade: '',
+  instagram: '',
   chavePix: '',
   chavesPix: [],
 };

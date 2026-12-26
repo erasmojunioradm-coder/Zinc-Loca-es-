@@ -2,6 +2,7 @@ import type { RentalRules } from '../acesso/types';
 import type { CatalogItem } from '../catalogo/types';
 import type { MaintenanceOrder, ThirdPartyRentalStock } from '../estoque/types';
 import type { ThemeKit } from '../kits_galeria/types';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import { isPlainObject, safeReadJson } from '../../shared/storage/safeLocalStorage';
 import { addDaysLocal, diffDaysLocal, todayLocal, type LocalDate } from '../../shared/utils/dates';
 import type { OptionHold } from './advanced/types';
@@ -16,7 +17,7 @@ export function registerOptionHoldsGetter(getter: () => OptionHold[]): void {
 export function getRegisteredOptionHolds(): OptionHold[] {
   if (optionHoldsGetter) return optionHoldsGetter();
   const res = safeReadJson(
-    'zinc_locacao_avancada_v1',
+    STORAGE_KEYS.locacaoAvancada,
     (val): val is { optionHolds?: OptionHold[] } =>
       isPlainObject(val) && Array.isArray(val.optionHolds)
   );

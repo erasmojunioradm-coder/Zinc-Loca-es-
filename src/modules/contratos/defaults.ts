@@ -208,7 +208,7 @@ export const DEFAULT_CONTRACT_TEMPLATES: ContractDocumentTemplate[] = [
     id: 'ctpl-entrega',
     kind: 'entrega_montagem',
     nome: 'Entrega e montagem',
-    descricao: 'Ideal para casamentos, eventos corporativos e festas com equipe ZiNC.',
+    descricao: 'Ideal para casamentos, eventos corporativos e festas com equipe de entrega e montagem.',
     versao: 'v1.0',
     atualizadoEm: '2026-12-19',
     cabecalhoIntro:

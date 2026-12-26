@@ -1,4 +1,5 @@
-import { ZINC_SCHEMA_VERSION } from '../../version';
+import { APP_SCHEMA_VERSION } from '../../version';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import { sha256HexFast, ZINC_MIGRATABLE_KEYS } from '../../data/relationalExtractor';
 import { getRepository } from '../../data/repository';
 import {
@@ -32,9 +33,9 @@ import { usePdvStore } from '../pdv/pdvStore';
 import { useSalonStore } from '../salao2d/salonStore';
 import { useWhatsAppStore } from '../whatsapp/whatsappStore';
 
-export const TRAINING_MODE_ACTIVE_KEY = 'zinc_training_active_v1';
-export const TRAINING_MODE_SNAPSHOT_KEY = 'zinc_training_real_snapshot_v1';
-export const TRAINING_CHECKLIST_PROGRESS_KEY = 'zinc_training_checklist_v1';
+export const TRAINING_MODE_ACTIVE_KEY = STORAGE_KEYS.trainingActive;
+export const TRAINING_MODE_SNAPSHOT_KEY = STORAGE_KEYS.trainingRealSnapshot;
+export const TRAINING_CHECKLIST_PROGRESS_KEY = STORAGE_KEYS.trainingChecklist;
 
 export const TRAINING_PROTECT_ERROR_MESSAGE =
   'Não foi possível proteger seus dados; o treinamento não foi iniciado';
@@ -43,10 +44,10 @@ const FILE_BACKUP_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Chaves operacionais isoladas no Modo Treinamento.
- * Preserva integralmente `zinc_acesso_v1` (contas/permissões reais) e `zinc_backup_v1` (backups reais).
+ * Preserva integralmente `locadecora_acesso_v1` (contas/permissões reais) e `locadecora_backup_v1` (backups reais).
  */
 export const TRAINING_SANDBOX_KEYS: readonly string[] = ZINC_MIGRATABLE_KEYS.filter(
-  (k) => k !== 'zinc_acesso_v1' && k !== 'zinc_backup_v1'
+  (k) => k !== STORAGE_KEYS.acesso && k !== STORAGE_KEYS.backup
 );
 
 interface TrainingSnapshotEnvelope {
@@ -123,7 +124,7 @@ async function persistAndVerifyControlValue(key: string, value: string): Promise
         payloadJson: value,
         recordCount: 1,
         checksumSha256: await sha256HexFast(value),
-        schemaVersion: ZINC_SCHEMA_VERSION,
+        schemaVersion: APP_SCHEMA_VERSION,
         migratedFrom: repo.mode === 'desktop' ? 'sqlite' : 'dexie',
       });
       const readBack = await repo.getModuleState(key);
@@ -251,7 +252,7 @@ export async function inspectTrainingStateOnStartup(): Promise<TrainingStartupIn
 /**
  * Ativa o Modo Treinamento Isolado com blindagem contra perda de dados:
  * 1) Exige um backup em arquivo (.zip) válido e bem-sucedido antes de iniciar.
- * 2) Grava a cópia dos dados reais (`zinc_training_real_snapshot_v1`) no mesmo banco dos dados reais
+ * 2) Grava a cópia dos dados reais (`locadecora_training_real_snapshot_v1`) no mesmo banco dos dados reais
  *    e lê de volta para confirmar integridade antes de alterar qualquer dado.
  * 3) Só depois de confirmar a cópia é que carrega os dados de demonstração.
  */
@@ -474,7 +475,7 @@ export function saveTrainingChecklistProgress(progress: Record<string, boolean>)
           payloadJson: serialized,
           recordCount: Object.keys(progress).length,
           checksumSha256,
-          schemaVersion: ZINC_SCHEMA_VERSION,
+          schemaVersion: APP_SCHEMA_VERSION,
           migratedFrom: getRepository().mode === 'desktop' ? 'sqlite' : 'dexie',
         })
       )

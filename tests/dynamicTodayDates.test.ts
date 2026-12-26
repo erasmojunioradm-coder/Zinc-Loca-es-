@@ -232,7 +232,7 @@ describe('Datas dinâmicas em horário local (Tarefa 6)', () => {
     const convertRes = useQuotesStore.getState().convertQuoteToRental(duplicatedQuote!.id, 'Erasmo');
     expect(convertRes.ok).toBe(true);
 
-    const persistedQuotes = JSON.parse(localStorage.getItem('zinc_orcamentos_v1') || '[]');
+    const persistedQuotes = JSON.parse(localStorage.getItem('locadecora_orcamentos_v1') || '[]');
     const savedOldQuote = persistedQuotes.find((q: { id: string }) => q.id === 'orc-antigo');
     const savedNewQuote = persistedQuotes.find((q: { id: string }) => q.id === createdQuote.id);
     const savedConvertedQuote = persistedQuotes.find((q: { id: string }) => q.id === duplicatedQuote!.id);
@@ -248,7 +248,7 @@ describe('Datas dinâmicas em horário local (Tarefa 6)', () => {
       contracts: [],
     });
     useContractsStore.getState().saveTemplateVersion(DEFAULT_CONTRACT_TEMPLATES[0].id);
-    const persistedContracts = JSON.parse(localStorage.getItem('zinc_contratos_v1') || '{}');
+    const persistedContracts = JSON.parse(localStorage.getItem('locadecora_contratos_v1') || '{}');
     expect(persistedContracts.templates[0].atualizadoEm).toBe('2027-01-05');
     expect(persistedContracts.templates[1].atualizadoEm).toBe('2026-12-19');
 
@@ -268,7 +268,7 @@ describe('Datas dinâmicas em horário local (Tarefa 6)', () => {
       quantidade: 20,
       dataDesejada: '2027-01-20',
     });
-    const persistedAdv = JSON.parse(localStorage.getItem('zinc_locacao_avancada_v1') || '{}');
+    const persistedAdv = JSON.parse(localStorage.getItem('locadecora_locacao_avancada_v1') || '{}');
     expect(persistedAdv.waitlist[0].criadoEm).toBe('2027-01-05');
 
     // PDV recebimento de saldo de locação: grava pagamento com data 2027-01-05 mantendo pagamentos anteriores
@@ -306,7 +306,7 @@ describe('Datas dinâmicas em horário local (Tarefa 6)', () => {
 
     const pdvRes = usePdvStore.getState().receiveRentalBalance('loc-pdv-2027', 'dinheiro', 'Operador');
     expect(pdvRes.ok).toBe(true);
-    const persistedRentals = JSON.parse(localStorage.getItem('zinc_locacoes_v1') || '[]');
+    const persistedRentals = JSON.parse(localStorage.getItem('locadecora_locacoes_v1') || '[]');
     const updatedRental = persistedRentals.find((r: { id: string }) => r.id === 'loc-pdv-2027');
     expect(updatedRental.pagamentos[0].data).toBe('2026-12-10');
     expect(updatedRental.pagamentos[1].data).toBe('2027-01-05');

@@ -8,6 +8,7 @@ import {
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal } from '../../shared/utils/dates';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import { formatBRL } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -35,7 +36,7 @@ import {
   officialWhatsAppProvider,
 } from './whatsappProvider';
 
-const STORAGE_KEY = 'zinc_whatsapp_v1';
+const STORAGE_KEY = STORAGE_KEYS.whatsapp;
 
 interface PersistedWaState {
   providerMode: WhatsAppProviderMode;
@@ -137,7 +138,7 @@ export const DEFAULT_FUNNEL: FunnelCard[] = [
     convidados: 120,
     valorEstimadoCents: 380000,
     origem: 'Indicação',
-    responsavel: 'Erasmo',
+    responsavel: 'Responsável Exemplo',
     stage: 'atendimento',
   },
   {
@@ -171,28 +172,28 @@ export const DEFAULT_WA_TEMPLATES: WhatsAppTemplate[] = [
     id: 'wt-1',
     categoria: 'Orçamento',
     titulo: 'Envio de orçamento',
-    templateName: 'zinc_orcamento_v1',
+    templateName: 'locadecora_orcamento_v1',
     conteudo: 'Olá, {{cliente}}! Segue sua proposta para {{data_evento}}. Valor único: *{{valor}}*. Para aprovar, responda esta mensagem!',
   },
   {
     id: 'wt-2',
     categoria: 'Sinal',
     titulo: 'Pedido de sinal Pix',
-    templateName: 'zinc_sinal_pix_v1',
+    templateName: 'locadecora_sinal_pix_v1',
     conteudo: 'Olá, {{cliente}}! Para garantir suas peças para {{data_evento}}, segue o Pix copia e cola do sinal: {{pix_copia_e_cola}}',
   },
   {
     id: 'wt-3',
     categoria: 'Cobrança (3 tons)',
     titulo: 'Atraso — Lembrete amigável',
-    templateName: 'zinc_devolucao_lembrete_v1',
+    templateName: 'locadecora_devolucao_lembrete_v1',
     conteudo: 'Olá, {{cliente}}! Passando para lembrar da devolução prevista em {{data_devolucao}}. Tudo certo para combinarmos o retorno?',
   },
   {
     id: 'wt-4',
     categoria: 'Pós-evento',
     titulo: 'Agradecimento + pesquisa',
-    templateName: 'zinc_pos_evento_nps_v1',
+    templateName: 'locadecora_pos_evento_nps_v1',
     conteudo: 'Obrigado por escolher a {{empresa}}, {{cliente}}! Como foi seu evento em {{data_evento}}? De 0 a 10, quanto nos indicaria?',
   },
 ];

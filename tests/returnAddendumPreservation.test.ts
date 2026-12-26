@@ -26,7 +26,7 @@ function createMemoryStorage() {
 }
 
 function readPersistedRental(map: Map<string, string>, rentalId: string) {
-  const list = JSON.parse(map.get('zinc_locacoes_v1') || '[]') as Array<{
+  const list = JSON.parse(map.get('locadecora_locacoes_v1') || '[]') as Array<{
     id: string;
     totalCents: number;
     saldoCents: number;

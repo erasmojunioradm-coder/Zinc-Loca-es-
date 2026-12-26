@@ -293,16 +293,16 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
     expect(useBackupStore.getState().backups.length).toBeGreaterThan(backupsBefore);
 
     // Confere diretamente o que foi GRAVADO no localStorage
-    const savedQuotes = JSON.parse(memory.map.get('zinc_orcamentos_v1') || '[]');
+    const savedQuotes = JSON.parse(memory.map.get('locadecora_orcamentos_v1') || '[]');
     expect(savedQuotes.some((q: { id: string }) => q.id === realQuote.id)).toBe(true);
     expect(savedQuotes.some((q: { id: string }) => q.id === 'orc-1')).toBe(false);
     expect(savedQuotes.some((q: { id: string }) => q.id === 'orc-2')).toBe(false);
 
-    const savedPdv = JSON.parse(memory.map.get('zinc_pdv_v1') || '{}');
+    const savedPdv = JSON.parse(memory.map.get('locadecora_pdv_v1') || '{}');
     expect(savedPdv.register).not.toBeNull();
     expect(savedPdv.sales.some((s: { id: string }) => s.id === realSaleId)).toBe(true);
 
-    const savedFin = JSON.parse(memory.map.get('zinc_financeiro_v1') || '{}');
+    const savedFin = JSON.parse(memory.map.get('locadecora_financeiro_v1') || '{}');
     expect(savedFin.payables.some((p: { id: string }) => p.id === realPayable.id)).toBe(true);
     expect(savedFin.payables.some((p: { id: string }) => p.id === 'pag-001')).toBe(false);
     expect(
@@ -323,19 +323,19 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
     expect(savedPurchases.orders.some((o: { id: string }) => o.id === realPurchaseOrderId)).toBe(true);
     expect(savedPurchases.nextSeq).toBe(realPurchaseSeq);
 
-    const savedAgenda = JSON.parse(memory.map.get('zinc_agenda_v1') || '{}');
+    const savedAgenda = JSON.parse(memory.map.get('locadecora_agenda_v1') || '{}');
     expect(
       savedAgenda.customEntries.some((e: { id: string }) => e.id === realAgendaEntry.id)
     ).toBe(true);
     expect(savedAgenda.customEntries.some((e: { id: string }) => e.id === 'ag-c1')).toBe(false);
 
-    const savedWa = JSON.parse(memory.map.get('zinc_whatsapp_v1') || '{}');
+    const savedWa = JSON.parse(memory.map.get('locadecora_whatsapp_v1') || '{}');
     expect(savedWa.queue.some((q: { id: string }) => q.id === realWaQueue.id)).toBe(true);
     expect(savedWa.queue.some((q: { id: string }) => q.id === 'wa-q1')).toBe(false);
     expect(savedWa.notes.some((n: { resumo: string }) => n.resumo === 'Anotação real')).toBe(true);
     expect(savedWa.notes.some((n: { id: string }) => n.id === 'nt-1')).toBe(false);
 
-    const savedStock = JSON.parse(memory.map.get('zinc_estoque_v1') || '{}');
+    const savedStock = JSON.parse(memory.map.get('locadecora_estoque_v1') || '{}');
     expect(savedStock.movements.some((m: { id: string }) => m.id === realMovement.id)).toBe(true);
     expect(savedStock.movements.some((m: { id: string }) => m.id === 'smv-1')).toBe(false);
 
@@ -348,10 +348,10 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
     const savedChecklists = JSON.parse(memory.map.get(CHECKLISTS_STORAGE_KEY) || '{}');
     expect(savedChecklists.progressByRentalId[realRental.id]?.observacoes).toBe('Checklist real');
 
-    const savedOp = JSON.parse(memory.map.get('zinc_operacao_v1') || '{}');
+    const savedOp = JSON.parse(memory.map.get('locadecora_operacao_v1') || '{}');
     expect(savedOp.cardsByRentalId[realRental.id]).toBeTruthy();
 
-    const savedAdv = JSON.parse(memory.map.get('zinc_locacao_avancada_v1') || '{}');
+    const savedAdv = JSON.parse(memory.map.get('locadecora_locacao_avancada_v1') || '{}');
     expect(savedAdv.addendums.some((a: { id: string }) => a.id === 'adt-real-1')).toBe(true);
     expect(savedAdv.addendums.some((a: { id: string }) => a.id === 'adt-1')).toBe(false);
   });
@@ -384,7 +384,7 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
 
     await expect(purgeAllDemoData()).rejects.toThrow(/backup/i);
 
-    const savedQuotes = JSON.parse(memory.map.get('zinc_orcamentos_v1') || '[]');
+    const savedQuotes = JSON.parse(memory.map.get('locadecora_orcamentos_v1') || '[]');
     expect(savedQuotes.some((q: { id: string }) => q.id === quote.id)).toBe(true);
   });
 });

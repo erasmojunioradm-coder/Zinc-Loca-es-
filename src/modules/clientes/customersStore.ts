@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isArrayValue,
   registerStoreRehydrator,
@@ -10,7 +11,7 @@ import { DEFAULT_CUSTOMERS } from './defaults';
 import { mergeCustomerRecords } from './customerUtils';
 import type { Customer } from './types';
 
-const STORAGE_KEY = 'zinc_clientes_v1';
+const STORAGE_KEY = STORAGE_KEYS.clientes;
 
 function canUseStorage(): boolean {
   return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';

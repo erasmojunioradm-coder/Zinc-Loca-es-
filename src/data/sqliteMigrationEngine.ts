@@ -1,4 +1,5 @@
-import { ZINC_SCHEMA_VERSION } from '../version';
+import { APP_SCHEMA_VERSION } from '../version';
+import { STORAGE_KEYS } from '../config/storageKeys';
 import {
   activateDatabaseRuntime,
   canUseLocalStorage,
@@ -14,7 +15,7 @@ import {
 } from './relationalExtractor';
 import type { ModuleSnapshotRecord, ZincRepository } from './types';
 
-export const SQLITE_MIGRATION_RECEIPT_KEY = 'zinc_sqlite_migration_v1';
+export const SQLITE_MIGRATION_RECEIPT_KEY = STORAGE_KEYS.sqliteMigration;
 
 export interface PerKeyParityMetric {
   count: number;
@@ -123,12 +124,12 @@ export async function computeModuleParityMetrics(
     totalRecords += count;
 
     switch (key) {
-      case 'zinc_clientes_v1': {
+      case STORAGE_KEYS.clientes: {
         const list = asArr(parsed);
         clientesCount = list.length;
         break;
       }
-      case 'zinc_catalogo_v1': {
+      case STORAGE_KEYS.catalogo: {
         const items = asArr(asObj(parsed).items);
         produtosCount = items.length;
         for (const it of items) {
@@ -136,7 +137,7 @@ export async function computeModuleParityMetrics(
         }
         break;
       }
-      case 'zinc_locacoes_v1': {
+      case STORAGE_KEYS.locacoes: {
         const rentals = asArr(parsed);
         locacoesCount = rentals.length;
         for (const r of rentals) {
@@ -145,12 +146,12 @@ export async function computeModuleParityMetrics(
         }
         break;
       }
-      case 'zinc_contratos_v1': {
+      case STORAGE_KEYS.contratos: {
         const contracts = asArr(asObj(parsed).contracts);
         contratosCount = contracts.length;
         break;
       }
-      case 'zinc_orcamentos_v1': {
+      case STORAGE_KEYS.orcamentos: {
         const quotes = asArr(parsed);
         orcamentosCount = quotes.length;
         for (const q of quotes) {
@@ -158,7 +159,7 @@ export async function computeModuleParityMetrics(
         }
         break;
       }
-      case 'zinc_pdv_v1': {
+      case STORAGE_KEYS.pdv: {
         const sales = asArr(asObj(parsed).sales);
         pdvSalesCount = sales.length;
         for (const s of sales) {
@@ -166,7 +167,7 @@ export async function computeModuleParityMetrics(
         }
         break;
       }
-      case 'zinc_financeiro_v1': {
+      case STORAGE_KEYS.financeiro: {
         const fin = asObj(parsed);
         const payables = asArr(fin.payables);
         const recs = asArr(fin.manualReceivables);
@@ -180,7 +181,7 @@ export async function computeModuleParityMetrics(
         }
         break;
       }
-      case 'zinc_acesso_v1': {
+      case STORAGE_KEYS.acesso: {
         const users = asArr(asObj(parsed).users);
         accessUsersCount = users.length;
         break;
@@ -303,7 +304,7 @@ export function createDatabaseWriter(repo: ZincRepository): (key: string, serial
       payloadJson: serializedJson,
       recordCount,
       checksumSha256,
-      schemaVersion: ZINC_SCHEMA_VERSION,
+      schemaVersion: APP_SCHEMA_VERSION,
       migratedFrom: repo.mode === 'desktop' ? 'sqlite' : 'dexie',
       relationalSync,
     });
@@ -321,7 +322,7 @@ function snapshotsToMap(snapshots: ModuleSnapshotRecord[]): Map<string, string> 
 /**
  * Executa a Etapa 0 + Migração Progressiva Segura do localStorage legado para SQLite/Dexie:
  * 1) Gera backup de segurança obrigatório (.sqlite no Desktop + callback ZIP opcional) ANTES de gravar.
- * 2) Grava de forma idempotente em `module_snapshots` + sincroniza tabelas relacionais `ZINC_TABLES`.
+ * 2) Grava de forma idempotente em `module_snapshots` + sincroniza tabelas relacionais `APP_TABLES`.
  * 3) Verifica paridade 100% Antes × Depois (contagens, totais em centavos e SHA-256).
  * 4) Em caso de falha/divergência, executa rollback automático e preserva `localStorage` intacto.
  * 5) Em sucesso, ativa o runtime de banco, limpa as chaves antigas de `localStorage` e rehidrata as stores.
@@ -357,7 +358,7 @@ export async function runSafeLocalStorageToDatabaseMigration(
     const snapRes = await repo.createSafetySnapshotFile('pre-migracao-localstorage');
     if (!snapRes.ok) {
       reportStorageError(
-        'zinc_backup_v1',
+        STORAGE_KEYS.backup,
         snapRes.error || 'Falha ao criar snapshot de segurança SQLite antes da migração.'
       );
       return {
@@ -448,7 +449,7 @@ export async function runSafeLocalStorageToDatabaseMigration(
         payloadJson: raw,
         recordCount: metric.count,
         checksumSha256: metric.sha256,
-        schemaVersion: ZINC_SCHEMA_VERSION,
+        schemaVersion: APP_SCHEMA_VERSION,
         migratedFrom: 'localStorage',
         relationalSync,
       });
@@ -491,7 +492,7 @@ export async function runSafeLocalStorageToDatabaseMigration(
         summary_json: JSON.stringify({ mismatches: parity.mismatches }),
       });
       reportStorageError(
-        'zinc_acesso_v1',
+        STORAGE_KEYS.acesso,
         `Migração SQLite revertida automaticamente por divergência de paridade (${parity.mismatches[0] ?? 'erro'}). Seus dados no armazenamento anterior foram preservados.`
       );
       return {
@@ -542,7 +543,7 @@ export async function runSafeLocalStorageToDatabaseMigration(
           SQLITE_MIGRATION_RECEIPT_KEY,
           JSON.stringify({
             migratedAtIso: new Date().toISOString(),
-            schemaVersion: ZINC_SCHEMA_VERSION,
+            schemaVersion: APP_SCHEMA_VERSION,
             mode: repo.mode,
             totalKeys: depoisMetrics.totalKeys,
             totalRecords: depoisMetrics.totalRecords,
@@ -587,7 +588,7 @@ export async function runSafeLocalStorageToDatabaseMigration(
       })
       .catch(() => {});
     reportStorageError(
-      'zinc_acesso_v1',
+      STORAGE_KEYS.acesso,
       `Falha na migração para SQLite (rollback executado): ${message}`
     );
     return {

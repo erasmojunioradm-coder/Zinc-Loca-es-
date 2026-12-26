@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
 import { ZINC_VERSION } from '../../version';
-import { ZINC_TABLES } from '../../data/schema';
+import { APP_TABLES } from '../../data/schema';
 import { useRepositoryStatus } from '../hooks/useRepositoryStatus';
 import { useErrorStore } from '../../modules/erros/errorStore';
 import { buildSystemDiagnosticsMarkdown } from '../../modules/erros/reportBuilder';
@@ -39,8 +39,8 @@ export const BaseVerificationPanel: React.FC<{
       e.message.toLowerCase().includes('simulada')
   ).length;
 
-  const totalPages = Math.max(1, Math.ceil(ZINC_TABLES.length / PAGE_SIZE));
-  const pagedTables = ZINC_TABLES.slice((tablePage - 1) * PAGE_SIZE, tablePage * PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(APP_TABLES.length / PAGE_SIZE));
+  const pagedTables = APP_TABLES.slice((tablePage - 1) * PAGE_SIZE, tablePage * PAGE_SIZE);
   const openErrorCount = errors.filter((e) => e.status === 'aberto').length;
 
   const handleRunTest = async () => {
@@ -291,7 +291,7 @@ export const BaseVerificationPanel: React.FC<{
           <ZincPagination
             page={tablePage}
             totalPages={totalPages}
-            totalItems={ZINC_TABLES.length}
+            totalItems={APP_TABLES.length}
             onChange={setTablePage}
           />
         </div>

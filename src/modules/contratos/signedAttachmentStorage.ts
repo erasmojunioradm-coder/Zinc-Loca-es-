@@ -1,4 +1,5 @@
 import { BRAND_CONFIG } from '../../config/brand.config';
+import { SIGNED_ATTACHMENTS_IDB_NAME } from '../../config/storageKeys';
 import { sha256HexBytesSync } from './contractHash';
 
 export const SIGNED_ATTACHMENT_MAX_BYTES = 15 * 1024 * 1024; // 15 MB
@@ -24,7 +25,7 @@ export interface SerializedSignedAttachment {
   contentBase64: string;
 }
 
-const IDB_NAME = 'zinc_signed_attachments_v1';
+const IDB_NAME = SIGNED_ATTACHMENTS_IDB_NAME;
 const IDB_STORE = 'files';
 
 // Fallback em memória para ambientes sem Electron e sem IndexedDB (ex.: Node/Vitest)

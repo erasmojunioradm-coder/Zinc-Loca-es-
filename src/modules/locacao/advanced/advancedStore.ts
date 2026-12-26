@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -38,7 +39,7 @@ import type {
   WaitlistEntry,
 } from './types';
 
-const STORAGE_KEY = 'zinc_locacao_avancada_v1';
+const STORAGE_KEY = STORAGE_KEYS.locacaoAvancada;
 
 interface PersistedAdvancedState {
   addendums: RentalAddendum[];
@@ -378,7 +379,7 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       criadoPor: actorName,
     };
 
-    // Atualiza e GRAVA financeiro/data/itens na locação de origem (zinc_locacoes_v1)
+    // Atualiza e GRAVA financeiro/data/itens na locação de origem (locadecora_locacoes_v1)
     useRentalsStore.getState().applyAddendumUpdate({
       rentalId: rental.id,
       diferencaCents,
@@ -390,7 +391,7 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
       actorName,
     });
 
-    // Atualiza e GRAVA contrato vinculado, se houver (zinc_contratos_v1)
+    // Atualiza e GRAVA contrato vinculado, se houver (locadecora_contratos_v1)
     useContractsStore.getState().applyAddendumToContract({
       rentalId: rental.id,
       versaoContrato,

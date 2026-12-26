@@ -20,7 +20,7 @@ import {
   useBackupStore,
 } from '../src/modules/backup/backupStore';
 import { StorageHealthBanner } from '../src/components/layout/StorageHealthBanner';
-import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
+import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
 
 function createMemoryStorage(initial?: Record<string, string>): Storage {
   const map = new Map<string, string>(Object.entries(initial ?? {}));
@@ -88,14 +88,14 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
       throw quotaError;
     });
 
-    const okFail = safeWriteJson('zinc_clientes_v1', [{ id: 'cli-1' }]);
+    const okFail = safeWriteJson('locadecora_clientes_v1', [{ id: 'cli-1' }]);
     expect(okFail).toBe(false);
     expect(spy).toHaveBeenCalledTimes(1);
 
     const alertsAfterFail = getStorageAlerts();
     expect(alertsAfterFail).toHaveLength(1);
     expect(alertsAfterFail[0].kind).toBe('save_failed');
-    expect(alertsAfterFail[0].key).toBe('zinc_clientes_v1');
+    expect(alertsAfterFail[0].key).toBe('locadecora_clientes_v1');
     expect(alertsAfterFail[0].message).toMatch(/espaço/i);
 
     // Usuário consegue dispensar manualmente alerta de save_failed
@@ -106,24 +106,24 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     vi.spyOn(globalThis.localStorage, 'setItem').mockImplementationOnce(() => {
       throw quotaError;
     });
-    expect(safeWriteJson('zinc_clientes_v1', [{ id: 'cli-2' }])).toBe(false);
+    expect(safeWriteJson('locadecora_clientes_v1', [{ id: 'cli-2' }])).toBe(false);
     expect(getStorageAlerts()).toHaveLength(1);
 
-    expect(safeWriteJson('zinc_clientes_v1', [{ id: 'cli-2' }])).toBe(true);
+    expect(safeWriteJson('locadecora_clientes_v1', [{ id: 'cli-2' }])).toBe(true);
     expect(getStorageAlerts()).toHaveLength(0);
-    expect(JSON.parse(globalThis.localStorage.getItem('zinc_clientes_v1') || '[]')).toEqual([
+    expect(JSON.parse(globalThis.localStorage.getItem('locadecora_clientes_v1') || '[]')).toEqual([
       { id: 'cli-2' },
     ]);
   });
 
   it('preserva conteúdo corrompido intacto, bloqueia sobrescrita e impede dispensar alerta de corrupção', () => {
     const brokenRaw = '{dados-quebrados';
-    globalThis.localStorage.setItem('zinc_locacoes_v1', brokenRaw);
+    globalThis.localStorage.setItem('locadecora_locacoes_v1', brokenRaw);
 
-    const read = safeReadJson('zinc_locacoes_v1', (v): v is unknown[] => Array.isArray(v));
+    const read = safeReadJson('locadecora_locacoes_v1', (v): v is unknown[] => Array.isArray(v));
     expect(read.status).toBe('corrupted');
-    expect(isKeyCorrupted('zinc_locacoes_v1')).toBe(true);
-    expect(globalThis.localStorage.getItem('zinc_locacoes_v1')).toBe(brokenRaw);
+    expect(isKeyCorrupted('locadecora_locacoes_v1')).toBe(true);
+    expect(globalThis.localStorage.getItem('locadecora_locacoes_v1')).toBe(brokenRaw);
 
     const alerts = getStorageAlerts();
     expect(alerts).toHaveLength(1);
@@ -134,37 +134,37 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     expect(getStorageAlerts()).toHaveLength(1);
 
     // Bloqueia sobrescrita para preservar o original
-    const writeBlocked = safeWriteJson('zinc_locacoes_v1', [{ id: 'loc-nova' }]);
+    const writeBlocked = safeWriteJson('locadecora_locacoes_v1', [{ id: 'loc-nova' }]);
     expect(writeBlocked).toBe(false);
-    expect(globalThis.localStorage.getItem('zinc_locacoes_v1')).toBe(brokenRaw);
+    expect(globalThis.localStorage.getItem('locadecora_locacoes_v1')).toBe(brokenRaw);
 
     // Ao restaurar backup, clearCorruptedKeyFlag libera a chave
-    clearCorruptedKeyFlag('zinc_locacoes_v1');
-    expect(isKeyCorrupted('zinc_locacoes_v1')).toBe(false);
+    clearCorruptedKeyFlag('locadecora_locacoes_v1');
+    expect(isKeyCorrupted('locadecora_locacoes_v1')).toBe(false);
     expect(getStorageAlerts()).toHaveLength(0);
-    expect(safeWriteJson('zinc_locacoes_v1', [{ id: 'loc-restaurada' }])).toBe(true);
+    expect(safeWriteJson('locadecora_locacoes_v1', [{ id: 'loc-restaurada' }])).toBe(true);
   });
 
-  it('usa nomes exatos das chaves zinc_calculadora_v1 e zinc_locacao_avancada_v1 nos rótulos', () => {
-    expect(getStorageModuleLabel('zinc_calculadora_v1')).toBe('Calculadora');
-    expect(getStorageModuleLabel('zinc_locacao_avancada_v1')).toBe('Locações Avançadas');
+  it('usa nomes exatos das chaves locadecora_calculadora_v1 e locadecora_locacao_avancada_v1 nos rótulos', () => {
+    expect(getStorageModuleLabel('locadecora_calculadora_v1')).toBe('Calculadora');
+    expect(getStorageModuleLabel('locadecora_locacao_avancada_v1')).toBe('Locações Avançadas');
   });
 
   it('stores com JSON corrompido carregam vazias (sem dados de demonstração) e preservam o original', async () => {
     const brokenPayload = '{"quebrado": true,';
     const corruptedKeys = [
-      'zinc_locacoes_v1',
-      'zinc_clientes_v1',
-      'zinc_orcamentos_v1',
-      'zinc_financeiro_v1',
-      'zinc_acesso_v1',
-      'zinc_catalogo_v1',
-      'zinc_estoque_v1',
+      'locadecora_locacoes_v1',
+      'locadecora_clientes_v1',
+      'locadecora_orcamentos_v1',
+      'locadecora_financeiro_v1',
+      'locadecora_acesso_v1',
+      'locadecora_catalogo_v1',
+      'locadecora_estoque_v1',
     ];
     for (const key of corruptedKeys) {
       globalThis.localStorage.setItem(key, brokenPayload);
     }
-    globalThis.localStorage.setItem('zinc_vitrine_v1', brokenPayload);
+    globalThis.localStorage.setItem('locadecora_vitrine_v1', brokenPayload);
 
     vi.resetModules();
     const { useRentalsStore } = await import('../src/modules/locacao/rentalsStore');
@@ -191,13 +191,13 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     expect(useVitrineStore.getState().config.faqs).toEqual([]);
     expect(useVitrineStore.getState().config.linkTreeButtons).toEqual([]);
 
-    for (const key of [...corruptedKeys, 'zinc_vitrine_v1']) {
+    for (const key of [...corruptedKeys, 'locadecora_vitrine_v1']) {
       expect(globalThis.localStorage.getItem(key)).toBe(brokenPayload);
     }
   });
 
   it('não apaga backups antigos silenciosamente quando localStorage está cheio ao criar novo backup', async () => {
-    globalThis.localStorage.setItem('zinc_clientes_v1', JSON.stringify([{ id: 'cli-real', nome: 'Maria' }]));
+    globalThis.localStorage.setItem('locadecora_clientes_v1', JSON.stringify([{ id: 'cli-real', nome: 'Maria' }]));
     useBackupStore.setState({
       backups: [],
       settings: {
@@ -236,7 +236,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
 
     // Os 4 backups anteriores continuam intactos (não houve truncate para 3!)
     expect(useBackupStore.getState().backups.map((b) => b.id)).toEqual(previousIds);
-    const persisted = JSON.parse(globalThis.localStorage.getItem('zinc_backup_v1') || '{}') as {
+    const persisted = JSON.parse(globalThis.localStorage.getItem('locadecora_backup_v1') || '{}') as {
       backups?: Array<{ id: string }>;
     };
     expect(persisted.backups?.map((b) => b.id)).toEqual(previousIds);
@@ -245,7 +245,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
   it('salva apenas metadados em localStorage quando grava .zip na pasta e restaura via readBackupFile', async () => {
     const savedFiles = new Map<string, string>();
     globalThis.localStorage.setItem(
-      'zinc_clientes_v1',
+      'locadecora_clientes_v1',
       JSON.stringify([{ id: 'cli-pasta', nome: 'Cliente da Pasta' }])
     );
 
@@ -288,14 +288,14 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     expect(created.record?.payloadRaw).toBeUndefined();
 
     // Confirma que o localStorage guarda apenas metadados (sem payloadRaw gigante)
-    const rawHistory = globalThis.localStorage.getItem('zinc_backup_v1') || '';
+    const rawHistory = globalThis.localStorage.getItem('locadecora_backup_v1') || '';
     const parsedHistory = JSON.parse(rawHistory) as { backups: Array<Record<string, unknown>> };
     expect(parsedHistory.backups[0].storageMode).toBe('file');
     expect(parsedHistory.backups[0].payloadRaw).toBeUndefined();
 
     // Altera dados e restaura lendo o .zip da pasta
     globalThis.localStorage.setItem(
-      'zinc_clientes_v1',
+      'locadecora_clientes_v1',
       JSON.stringify([{ id: 'cli-depois', nome: 'Outro' }])
     );
 
@@ -308,7 +308,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
       actorName: 'Admin',
     });
     expect(restored.ok).toBe(true);
-    expect(JSON.parse(globalThis.localStorage.getItem('zinc_clientes_v1') || '[]')).toEqual([
+    expect(JSON.parse(globalThis.localStorage.getItem('locadecora_clientes_v1') || '[]')).toEqual([
       { id: 'cli-pasta', nome: 'Cliente da Pasta' },
     ]);
   });
@@ -331,14 +331,14 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
       skippedVersion: null,
       snoozedDateIso: null,
     };
-    globalThis.localStorage.setItem('zinc_backup_v1', JSON.stringify(legacyState));
+    globalThis.localStorage.setItem('locadecora_backup_v1', JSON.stringify(legacyState));
 
     vi.resetModules();
     const { useBackupStore: reloaded } = await import('../src/modules/backup/backupStore');
     expect(reloaded.getState().settings.extraFolderPath).toBe('');
 
     globalThis.localStorage.setItem(
-      'zinc_clientes_v1',
+      'locadecora_clientes_v1',
       JSON.stringify([{ id: 'cli-legado', nome: 'Legado' }])
     );
     const createdLegacy = await reloaded.getState().createFullBackup({
@@ -357,22 +357,22 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
         buildBackupZipBytes({
           fileNameBase: createdLegacy.record!.fileName,
           envelopeJson: createdLegacy.record!.payloadRaw!,
-          zincVersion: ZINC_VERSION,
-          schemaVersion: ZINC_SCHEMA_VERSION,
+          appVersion: ZINC_VERSION,
+          schemaVersion: APP_SCHEMA_VERSION,
           createdAtIso: createdLegacy.record!.createdAtIso,
         })
       )
     );
   });
 
-  it('quando zinc_backup_v1 está corrompido, desativa backup automático, preserva original e ainda devolve zipBytes', async () => {
+  it('quando locadecora_backup_v1 está corrompido, desativa backup automático, preserva original e ainda devolve zipBytes', async () => {
     const broken = '{backup-corrompido';
-    globalThis.localStorage.setItem('zinc_backup_v1', broken);
+    globalThis.localStorage.setItem('locadecora_backup_v1', broken);
 
     vi.resetModules();
     const { useBackupStore: reloaded } = await import('../src/modules/backup/backupStore');
     expect(reloaded.getState().settings.autoDailyBackup).toBe(false);
-    expect(globalThis.localStorage.getItem('zinc_backup_v1')).toBe(broken);
+    expect(globalThis.localStorage.getItem('locadecora_backup_v1')).toBe(broken);
 
     const attempt = await reloaded.getState().createFullBackup({
       reason: 'manual',
@@ -381,7 +381,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     expect(attempt.ok).toBe(false);
     expect(attempt.zipBytes).toBeDefined();
     expect(attempt.error).toMatch(/corrompido/i);
-    expect(globalThis.localStorage.getItem('zinc_backup_v1')).toBe(broken);
+    expect(globalThis.localStorage.getItem('locadecora_backup_v1')).toBe(broken);
   });
 
   it('shouldRunDailyAutoBackup respeita horário local, ativação e execução única por dia', () => {
@@ -449,7 +449,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     );
     expect(emptyHtml).toBe('');
 
-    reportStorageError('zinc_clientes_v1', 'Falha de teste ao salvar');
+    reportStorageError('locadecora_clientes_v1', 'Falha de teste ao salvar');
     const warnHtml = renderToStaticMarkup(
       React.createElement(StorageHealthBanner, { onOpenBackup: () => {} })
     );
@@ -457,7 +457,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     expect(warnHtml).toContain('Abrir Backup');
     expect(warnHtml).toContain('Dispensar aviso de Clientes');
 
-    markKeyCorrupted('zinc_locacoes_v1');
+    markKeyCorrupted('locadecora_locacoes_v1');
     const errHtml = renderToStaticMarkup(
       React.createElement(StorageHealthBanner, { onOpenBackup: () => {} })
     );
@@ -465,7 +465,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     expect(errHtml).not.toContain('Dispensar aviso de Locações');
 
     globalThis.localStorage.setItem(
-      'zinc_backup_v1',
+      'locadecora_backup_v1',
       JSON.stringify({
         settings: {
           ...useBackupStore.getState().settings,
@@ -479,8 +479,8 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
             fileName: 'ZiNC_backup_teste.zip',
             createdAtIso: '2026-12-21T19:00:00.000Z',
             createdAtLabel: '21/12/2026 às 16:00',
-            zincVersion: ZINC_VERSION,
-            schemaVersion: ZINC_SCHEMA_VERSION,
+            appVersion: ZINC_VERSION,
+            schemaVersion: APP_SCHEMA_VERSION,
             sizeBytes: 2048,
             encrypted: false,
             integrityOk: true,

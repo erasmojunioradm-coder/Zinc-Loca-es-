@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { APP_UPDATE_CONFIG } from '../../config/app.config';
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
+import { STORAGE_KEYS, STORAGE_PREFIX } from '../../config/storageKeys';
+import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
@@ -51,23 +52,23 @@ import type {
   UpdateCheckState,
 } from './types';
 
-const STORAGE_KEY = 'zinc_backup_v1';
+const STORAGE_KEY = STORAGE_KEYS.backup;
 
 // Nunca inclui o próprio histórico de backups nem chaves de controle de treinamento no snapshot
 const EXCLUDED_KEYS = new Set<string>([
   STORAGE_KEY,
-  'zinc_training_active_v1',
-  'zinc_training_real_snapshot_v1',
-  'zinc_training_checklist_v1',
+  STORAGE_KEYS.trainingActive,
+  STORAGE_KEYS.trainingRealSnapshot,
+  STORAGE_KEYS.trainingChecklist,
 ]);
 
 function isTrainingModeFlagSet(): boolean {
   try {
     if (isDatabaseRuntimeActive()) {
-      return getDatabaseCacheEntry('zinc_training_active_v1') === '1';
+      return getDatabaseCacheEntry(STORAGE_KEYS.trainingActive) === '1';
     }
     if (typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined') {
-      return globalThis.localStorage.getItem('zinc_training_active_v1') === '1';
+      return globalThis.localStorage.getItem(STORAGE_KEYS.trainingActive) === '1';
     }
   } catch {
     // Se não for possível ler o controle, não presume treinamento ativo
@@ -281,7 +282,7 @@ export function collectAllZincStoresSnapshot(): Record<string, unknown> {
   if (isDatabaseRuntimeActive()) {
     const dbSnap = getDatabaseCacheSnapshot();
     for (const [key, raw] of Object.entries(dbSnap)) {
-      if (!key.startsWith('zinc_') || EXCLUDED_KEYS.has(key)) continue;
+      if (!key.startsWith(STORAGE_PREFIX) || EXCLUDED_KEYS.has(key)) continue;
       try {
         snapshot[key] = JSON.parse(raw);
       } catch {
@@ -292,7 +293,7 @@ export function collectAllZincStoresSnapshot(): Record<string, unknown> {
   }
   for (let i = 0; i < globalThis.localStorage.length; i += 1) {
     const key = globalThis.localStorage.key(i);
-    if (!key || !key.startsWith('zinc_') || EXCLUDED_KEYS.has(key)) continue;
+    if (!key || !key.startsWith(STORAGE_PREFIX) || EXCLUDED_KEYS.has(key)) continue;
     const raw = globalThis.localStorage.getItem(key);
     if (raw === null) continue;
     try {
@@ -307,7 +308,7 @@ export function collectAllZincStoresSnapshot(): Record<string, unknown> {
 function extractRestorableEntries(data: Record<string, unknown>): Array<[string, string]> {
   const entries: Array<[string, string]> = [];
   for (const [key, val] of Object.entries(data)) {
-    if (!key.startsWith('zinc_') || EXCLUDED_KEYS.has(key)) continue;
+    if (!key.startsWith(STORAGE_PREFIX) || EXCLUDED_KEYS.has(key)) continue;
     const str = typeof val === 'string' ? val : JSON.stringify(val);
     if (typeof str !== 'string') {
       throw new Error(`Valor inválido para a chave "${key}".`);
@@ -577,12 +578,12 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       const hasPassword = Boolean(input?.password && input.password.trim().length > 0);
       if (hasPassword && storedAttachments.length > 0) {
         // Quando protegido por senha AES-256, cifra os anexos junto com o snapshot
-        data.__zincContractAttachments = serializeSignedAttachments(storedAttachments);
+        data.__ldContractAttachments = serializeSignedAttachments(storedAttachments);
       }
 
       const { envelopeJson, encrypted, checksum } = await encodeBackupEnvelope({
-        zincVersion: ZINC_VERSION,
-        schemaVersion: ZINC_SCHEMA_VERSION,
+        appVersion: ZINC_VERSION,
+        schemaVersion: APP_SCHEMA_VERSION,
         createdAtIso,
         data,
         password: input?.password,
@@ -591,7 +592,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       // Testa imediatamente a abertura e integridade antes de considerar válido
       const check = await decodeAndVerifyBackupEnvelope({
         envelopeJson,
-        currentSchemaVersion: ZINC_SCHEMA_VERSION,
+        currentSchemaVersion: APP_SCHEMA_VERSION,
         password: input?.password,
       });
       if (!check.ok) {
@@ -604,8 +605,8 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       const zipBytes = buildBackupZipBytes({
         fileNameBase: fileName,
         envelopeJson,
-        zincVersion: ZINC_VERSION,
-        schemaVersion: ZINC_SCHEMA_VERSION,
+        appVersion: ZINC_VERSION,
+        schemaVersion: APP_SCHEMA_VERSION,
         createdAtIso,
         // Em backups sem senha, grava os arquivos reais dentro do .zip em anexos-contratos/
         attachments: encrypted ? [] : storedAttachments,
@@ -643,8 +644,8 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         fileName,
         createdAtIso,
         createdAtLabel: label,
-        zincVersion: ZINC_VERSION,
-        schemaVersion: ZINC_SCHEMA_VERSION,
+        appVersion: ZINC_VERSION,
+        schemaVersion: APP_SCHEMA_VERSION,
         sizeBytes: zipBytes.byteLength,
         encrypted,
         integrityOk: true,
@@ -715,7 +716,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
     return buildBackupZipBytes({
       fileNameBase: rec.fileName,
       envelopeJson: rec.payloadRaw,
-      zincVersion: rec.zincVersion,
+      appVersion: rec.appVersion,
       schemaVersion: rec.schemaVersion,
       createdAtIso: rec.createdAtIso,
     });
@@ -728,7 +729,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       return buildBackupZipBytes({
         fileNameBase: rec.fileName,
         envelopeJson: rec.payloadRaw,
-        zincVersion: rec.zincVersion,
+        appVersion: rec.appVersion,
         schemaVersion: rec.schemaVersion,
         createdAtIso: rec.createdAtIso,
       });
@@ -773,7 +774,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
 
     const verified = await decodeAndVerifyBackupEnvelope({
       envelopeJson: envelopeRes.envelopeJson,
-      currentSchemaVersion: ZINC_SCHEMA_VERSION,
+      currentSchemaVersion: APP_SCHEMA_VERSION,
       password: input.password,
     });
 
@@ -817,9 +818,9 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           error: 'Nenhum dado pôde ser restaurado. Os dados atuais foram mantidos.',
         };
       }
-      if (Array.isArray(verified.data.__zincContractAttachments)) {
+      if (Array.isArray(verified.data.__ldContractAttachments)) {
         await restoreSerializedSignedAttachments(
-          verified.data.__zincContractAttachments as SerializedSignedAttachment[]
+          verified.data.__ldContractAttachments as SerializedSignedAttachment[]
         );
       }
       if (envelopeRes.zipAttachments && envelopeRes.zipAttachments.length > 0) {
@@ -837,7 +838,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         await flushDatabaseWrites();
       }
       // Não chama logAudit após gravar o snapshot: o accessStore ainda tem dados antigos
-      // em memória e regravaria zinc_acesso_v1 por cima do backup restaurado.
+      // em memória e regravaria locadecora_acesso_v1 por cima do backup restaurado.
       // A trava permanece ativa até a recarga imediata do aplicativo.
       return {
         ok: true,
@@ -871,7 +872,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
 
     const verified = await decodeAndVerifyBackupEnvelope({
       envelopeJson: input.envelopeJson,
-      currentSchemaVersion: ZINC_SCHEMA_VERSION,
+      currentSchemaVersion: APP_SCHEMA_VERSION,
       password: input.password,
     });
     if (!verified.ok || !verified.data) {
@@ -913,9 +914,9 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           error: 'Nenhum dado pôde ser importado. Os dados atuais foram mantidos.',
         };
       }
-      if (Array.isArray(verified.data.__zincContractAttachments)) {
+      if (Array.isArray(verified.data.__ldContractAttachments)) {
         await restoreSerializedSignedAttachments(
-          verified.data.__zincContractAttachments as SerializedSignedAttachment[]
+          verified.data.__ldContractAttachments as SerializedSignedAttachment[]
         );
       }
       if (input.zipAttachments && input.zipAttachments.length > 0) {

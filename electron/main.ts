@@ -40,13 +40,14 @@ import { SecretsVaultManager } from './secretsVault';
 import { SqliteDatabaseManager } from './sqliteBridge';
 import { APP_UPDATE_CONFIG } from '../src/config/app.config';
 import { BRAND_CONFIG } from '../src/config/brand.config';
-import { buildInitialSqliteDdl, ZINC_TABLES } from '../src/data/schema';
+import { SQLITE_DB_FILENAME } from '../src/config/storageKeys';
+import { buildInitialSqliteDdl, APP_TABLES } from '../src/data/schema';
 import {
   extractSha512FromBuilderYml,
   isRemoteVersionNewer,
   normalizeVersion,
 } from '../src/shared/utils/semver';
-import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
+import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
 
 function getInstalledDesktopVersion(): string {
   try {
@@ -85,7 +86,7 @@ function getDbFilePath(): string {
   if (!fs.existsSync(dbDir)) {
     fs.mkdirSync(dbDir, { recursive: true });
   }
-  return path.join(dbDir, 'zinc.sqlite');
+  return path.join(dbDir, SQLITE_DB_FILENAME);
 }
 
 function getDbManager(): SqliteDatabaseManager {
@@ -362,8 +363,8 @@ function registerIpcHandlers(): void {
       platform: process.platform,
       userDataPath: app.getPath('userData'),
       dbPath: getDbFilePath(),
-      schemaVersion: ZINC_SCHEMA_VERSION,
-      tables: ZINC_TABLES.length,
+      schemaVersion: APP_SCHEMA_VERSION,
+      tables: APP_TABLES.length,
       ddlReady: buildInitialSqliteDdl().length > 0,
     };
   });

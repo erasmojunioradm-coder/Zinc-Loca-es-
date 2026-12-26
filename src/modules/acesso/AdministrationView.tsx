@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { CONFIG_EXPORT_FILENAME } from '../../config/storageKeys';
 import {
   Building2,
   Download,
@@ -127,7 +128,7 @@ export const AdministrationView: React.FC<{
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'zinc_configuracoes_empresa.json';
+    a.download = CONFIG_EXPORT_FILENAME;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -368,7 +369,7 @@ export const AdministrationView: React.FC<{
                             numero: rowObj['numero'] || 'S/N',
                             complemento: rowObj['complemento'] || '',
                             bairro: rowObj['bairro'] || '',
-                            cidade: rowObj['cidade'] || 'São Paulo',
+                            cidade: rowObj['cidade'] || '',
                             uf: 'SP',
                             pontoReferencia: '',
                             linkMapa: '',
@@ -556,6 +557,12 @@ export const AdministrationView: React.FC<{
               label="Endereço completo"
               value={company.endereco}
               onChange={(e) => setCompany({ endereco: e.target.value })}
+            />
+            <ZincInput
+              label="Cidade (para Pix)"
+              placeholder="Ex.: Sua cidade"
+              value={company.cidade ?? ''}
+              onChange={(e) => setCompany({ cidade: e.target.value })}
             />
             <div className="col-span-3 rounded-2xl bg-[#F5F8FE] border border-[#CED8EC] p-3.5 flex items-center justify-between gap-4">
               <div className="min-w-0 flex-1">

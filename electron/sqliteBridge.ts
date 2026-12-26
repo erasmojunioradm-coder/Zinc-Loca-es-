@@ -3,13 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { BRAND_CONFIG } from '../src/config/brand.config';
+import { MIGRATIONS_AUDIT_TABLE } from '../src/config/storageKeys';
 import { ZINC_MIGRATIONS } from '../src/data/migrations';
 import { FACTORY_DEMO_RELATIONAL_IDS } from '../src/data/relationalExtractor';
 import {
   buildInitialSqliteDdl,
   buildMigration003SqliteDdl,
-  ZINC_TABLES,
-  type ZincTableName,
+  APP_TABLES,
+  type AppTableName,
 } from '../src/data/schema';
 import type {
   BaseRecord,
@@ -44,11 +45,11 @@ export class SqliteDatabaseManager {
     return db;
   }
 
-  private assertValidTable(table: string): ZincTableName {
-    if (!ZINC_TABLES.includes(table as ZincTableName)) {
+  private assertValidTable(table: string): AppTableName {
+    if (!APP_TABLES.includes(table as AppTableName)) {
       throw new Error(`Tabela não autorizada: ${table}`);
     }
-    return table as ZincTableName;
+    return table as AppTableName;
   }
 
   init(): void {
@@ -170,7 +171,7 @@ export class SqliteDatabaseManager {
   private writeAudit(
     db: Database.Database,
     acao: 'create' | 'update' | 'delete',
-    tabela: ZincTableName,
+    tabela: AppTableName,
     registroId: string,
     actor: string,
     detalhe: Record<string, unknown>
@@ -184,7 +185,7 @@ export class SqliteDatabaseManager {
     ).run(crypto.randomUUID(), dados, now, now, actor, detalhe.demonstracao ? 1 : 0);
   }
 
-  create(tableRaw: ZincTableName, input: CreateInput): BaseRecord {
+  create(tableRaw: AppTableName, input: CreateInput): BaseRecord {
     this.init();
     const table = this.assertValidTable(tableRaw);
     const db = this.ensureOpen();
@@ -259,7 +260,7 @@ export class SqliteDatabaseManager {
     };
   }
 
-  getById(tableRaw: ZincTableName, id: string, includeDeleted = false): BaseRecord | null {
+  getById(tableRaw: AppTableName, id: string, includeDeleted = false): BaseRecord | null {
     this.init();
     const table = this.assertValidTable(tableRaw);
     const db = this.ensureOpen();
@@ -281,7 +282,7 @@ export class SqliteDatabaseManager {
     return row ? this.mapRow(row) : null;
   }
 
-  list(tableRaw: ZincTableName, options?: ListOptions): BaseRecord[] {
+  list(tableRaw: AppTableName, options?: ListOptions): BaseRecord[] {
     this.init();
     const table = this.assertValidTable(tableRaw);
     const db = this.ensureOpen();
@@ -308,7 +309,7 @@ export class SqliteDatabaseManager {
   }
 
   update(
-    tableRaw: ZincTableName,
+    tableRaw: AppTableName,
     id: string,
     dadosPatch: Record<string, unknown>,
     actor = 'sistema'
@@ -339,7 +340,7 @@ export class SqliteDatabaseManager {
     })();
   }
 
-  softDelete(tableRaw: ZincTableName, id: string, actor = 'sistema'): boolean {
+  softDelete(tableRaw: AppTableName, id: string, actor = 'sistema'): boolean {
     this.init();
     const table = this.assertValidTable(tableRaw);
     const db = this.ensureOpen();
@@ -361,7 +362,7 @@ export class SqliteDatabaseManager {
     })();
   }
 
-  hardDeleteForTest(tableRaw: ZincTableName, id: string): boolean {
+  hardDeleteForTest(tableRaw: AppTableName, id: string): boolean {
     this.init();
     const table = this.assertValidTable(tableRaw);
     const db = this.ensureOpen();
@@ -374,7 +375,7 @@ export class SqliteDatabaseManager {
     const db = this.ensureOpen();
     return db.transaction(() => {
       let removed = 0;
-      for (const table of ZINC_TABLES) {
+      for (const table of APP_TABLES) {
         const legacyIds = FACTORY_DEMO_RELATIONAL_IDS[table];
         if (legacyIds && legacyIds.length > 0) {
           const placeholders = legacyIds.map(() => '?').join(', ');
@@ -539,7 +540,7 @@ export class SqliteDatabaseManager {
     this.init();
     const db = this.ensureOpen();
     db.prepare(
-      `INSERT INTO zinc_migrations_audit (
+      `INSERT INTO ${MIGRATIONS_AUDIT_TABLE} (
          id, migration_key, status, parity_ok, backup_path, summary_json, executed_em
        ) VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).run(
@@ -644,7 +645,7 @@ export class SqliteDatabaseManager {
         mode: 'desktop',
         engineLabel: 'SQLite local (better-sqlite3 · IPC seguro)',
         schemaVersion,
-        tableCount: ZINC_TABLES.length,
+        tableCount: APP_TABLES.length,
         recordId: created.id,
         friendlyNumber: created.numero ?? 'N/A',
         elapsedMs: Date.now() - start,
@@ -656,7 +657,7 @@ export class SqliteDatabaseManager {
         mode: 'desktop',
         engineLabel: 'SQLite local (better-sqlite3 · IPC seguro)',
         schemaVersion: 0,
-        tableCount: ZINC_TABLES.length,
+        tableCount: APP_TABLES.length,
         recordId: '',
         friendlyNumber: '',
         elapsedMs: Date.now() - start,

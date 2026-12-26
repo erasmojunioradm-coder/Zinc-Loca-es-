@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -9,7 +10,7 @@ import { generateId } from '../../shared/utils/codes';
 import type { LocalDate } from '../../shared/utils/dates';
 import type { CustomAgendaEntry } from './types';
 
-const STORAGE_KEY = 'zinc_agenda_v1';
+const STORAGE_KEY = STORAGE_KEYS.agenda;
 
 interface PersistedAgendaState {
   customEntries: CustomAgendaEntry[];
@@ -27,7 +28,7 @@ const DEFAULT_CUSTOM: CustomAgendaEntry[] = [
     time: '09:00',
     title: 'Reunião de montagem Réveillon',
     kind: 'compromisso',
-    responsavel: 'Erasmo Júnior',
+    responsavel: 'Responsável Exemplo',
     detailText: 'Revisar roteiro de caminhões para semana de festas.',
   },
 ];

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -33,7 +34,7 @@ import type {
   ThirdPartyRentalStock,
 } from './types';
 
-const STORAGE_KEY = 'zinc_estoque_v1';
+const STORAGE_KEY = STORAGE_KEYS.estoque;
 
 interface PersistedStockState {
   allocations: StockAllocation[];

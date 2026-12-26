@@ -50,7 +50,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
     });
   });
 
-  it('grava alterações do aditivo em zinc_locacoes_v1 e zinc_contratos_v1 e nasce pendente de assinatura', () => {
+  it('grava alterações do aditivo em locadecora_locacoes_v1 e locadecora_contratos_v1 e nasce pendente de assinatura', () => {
     const rental = useRentalsStore.getState().rentals.find((r) => r.id === 'loc-148')!;
     const beforeTotal = rental.totalCents;
     const doc = useContractsStore
@@ -90,12 +90,12 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
     expect(adt!.assinado).toBe(false);
 
     // Confere diretamente o que foi GRAVADO no localStorage
-    const savedRentals = JSON.parse(memory.map.get('zinc_locacoes_v1') || '[]');
+    const savedRentals = JSON.parse(memory.map.get('locadecora_locacoes_v1') || '[]');
     const persistedRental = savedRentals.find((r: { id: string }) => r.id === rental.id);
     expect(persistedRental.dataDevolucaoPrevista).toBe('2026-12-25');
     expect(persistedRental.totalCents).toBeGreaterThan(beforeTotal);
 
-    const savedContractsRoot = JSON.parse(memory.map.get('zinc_contratos_v1') || '{}');
+    const savedContractsRoot = JSON.parse(memory.map.get('locadecora_contratos_v1') || '{}');
     const persistedContract = savedContractsRoot.contracts.find(
       (c: { id: string }) => c.id === doc.id
     );
@@ -103,7 +103,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
     expect(persistedContract.versao).toBe(2);
     expect(persistedContract.dataDevolucaoPrevista).toBe('2026-12-25');
 
-    const savedAdv = JSON.parse(memory.map.get('zinc_locacao_avancada_v1') || '{}');
+    const savedAdv = JSON.parse(memory.map.get('locadecora_locacao_avancada_v1') || '{}');
     const persistedAdt = savedAdv.addendums.find((a: { id: string }) => a.id === adt!.id);
     expect(persistedAdt.assinado).toBe(false);
   });
@@ -127,7 +127,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
     };
     expect(store.signAddendum(adt.id, 'Erasmo')).toBe(true);
 
-    const savedAdv = JSON.parse(memory.map.get('zinc_locacao_avancada_v1') || '{}');
+    const savedAdv = JSON.parse(memory.map.get('locadecora_locacao_avancada_v1') || '{}');
     const persistedAdt = savedAdv.addendums.find((a: { id: string }) => a.id === adt.id);
     expect(persistedAdt.assinado).toBe(true);
     expect(persistedAdt.assinadoPor).toBe('Erasmo');
@@ -267,7 +267,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
     );
     expect(blocked).toBeNull();
 
-    // Adiciona quantidade disponível e confere gravação em zinc_locacoes_v1
+    // Adiciona quantidade disponível e confere gravação em locadecora_locacoes_v1
     const ok = useAdvancedRentalsStore.getState().createAddendum(
       {
         rentalId: rental.id,
@@ -283,7 +283,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
     );
     expect(ok).not.toBeNull();
 
-    const savedRentals = JSON.parse(memory.map.get('zinc_locacoes_v1') || '[]');
+    const savedRentals = JSON.parse(memory.map.get('locadecora_locacoes_v1') || '[]');
     const persisted = savedRentals.find((r: { id: string }) => r.id === rental.id);
     const afterQty = persisted.itens
       .filter((i: { productId: string }) => i.productId === prod.id)
@@ -303,7 +303,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
       useBackupStore.getState().deleteBackup(b.id);
     }
 
-    const saved = JSON.parse(memory.map.get('zinc_backup_v1') || '{}');
+    const saved = JSON.parse(memory.map.get('locadecora_backup_v1') || '{}');
     expect(saved.backups).toHaveLength(0);
     expect(saved.settings.lastBackupAtIso).toBeNull();
   });

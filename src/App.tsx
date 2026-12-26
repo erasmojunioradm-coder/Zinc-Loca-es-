@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GraduationCap, RotateCcw, Search } from 'lucide-react';
 import { BRAND_CONFIG } from './config/brand.config';
+import { STORAGE_KEYS } from './config/storageKeys';
 import {
   NAV_ITEMS,
   type NavRouteId,
@@ -253,16 +254,16 @@ const AuthenticatedAppShell: React.FC<{
   const [settingsTab, setSettingsTab] = useState<string | undefined>(undefined);
   const [sidebarTheme, setSidebarThemeState] = useState<SidebarTheme>(() => {
     try {
-      const migrated1304 = globalThis.localStorage?.getItem('zinc_theme_migrated_1304') === '1';
-      const customized = globalThis.localStorage?.getItem('zinc_sidebar_theme_customized_v1') === '1';
+      const migrated1304 = globalThis.localStorage?.getItem(STORAGE_KEYS.themeMigrated) === '1';
+      const customized = globalThis.localStorage?.getItem(STORAGE_KEYS.sidebarThemeCustomized) === '1';
       if (!migrated1304) {
-        globalThis.localStorage?.setItem('zinc_theme_migrated_1304', '1');
+        globalThis.localStorage?.setItem(STORAGE_KEYS.themeMigrated, '1');
         if (!customized) {
-          globalThis.localStorage?.setItem('zinc_sidebar_theme_v1', 'light');
+          globalThis.localStorage?.setItem(STORAGE_KEYS.sidebarTheme, 'light');
           return 'light';
         }
       }
-      const saved = globalThis.localStorage?.getItem('zinc_sidebar_theme_v1');
+      const saved = globalThis.localStorage?.getItem(STORAGE_KEYS.sidebarTheme);
       if (saved === 'dark' || saved === 'light') return saved;
     } catch {
       // Fallback para tema claro padrão
@@ -282,11 +283,11 @@ const AuthenticatedAppShell: React.FC<{
         const dbTheme = cfg.dados?.sidebarTheme;
         if (customized && (dbTheme === 'dark' || dbTheme === 'light')) {
           setSidebarThemeState(dbTheme);
-          globalThis.localStorage?.setItem('zinc_sidebar_theme_v1', dbTheme);
-          globalThis.localStorage?.setItem('zinc_sidebar_theme_customized_v1', '1');
+          globalThis.localStorage?.setItem(STORAGE_KEYS.sidebarTheme, dbTheme);
+          globalThis.localStorage?.setItem(STORAGE_KEYS.sidebarThemeCustomized, '1');
         } else if (dbTheme === 'light') {
           setSidebarThemeState('light');
-          globalThis.localStorage?.setItem('zinc_sidebar_theme_v1', 'light');
+          globalThis.localStorage?.setItem(STORAGE_KEYS.sidebarTheme, 'light');
         }
       } catch {
         // Silencioso caso storage esteja indisponível
@@ -300,9 +301,9 @@ const AuthenticatedAppShell: React.FC<{
   const setSidebarTheme = (theme: SidebarTheme) => {
     setSidebarThemeState(theme);
     try {
-      globalThis.localStorage?.setItem('zinc_sidebar_theme_v1', theme);
-      globalThis.localStorage?.setItem('zinc_sidebar_theme_customized_v1', '1');
-      globalThis.localStorage?.setItem('zinc_theme_migrated_1304', '1');
+      globalThis.localStorage?.setItem(STORAGE_KEYS.sidebarTheme, theme);
+      globalThis.localStorage?.setItem(STORAGE_KEYS.sidebarThemeCustomized, '1');
+      globalThis.localStorage?.setItem(STORAGE_KEYS.themeMigrated, '1');
     } catch {
       // Ignora erro de armazenamento local
     }

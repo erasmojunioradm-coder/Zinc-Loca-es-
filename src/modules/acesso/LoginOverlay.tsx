@@ -787,7 +787,7 @@ export const LoginOverlay: React.FC<{
               <form onSubmit={handleRecoverSubmit} className="relative z-10 flex flex-col gap-3">
                 <div className="rounded-[0.55rem] bg-[#0B1F68]/70 border border-[#E6CE96]/35 px-3.5 py-2.5 text-[0.73rem] text-[#DCE4FA] leading-relaxed">
                   <p>
-                    Use o e-mail do <strong>Administrador</strong> e sua <strong>Chave Mestra de Recuperação</strong> (ex.: <span className="font-mono">ZINC-...</span>).
+                    Use o e-mail do <strong>Administrador</strong> e sua <strong>Chave Mestra de Recuperação</strong> (ex.: <span className="font-mono">LD-...</span>).
                   </p>
                   <p className="mt-1 text-[#A9B9E6]">
                     Colaboradores devem solicitar a redefinição diretamente a um Administrador em Equipe Usuários.
@@ -820,7 +820,7 @@ export const LoginOverlay: React.FC<{
                     required
                     value={recKeyInput}
                     onChange={(e) => setRecKeyInput(e.target.value)}
-                    placeholder="ZINC-XXXX-XXXX-XXXX-XXXX"
+                    placeholder="LD-XXXX-XXXX-XXXX-XXXX"
                     className="w-full rounded-[0.55rem] border border-[#E6CE96]/42 bg-[#0B1E63]/55 px-3.5 py-2 text-[0.82rem] font-mono text-white placeholder:text-[#A9B9E6]/65 focus:border-[#F0D594] focus:outline-none"
                   />
                 </div>

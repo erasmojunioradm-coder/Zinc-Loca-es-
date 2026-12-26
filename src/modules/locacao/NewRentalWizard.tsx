@@ -144,7 +144,7 @@ export const NewRentalWizard: React.FC<{
   const [janelaEntrega, setJanelaEntrega] = useState('09:00 às 12:00');
   const [localEvento, setLocalEvento] = useState('');
   const [enderecoEntrega, setEnderecoEntrega] = useState('');
-  const [equipeResp, setEquipeResp] = useState(quickCounterMode ? 'Retirada no balcão' : 'Equipe ZiNC');
+  const [equipeResp, setEquipeResp] = useState(quickCounterMode ? 'Retirada no balcão' : 'Equipe padrão');
 
   // Step 3: Itens
   const [itemSearch, setItemSearch] = useState('');

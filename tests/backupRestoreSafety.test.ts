@@ -9,7 +9,7 @@ import {
   useBackupStore,
 } from '../src/modules/backup/backupStore';
 import { setRestoreWriteLock } from '../src/modules/backup/restoreLock';
-import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
+import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
 
 function createMemoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -60,7 +60,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
     });
   });
 
-  it('restaura backup local sem sobrescrever zinc_acesso_v1 com dados antigos da memória', async () => {
+  it('restaura backup local sem sobrescrever locadecora_acesso_v1 com dados antigos da memória', async () => {
     useAccessStore.getState().setCompany({ nomeFantasia: 'ZiNC Original' });
     expect(readPersistedCompanyName()).toBe('ZiNC Original');
 
@@ -141,8 +141,8 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
   it('rejeita backup sem chaves zinc_* e preserva dados atuais sem criar backup de segurança', async () => {
     useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Preservada' });
     const emptyEnvelope = await encodeBackupEnvelope({
-      zincVersion: ZINC_VERSION,
-      schemaVersion: ZINC_SCHEMA_VERSION,
+      appVersion: ZINC_VERSION,
+      schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-21T12:00:00.000Z',
       data: { outra_chave: true },
     });
@@ -159,8 +159,8 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
   });
 
   it('desfaz gravações parciais se localStorage.setItem falhar no meio da restauração', () => {
-    globalThis.localStorage.setItem('zinc_teste_a', JSON.stringify({ v: 'antigo-a' }));
-    globalThis.localStorage.setItem('zinc_teste_b', JSON.stringify({ v: 'antigo-b' }));
+    globalThis.localStorage.setItem('locadecora_teste_a', JSON.stringify({ v: 'antigo-a' }));
+    globalThis.localStorage.setItem('locadecora_teste_b', JSON.stringify({ v: 'antigo-b' }));
 
     const storage = globalThis.localStorage;
     const originalSetItem = storage.setItem.bind(storage);
@@ -176,15 +176,15 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
 
     expect(() =>
       applySnapshotToStorage({
-        zinc_teste_a: { v: 'novo-a' },
-        zinc_teste_b: { v: 'novo-b' },
+        locadecora_teste_a: { v: 'novo-a' },
+        locadecora_teste_b: { v: 'novo-b' },
       })
     ).toThrow();
 
-    expect(JSON.parse(globalThis.localStorage.getItem('zinc_teste_a')!)).toEqual({
+    expect(JSON.parse(globalThis.localStorage.getItem('locadecora_teste_a')!)).toEqual({
       v: 'antigo-a',
     });
-    expect(JSON.parse(globalThis.localStorage.getItem('zinc_teste_b')!)).toEqual({
+    expect(JSON.parse(globalThis.localStorage.getItem('locadecora_teste_b')!)).toEqual({
       v: 'antigo-b',
     });
   });
@@ -192,19 +192,19 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
   it('restaura múltiplos módulos (acentos, emojis, dados reais) e garante backup de segurança gravado no localStorage', async () => {
     useAccessStore.getState().setCompany({ nomeFantasia: 'ZiNC Festas & Decoração — SP 🎉' });
     globalThis.localStorage.setItem(
-      'zinc_clientes_v1',
+      'locadecora_clientes_v1',
       JSON.stringify([{ id: 'cli-real-1', nome: 'Ana Júlia Conceição' }])
     );
     globalThis.localStorage.setItem(
-      'zinc_orcamentos_v1',
+      'locadecora_orcamentos_v1',
       JSON.stringify([{ id: 'orc-real-1', totalCents: 245000 }])
     );
     globalThis.localStorage.setItem(
-      'zinc_pdv_v1',
+      'locadecora_pdv_v1',
       JSON.stringify({ sales: [{ id: 'pdv-1', totalCents: 18900 }] })
     );
     globalThis.localStorage.setItem(
-      'zinc_financeiro_v1',
+      'locadecora_financeiro_v1',
       JSON.stringify({ payables: [{ id: 'pag-1', valorCents: 9900 }] })
     );
 
@@ -216,10 +216,10 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
 
     // Altera todos os módulos após o backup
     useAccessStore.getState().setCompany({ nomeFantasia: 'Nome Alterado' });
-    globalThis.localStorage.setItem('zinc_clientes_v1', JSON.stringify([]));
-    globalThis.localStorage.setItem('zinc_orcamentos_v1', JSON.stringify([]));
-    globalThis.localStorage.setItem('zinc_pdv_v1', JSON.stringify({ sales: [] }));
-    globalThis.localStorage.setItem('zinc_financeiro_v1', JSON.stringify({ payables: [] }));
+    globalThis.localStorage.setItem('locadecora_clientes_v1', JSON.stringify([]));
+    globalThis.localStorage.setItem('locadecora_orcamentos_v1', JSON.stringify([]));
+    globalThis.localStorage.setItem('locadecora_pdv_v1', JSON.stringify({ sales: [] }));
+    globalThis.localStorage.setItem('locadecora_financeiro_v1', JSON.stringify({ payables: [] }));
 
     const restored = await useBackupStore.getState().restoreBackup({
       backupId: bkp.record!.id,
@@ -230,21 +230,21 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
 
     // Confirma que todos os módulos voltaram no localStorage
     expect(readPersistedCompanyName()).toBe('ZiNC Festas & Decoração — SP 🎉');
-    expect(JSON.parse(globalThis.localStorage.getItem('zinc_clientes_v1')!)[0].nome).toBe(
+    expect(JSON.parse(globalThis.localStorage.getItem('locadecora_clientes_v1')!)[0].nome).toBe(
       'Ana Júlia Conceição'
     );
-    expect(JSON.parse(globalThis.localStorage.getItem('zinc_orcamentos_v1')!)[0].totalCents).toBe(
+    expect(JSON.parse(globalThis.localStorage.getItem('locadecora_orcamentos_v1')!)[0].totalCents).toBe(
       245000
     );
-    expect(JSON.parse(globalThis.localStorage.getItem('zinc_pdv_v1')!).sales[0].totalCents).toBe(
+    expect(JSON.parse(globalThis.localStorage.getItem('locadecora_pdv_v1')!).sales[0].totalCents).toBe(
       18900
     );
     expect(
-      JSON.parse(globalThis.localStorage.getItem('zinc_financeiro_v1')!).payables[0].valorCents
+      JSON.parse(globalThis.localStorage.getItem('locadecora_financeiro_v1')!).payables[0].valorCents
     ).toBe(9900);
 
-    // Confirma que o backup de segurança realmente está gravado em zinc_backup_v1
-    const rawBackups = JSON.parse(globalThis.localStorage.getItem('zinc_backup_v1')!) as {
+    // Confirma que o backup de segurança realmente está gravado em locadecora_backup_v1
+    const rawBackups = JSON.parse(globalThis.localStorage.getItem('locadecora_backup_v1')!) as {
       backups: Array<{ id: string; reason: string }>;
     };
     expect(rawBackups.backups.some((b) => b.id === restored.safetyBackupId && b.reason === 'pre_restauracao')).toBe(
@@ -278,7 +278,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
       const name = new TextDecoder().decode(
         corruptedZip.subarray(offset + 30, offset + 30 + nameLen)
       );
-      if (name === 'zinc-database-snapshot.json') {
+      if (name === 'locadecora-database-snapshot.json') {
         view.setUint32(offset + 22, compSize + 99, true);
         patched = true;
         break;
@@ -302,7 +302,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
     const storage = globalThis.localStorage;
     const originalSetItem = storage.setItem.bind(storage);
     vi.spyOn(storage, 'setItem').mockImplementation((key: string, value: string) => {
-      if (key === 'zinc_backup_v1') {
+      if (key === 'locadecora_backup_v1') {
         throw new Error('QuotaExceededError');
       }
       originalSetItem(key, value);
@@ -325,10 +325,10 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
     try {
       await expect(
         encodeBackupEnvelope({
-          zincVersion: ZINC_VERSION,
-          schemaVersion: ZINC_SCHEMA_VERSION,
+          appVersion: ZINC_VERSION,
+          schemaVersion: APP_SCHEMA_VERSION,
           createdAtIso: '2026-12-21T12:00:00.000Z',
-          data: { zinc_acesso_v1: { company: { nomeFantasia: 'Segredo' } } },
+          data: { locadecora_acesso_v1: { company: { nomeFantasia: 'Segredo' } } },
           password: 'SenhaSuperSecreta#1',
         })
       ).rejects.toThrow(/AES-256/i);

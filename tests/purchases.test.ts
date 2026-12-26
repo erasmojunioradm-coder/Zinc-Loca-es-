@@ -126,7 +126,7 @@ describe('Módulo Compras & Reposição de Estoque (Prompt 29)', () => {
     expect(msg).toContain('Portão lateral & ligar antes');
   });
 
-  it('cria, atualiza, recebe parcialmente/totalmente e persiste pedidos em zinc_compras_v1', () => {
+  it('cria, atualiza, recebe parcialmente/totalmente e persiste pedidos em locadecora_compras_v1', () => {
     const storeMap = new Map<string, string>();
     const prevStorage = globalThis.localStorage;
     Object.defineProperty(globalThis, 'localStorage', {

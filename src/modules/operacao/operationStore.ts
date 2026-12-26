@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -22,7 +23,7 @@ import type {
   RentalOperationCardState,
 } from './types';
 
-const STORAGE_KEY = 'zinc_operacao_v1';
+const STORAGE_KEY = STORAGE_KEYS.operacao;
 
 interface PersistedOperationState {
   dailySteps: DailyStepRecord[];

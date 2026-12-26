@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isArrayValue,
   registerStoreRehydrator,
@@ -22,7 +23,7 @@ import { expandRentalDemandByProduct } from '../locacao/rentalAvailabilityEngine
 import { isCurrentUserAdmin, useRentalsStore } from '../locacao/rentalsStore';
 import type { QuoteItemLine, QuoteOptionTier, QuoteRecord, QuoteStatus } from './types';
 
-const STORAGE_KEY = 'zinc_orcamentos_v1';
+const STORAGE_KEY = STORAGE_KEYS.orcamentos;
 
 function canUseStorage(): boolean {
   return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
@@ -50,7 +51,7 @@ export function buildProposalTiers(totalCents: number): QuoteOptionTier[] {
     },
     {
       nome: 'Completo',
-      descricao: 'Proposta selecionada com entrega e conferência ZiNC.',
+      descricao: 'Proposta selecionada com entrega e conferência da equipe.',
       multiplicador: 1,
       valorTotalCents: totalCents,
     },
@@ -78,7 +79,7 @@ export const DEFAULT_QUOTES: QuoteRecord[] = [
     dataEvento: '2026-12-27',
     dataDevolucaoPrevista: '2026-12-29',
     validadeAte: '2026-12-22',
-    atendente: 'Erasmo Júnior',
+    atendente: 'Responsável Exemplo',
     itens: [
       {
         id: 'qi-1',

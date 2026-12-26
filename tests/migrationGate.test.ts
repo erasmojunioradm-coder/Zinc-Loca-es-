@@ -4,10 +4,10 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SqliteDatabaseManager } from '../electron/sqliteBridge';
 import { getLatestMigrationVersion } from '../src/data/migrations';
-import { ZINC_TABLES, type ZincTableName } from '../src/data/schema';
+import { APP_TABLES, type AppTableName } from '../src/data/schema';
 
 interface FixtureRecord {
-  table: ZincTableName;
+  table: AppTableName;
   numero: string;
   criado_por: string;
   dados: Record<string, unknown>;
@@ -32,7 +32,7 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
   function createTempDbPath(): string {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zinc-sqlite-test-'));
     tempDirs.push(dir);
-    return path.join(dir, 'zinc.sqlite');
+    return path.join(dir, 'locadecora.sqlite');
   }
 
   it('inicializa SQLite com 49 tabelas, executa CRUD parametrizado e limpa registros de teste', () => {
@@ -40,7 +40,7 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     try {
       const selfTest = manager.runSelfTest();
       expect(selfTest.ok).toBe(true);
-      expect(selfTest.tableCount).toBe(ZINC_TABLES.length);
+      expect(selfTest.tableCount).toBe(APP_TABLES.length);
       expect(selfTest.schemaVersion).toBe(getLatestMigrationVersion());
 
       const created = manager.create('clientes', {
@@ -80,7 +80,7 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
 
       const dbPath = createTempDbPath();
       const firstOpen = new SqliteDatabaseManager(dbPath);
-      const insertedIds: Array<{ table: ZincTableName; id: string; expected: Record<string, unknown> }> = [];
+      const insertedIds: Array<{ table: AppTableName; id: string; expected: Record<string, unknown> }> = [];
 
       try {
         firstOpen.init();

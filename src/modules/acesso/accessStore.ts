@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import { generateId } from '../../shared/utils';
 import {
   isPlainObject,
@@ -110,7 +111,7 @@ export interface RecoverPasswordResult {
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_MS = 60_000; // 60s de bloqueio temporário após 5 erros
-export const ACCESS_STORAGE_KEY = 'zinc_acesso_v1';
+export const ACCESS_STORAGE_KEY = STORAGE_KEYS.acesso;
 
 const FACTORY_DEMO_USER_IDS = new Set([
   'usr-admin-demo',

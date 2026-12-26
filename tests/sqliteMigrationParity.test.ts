@@ -18,8 +18,8 @@ import {
   safeWriteJson,
 } from '../src/shared/storage/safeLocalStorage';
 import type { ZincRepository } from '../src/data/types';
-import { ZINC_TABLES } from '../src/data/schema';
-import { ZINC_SCHEMA_VERSION } from '../src/version';
+import { APP_TABLES } from '../src/data/schema';
+import { APP_SCHEMA_VERSION } from '../src/version';
 
 // Mock simples para simular Electron safeStorage em testes Node
 function createMockSafeStorage(available = true) {
@@ -43,7 +43,7 @@ function createSqliteTestRepo(manager: SqliteDatabaseManager): ZincRepository {
       manager.init();
     },
     getSchemaVersion: async () => manager.getSchemaVersion(),
-    getTableNames: () => ZINC_TABLES,
+    getTableNames: () => APP_TABLES,
     create: async (table, input) => manager.create(table, input),
     getById: async (table, id, inc) => manager.getById(table, id, inc),
     list: async (table, opt) => manager.list(table, opt),
@@ -185,17 +185,17 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
 
   // 3. SQLite Database Manager Migration #003 & Snapshots
   describe('SqliteDatabaseManager & Migração #003', () => {
-    it('aplica migração #003 criando module_snapshots e zinc_migrations_audit com integridade', async () => {
-      const dbPath = path.join(createTempDir('zinc-db-'), 'zinc.sqlite');
+    it('aplica migração #003 criando module_snapshots e locadecora_migrations_audit com integridade', async () => {
+      const dbPath = path.join(createTempDir('zinc-db-'), 'locadecora.sqlite');
       const manager = new SqliteDatabaseManager(dbPath);
       try {
         manager.init();
-        expect(manager.getSchemaVersion()).toBe(ZINC_SCHEMA_VERSION);
-        expect(ZINC_SCHEMA_VERSION).toBe(3);
+        expect(manager.getSchemaVersion()).toBe(APP_SCHEMA_VERSION);
+        expect(APP_SCHEMA_VERSION).toBe(3);
 
         // Salva snapshot de módulo e sincroniza relacional
         const snapshot = manager.saveModuleState({
-          storageKey: 'zinc_clientes_v1',
+          storageKey: 'locadecora_clientes_v1',
           moduleLabel: 'Clientes',
           payloadJson: JSON.stringify([{ id: 'cli-001', nome: 'Empresa Teste', codigo: 'CLI-001' }]),
           recordCount: 1,
@@ -218,10 +218,10 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
           ],
         });
 
-        expect(snapshot.storageKey).toBe('zinc_clientes_v1');
+        expect(snapshot.storageKey).toBe('locadecora_clientes_v1');
         expect(snapshot.recordCount).toBe(1);
 
-        const foundSnapshot = manager.getModuleState('zinc_clientes_v1');
+        const foundSnapshot = manager.getModuleState('locadecora_clientes_v1');
         expect(foundSnapshot?.checksumSha256).toBe('abc123sha256');
 
         const relCliente = manager.getById('clientes', 'cli-001');
@@ -246,20 +246,20 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
   // 4. End-to-End Migration com Paridade Total Antes × Depois e Rollback
   describe('runSafeLocalStorageToDatabaseMigration (Etapa 0)', () => {
     it('migra dados legados do localStorage para SQLite com 100% de paridade e limpa chaves antigas', async () => {
-      const dbPath = path.join(createTempDir('zinc-mig-'), 'zinc.sqlite');
+      const dbPath = path.join(createTempDir('zinc-mig-'), 'locadecora.sqlite');
       const manager = new SqliteDatabaseManager(dbPath);
       const repo = createSqliteTestRepo(manager);
 
       // Popula dados legados no localStorage
       globalThis.localStorage.setItem(
-        'zinc_clientes_v1',
+        'locadecora_clientes_v1',
         JSON.stringify([
           { id: 'cli-1', codigo: 'CLI-001', nome: 'Cliente 1', totalGastoCents: 150000 },
           { id: 'cli-2', codigo: 'CLI-002', nome: 'Cliente 2', totalGastoCents: 250000 },
         ])
       );
       globalThis.localStorage.setItem(
-        'zinc_catalogo_v1',
+        'locadecora_catalogo_v1',
         JSON.stringify({
           categories: [{ id: 'cat-1', nome: 'Louças' }],
           items: [
@@ -269,20 +269,20 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
         })
       );
       globalThis.localStorage.setItem(
-        'zinc_locacoes_v1',
+        'locadecora_locacoes_v1',
         JSON.stringify([
           { id: 'loc-1', numero: 'LOC-2026-001', totalCents: 45000, valorPagoCents: 20000, itens: [] },
         ])
       );
       globalThis.localStorage.setItem(
-        'zinc_pdv_v1',
+        'locadecora_pdv_v1',
         JSON.stringify({
           register: { id: 'reg-1', saldoAberturaCents: 10000 },
           sales: [{ id: 'pdv-1', numero: 'PDV-2026-001', totalCents: 8500 }],
         })
       );
       globalThis.localStorage.setItem(
-        'zinc_financeiro_v1',
+        'locadecora_financeiro_v1',
         JSON.stringify({
           accounts: [{ id: 'acc-1', nome: 'Banco' }],
           payables: [{ id: 'pag-1', valorCents: 12000 }],
@@ -313,13 +313,13 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
         expect(result.depois?.financeReceivablesCents).toBe(7500);
 
         // Chaves de negócio foram removidas do localStorage e recibo leve foi gravado
-        expect(globalThis.localStorage.getItem('zinc_clientes_v1')).toBeNull();
-        expect(globalThis.localStorage.getItem('zinc_locacoes_v1')).toBeNull();
+        expect(globalThis.localStorage.getItem('locadecora_clientes_v1')).toBeNull();
+        expect(globalThis.localStorage.getItem('locadecora_locacoes_v1')).toBeNull();
         expect(globalThis.localStorage.getItem(SQLITE_MIGRATION_RECEIPT_KEY)).toBeTruthy();
 
         // O runtime de banco está ativo
         expect(isDatabaseRuntimeActive()).toBe(true);
-        const cachedClients = getDatabaseCacheEntry('zinc_clientes_v1');
+        const cachedClients = getDatabaseCacheEntry('locadecora_clientes_v1');
         expect(cachedClients).toContain('Cliente 1');
 
         // Re-execução da migração é 100% idempotente (sem dados legados a migrar)
@@ -333,14 +333,14 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
     });
 
     it('executa rollback automático quando há divergência de paridade e mantém o localStorage intacto', async () => {
-      const dbPath = path.join(createTempDir('zinc-rollback-'), 'zinc.sqlite');
+      const dbPath = path.join(createTempDir('zinc-rollback-'), 'locadecora.sqlite');
       const manager = new SqliteDatabaseManager(dbPath);
       const repo = createSqliteTestRepo(manager);
 
       const originalRentals = JSON.stringify([
         { id: 'loc-1', numero: 'LOC-2026-001', totalCents: 99000, valorPagoCents: 50000, itens: [] },
       ]);
-      globalThis.localStorage.setItem('zinc_locacoes_v1', originalRentals);
+      globalThis.localStorage.setItem('locadecora_locacoes_v1', originalRentals);
 
       try {
         const failResult = await runSafeLocalStorageToDatabaseMigration(repo, {
@@ -352,7 +352,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
         expect(failResult.mismatches.length).toBeGreaterThan(0);
 
         // O localStorage NÃO foi apagado nem corrompido!
-        expect(globalThis.localStorage.getItem('zinc_locacoes_v1')).toBe(originalRentals);
+        expect(globalThis.localStorage.getItem('locadecora_locacoes_v1')).toBe(originalRentals);
       } finally {
         manager.close();
       }
@@ -369,21 +369,21 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
 
       expect(isDatabaseRuntimeActive()).toBe(true);
 
-      const ok = safeWriteJson('zinc_clientes_v1', [{ id: 'cli-novo', nome: 'Cliente Runtime' }]);
+      const ok = safeWriteJson('locadecora_clientes_v1', [{ id: 'cli-novo', nome: 'Cliente Runtime' }]);
       expect(ok).toBe(true);
 
       // Não gravou em localStorage
-      expect(globalThis.localStorage.getItem('zinc_clientes_v1')).toBeNull();
+      expect(globalThis.localStorage.getItem('locadecora_clientes_v1')).toBeNull();
 
       // Gravou no cache em memória
-      const readRes = safeReadJson<Array<{ id: string; nome: string }>>('zinc_clientes_v1');
+      const readRes = safeReadJson<Array<{ id: string; nome: string }>>('locadecora_clientes_v1');
       expect(readRes.status).toBe('ok');
       if (readRes.status === 'ok') {
         expect(readRes.value[0].nome).toBe('Cliente Runtime');
       }
 
       await flushDatabaseWrites();
-      expect(writtenToDbKey).toBe('zinc_clientes_v1');
+      expect(writtenToDbKey).toBe('locadecora_clientes_v1');
       expect(writtenToDbPayload).toContain('Cliente Runtime');
     });
   });
@@ -414,7 +414,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
 
     it('marca IDs demo de fábrica no extrator relacional e limpa todos no SQLite preservando registros reais', async () => {
       const { extractRelationalBatchesForModule } = await import('../src/data/relationalExtractor');
-      const dbPath = path.join(createTempDir('zinc-demo-rel-'), 'zinc.sqlite');
+      const dbPath = path.join(createTempDir('zinc-demo-rel-'), 'locadecora.sqlite');
       const manager = new SqliteDatabaseManager(dbPath);
 
       try {
@@ -423,30 +423,30 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
           { id: 'orc-1', numero: 'ORC-2026-0001', totalCents: 12000 },
           { id: 'orc-real-1', numero: 'ORC-2026-0099', totalCents: 85000 },
         ];
-        const batches = extractRelationalBatchesForModule('zinc_orcamentos_v1', quotesPayload);
+        const batches = extractRelationalBatchesForModule('locadecora_orcamentos_v1', quotesPayload);
         expect(batches).toHaveLength(1);
         expect(batches[0].rows.find((r) => r.id === 'orc-1')?.demonstracao).toBe(true);
         expect(batches[0].rows.find((r) => r.id === 'orc-real-1')?.demonstracao).toBe(false);
 
         manager.saveModuleState({
-          storageKey: 'zinc_orcamentos_v1',
+          storageKey: 'locadecora_orcamentos_v1',
           moduleLabel: 'Orçamentos',
           payloadJson: JSON.stringify(quotesPayload),
           recordCount: 2,
           checksumSha256: '0123456789abcdef0123456789abcdef',
-          schemaVersion: ZINC_SCHEMA_VERSION,
+          schemaVersion: APP_SCHEMA_VERSION,
           migratedFrom: 'localStorage',
           relationalSync: batches,
         });
 
         // Simula também registro legado sem flag demonstracao = 1
         manager.saveModuleState({
-          storageKey: 'zinc_financeiro_v1',
+          storageKey: 'locadecora_financeiro_v1',
           moduleLabel: 'Financeiro',
           payloadJson: JSON.stringify({ payables: [{ id: 'pag-001', valorCents: 5000 }] }),
           recordCount: 1,
           checksumSha256: 'fedcba9876543210fedcba9876543210',
-          schemaVersion: ZINC_SCHEMA_VERSION,
+          schemaVersion: APP_SCHEMA_VERSION,
           migratedFrom: 'localStorage',
           relationalSync: [
             {

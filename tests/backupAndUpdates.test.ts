@@ -13,7 +13,7 @@ import {
   isRemoteVersionNewer,
   normalizeVersion,
 } from '../src/modules/backup/githubUpdateService';
-import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
+import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../src/version';
 
 describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', () => {
   it('compara versões SemVer corretamente para decidir atualização', async () => {
@@ -62,10 +62,10 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
   });
 
   it('gera, compacta em ZIP, extrai e valida integridade do backup sem senha', async () => {
-    const sampleData = { zinc_test_clientes: [{ id: 'c1', nome: 'Mariana Festa' }] };
+    const sampleData = { locadecora_test_clientes: [{ id: 'c1', nome: 'Mariana Festa' }] };
     const encoded = await encodeBackupEnvelope({
-      zincVersion: ZINC_VERSION,
-      schemaVersion: ZINC_SCHEMA_VERSION,
+      appVersion: ZINC_VERSION,
+      schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-20T10:00:00.000Z',
       data: sampleData,
     });
@@ -75,8 +75,8 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
     const zipBytes = buildBackupZipBytes({
       fileNameBase: `LocaDecora_backup_2026-12-20_10-00_v${ZINC_VERSION}.zip`,
       envelopeJson: encoded.envelopeJson,
-      zincVersion: ZINC_VERSION,
-      schemaVersion: ZINC_SCHEMA_VERSION,
+      appVersion: ZINC_VERSION,
+      schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-20T10:00:00.000Z',
     });
 
@@ -89,17 +89,17 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
 
     const verified = await decodeAndVerifyBackupEnvelope({
       envelopeJson: extractedJson!,
-      currentSchemaVersion: ZINC_SCHEMA_VERSION,
+      currentSchemaVersion: APP_SCHEMA_VERSION,
     });
     expect(verified.ok).toBe(true);
     expect(verified.data).toEqual(sampleData);
   });
 
   it('protege backup com senha AES-256 e bloqueia senha incorreta ou adulteração', async () => {
-    const sampleData = { zinc_test_financeiro: { saldoCents: 150000 } };
+    const sampleData = { locadecora_test_financeiro: { saldoCents: 150000 } };
     const encoded = await encodeBackupEnvelope({
-      zincVersion: ZINC_VERSION,
-      schemaVersion: ZINC_SCHEMA_VERSION,
+      appVersion: ZINC_VERSION,
+      schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-20T10:00:00.000Z',
       data: sampleData,
       password: 'MinhaSenhaForte#2026',
@@ -110,14 +110,14 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
 
     const wrongPwd = await decodeAndVerifyBackupEnvelope({
       envelopeJson: encoded.envelopeJson,
-      currentSchemaVersion: ZINC_SCHEMA_VERSION,
+      currentSchemaVersion: APP_SCHEMA_VERSION,
       password: 'senha-errada',
     });
     expect(wrongPwd.ok).toBe(false);
 
     const rightPwd = await decodeAndVerifyBackupEnvelope({
       envelopeJson: encoded.envelopeJson,
-      currentSchemaVersion: ZINC_SCHEMA_VERSION,
+      currentSchemaVersion: APP_SCHEMA_VERSION,
       password: 'MinhaSenhaForte#2026',
     });
     expect(rightPwd.ok).toBe(true);
@@ -125,31 +125,31 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
 
     // Adulteração de checksum em modo aberto deve falhar
     const plain = await encodeBackupEnvelope({
-      zincVersion: ZINC_VERSION,
-      schemaVersion: ZINC_SCHEMA_VERSION,
+      appVersion: ZINC_VERSION,
+      schemaVersion: APP_SCHEMA_VERSION,
       createdAtIso: '2026-12-20T10:00:00.000Z',
       data: sampleData,
     });
     const parsed = JSON.parse(plain.envelopeJson);
-    parsed.plainData.zinc_test_financeiro.saldoCents = 999999;
+    parsed.plainData.locadecora_test_financeiro.saldoCents = 999999;
     const tampered = await decodeAndVerifyBackupEnvelope({
       envelopeJson: JSON.stringify(parsed),
-      currentSchemaVersion: ZINC_SCHEMA_VERSION,
+      currentSchemaVersion: APP_SCHEMA_VERSION,
     });
     expect(tampered.ok).toBe(false);
   });
 
   it('recusa abrir backup de migração de banco mais nova que a versão instalada', async () => {
     const newerBackup = await encodeBackupEnvelope({
-      zincVersion: '2.5.0',
-      schemaVersion: ZINC_SCHEMA_VERSION + 3,
+      appVersion: '2.5.0',
+      schemaVersion: APP_SCHEMA_VERSION + 3,
       createdAtIso: '2027-02-01T12:00:00.000Z',
-      data: { zinc_futuro: true },
+      data: { locadecora_futuro: true },
     });
 
     const res = await decodeAndVerifyBackupEnvelope({
       envelopeJson: newerBackup.envelopeJson,
-      currentSchemaVersion: ZINC_SCHEMA_VERSION,
+      currentSchemaVersion: APP_SCHEMA_VERSION,
     });
 
     expect(res.ok).toBe(false);

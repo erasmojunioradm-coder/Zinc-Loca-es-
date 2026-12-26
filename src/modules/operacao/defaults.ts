@@ -15,7 +15,7 @@ export const OPERATION_COLUMNS: OperationColumnDef[] = [
 ];
 
 export const DEFAULT_TEAM_MEMBERS = [
-  'Erasmo Júnior',
+  'Responsável Exemplo',
   'Carlos Lima',
   'Marcos Alves',
   'Ana Paula',
@@ -25,7 +25,7 @@ export const DEFAULT_TEAM_MEMBERS = [
 export const DEFAULT_VEHICLES = [
   'Fiorino Branca (ABC-1D23)',
   'Van Ducato (XYZ-4E56)',
-  'Caminhão Baú 3/4 (ZNC-2026)',
+  'Caminhão Baú 3/4 (GHI-7J89)',
 ];
 
 export function createDefaultVehicleChecklist(): VehicleChecklistItem[] {
@@ -46,7 +46,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Abertura e conferência da agenda do dia',
     descricao: 'Revisar retiradas, entregas, devoluções e atrasos previstos para hoje.',
     horario: '07:30',
-    responsavel: 'Erasmo Júnior',
+    responsavel: 'Responsável Exemplo',
     status: 'concluida',
     iniciadoEm: '07:30',
     concluidoEm: '07:45',
@@ -123,7 +123,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Atendimento e retorno de orçamentos',
     descricao: 'Responder mensagens pendentes e cobrar retorno de propostas.',
     horario: '17:15',
-    responsavel: 'Erasmo Júnior',
+    responsavel: 'Responsável Exemplo',
     status: 'pendente',
   },
   {
@@ -132,7 +132,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Fechamento de caixa e financeiro do dia',
     descricao: 'Conferir entradas do PDV, sinais e saldos recebidos no dia.',
     horario: '18:00',
-    responsavel: 'Erasmo Júnior',
+    responsavel: 'Responsável Exemplo',
     status: 'pendente',
   },
   {

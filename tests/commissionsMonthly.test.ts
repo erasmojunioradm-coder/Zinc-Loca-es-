@@ -300,7 +300,7 @@ describe('Tarefa 13 — Comissão filtra mês e identifica vendedor por ID ou no
     });
     expect(saleRes.ok).toBe(true);
 
-    const saved = JSON.parse(memory.map.get('zinc_pdv_v1') || '{}') as {
+    const saved = JSON.parse(memory.map.get('locadecora_pdv_v1') || '{}') as {
       sales: Array<{ id: string; vendedorId?: string }>;
     };
     const persisted = saved.sales.find((s) => s.id === saleRes.sale!.id)!;

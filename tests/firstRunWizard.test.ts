@@ -12,6 +12,11 @@ import { useCustomersStore } from '../src/modules/clientes/customersStore';
 import { useFinanceStore } from '../src/modules/financeiro/financeStore';
 import { useRentalsStore } from '../src/modules/locacao/rentalsStore';
 import { useQuotesStore } from '../src/modules/orcamentos/quotesStore';
+import { buildTemplateVars } from '../src/modules/contratos/contractGenerator';
+import { interpolateCompanyTemplate } from '../src/modules/whatsapp/whatsappStore';
+import { buildClientEventPortalHtml } from '../src/modules/checklists/checklistEngine';
+import { DEFAULT_VITRINE_CONFIG, resolveVitrineConfigWithCompany } from '../src/modules/vitrine/vitrineStore';
+import { rehydrateAllRegisteredStores } from '../src/shared/storage/safeLocalStorage';
 
 function createMemoryStorage(): { map: Map<string, string>; storage: Storage } {
   const map = new Map<string, string>();
@@ -302,5 +307,132 @@ describe('Assistente Inicial (FirstRunWizard) — Modos "zero" e "demo" com pres
 
     expect(useCustomersStore.getState().customers.length).toBe(beforeCustomersCount);
     expect(useQuotesStore.getState().quotes.length).toBe(beforeQuotesCount);
+  });
+
+  it('DEFAULT_COMPANY_INFO inicia neutro/vazio e assistente pede todos os dados da empresa', () => {
+    expect(DEFAULT_COMPANY_INFO.nomeFantasia).toBe('');
+    expect(DEFAULT_COMPANY_INFO.razaoSocial).toBe('');
+    expect(DEFAULT_COMPANY_INFO.documento).toBe('');
+    expect(DEFAULT_COMPANY_INFO.telefone).toBe('');
+    expect(DEFAULT_COMPANY_INFO.email).toBe('');
+    expect(DEFAULT_COMPANY_INFO.endereco).toBe('');
+    expect(DEFAULT_COMPANY_INFO.cidade).toBe('');
+    expect(DEFAULT_COMPANY_INFO.instagram).toBe('');
+    expect(DEFAULT_COMPANY_INFO.chavePix).toBe('');
+    expect(DEFAULT_COMPANY_INFO.chavesPix).toEqual([]);
+
+    const step1Html = renderToStaticMarkup(
+      React.createElement(FirstRunWizardModal, {
+        onNotify: () => {},
+        open: true,
+        initialStep: 1,
+      })
+    );
+    expect(step1Html).toContain('Nome fantasia');
+    expect(step1Html).toContain('Razão social');
+    expect(step1Html).toContain('CNPJ / CPF');
+    expect(step1Html).toContain('Telefone / WhatsApp');
+    expect(step1Html).toContain('E-mail');
+    expect(step1Html).toContain('Endereço');
+    expect(step1Html).toContain('Cidade (para Pix)');
+    expect(step1Html).toContain('Instagram');
+    expect(step1Html).toContain('Chave Pix (opcional)');
+  });
+
+  it('propaga os dados da empresa cadastrada no assistente para contrato, orçamento, WhatsApp, checklist e vitrine e nunca sobrescreve dados salvos', async () => {
+    const res = await useAccessStore.getState().completeFirstRunWizard({
+      company: {
+        nomeFantasia: 'Festas da Ana',
+        razaoSocial: 'Ana Eventos e Decorações LTDA',
+        documento: '12.345.678/0001-99',
+        telefone: '(31) 99988-7766',
+        email: 'contato@festasdaana.example.com',
+        endereco: 'Rua das Acácias, 150 — Centro',
+        cidade: 'Belo Horizonte',
+        instagram: '@festasdaana',
+        chavePix: 'contato@festasdaana.example.com',
+        chavesPix: [],
+      },
+      adminName: 'Ana Paula',
+      adminEmail: 'ana@festasdaana.example.com',
+      adminPassword: 'SenhaAna@2026',
+      adminPin: '2468',
+      rules: { devolucaoDiasPadrao: 2 },
+      mode: 'demo',
+    });
+
+    expect(res.ok).toBe(true);
+    const savedCompany = useAccessStore.getState().company;
+    expect(savedCompany.nomeFantasia).toBe('Festas da Ana');
+    expect(savedCompany.endereco).toBe('Rua das Acácias, 150 — Centro');
+    expect(savedCompany.cidade).toBe('Belo Horizonte');
+    expect(savedCompany.instagram).toBe('@festasdaana');
+
+    const rental = useRentalsStore.getState().rentals[0];
+    const contractVars = buildTemplateVars(
+      rental,
+      savedCompany,
+      undefined,
+      useAccessStore.getState().rentalRules
+    );
+    expect(contractVars['empresa.nome']).toBe('Festas da Ana');
+    expect(contractVars['empresa.endereco']).toBe('Rua das Acácias, 150 — Centro');
+
+    const whatsText = interpolateCompanyTemplate(
+      'Obrigado por escolher a {{empresa}}, {{cliente}}!',
+      savedCompany.nomeFantasia
+    );
+    expect(whatsText).toBe('Obrigado por escolher a Festas da Ana, {{cliente}}!');
+
+    const checklistHtml = buildClientEventPortalHtml({
+      rental,
+      company: savedCompany,
+      rules: useAccessStore.getState().rentalRules,
+      clientItems: [],
+      options: {
+        incluirValores: true,
+        incluirReposicao: false,
+        incluirPix: true,
+        incluirChecklistCliente: false,
+        incluirRegras: false,
+        mensagemExtra: '',
+      },
+    });
+    expect(checklistHtml).toContain('Festas da Ana');
+    expect(checklistHtml).toContain('Rua das Acácias, 150 — Centro');
+
+    const vitrineCfg = resolveVitrineConfigWithCompany(DEFAULT_VITRINE_CONFIG, savedCompany);
+    expect(vitrineCfg.siteTitle).toBe('Festas da Ana');
+    expect(vitrineCfg.address).toBe('Rua das Acácias, 150 — Centro');
+    expect(vitrineCfg.instagramHandle).toBe('@festasdaana');
+
+    // Simula reidratação após reabrir: dados salvos não podem ser sobrescritos pelos padrões vazios
+    rehydrateAllRegisteredStores();
+    const rehydratedCompany = useAccessStore.getState().company;
+    expect(rehydratedCompany.nomeFantasia).toBe('Festas da Ana');
+    expect(rehydratedCompany.razaoSocial).toBe('Ana Eventos e Decorações LTDA');
+    expect(rehydratedCompany.cidade).toBe('Belo Horizonte');
+    expect(rehydratedCompany.instagram).toBe('@festasdaana');
+
+    // Simula fechamento e reabertura completa do app (renderToStaticMarkup lê getInitialState da store)
+    const quote = useQuotesStore.getState().quotes[0];
+    vi.resetModules();
+    const { QuotePdfPreviewModal: ReopenedQuoteModal } = await import(
+      '../src/modules/orcamentos/QuotePdfPreviewModal'
+    );
+    const { useAccessStore: reopenedAccess } = await import('../src/modules/acesso/accessStore');
+    expect(reopenedAccess.getState().company.nomeFantasia).toBe('Festas da Ana');
+    expect(reopenedAccess.getState().company.endereco).toBe('Rua das Acácias, 150 — Centro');
+    expect(reopenedAccess.getState().company.cidade).toBe('Belo Horizonte');
+
+    const quoteHtml = renderToStaticMarkup(
+      React.createElement(ReopenedQuoteModal, {
+        quote,
+        onClose: () => {},
+        onToggleUnit: () => {},
+        onNotify: () => {},
+      })
+    );
+    expect(quoteHtml).toContain('Festas da Ana');
   });
 });

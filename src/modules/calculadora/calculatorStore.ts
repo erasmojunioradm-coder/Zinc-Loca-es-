@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -10,7 +11,7 @@ import { todayLocal } from '../../shared/utils/dates';
 import { DEFAULT_CALC_RATIOS } from './calculatorEngine';
 import type { CalculatorRatios, EventCalcInput, SavedCalculation } from './types';
 
-export const CALCULATOR_STORAGE_KEY = 'zinc_calculadora_v1';
+export const CALCULATOR_STORAGE_KEY = STORAGE_KEYS.calculadora;
 
 interface PersistedCalculatorState {
   ratios: CalculatorRatios;

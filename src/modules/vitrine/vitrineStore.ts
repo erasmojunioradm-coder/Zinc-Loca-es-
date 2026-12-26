@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -6,7 +7,6 @@ import {
   safeWriteJson,
 } from '../../shared/storage/safeLocalStorage';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
-import { DEFAULT_COMPANY_INFO } from '../acesso/defaults';
 import type { CompanyInfo } from '../acesso/types';
 import type {
   PublishMethod,
@@ -16,7 +16,7 @@ import type {
   VitrineLinkItem,
 } from './types';
 
-const STORAGE_KEY = 'zinc_vitrine_v1';
+const STORAGE_KEY = STORAGE_KEYS.vitrine;
 
 export const VITRINE_MEDIA_ASSETS = {
   heroBanner: './src/assets/images/vitrine_hero_banner_1797740471584.jpg',
@@ -98,7 +98,7 @@ export const DEFAULT_VITRINE_CONFIG: VitrineConfig = {
   goldColor: '#B9913F',
   whatsappNumber: '5511998881000',
   instagramHandle: '',
-  address: DEFAULT_COMPANY_INFO.endereco || 'Rua das Flores, 420 · Centro',
+  address: '',
   openingHours: 'Seg a Sex 09h às 18h · Sáb 09h às 13h',
   aboutText:
     'Somos especializados em locação de mobiliário e objetos decorativos higienizados, conferidos peça a peça e prontos para transformar casamentos, aniversários e eventos corporativos.',

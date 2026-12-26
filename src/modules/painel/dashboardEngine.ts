@@ -6,6 +6,7 @@ import {
   safeWriteJson,
 } from '../../shared/storage/safeLocalStorage';
 import { BRAND_CONFIG } from '../../config/brand.config';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import type { NavRouteId } from '../../design/tokens';
 import type { RentalRules } from '../acesso/types';
 import { buildAgendaItems } from '../agenda/agendaHelpers';
@@ -863,7 +864,7 @@ export function runGlobalSearch(params: {
 }
 
 // Persisted alert preferences & read state (respeita Configurações > Alertas)
-const ALERT_PREFS_KEY = 'zinc_alert_prefs_v1';
+const ALERT_PREFS_KEY = STORAGE_KEYS.alertPrefs;
 
 interface PersistedAlertPrefs {
   readAlertIds: string[];

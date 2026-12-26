@@ -347,7 +347,7 @@ export function buildClientEventPortalHtml(params: {
     </section>
 
     <footer>
-      ${e(companyDisplayName)} · ${e(company.endereco)} · ${e(company.telefone)}
+      ${[companyDisplayName, company.endereco, company.telefone].filter(Boolean).map((item) => e(item)).join(' · ')}
     </footer>
   </div>
 </body>

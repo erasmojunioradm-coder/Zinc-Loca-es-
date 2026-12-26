@@ -707,7 +707,7 @@ export function buildReportOutput(
     const prodMap = new Map<string, { contratos: number; pecas: number }>();
     for (const r of activeRentalsAll) {
       const card = data.cardsByRentalId[r.id];
-      const person = card?.responsavel || r.equipeResponsavel || 'Equipe ZiNC';
+      const person = card?.responsavel || r.equipeResponsavel || 'Equipe padrão';
       const qty = r.itens.reduce((s, i) => s + i.quantidade, 0);
       const prev = prodMap.get(person) ?? { contratos: 0, pecas: 0 };
       prodMap.set(person, { contratos: prev.contratos + 1, pecas: prev.pecas + qty });

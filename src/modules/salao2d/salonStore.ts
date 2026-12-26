@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   canUseAnyPersistentStorage,
   isPlainObject,
@@ -11,7 +12,7 @@ import { todayLocal } from '../../shared/utils/dates';
 import { createPresetElement } from './salonEngine';
 import type { SalonElement, SalonElementKind, SalonLayout } from './types';
 
-export const SALON_STORAGE_KEY = 'zinc_salao_2d_v1';
+export const SALON_STORAGE_KEY = STORAGE_KEYS.salao2d;
 
 interface PersistedSalonState {
   layouts: SalonLayout[];

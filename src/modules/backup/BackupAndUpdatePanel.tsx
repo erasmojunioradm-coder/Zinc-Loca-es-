@@ -15,7 +15,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
+import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
 import {
   ZincButton,
   ZincCard,
@@ -310,7 +310,7 @@ export const BackupAndUpdatePanel: React.FC<{
                   : 'Nenhum backup criado neste computador ainda'}
               </p>
               <p className="text-[0.72rem] text-[#526082] truncate">
-                {BRAND_CONFIG.shortName} v{ZINC_VERSION} · Banco #00{ZINC_SCHEMA_VERSION} · Mantém últimos {settings.maxKeepCount} backups
+                {BRAND_CONFIG.shortName} v{ZINC_VERSION} · Banco #00{APP_SCHEMA_VERSION} · Mantém últimos {settings.maxKeepCount} backups
               </p>
             </div>
           </div>
@@ -553,7 +553,7 @@ export const BackupAndUpdatePanel: React.FC<{
                         {b.fileName}
                       </p>
                       <p className="text-[0.7rem] text-[#526082] zinc-tabular">
-                        {b.createdAtLabel} · {BACKUP_REASON_LABELS[b.reason] ?? b.reason} · v{b.zincVersion} · {formatBytesReadable(b.sizeBytes)}
+                        {b.createdAtLabel} · {BACKUP_REASON_LABELS[b.reason] ?? b.reason} · v{b.appVersion} · {formatBytesReadable(b.sizeBytes)}
                         {b.storageMode === 'file' ? ' · Arquivo na pasta' : ' · Cópia local'}
                         {b.encrypted ? ' · AES-256' : ''}
                         {b.integrityOk ? ' · Íntegro' : ''}

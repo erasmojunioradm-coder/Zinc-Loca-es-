@@ -100,7 +100,7 @@ export const DEFAULT_RENTALS: RentalContract[] = [
     statusPagamento: 'pago',
     contratoAssinado: true,
     assinaturaCliente: 'Camila Ferreira',
-    assinaturaEmpresa: 'Erasmo Júnior',
+    assinaturaEmpresa: 'Responsável Exemplo',
     dataAssinatura: '2026-12-15T16:40:00.000Z',
     hashContrato: 'a94f3c81e2b0d7c4',
     pagamentos: [

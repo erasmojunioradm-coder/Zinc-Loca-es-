@@ -118,7 +118,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
   it('preserva dados legados no localStorage: auto-migra chavePix existente para chavesPix', async () => {
     // Simula que o usuário já tinha uma chavePix gravada no localStorage antes da atualização
     localStorage.setItem(
-      'zinc_acesso_v1',
+      'locadecora_acesso_v1',
       JSON.stringify({
         company: {
           nomeFantasia: 'Empresa Legada Festas',
@@ -140,7 +140,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
 
   it('permite escolher entre múltiplas chaves Pix no PaymentPanelModal', async () => {
     localStorage.setItem(
-      'zinc_acesso_v1',
+      'locadecora_acesso_v1',
       JSON.stringify({
         company: {
           nomeFantasia: 'ZiNC Decor & Festas',
@@ -190,7 +190,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
 
   it('renderiza o modal PixKeysManagerModal e o card de chaves em AdministrationView', async () => {
     localStorage.setItem(
-      'zinc_acesso_v1',
+      'locadecora_acesso_v1',
       JSON.stringify({
         company: {
           nomeFantasia: 'ZiNC Decor & Festas',

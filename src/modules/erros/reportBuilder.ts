@@ -1,5 +1,5 @@
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
+import { APP_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
 import { detectRuntimeMode } from '../../data/repository';
 import { maskTextSensitive, sanitizeValue } from './sanitizer';
 import type { ErrorRecord } from './types';
@@ -36,7 +36,7 @@ function readEnvironmentInfo(dbVersion?: number) {
     os,
     resolution,
     language,
-    dbVersion: dbVersion ?? ZINC_SCHEMA_VERSION,
+    dbVersion: dbVersion ?? APP_SCHEMA_VERSION,
   };
 }
 

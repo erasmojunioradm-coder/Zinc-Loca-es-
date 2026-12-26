@@ -1,9 +1,10 @@
 import { BRAND_CONFIG } from '../../config/brand.config';
+import { BACKUP_FORMAT, BACKUP_SNAPSHOT_FILENAME } from '../../config/storageKeys';
 import { createStoredZip } from '../relatorios/exportHelpers';
 
 export interface BackupEnvelope {
-  format: 'zinc-backup-v1';
-  zincVersion: string;
+  format: typeof BACKUP_FORMAT;
+  appVersion: string;
   schemaVersion: number;
   createdAtIso: string;
   encrypted: boolean;
@@ -64,14 +65,14 @@ async function deriveAesKey(password: string, saltBytes: Uint8Array): Promise<Cr
 }
 
 export async function encodeBackupEnvelope(input: {
-  zincVersion: string;
+  appVersion: string;
   schemaVersion: number;
   createdAtIso: string;
   data: Record<string, unknown>;
   password?: string;
 }): Promise<{ envelopeJson: string; encrypted: boolean; checksum: string }> {
   const serializedData = JSON.stringify(input.data);
-  const checksum = computeFastShaLabel(`${input.zincVersion}|${input.schemaVersion}|${serializedData}`);
+  const checksum = computeFastShaLabel(`${input.appVersion}|${input.schemaVersion}|${serializedData}`);
 
   if (input.password && input.password.trim().length > 0) {
     if (!globalThis.crypto?.subtle) {
@@ -88,8 +89,8 @@ export async function encodeBackupEnvelope(input: {
       new TextEncoder().encode(serializedData)
     );
     const envelope: BackupEnvelope = {
-      format: 'zinc-backup-v1',
-      zincVersion: input.zincVersion,
+      format: BACKUP_FORMAT,
+      appVersion: input.appVersion,
       schemaVersion: input.schemaVersion,
       createdAtIso: input.createdAtIso,
       encrypted: true,
@@ -102,8 +103,8 @@ export async function encodeBackupEnvelope(input: {
   }
 
   const envelope: BackupEnvelope = {
-    format: 'zinc-backup-v1',
-    zincVersion: input.zincVersion,
+    format: BACKUP_FORMAT,
+    appVersion: input.appVersion,
     schemaVersion: input.schemaVersion,
     createdAtIso: input.createdAtIso,
     encrypted: false,
@@ -120,13 +121,13 @@ export async function decodeAndVerifyBackupEnvelope(input: {
 }): Promise<{
   ok: boolean;
   error?: string;
-  zincVersion?: string;
+  appVersion?: string;
   schemaVersion?: number;
   data?: Record<string, unknown>;
 }> {
   try {
     const env = JSON.parse(input.envelopeJson) as Partial<BackupEnvelope>;
-    if (env.format !== 'zinc-backup-v1' || typeof env.schemaVersion !== 'number' || !env.zincVersion) {
+    if (env.format !== BACKUP_FORMAT || typeof env.schemaVersion !== 'number' || !env.appVersion) {
       return { ok: false, error: 'Arquivo de backup inválido ou corrompido.' };
     }
 
@@ -164,7 +165,7 @@ export async function decodeAndVerifyBackupEnvelope(input: {
     }
 
     const expected = computeFastShaLabel(
-      `${env.zincVersion}|${env.schemaVersion}|${JSON.stringify(plainObj)}`
+      `${env.appVersion}|${env.schemaVersion}|${JSON.stringify(plainObj)}`
     );
     if (expected !== env.checksum) {
       return { ok: false, error: 'Falha na verificação de integridade (arquivo alterado ou danificado).' };
@@ -172,7 +173,7 @@ export async function decodeAndVerifyBackupEnvelope(input: {
 
     return {
       ok: true,
-      zincVersion: env.zincVersion,
+      appVersion: env.appVersion,
       schemaVersion: env.schemaVersion,
       data: plainObj,
     };
@@ -196,7 +197,7 @@ export interface ZipContractAttachmentEntry {
 export function buildBackupZipBytes(input: {
   fileNameBase: string;
   envelopeJson: string;
-  zincVersion: string;
+  appVersion: string;
   schemaVersion: number;
   createdAtIso: string;
   attachments?: ZipContractAttachmentEntry[];
@@ -204,11 +205,11 @@ export function buildBackupZipBytes(input: {
   const attachments = input.attachments ?? [];
   const manifest = JSON.stringify(
     {
-      produto: 'ZiNC Decor & Festas',
-      versaoZiNC: input.zincVersion,
+      produto: BRAND_CONFIG.productName,
+      versaoProduto: input.appVersion,
       migracaoBanco: input.schemaVersion,
       criadoEm: input.createdAtIso,
-      arquivoBanco: 'zinc-database-snapshot.json',
+      arquivoBanco: BACKUP_SNAPSHOT_FILENAME,
       anexosContratos: attachments.map((a) => ({
         storageKey: a.storageKey,
         fileName: a.fileName,
@@ -221,10 +222,10 @@ export function buildBackupZipBytes(input: {
     null,
     2
   );
-  const readme = `Backup ${BRAND_CONFIG.productName}\nGerado em: ${input.createdAtIso}\nVersão: v${input.zincVersion}\nAnexos de contratos incluídos: ${attachments.length}\nPara restaurar, abra Administração > Backup e escolha Importar backup.\n`;
+  const readme = `Backup ${BRAND_CONFIG.productName}\nGerado em: ${input.createdAtIso}\nVersão: v${input.appVersion}\nAnexos de contratos incluídos: ${attachments.length}\nPara restaurar, abra Administração > Backup e escolha Importar backup.\n`;
   const zipEntries: Array<{ name: string; content: string | Uint8Array }> = [
     { name: 'manifest.json', content: manifest },
-    { name: 'zinc-database-snapshot.json', content: input.envelopeJson },
+    { name: BACKUP_SNAPSHOT_FILENAME, content: input.envelopeJson },
     { name: 'LEIAME.txt', content: readme },
     ...attachments.map((a) => ({
       name: `anexos-contratos/${a.storageKey}`,
@@ -235,7 +236,7 @@ export function buildBackupZipBytes(input: {
 }
 
 /**
- * Extrai entradas de arquivo `.zip` gerado pelo ZiNC (método STORE 0).
+ * Extrai entradas de arquivo `.zip` gerado pelo LocaDecora Er. Jr (método STORE 0).
  */
 function iterStoredZipEntries(
   zipBytes: Uint8Array,
@@ -265,13 +266,13 @@ function iterStoredZipEntries(
 }
 
 /**
- * Extrai `zinc-database-snapshot.json` de arquivos `.zip` gerados pelo ZiNC
+ * Extrai `locadecora-database-snapshot.json` de arquivos `.zip` gerados pelo LocaDecora Er. Jr
  * (método STORE 0, compatível offline com navegador e Node).
  */
 export function extractSnapshotJsonFromStoredZip(zipBytes: Uint8Array): string | null {
   let result: string | null = null;
   iterStoredZipEntries(zipBytes, (fileName, contentBytes) => {
-    if (fileName === 'zinc-database-snapshot.json') {
+    if (fileName === BACKUP_SNAPSHOT_FILENAME) {
       result = new TextDecoder().decode(contentBytes);
       return true;
     }
@@ -280,7 +281,7 @@ export function extractSnapshotJsonFromStoredZip(zipBytes: Uint8Array): string |
 }
 
 /**
- * Extrai anexos de contratos (`anexos-contratos/*`) e metadados do `manifest.json` de um `.zip` do ZiNC.
+ * Extrai anexos de contratos (`anexos-contratos/*`) e metadados do `manifest.json` de um `.zip` do backup.
  */
 export function extractAttachmentsFromStoredZip(
   zipBytes: Uint8Array
@@ -304,7 +305,7 @@ export function extractAttachmentsFromStoredZip(
           manifestMeta = parsed.anexosContratos;
         }
       } catch (err) {
-        console.warn('[ZiNC Backup] manifest.json inválido ao extrair anexos do .zip.', err);
+        console.warn('[LocaDecora Backup] manifest.json inválido ao extrair anexos do .zip.', err);
       }
       return;
     }

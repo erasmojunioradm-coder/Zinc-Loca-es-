@@ -27,7 +27,7 @@ export interface BackupRecord {
   fileName: string;
   createdAtIso: string;
   createdAtLabel: string;
-  zincVersion: string;
+  appVersion: string;
   schemaVersion: number;
   sizeBytes: number;
   encrypted: boolean;

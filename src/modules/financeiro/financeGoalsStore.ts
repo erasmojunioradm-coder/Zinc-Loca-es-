@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -8,7 +9,7 @@ import {
 import type { LocalDate } from '../../shared/utils/dates';
 import type { Cents } from '../../shared/utils/money';
 
-export const FINANCE_GOALS_STORAGE_KEY = 'zinc_financeiro_metas_v1';
+export const FINANCE_GOALS_STORAGE_KEY = STORAGE_KEYS.financeiroMetas;
 
 export interface CollectionLogEntry {
   receivableId: string;

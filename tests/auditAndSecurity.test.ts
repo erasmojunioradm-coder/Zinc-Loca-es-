@@ -253,11 +253,11 @@ describe('Auditoria de Segurança, Resiliência e Limpeza de Produção (Prompt 
         const templatesCountBefore = useContractsStore.getState().templates.length;
         await purgeAllDemoData();
 
-        const catalogoRaw = JSON.parse(storeMap.get('zinc_catalogo_v1') || '{}');
+        const catalogoRaw = JSON.parse(storeMap.get('locadecora_catalogo_v1') || '{}');
         expect(Array.isArray(catalogoRaw.categories)).toBe(true);
         expect(Array.isArray(catalogoRaw.items)).toBe(true);
 
-        const contratosRaw = JSON.parse(storeMap.get('zinc_contratos_v1') || '{}');
+        const contratosRaw = JSON.parse(storeMap.get('locadecora_contratos_v1') || '{}');
         expect(Array.isArray(contratosRaw.templates)).toBe(true);
         expect(contratosRaw.templates.length).toBe(templatesCountBefore);
         expect(Array.isArray(contratosRaw.contracts)).toBe(true);
@@ -282,8 +282,8 @@ describe('Auditoria de Segurança, Resiliência e Limpeza de Produção (Prompt 
   describe('6. Segurança de Envelope de Backup', () => {
     it('rejeita plainData em formato de array em vez de objeto de módulos', async () => {
       const badEnvelope = JSON.stringify({
-        format: 'zinc-backup-v1',
-        zincVersion: '1.21.0',
+        format: 'locadecora-backup-v1',
+        appVersion: '1.21.0',
         schemaVersion: 1,
         createdAtIso: '2026-12-20T00:00:00Z',
         encrypted: false,

@@ -894,7 +894,7 @@ export const WhatsAppView: React.FC<{
                 Boas práticas do WhatsApp Business
               </p>
               <p>• Use as etiquetas iguais às colunas do funil: Novo contato, Orçamento enviado, Negociação, Fechado.</p>
-              <p>• Em modo API Oficial, os modelos com slug <code>zinc_*</code> podem ser aprovados no Gerenciador da Meta.</p>
+              <p>• Em modo API Oficial, os modelos com slug <code>locadecora_*</code> podem ser aprovados no Gerenciador da Meta.</p>
             </div>
           </ZincCard>
         </div>

@@ -1,4 +1,4 @@
-import { ZINC_TABLES, type ZincTableName } from './schema';
+import { APP_TABLES, type AppTableName } from './schema';
 import type {
   BaseRecord,
   CreateInput,
@@ -29,15 +29,15 @@ export class SqliteIpcRepository implements ZincRepository {
     return (await this.bridge.repoInvoke('zinc:db:schemaVersion', {})) as number;
   }
 
-  getTableNames(): readonly ZincTableName[] {
-    return ZINC_TABLES;
+  getTableNames(): readonly AppTableName[] {
+    return APP_TABLES;
   }
 
-  async create(table: ZincTableName, input: CreateInput): Promise<BaseRecord> {
+  async create(table: AppTableName, input: CreateInput): Promise<BaseRecord> {
     return (await this.bridge.repoInvoke('zinc:db:create', { table, input })) as BaseRecord;
   }
 
-  async getById(table: ZincTableName, id: string, includeDeleted = false): Promise<BaseRecord | null> {
+  async getById(table: AppTableName, id: string, includeDeleted = false): Promise<BaseRecord | null> {
     return (await this.bridge.repoInvoke('zinc:db:getById', {
       table,
       id,
@@ -45,12 +45,12 @@ export class SqliteIpcRepository implements ZincRepository {
     })) as BaseRecord | null;
   }
 
-  async list(table: ZincTableName, options?: ListOptions): Promise<BaseRecord[]> {
+  async list(table: AppTableName, options?: ListOptions): Promise<BaseRecord[]> {
     return (await this.bridge.repoInvoke('zinc:db:list', { table, options })) as BaseRecord[];
   }
 
   async update(
-    table: ZincTableName,
+    table: AppTableName,
     id: string,
     dadosPatch: Record<string, unknown>,
     actor = 'sistema'
@@ -63,7 +63,7 @@ export class SqliteIpcRepository implements ZincRepository {
     })) as BaseRecord | null;
   }
 
-  async softDelete(table: ZincTableName, id: string, actor = 'sistema'): Promise<boolean> {
+  async softDelete(table: AppTableName, id: string, actor = 'sistema'): Promise<boolean> {
     return (await this.bridge.repoInvoke('zinc:db:softDelete', {
       table,
       id,
@@ -71,7 +71,7 @@ export class SqliteIpcRepository implements ZincRepository {
     })) as boolean;
   }
 
-  async hardDeleteForTest(table: ZincTableName, id: string): Promise<boolean> {
+  async hardDeleteForTest(table: AppTableName, id: string): Promise<boolean> {
     return (await this.bridge.repoInvoke('zinc:db:hardDeleteForTest', {
       table,
       id,

@@ -59,11 +59,23 @@ export const FirstRunWizardModal: React.FC<{
   const [isFinishing, setIsFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
 
+  const wasVisibleRef = React.useRef(false);
+
   useEffect(() => {
+    if (isWizardVisible && !wasVisibleRef.current) {
+      setCompany({ ...currentCompany });
+      setAdminName(currentAdmin?.nome ?? '');
+      setAdminEmail(currentAdmin?.email ?? '');
+      setDevolucaoDias(String(currentRules.devolucaoDiasPadrao));
+      setFolgaHig(String(currentRules.folgaHigienizacaoLoucaHoras));
+      setSinalPct(String(currentRules.sinalPercentPadrao));
+      setCarenciaHoras(String(currentRules.atrasoCarenciaHoras));
+    }
+    wasVisibleRef.current = isWizardVisible;
     if (!isWizardVisible) return;
     setZeroPreview(previewDemoCleanup());
     setFinishError(null);
-  }, [isWizardVisible, step, startMode]);
+  }, [isWizardVisible, step, startMode, currentCompany, currentAdmin, currentRules]);
 
   if (!isWizardVisible) return null;
 
@@ -214,12 +226,24 @@ export const FirstRunWizardModal: React.FC<{
                 onChange={(e) => setCompany({ ...company, email: e.target.value })}
               />
               <ZincInput
+                label="Endereço"
+                placeholder="Ex.: Rua das Flores, 120 — Centro"
+                value={company.endereco}
+                onChange={(e) => setCompany({ ...company, endereco: e.target.value })}
+              />
+              <ZincInput
                 label="Cidade (para Pix)"
-                placeholder="Ex.: São Paulo"
+                placeholder="Ex.: Sua cidade"
                 value={company.cidade ?? ''}
                 onChange={(e) => setCompany({ ...company, cidade: e.target.value })}
               />
-              <div className="col-span-2 flex flex-col gap-1">
+              <ZincInput
+                label="Instagram"
+                placeholder="Ex.: @sualocadora"
+                value={company.instagram}
+                onChange={(e) => setCompany({ ...company, instagram: e.target.value })}
+              />
+              <div className="flex flex-col gap-1">
                 <ZincInput
                   label="Chave Pix (opcional)"
                   placeholder="CPF, CNPJ, e-mail, +55DDDNUMERO ou UUID"
@@ -388,7 +412,7 @@ export const FirstRunWizardModal: React.FC<{
               </div>
               <h3 className="text-[1.15rem] font-bold text-[#0E1A3B]">Tudo pronto!</h3>
               <p className="text-[0.82rem] text-[#526082] max-w-[30rem]">
-                Empresa <strong>{company.nomeFantasia}</strong> configurada, Administrador{' '}
+                Empresa <strong>{company.nomeFantasia.trim() || 'Sua empresa'}</strong> configurada, Administrador{' '}
                 <strong>{adminName}</strong> criado e regras básicas aplicadas. Você pode alterar tudo a qualquer momento em Administração.
               </p>
               {startMode === 'zero' && (

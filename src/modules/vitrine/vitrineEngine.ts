@@ -2,6 +2,7 @@ import {
   DEFAULT_COMPANY_DISPLAY_NAME,
   resolveCompanyDisplayName,
 } from '../../config/brand.config';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import { addDaysLocal, formatDateBR } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, type Cents } from '../../shared/utils/money';
 import type { RentalRules } from '../acesso/types';
@@ -647,9 +648,9 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
   // Script cliente leve para carrinho offline, origem Instagram e link WhatsApp
   const runtimeJs = `
 (function(){
-  var CART_KEY='zinc_vitrine_cart_v1';
+  var CART_KEY='${STORAGE_KEYS.vitrineCart}';
   var params=new URLSearchParams(window.location.search);
-  if(params.get('origem')==='instagram'){try{sessionStorage.setItem('zinc_orig_ig','1')}catch(e){}}
+  if(params.get('origem')==='instagram'){try{sessionStorage.setItem('${STORAGE_KEYS.vitrineOriginIg}','1')}catch(e){}}
   function readCart(){try{return JSON.parse(localStorage.getItem(CART_KEY)||'[]')}catch(e){return[]}}
   function saveCart(c){try{localStorage.setItem(CART_KEY,JSON.stringify(c))}catch(e){console.warn('Armazenamento temporário indisponível.');}}
   function updateBar(){

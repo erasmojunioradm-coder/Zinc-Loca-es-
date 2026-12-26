@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import { generateId } from '../../shared/utils/codes';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import {
@@ -44,7 +45,7 @@ import type {
   ReturnDamagePhoto,
 } from './types';
 
-const STORAGE_KEY = 'zinc_locacoes_v1';
+const STORAGE_KEY = STORAGE_KEYS.locacoes;
 
 function canUseStorage(): boolean {
   return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';

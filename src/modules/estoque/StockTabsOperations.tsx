@@ -360,7 +360,7 @@ export const StockMaintenanceTab: React.FC<{
         produtoNome: p.nome,
         quantidade: qty,
         tipo,
-        responsavel: resp || 'Equipe ZiNC',
+        responsavel: resp || 'Equipe padrão',
         prazo: '2026-12-22',
         custoCents: parseBRLToCents(costText) ?? 0,
         observacao: `Envio rápido (${tipo})`,

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -15,7 +16,7 @@ import {
   logPermissionDenial,
 } from '../acesso/permissions';
 
-export const ACCOUNTANT_STORAGE_KEY = 'zinc_contador_v1';
+export const ACCOUNTANT_STORAGE_KEY = STORAGE_KEYS.contador;
 
 export class ClosedMonthError extends Error {
   readonly monthPrefix: string;

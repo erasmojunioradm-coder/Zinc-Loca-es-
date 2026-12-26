@@ -8,7 +8,6 @@ import {
   hashPasswordWithSalt,
   hashPin,
   isCurrentPasswordHash,
-  isLegacyPasswordHash,
   isProtectedPinHash,
   PBKDF2_ITERATIONS,
   verifyPassword,
@@ -74,9 +73,8 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const hashA = hashPasswordWithSalt('MinhaSenha@9');
     const hashB = hashPasswordWithSalt('MinhaSenha@9');
     expect(hashA).not.toContain('MinhaSenha@9');
-    expect(hashA.startsWith(`zinc-pbkdf2$sha256$${PBKDF2_ITERATIONS}$`)).toBe(true);
+    expect(hashA.startsWith(`locadecora-pbkdf2$sha256$${PBKDF2_ITERATIONS}$`)).toBe(true);
     expect(isCurrentPasswordHash(hashA)).toBe(true);
-    expect(isLegacyPasswordHash(hashA)).toBe(false);
     // Mesmo texto nunca gera o mesmo sal ou o mesmo hash
     expect(hashA).not.toBe(hashB);
     expect(verifyPassword('MinhaSenha@9', hashA)).toBe(true);
@@ -398,7 +396,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
       pinPdv: '5678',
     });
     expect(setup.ok).toBe(true);
-    expect(setup.recoveryKey).toMatch(/^ZINC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    expect(setup.recoveryKey).toMatch(/^LD-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
     expect(freshStore.getState().isAuthenticated).toBe(true);
 
     // Chave de recuperação nunca pode aparecer em texto puro no localStorage
@@ -526,7 +524,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
       pinPdv: '4545',
     });
     expect(claim.ok).toBe(true);
-    expect(claim.recoveryKey).toMatch(/^ZINC-/);
+    expect(claim.recoveryKey).toMatch(/^LD-/);
     expect(upgraded.getState().users.some((u) => u.id === 'usr-admin-demo')).toBe(false);
     expect(upgraded.getState().getAuthGateMode()).toBe('login');
     expect(upgraded.getState().attemptLogin('admin@zinc.com.br', 'Zinc@2026').ok).toBe(false);
@@ -551,7 +549,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     // Chave errada é rejeitada
     const badRec = freshStore.getState().recoverAdminPassword({
       email: 'admin.rec@locadora.com.br',
-      recoveryKey: 'ZINC-ERR0-ERR0-ERR0-ERR0',
+      recoveryKey: 'LD-ERR0-ERR0-ERR0-ERR0',
       newPassword: 'SenhaNova@2',
     });
     expect(badRec.ok).toBe(false);
@@ -589,7 +587,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(normalizeInactivityMinutes(0)).toBe(30);
     expect(normalizeInactivityMinutes(15)).toBe(15);
     expect(getInactivityTimeoutMs(10)).toBe(600_000);
-    expect(generateRecoveryKey()).toMatch(/^ZINC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    expect(generateRecoveryKey()).toMatch(/^LD-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
 
     const t0 = 1_700_000_000_000;
     expect(
@@ -629,46 +627,42 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(freshStore.getState().lockedReason).toBe('inactivity');
   });
 
-  it('aceita hash legado zinc-h1 somente para verificar e converter imediatamente para PBKDF2 no próximo login, e testa usuário novo + proteção de PIN (Tarefa 22)', async () => {
-    function buildLegacyZincH1(password: string, salt = 'saltlegado12'): string {
-      let h1 = 0x811c9dc5;
-      let h2 = 0x9e3779b9;
-      const seed = `${salt}::${password}::zinc-decor-festas`;
-      for (let round = 0; round < 64; round++) {
-        for (let i = 0; i < seed.length; i++) {
-          const c = seed.charCodeAt(i);
-          h1 = Math.imul(h1 ^ (c + round), 0x01000193);
-          h2 = Math.imul(h2 ^ (c + i + round * 3), 0x85ebca6b);
-        }
-      }
-      const digest = `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
-      return `zinc-h1$${salt}$${digest}`;
-    }
+  it('rejeita hash legado zinc-h1 e valida criar usuário, entrar, trocar senha, PIN do caixa e chave de recuperação LD-', async () => {
+    const unsupportedLegacyHash = 'zinc-h1$saltlegado12$deadbeef01234567';
+    expect(isCurrentPasswordHash(unsupportedLegacyHash)).toBe(false);
+    expect(verifyPasswordWithUpgrade('SenhaAntigaReal@77', unsupportedLegacyHash)).toEqual({
+      valid: false,
+    });
 
-    const legacyHash = buildLegacyZincH1('SenhaAntigaReal@77');
-    expect(isLegacyPasswordHash(legacyHash)).toBe(true);
-    expect(verifyPasswordWithUpgrade('errada', legacyHash)).toEqual({ valid: false });
-
-    const upgradeCheck = verifyPasswordWithUpgrade('SenhaAntigaReal@77', legacyHash);
-    expect(upgradeCheck.valid).toBe(true);
-    expect(isCurrentPasswordHash(upgradeCheck.upgradedHash ?? '')).toBe(true);
-
-    // Simula base persistida de um usuário antigo (hash zinc-h1 + PIN texto puro '4589') + lixeira legada
+    const initialRecoveryKey = 'LD-1111-2222-3333-4444';
     const snapshot = {
       adminConfigured: true,
-      recoveryKeyHash: hashPasswordWithSalt('ZINC-1111-2222-3333-4444'),
+      recoveryKeyHash: hashPasswordWithSalt(normalizeRecoveryKey(initialRecoveryKey)),
       users: [
         {
-          id: 'usr-antigo-real',
-          nome: 'Carla Veterana',
-          email: 'carla.antiga@locadora.com.br',
+          id: 'usr-admin-real',
+          nome: 'Carla Administradora',
+          email: 'carla.admin@locadora.com.br',
           telefone: '(11) 98877-6655',
           cargo: 'Gerente / Admin',
           papelId: 'admin',
           ativo: true,
           pinPdv: '4589',
           comissaoPercent: 0,
-          senhaHash: legacyHash,
+          senhaHash: hashPasswordWithSalt('SenhaAdmin@77'),
+          demonstracao: false,
+        },
+        {
+          id: 'usr-hash-legado',
+          nome: 'Antigo Legado',
+          email: 'legado@locadora.com.br',
+          telefone: '',
+          cargo: 'Atendente',
+          papelId: 'atendimento',
+          ativo: true,
+          pinPdv: '1234',
+          comissaoPercent: 0,
+          senhaHash: unsupportedLegacyHash,
           demonstracao: false,
         },
       ],
@@ -703,7 +697,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
             ativo: true,
             pinPdv: '9182',
             comissaoPercent: 3,
-            senhaHash: buildLegacyZincH1('SenhaEx@88'),
+            senhaHash: hashPasswordWithSalt('SenhaEx@88'),
             demonstracao: false,
           },
         },
@@ -727,30 +721,26 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     vi.resetModules();
     const { useAccessStore: migratedStore } = await import('../src/modules/acesso/accessStore');
 
-    // Na hidratação, o PIN antigo '4589' já é convertido e protegido imediatamente em PBKDF2
+    // Na hidratação, o PIN em texto puro '4589' é convertido e protegido imediatamente em PBKDF2
     const beforeLoginRaw = globalThis.localStorage.getItem(ACCESS_STORAGE_KEY)!;
     expect(beforeLoginRaw).not.toContain('"4589"');
-    const carlaBefore = migratedStore.getState().users.find((u) => u.id === 'usr-antigo-real')!;
+    const carlaBefore = migratedStore.getState().users.find((u) => u.id === 'usr-admin-real')!;
     expect(isProtectedPinHash(carlaBefore.pinPdv)).toBe(true);
-    expect(isLegacyPasswordHash(carlaBefore.senhaHash)).toBe(true);
+    expect(carlaBefore.pinPdv.startsWith('locadecora-pin-pbkdf2$')).toBe(true);
     expect(migratedStore.getState().verifyUserPin(carlaBefore.id, '4589')).toBe(true);
     expect(migratedStore.getState().verifyUserPin(carlaBefore.id, '0000')).toBe(false);
 
-    // Usuário antigo consegue entrar com a senha antiga uma única vez e tem o hash convertido na hora para PBKDF2
+    // Hash legado zinc-h1 é rejeitado no login
     expect(
-      migratedStore.getState().attemptLogin('carla.antiga@locadora.com.br', 'errada').ok
+      migratedStore.getState().attemptLogin('legado@locadora.com.br', 'SenhaAntigaReal@77').ok
     ).toBe(false);
-    const oldUserLogin = migratedStore
-      .getState()
-      .attemptLogin('carla.antiga@locadora.com.br', 'SenhaAntigaReal@77');
-    expect(oldUserLogin.ok).toBe(true);
 
-    const carlaAfter = migratedStore.getState().users.find((u) => u.id === 'usr-antigo-real')!;
-    expect(isLegacyPasswordHash(carlaAfter.senhaHash)).toBe(false);
-    expect(isCurrentPasswordHash(carlaAfter.senhaHash)).toBe(true);
-    expect(verifyPassword('SenhaAntigaReal@77', carlaAfter.senhaHash)).toBe(true);
+    // Admin entra normalmente e cria novo usuário
+    expect(
+      migratedStore.getState().attemptLogin('carla.admin@locadora.com.br', 'SenhaAdmin@77').ok
+    ).toBe(true);
 
-    // Restaura usuário da lixeira com PIN legado em texto puro -> também protege o PIN na restauração
+    // Restaura usuário da lixeira com PIN em texto puro -> também protege o PIN na restauração
     expect(migratedStore.getState().restoreTrashItem('tr-user-pin-legado').ok).toBe(true);
     const restoredEx = migratedStore.getState().users.find((u) => u.id === 'usr-ex-legado')!;
     expect(isProtectedPinHash(restoredEx.pinPdv)).toBe(true);
@@ -769,16 +759,25 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     });
     expect(createdNew.ok).toBe(true);
 
+    // Troca a senha do novo usuário e verifica
+    const lucasCreated = migratedStore
+      .getState()
+      .users.find((u) => u.email === 'lucas.novo@locadora.com.br')!;
+    expect(
+      migratedStore.getState().resetUserPassword(lucasCreated.id, 'NovaSenhaLucas@99').ok
+    ).toBe(true);
+
     const persistedAfterAll = globalThis.localStorage.getItem(ACCESS_STORAGE_KEY)!;
-    expect(persistedAfterAll).not.toContain('SenhaAntigaReal@77');
+    expect(persistedAfterAll).not.toContain('SenhaAdmin@77');
     expect(persistedAfterAll).not.toContain('SenhaNovaUser@22');
+    expect(persistedAfterAll).not.toContain('NovaSenhaLucas@99');
     expect(persistedAfterAll).not.toContain('"6543"');
     expect(persistedAfterAll).not.toContain('"9182"');
 
-    // Simula reabertura e testa login tanto do usuário antigo migrado quanto do usuário novo
+    // Simula reabertura e testa login, troca de senha, PIN do caixa e chave de recuperação
     vi.resetModules();
     const { useAccessStore: reopened } = await import('../src/modules/acesso/accessStore');
-    const carlaReopened = reopened.getState().users.find((u) => u.id === 'usr-antigo-real')!;
+    const carlaReopened = reopened.getState().users.find((u) => u.id === 'usr-admin-real')!;
     const lucasReopened = reopened
       .getState()
       .users.find((u) => u.email === 'lucas.novo@locadora.com.br')!;
@@ -788,16 +787,33 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(isProtectedPinHash(lucasReopened.pinPdv)).toBe(true);
 
     expect(
-      reopened.getState().attemptLogin('carla.antiga@locadora.com.br', 'SenhaAntigaReal@77').ok
-    ).toBe(true);
-    reopened.getState().lockSession('manual');
-
-    expect(
       reopened.getState().attemptLogin('lucas.novo@locadora.com.br', 'SenhaNovaUser@22').ok
+    ).toBe(false);
+    expect(
+      reopened.getState().attemptLogin('lucas.novo@locadora.com.br', 'NovaSenhaLucas@99').ok
     ).toBe(true);
     expect(reopened.getState().verifyUserPin(lucasReopened.id, '6543')).toBe(true);
     expect(reopened.getState().updateUserPin(lucasReopened.id, '8420').ok).toBe(true);
     expect(reopened.getState().verifyUserPin(lucasReopened.id, '6543')).toBe(false);
     expect(reopened.getState().verifyUserPin(lucasReopened.id, '8420')).toBe(true);
+
+    // Chave de recuperação LD- redefine senha do admin e gera nova chave LD-
+    reopened.getState().lockSession('manual');
+    const recovered = reopened.getState().recoverAdminPassword({
+      email: 'carla.admin@locadora.com.br',
+      recoveryKey: initialRecoveryKey,
+      newPassword: 'SenhaRecuperada@2027',
+    });
+    expect(recovered.ok).toBe(true);
+    expect(recovered.nextRecoveryKey).toMatch(/^LD-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    expect(
+      reopened.getState().attemptLogin('carla.admin@locadora.com.br', 'SenhaRecuperada@2027').ok
+    ).toBe(true);
+    expect(
+      verifyPassword(
+        'SenhaRecuperada@2027',
+        reopened.getState().users.find((u) => u.id === 'usr-admin-real')!.senhaHash
+      )
+    ).toBe(true);
   });
 });

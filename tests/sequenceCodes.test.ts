@@ -227,7 +227,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
     expect(order.codigo).toBe('OS-2027-001');
 
     // Confirma no localStorage que antigos de 2026 NÃO foram renumerados e os de 2027 foram salvos
-    const savedRentals = JSON.parse(localStorage.getItem('zinc_locacoes_v1') || '[]') as Array<{
+    const savedRentals = JSON.parse(localStorage.getItem('locadecora_locacoes_v1') || '[]') as Array<{
       id: string;
       numero: string;
     }>;
@@ -237,7 +237,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
     expect(savedRentals.some((r) => r.numero === 'LOC-2027-0001')).toBe(true);
     expect(savedRentals.some((r) => r.numero === 'LOC-2027-0002')).toBe(true);
 
-    const savedQuotes = JSON.parse(localStorage.getItem('zinc_orcamentos_v1') || '[]') as Array<{
+    const savedQuotes = JSON.parse(localStorage.getItem('locadecora_orcamentos_v1') || '[]') as Array<{
       id: string;
       numero: string;
     }>;
@@ -246,22 +246,22 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
     }
     expect(savedQuotes.some((q) => q.numero === 'ORC-2027-0001')).toBe(true);
 
-    const savedContracts = JSON.parse(localStorage.getItem('zinc_contratos_v1') || '{}') as {
+    const savedContracts = JSON.parse(localStorage.getItem('locadecora_contratos_v1') || '{}') as {
       contracts?: Array<{ numero: string }>;
     };
     expect(savedContracts.contracts?.some((c) => c.numero === 'CTR-2027-0001')).toBe(true);
 
-    const savedPdv = JSON.parse(localStorage.getItem('zinc_pdv_v1') || '{}') as {
+    const savedPdv = JSON.parse(localStorage.getItem('locadecora_pdv_v1') || '{}') as {
       sales?: Array<{ numero: string }>;
     };
     expect(savedPdv.sales?.some((s) => s.numero === 'PDV-2027-0001')).toBe(true);
 
-    const savedAdv = JSON.parse(localStorage.getItem('zinc_locacao_avancada_v1') || '{}') as {
+    const savedAdv = JSON.parse(localStorage.getItem('locadecora_locacao_avancada_v1') || '{}') as {
       addendums?: Array<{ numero: string }>;
     };
     expect(savedAdv.addendums?.some((a) => a.numero === 'ADT-2027-0001')).toBe(true);
 
-    const savedStock = JSON.parse(localStorage.getItem('zinc_estoque_v1') || '{}') as {
+    const savedStock = JSON.parse(localStorage.getItem('locadecora_estoque_v1') || '{}') as {
       maintenanceOrders?: Array<{ id: string; codigo: string }>;
     };
     for (const old of osBefore2026) {
@@ -276,7 +276,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
     // Simula que registros intermediários/anteriores foram removidos do localStorage:
     // Em orcamentos havia 0001 e 0005, mas 0001..0004 sumiram (sobraram 2 itens com 0002 e 0005)
     localStorage.setItem(
-      'zinc_orcamentos_v1',
+      'locadecora_orcamentos_v1',
       JSON.stringify([
         {
           id: 'orc-keep-5',
@@ -311,7 +311,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
 
     // PDV: venda 0001 removida, só restou PDV-2027-0002 (length = 1; antigo código geraria PDV-2026-0002!)
     localStorage.setItem(
-      'zinc_pdv_v1',
+      'locadecora_pdv_v1',
       JSON.stringify({
         register: {
           id: 'cx-1',
@@ -344,7 +344,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
 
     // ADT: aditivo 0001 removido, só restou ADT-2027-0002 (length = 1)
     localStorage.setItem(
-      'zinc_locacao_avancada_v1',
+      'locadecora_locacao_avancada_v1',
       JSON.stringify({
         addendums: [
           {
@@ -371,7 +371,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
 
     // OS: havia OS-2027-015 (anteriores removidas, length = 1)
     localStorage.setItem(
-      'zinc_estoque_v1',
+      'locadecora_estoque_v1',
       JSON.stringify({
         allocations: [],
         onStreet: [],
@@ -403,7 +403,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
 
     // CTR: CTR-2027-0004 existente (anteriores removidos, length = 1)
     localStorage.setItem(
-      'zinc_contratos_v1',
+      'locadecora_contratos_v1',
       JSON.stringify({
         templates: [],
         contracts: [
@@ -530,7 +530,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
     vi.setSystemTime(new Date(2026, 11, 21, 14, 0, 0));
 
     localStorage.setItem(
-      'zinc_orcamentos_v1',
+      'locadecora_orcamentos_v1',
       JSON.stringify([
         {
           id: 'orc-a',

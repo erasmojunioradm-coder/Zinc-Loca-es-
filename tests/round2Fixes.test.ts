@@ -201,7 +201,7 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
       expect(
         useCustomersStore.getState().customers.some((c) => c.id === realCustomer.id)
       ).toBe(true);
-      expect(globalThis.localStorage.getItem('zinc_clientes_v1')).toContain(
+      expect(globalThis.localStorage.getItem('locadecora_clientes_v1')).toContain(
         'Cliente Real VIP Disco Cheio'
       );
     });

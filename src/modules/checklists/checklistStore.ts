@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../../config/storageKeys';
 import {
   isPlainObject,
   registerStoreRehydrator,
@@ -14,7 +15,7 @@ import type {
   RentalChecklistProgress,
 } from './types';
 
-export const CHECKLISTS_STORAGE_KEY = 'zinc_checklists_v1';
+export const CHECKLISTS_STORAGE_KEY = STORAGE_KEYS.checklists;
 
 interface PersistedChecklistsState {
   templates: ChecklistTemplateItem[];

@@ -22,7 +22,7 @@ export const DEFAULT_ADDENDUMS: RentalAddendum[] = [
     itemQtd: 10,
     assinado: true,
     criadoEm: '2026-12-16 15:20',
-    criadoPor: 'Erasmo Júnior',
+    criadoPor: 'Responsável Exemplo',
   },
 ];
 
