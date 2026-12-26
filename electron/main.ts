@@ -5,7 +5,6 @@
  * bloqueio de navegação externa, DevTools desativado em produção e SQLite parametrizado.
  */
 import { spawn } from 'node:child_process';
-import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell } from 'electron';
@@ -36,6 +35,7 @@ import {
   RecordMigrationAuditPayloadSchema,
 } from './ipcSchemas';
 
+import { downloadAndVerifyInstallerFile } from './installerDownload';
 import { SecretsVaultManager } from './secretsVault';
 import { SqliteDatabaseManager } from './sqliteBridge';
 import { APP_UPDATE_CONFIG } from '../src/config/app.config';
@@ -915,135 +915,17 @@ function registerIpcHandlers(): void {
       targetFileName: string,
       expectedHash?: { value: string; type: 'sha256' | 'sha512' },
       apiAssetUrl?: string
-    ): Promise<string> => {
-      const downloadsDir = app.getPath('downloads');
-      if (!fs.existsSync(downloadsDir)) {
-        fs.mkdirSync(downloadsDir, { recursive: true });
-      }
-      const safeName = path.basename(targetFileName);
-      const destPath = path.join(downloadsDir, safeName);
-      const tempPath = path.join(downloadsDir, `${safeName}.${Date.now()}.tmp`);
-
-      // 1. Verificação se hash oficial está presente (FAIL-CLOSED)
-      if (!expectedHash?.value || !expectedHash.value.trim()) {
-        throw new Error(
-          'Instalação cancelada por segurança: o hash oficial de integridade da Release não está disponível. Por segurança, nenhum arquivo será executado.'
-        );
-      }
-
-      sendStatus('downloading', `Baixando ${safeName} do GitHub Releases...`, 10);
-      const useApiDownload = Boolean(storedToken && apiAssetUrl?.startsWith('https://api.github.com/'));
-      const effectiveDownloadUrl = useApiDownload ? apiAssetUrl! : urlToDownload;
-      const downloadHeaders: Record<string, string> = {
-        'User-Agent': `ZiNC-Desktop/${currentVersion}`,
-      };
-      if (useApiDownload && storedToken) {
-        downloadHeaders.Accept = 'application/octet-stream';
-        downloadHeaders.Authorization = `Bearer ${storedToken}`;
-      }
-      const MAX_UPDATE_BYTES = 500 * 1024 * 1024; // 500 MB
-      const response = await fetch(effectiveDownloadUrl, {
-        headers: downloadHeaders,
-        signal: AbortSignal.timeout(120_000),
+    ): Promise<string> =>
+      downloadAndVerifyInstallerFile({
+        urlToDownload,
+        targetFileName,
+        downloadsDir: app.getPath('downloads'),
+        currentVersion,
+        expectedHash,
+        apiAssetUrl,
+        storedToken,
+        onStatus: sendStatus,
       });
-      if (!response.ok || !response.body) {
-        throw new Error(`Falha ao baixar instalador (HTTP ${response.status}).`);
-      }
-
-      const totalBytes = Number(response.headers.get('content-length') || 0);
-      if (Number.isFinite(totalBytes) && totalBytes > MAX_UPDATE_BYTES) {
-        throw new Error('O arquivo de atualização ultrapassa o limite máximo permitido (500 MB).');
-      }
-
-      const reader = response.body.getReader();
-      const writeStream = fs.createWriteStream(tempPath);
-      const hasher = crypto.createHash(expectedHash.type === 'sha256' ? 'sha256' : 'sha512');
-      let received = 0;
-
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          if (value && value.byteLength > 0) {
-            received += value.byteLength;
-            if (received > MAX_UPDATE_BYTES) {
-              throw new Error('O download excedeu o limite máximo permitido (500 MB) e foi cancelado.');
-            }
-            const chunkBuf = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
-            hasher.update(chunkBuf);
-            if (!writeStream.write(chunkBuf)) {
-              await new Promise<void>((resolve, reject) => {
-                writeStream.once('drain', resolve);
-                writeStream.once('error', reject);
-              });
-            }
-            if (totalBytes > 0) {
-              const pct = Math.min(92, Math.round((received / totalBytes) * 100));
-              sendStatus('downloading', `Baixando ${safeName} (${pct}%)...`, pct);
-            }
-          }
-        }
-        await new Promise<void>((resolve, reject) => {
-          writeStream.end(() => resolve());
-          writeStream.once('error', reject);
-        });
-      } catch (err) {
-        writeStream.destroy();
-        if (fs.existsSync(tempPath)) {
-          try {
-            fs.unlinkSync(tempPath);
-          } catch {}
-        }
-        throw err;
-      } finally {
-        reader.releaseLock();
-      }
-
-      if (received === 0) {
-        if (fs.existsSync(tempPath)) {
-          try {
-            fs.unlinkSync(tempPath);
-          } catch {}
-        }
-        throw new Error('O arquivo baixado está vazio. Tente novamente.');
-      }
-
-      sendStatus('downloading', `Validando integridade criptográfica (${expectedHash.type.toUpperCase()})...`, 94);
-
-      // 2. Validação Criptográfica do Hash
-      let match = false;
-      const expectedClean = expectedHash.value.trim();
-
-      if (expectedHash.type === 'sha256') {
-        const calculatedHash = hasher.digest('hex').toLowerCase();
-        match = calculatedHash === expectedClean.toLowerCase();
-      } else {
-        const digestBuf = hasher.digest();
-        const calculatedBase64 = digestBuf.toString('base64');
-        const calculatedHex = digestBuf.toString('hex').toLowerCase();
-        match = calculatedBase64 === expectedClean || calculatedHex === expectedClean.toLowerCase();
-      }
-
-      if (!match) {
-        if (fs.existsSync(tempPath)) {
-          try {
-            fs.unlinkSync(tempPath);
-          } catch {}
-        }
-        throw new Error(
-          `Falha crítica de integridade: o hash do instalador baixado não confere com o hash oficial da Release. O arquivo corrompido foi excluído do disco.`
-        );
-      }
-
-      if (fs.existsSync(destPath)) {
-        try {
-          fs.unlinkSync(destPath);
-        } catch {}
-      }
-      fs.renameSync(tempPath, destPath);
-      sendStatus('downloading', `Instalador verificado com sucesso e salvo em ${destPath}`, 96);
-      return destPath;
-    };
 
     if (process.platform === 'linux') {
       try {
