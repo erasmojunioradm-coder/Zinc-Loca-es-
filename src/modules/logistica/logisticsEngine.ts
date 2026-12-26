@@ -172,7 +172,7 @@ export function buildDriverWhatsAppMessage(params: {
   observacoes: string;
 }): string {
   const header = [
-    `*Roteiro de Entregas e Coletas — ${params.company.nomeFantasia}*`,
+    `*Roteiro de Entregas e Coletas — ${resolveCompanyDisplayName(params.company.nomeFantasia)}*`,
     `Data: ${formatDateBR(params.date)}`,
     params.motorista ? `Motorista/Equipe: ${params.motorista}` : '',
     params.vehicle ? `Veículo: ${params.vehicle.nome} (${params.vehicle.placa})` : '',

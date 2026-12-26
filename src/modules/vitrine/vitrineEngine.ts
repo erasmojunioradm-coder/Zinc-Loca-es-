@@ -1,3 +1,7 @@
+import {
+  DEFAULT_COMPANY_DISPLAY_NAME,
+  resolveCompanyDisplayName,
+} from '../../config/brand.config';
 import { addDaysLocal, formatDateBR } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, type Cents } from '../../shared/utils/money';
 import type { RentalRules } from '../acesso/types';
@@ -599,9 +603,16 @@ export function generateStaticVitrineFiles(
     content: JSON.stringify(snapshot.availability),
   });
 
+  const vitrineTitle = resolveCompanyDisplayName(snapshot.config.siteTitle);
+  const faviconInitial =
+    (snapshot.config.logoText || vitrineTitle || DEFAULT_COMPANY_DISPLAY_NAME)
+      .trim()
+      .charAt(0)
+      .toUpperCase() || 'S';
+
   files.push({
     path: 'favicon.svg',
-    content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${escapeHtml(snapshot.config.primaryColor)}"/><text x="32" y="42" text-anchor="middle" fill="#DFBC72" font-family="Georgia,serif" font-size="32" font-weight="700">Z</text></svg>`,
+    content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${escapeHtml(snapshot.config.primaryColor)}"/><text x="32" y="42" text-anchor="middle" fill="#DFBC72" font-family="Georgia,serif" font-size="32" font-weight="700">${escapeHtml(faviconInitial)}</text></svg>`,
   });
 
   files.push({

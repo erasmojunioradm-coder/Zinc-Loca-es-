@@ -1,3 +1,4 @@
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL, roundHalfUp, type Cents } from '../../shared/utils/money';
 import type { CompanyInfo } from '../acesso/types';
@@ -302,6 +303,7 @@ export function buildCollectionWhatsAppMessage(input: {
   const r = input.receivable;
   const valor = formatBRL(r.saldoAbertoCents);
   const venc = formatDateBR(r.vencimento);
+  const companyDisplayName = resolveCompanyDisplayName(input.company.nomeFantasia);
   const pixLine = input.company.chavePix
     ? `\nChave Pix: ${input.company.chavePix}`
     : '';
@@ -311,7 +313,7 @@ export function buildCollectionWhatsAppMessage(input: {
       `Olá, ${r.clienteNome}! Tudo bem?`,
       `Passando para lembrar que o título *${r.codigo}* (${r.descricao}) vence hoje (${venc}), no valor de *${valor}*.`,
       pixLine.trim(),
-      `Se já tiver efetuado o pagamento, pode desconsiderar e nos enviar o comprovante. Obrigado! — ${input.company.nomeFantasia}`,
+      `Se já tiver efetuado o pagamento, pode desconsiderar e nos enviar o comprovante. Obrigado! — ${companyDisplayName}`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -323,7 +325,7 @@ export function buildCollectionWhatsAppMessage(input: {
       `Identificamos em nosso sistema o título *${r.codigo}* (${r.descricao}) com vencimento em ${venc} (*${r.diasAtraso} dia(s) em atraso*).`,
       `Valor atualizado: *${valor}*.`,
       pixLine.trim(),
-      `Podemos ajudar com a regularização? Agradecemos o retorno! — ${input.company.nomeFantasia}`,
+      `Podemos ajudar com a regularização? Agradecemos o retorno! — ${companyDisplayName}`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -331,7 +333,7 @@ export function buildCollectionWhatsAppMessage(input: {
 
   return [
     `Olá, ${r.clienteNome}.`,
-    `Consta em aberto em ${input.company.nomeFantasia} o título *${r.codigo}* (${r.descricao}), vencido em ${venc} (${r.diasAtraso} dias em atraso), no valor atualizado de *${valor}*.`,
+    `Consta em aberto em ${companyDisplayName} o título *${r.codigo}* (${r.descricao}), vencido em ${venc} (${r.diasAtraso} dias em atraso), no valor atualizado de *${valor}*.`,
     pixLine.trim(),
     `Por favor, entre em contato hoje para quitarmos ou negociarmos a melhor forma de acerto. Caso já tenha pago, envie o comprovante por aqui.`,
   ]
@@ -425,7 +427,7 @@ export function buildExecutiveFinanceHtml(input: {
   <div class="wrap">
     <div class="actions"><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></div>
     <header>
-      <div class="brand">${e(input.company.nomeFantasia)} · Relatório Financeiro Avançado</div>
+      <div class="brand">${e(resolveCompanyDisplayName(input.company.nomeFantasia))} · Relatório Financeiro Avançado</div>
       <h1>Metas, Previsão e Inadimplência — ${e(monthLabel)}</h1>
       <p>Taxa de inadimplência atual: ${e(input.aging.delinquencyRatePercent)}% · ${e(input.aging.overdueCount)} título(s) em atraso</p>
     </header>

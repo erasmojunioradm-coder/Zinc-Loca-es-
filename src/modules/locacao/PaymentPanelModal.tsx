@@ -7,6 +7,7 @@ import {
   ZincSelect,
 } from '../../shared/ui';
 import { PixQrCodeSvg } from '../../shared/ui/PixQrCodeSvg';
+import { DEFAULT_COMPANY_DISPLAY_NAME } from '../../config/brand.config';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
@@ -204,7 +205,10 @@ export const PaymentPanelModal: React.FC<{
     chavePix: activeChavePix,
     valorCents,
     ref: referenceCode,
-    merchantName: company.nomeFantasia || company.razaoSocial,
+    merchantName:
+      company.nomeFantasia?.trim() ||
+      company.razaoSocial?.trim() ||
+      DEFAULT_COMPANY_DISPLAY_NAME,
     merchantCity: company.cidade,
     merchantAddressFallback: company.endereco,
   });

@@ -240,7 +240,9 @@ export const ContractPrintPreviewModal: React.FC<{
       onNotify('Locação cancelada sem contrato gerado.', 'warning');
       return;
     }
-    const subject = encodeURIComponent(`Contrato ${active.numero} — ${company.nomeFantasia}`);
+    const subject = encodeURIComponent(
+      `Contrato ${active.numero} — ${resolveCompanyDisplayName(company.nomeFantasia)}`
+    );
     const body = encodeURIComponent(buildContractWhatsAppText(active));
     const to = encodeURIComponent(active.clienteEmail || '');
     window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
@@ -485,7 +487,7 @@ export const ContractPrintPreviewModal: React.FC<{
                         <div className="h-14" />
                       )}
                       <div className="border-t border-[#0E1A3B] pt-1 font-bold text-[0.72rem]">
-                        {doc.assinaturaEmpresaNome || company.nomeFantasia}
+                        {doc.assinaturaEmpresaNome || resolveCompanyDisplayName(company.nomeFantasia)}
                       </div>
                       <p className="text-[0.64rem] text-[#526082]">LOCADORA</p>
                     </div>
@@ -613,7 +615,7 @@ export const ContractPrintPreviewModal: React.FC<{
                           onChange={setClientSigUrl}
                         />
                         <SignaturePadCanvas
-                          label={`Empresa (${company.nomeFantasia})`}
+                          label={`Empresa (${resolveCompanyDisplayName(company.nomeFantasia)})`}
                           onChange={setCompanySigUrl}
                         />
                         <div className="grid grid-cols-2 gap-2">

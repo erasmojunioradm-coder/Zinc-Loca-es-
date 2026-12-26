@@ -17,6 +17,10 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../shared/ui';
+import {
+  DEFAULT_COMPANY_DISPLAY_NAME,
+  resolveCompanyDisplayName,
+} from '../../config/brand.config';
 import { PixQrCodeSvg } from '../../shared/ui/PixQrCodeSvg';
 import { formatBRL } from '../../shared/utils/money';
 import {
@@ -188,7 +192,10 @@ export const PixKeysManagerModal: React.FC<{
         chavePix: testKey.chave,
         valorCents: testValorCents,
         ref: 'TESTEPIX',
-        merchantName: company.nomeFantasia || company.razaoSocial,
+        merchantName:
+          company.nomeFantasia?.trim() ||
+          company.razaoSocial?.trim() ||
+          DEFAULT_COMPANY_DISPLAY_NAME,
         merchantCity: company.cidade,
         merchantAddressFallback: company.endereco,
       })
@@ -208,7 +215,7 @@ export const PixKeysManagerModal: React.FC<{
             <div className="flex items-center gap-2 text-[#163BB8]">
               <Shield className="w-4 h-4 shrink-0" />
               <span>
-                Empresa: <strong>{company.nomeFantasia}</strong> · Cidade:{' '}
+                Empresa: <strong>{resolveCompanyDisplayName(company.nomeFantasia)}</strong> · Cidade:{' '}
                 <strong>{company.cidade || 'Não informada (usará padrão BRASIL)'}</strong>
               </span>
             </div>

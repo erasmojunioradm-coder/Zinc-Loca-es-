@@ -1,3 +1,4 @@
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { diffDaysLocal, formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL, percentageOfCents, roundHalfUp, type Cents } from '../../shared/utils/money';
 import type { CompanyInfo } from '../acesso/types';
@@ -181,9 +182,10 @@ export function buildNpsWhatsAppMessage(params: {
   rental: RentalContract;
   company: CompanyInfo;
 }): string {
+  const companyDisplayName = resolveCompanyDisplayName(params.company.nomeFantasia);
   return [
     `Olá, ${params.rental.clienteNome}! Tudo bem?`,
-    `Foi um prazer participar do seu evento (*${params.rental.numero}*) com a ${params.company.nomeFantasia}!`,
+    `Foi um prazer participar do seu evento (*${params.rental.numero}*) com a ${companyDisplayName}!`,
     'De *0 a 10*, que nota você daria para nosso atendimento e nossas peças? Se puder, conte também o que mais gostou ou o que podemos melhorar.',
     'Sua opinião ajuda muito a nossa equipe!',
   ].join('\n');
@@ -195,8 +197,9 @@ export function buildReactivationWhatsAppMessage(params: {
   company: CompanyInfo;
   couponCode?: string;
 }): string {
+  const companyDisplayName = resolveCompanyDisplayName(params.company.nomeFantasia);
   const parts = [
-    `Olá, ${params.customer.nome}! Sentimos sua falta por aqui na ${params.company.nomeFantasia}.`,
+    `Olá, ${params.customer.nome}! Sentimos sua falta por aqui na ${companyDisplayName}.`,
     'Estamos com novidades lindas no acervo para o seu próximo evento!',
   ];
   if (params.balanceCents > 0) {
@@ -276,7 +279,7 @@ export function buildLoyaltyReportHtml(params: {
   <div class="wrap">
     <div class="actions"><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></div>
     <header>
-      <div class="brand">${e(params.company.nomeFantasia)} · Pós-Evento &amp; Fidelização</div>
+      <div class="brand">${e(resolveCompanyDisplayName(params.company.nomeFantasia))} · Pós-Evento &amp; Fidelização</div>
       <h1>Relatório NPS &amp; Cashback — ${e(formatDateBR(params.todayIso))}</h1>
     </header>
     <div class="grid">

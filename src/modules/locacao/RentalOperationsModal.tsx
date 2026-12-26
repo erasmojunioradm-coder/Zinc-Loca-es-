@@ -8,6 +8,7 @@ import {
   Printer,
   Trash2,
 } from 'lucide-react';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { ZincButton, ZincInput, ZincModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
@@ -159,7 +160,7 @@ export const RentalOperationsModal: React.FC<{
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B]">
-                  {company.nomeFantasia}
+                  {resolveCompanyDisplayName(company.nomeFantasia)}
                 </p>
                 {printHeader.trim() && (
                   <p className="text-[0.7rem] text-[#163BB8] font-semibold whitespace-pre-line">

@@ -5,6 +5,7 @@ import type { OptionHold } from '../locacao/advanced/types';
 import { checkItemAvailabilityForRental } from '../locacao/rentalAvailabilityEngine';
 import type { RentalContract } from '../locacao/types';
 import { sanitizeSpreadsheetCell } from '../relatorios/exportHelpers';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, percentageOfCents } from '../../shared/utils/money';
 import type {
@@ -606,11 +607,11 @@ export function resolveEventCalculation(params: {
 
 export function buildCalculatorWhatsAppText(
   result: EventCalcResult,
-  companyName: string
+  companyName?: string | null
 ): string {
   const preset = EVENT_PRESETS[result.input.eventoTipo];
   const header = [
-    `*Estimativa de Evento — ${companyName}*`,
+    `*Estimativa de Evento — ${resolveCompanyDisplayName(companyName)}*`,
     `Tipo: ${preset.label} (${TABLE_FORMAT_LABELS[result.input.formatoMesas]})`,
     `Pessoas: ${result.input.convidados} adulto(s)${result.input.criancas > 0 ? ` + ${result.input.criancas} criança(s)` : ''}`,
     `Evento: ${formatDateBR(result.input.dataEvento)} | Retirada: ${formatDateBR(result.input.dataRetirada)} | Devolução: ${formatDateBR(result.input.dataDevolucao)}`,

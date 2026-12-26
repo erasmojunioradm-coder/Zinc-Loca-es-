@@ -1,3 +1,4 @@
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, roundHalfUp, type Cents } from '../../shared/utils/money';
 import type { CompanyInfo } from '../acesso/types';
@@ -131,7 +132,7 @@ export function buildSupplierWhatsAppMessage(params: {
 }): string {
   const o = params.order;
   const lines = [
-    `*Pedido de Compra ${o.numero} — ${params.company.nomeFantasia}*`,
+    `*Pedido de Compra ${o.numero} — ${resolveCompanyDisplayName(params.company.nomeFantasia)}*`,
     `Fornecedor: ${o.supplierNome}`,
     `Emissão: ${formatDateBR(o.dataEmissao)} · Previsão desejada: ${formatDateBR(o.previsaoEntrega)}`,
     '',
@@ -203,7 +204,7 @@ export function buildPurchaseOrderHtml(params: {
   <div class="wrap">
     <div class="actions"><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></div>
     <header>
-      <div class="brand">${e(params.company.nomeFantasia)} · Ordem de Compra</div>
+      <div class="brand">${e(resolveCompanyDisplayName(params.company.nomeFantasia))} · Ordem de Compra</div>
       <h1>Pedido ${e(o.numero)}</h1>
       <p>Situação: ${e(statusLabel)} · Emissão: ${e(formatDateBR(o.dataEmissao))} · Previsão: ${e(formatDateBR(o.previsaoEntrega))}</p>
     </header>

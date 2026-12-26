@@ -21,7 +21,10 @@ import {
   ZincSelect,
   ZincStatusTag,
 } from '../../shared/ui';
-import { resolveCompanyDisplayName } from '../../config/brand.config';
+import {
+  DEFAULT_COMPANY_DISPLAY_NAME,
+  resolveCompanyDisplayName,
+} from '../../config/brand.config';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import {
@@ -351,7 +354,10 @@ export const PdvView: React.FC<{
     chavePix: company.chavePix,
     valorCents: totalCents,
     ref: 'ZINCPDV',
-    merchantName: company.nomeFantasia || company.razaoSocial,
+    merchantName:
+      company.nomeFantasia?.trim() ||
+      company.razaoSocial?.trim() ||
+      DEFAULT_COMPANY_DISPLAY_NAME,
     merchantCity: company.cidade,
     merchantAddressFallback: company.endereco,
   });
