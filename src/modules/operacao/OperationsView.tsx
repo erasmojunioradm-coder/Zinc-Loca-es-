@@ -17,6 +17,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import {
   ZincButton,
   ZincCard,
@@ -670,7 +671,7 @@ export const OperationsView: React.FC<{
           <div className="flex items-center justify-between border-b border-white/15 pb-4 shrink-0">
             <div>
               <h1 className="text-3xl font-extrabold tracking-tight text-[#DFBC72]">
-                ZiNC · Tela da Equipe (Depósito)
+                {BRAND_CONFIG.shortName} · Tela da Equipe (Depósito)
               </h1>
               <p className="text-lg text-white/75 mt-1">
                 Progresso do dia: <strong className="text-white">{progress.percent}%</strong> · {progress.overdue} atrasada(s) · Modo leitura

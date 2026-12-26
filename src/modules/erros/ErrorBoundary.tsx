@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Copy, RotateCcw } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { useErrorStore } from './errorStore';
 import { buildFullErrorReportMarkdown } from './reportBuilder';
 import type { ErrorRecord } from './types';
@@ -69,7 +70,7 @@ export class ModuleErrorBoundary extends React.Component<BoundaryProps, Boundary
             Ocorreu um problema em “{this.props.moduleName}”
           </h2>
           <p className="text-[0.8rem] text-[#526082] leading-relaxed">
-            O menu e o restante do ZiNC continuam funcionando normalmente. Você pode tentar recarregar esta tela ou copiar o relatório completo para a IA corrigir.
+            O menu e o restante do {BRAND_CONFIG.shortName} continuam funcionando normalmente. Você pode tentar recarregar esta tela ou copiar o relatório completo para a IA corrigir.
           </p>
           {this.state.record && (
             <p className="font-mono text-[0.74rem] text-[#B91C1C] bg-[#FEF2F2] border border-[#FEE2E2] px-3 py-1.5 rounded-lg max-w-full truncate">
@@ -140,7 +141,7 @@ export class RootErrorBoundary extends React.Component<
             <AlertTriangle className="w-7 h-7" />
           </div>
           <h1 className="font-serif text-[1.4rem] font-bold text-[#F3DC9F]">
-            ZiNC — Tela de Emergência
+            {BRAND_CONFIG.shortName} — Tela de Emergência
           </h1>
           <p className="text-[0.86rem] text-white/80 leading-relaxed">
             Aconteceu uma falha crítica ao abrir o sistema. Copie o relatório abaixo e cole no Google AI Studio para correção imediata.

@@ -39,6 +39,7 @@ import { downloadAndVerifyInstallerFile } from './installerDownload';
 import { SecretsVaultManager } from './secretsVault';
 import { SqliteDatabaseManager } from './sqliteBridge';
 import { APP_UPDATE_CONFIG } from '../src/config/app.config';
+import { BRAND_CONFIG } from '../src/config/brand.config';
 import { buildInitialSqliteDdl, ZINC_TABLES } from '../src/data/schema';
 import {
   extractSha512FromBuilderYml,
@@ -239,7 +240,7 @@ function createWindow(): void {
   Menu.setApplicationMenu(null);
 
   mainWindow = new BrowserWindow({
-    title: `ZiNC Decor e Festas v${getInstalledDesktopVersion()}`,
+    title: `${BRAND_CONFIG.productName} v${getInstalledDesktopVersion()}`,
     icon: resolveWindowIcon(),
     frame: false,
     minimizable: true,
@@ -418,7 +419,7 @@ function registerIpcHandlers(): void {
         return { ok: false, error: 'Janela principal indisponível para abrir o seletor de pastas.' };
       }
       const result = await dialog.showOpenDialog(mainWindow, {
-        title: 'Escolher pasta para salvar os backups do ZiNC',
+        title: `Escolher pasta para salvar os backups do ${BRAND_CONFIG.shortName}`,
         properties: ['openDirectory', 'createDirectory'],
       });
       if (result.canceled || result.filePaths.length === 0) {
@@ -1003,7 +1004,7 @@ function registerIpcHandlers(): void {
           };
         }
 
-        sendStatus('ready', 'Pacote .deb instalado com sucesso! Reiniciando o ZiNC...', 100);
+        sendStatus('ready', `Pacote .deb instalado com sucesso! Reiniciando o ${BRAND_CONFIG.shortName}...`, 100);
         setTimeout(() => {
           app.relaunch();
           app.exit(0);
@@ -1128,7 +1129,7 @@ function registerIpcHandlers(): void {
           }
         });
 
-        sendStatus('ready', 'Instalador Windows iniciado! Fechando o ZiNC para concluir a atualização...', 100);
+        sendStatus('ready', `Instalador Windows iniciado! Fechando o ${BRAND_CONFIG.shortName} para concluir a atualização...`, 100);
         setTimeout(() => {
           app.quit();
         }, 400);

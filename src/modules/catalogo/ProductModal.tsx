@@ -613,7 +613,7 @@ export const ProductModal: React.FC<{
                     onChange={(e) => setApplyWatermark(e.target.checked)}
                     className="accent-[#163BB8]"
                   />
-                  Marca d&apos;água ZiNC
+                  Marca d&apos;água da empresa
                 </label>
               </div>
 

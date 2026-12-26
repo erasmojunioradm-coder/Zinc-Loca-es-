@@ -15,54 +15,66 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { useAccessStore } from './accessStore';
 import { evaluatePasswordStrength } from './crypto';
-import crownEmblemSrc from '../../assets/images/zinc_crown_emblem.png';
 
-const CrownFallbackSvg: React.FC = () => (
-  <svg
-    viewBox="0 0 120 100"
-    className="w-[4.6rem] h-[3.9rem] drop-shadow-[0_6px_14px_rgba(3,10,48,0.55)]"
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id="zincCrownGoldFallback" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#FFF0C4" />
-        <stop offset="48%" stopColor="#E4BE6E" />
-        <stop offset="100%" stopColor="#B88E3B" />
-      </linearGradient>
-    </defs>
-    <path
-      d="M22 58 L14 26 L38 42 L60 14 L82 42 L106 26 L98 58 Z"
-      fill="none"
-      stroke="url(#zincCrownGoldFallback)"
-      strokeWidth="4.5"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M24 58 Q60 66 96 58"
-      fill="none"
-      stroke="url(#zincCrownGoldFallback)"
-      strokeWidth="5"
-      strokeLinecap="round"
-    />
-    <path
-      d="M18 74 Q60 64 102 74 L96 86 Q60 76 24 86 Z"
-      fill="url(#zincCrownGoldFallback)"
-      opacity="0.92"
-    />
-    <text
-      x="60"
-      y="84"
-      textAnchor="middle"
-      fill="#0D2275"
-      fontFamily="Playfair Display, Georgia, serif"
-      fontWeight="700"
-      fontSize="36"
+const LocaDecoraEmblemSvg: React.FC = () => (
+  <div className="w-[4.7rem] h-[4.7rem] rounded-[1.15rem] overflow-hidden ring-1 ring-[#E8CB83]/60 shadow-[0_12px_28px_rgba(4,12,54,0.58),0_0_24px_rgba(223,188,114,0.18)] bg-[#0E2B5C] flex items-center justify-center">
+    <svg
+      viewBox="0 0 96 96"
+      className="w-full h-full select-none pointer-events-none"
+      role="img"
+      aria-label={`Emblema ${BRAND_CONFIG.productName}`}
     >
-      Z
-    </text>
-  </svg>
+      <defs>
+        <linearGradient id="ldLoginBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#163BB8" />
+          <stop offset="100%" stopColor="#091B62" />
+        </linearGradient>
+        <linearGradient id="ldLoginGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFF0C4" />
+          <stop offset="50%" stopColor="#E4BE6E" />
+          <stop offset="100%" stopColor="#B88E3B" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="96" height="96" fill="url(#ldLoginBgGrad)" />
+      <rect
+        x="8"
+        y="8"
+        width="80"
+        height="80"
+        rx="14"
+        fill="none"
+        stroke="url(#ldLoginGoldGrad)"
+        strokeOpacity="0.55"
+        strokeWidth="1.5"
+      />
+      <path d="M 48 15 L 51 20 L 48 25 L 45 20 Z" fill="url(#ldLoginGoldGrad)" opacity="0.9" />
+      <text
+        x="48"
+        y="61"
+        textAnchor="middle"
+        fill="url(#ldLoginGoldGrad)"
+        fontFamily="Playfair Display, Georgia, serif"
+        fontWeight="700"
+        fontSize="36"
+        letterSpacing="1.5"
+      >
+        LD
+      </text>
+      <line
+        x1="24"
+        y1="72"
+        x2="72"
+        y2="72"
+        stroke="url(#ldLoginGoldGrad)"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+    </svg>
+  </div>
 );
 
 const StarFourPoint: React.FC<{
@@ -79,8 +91,8 @@ const StarFourPoint: React.FC<{
 
 function downloadRecoveryKeyTxt(companyName: string, adminEmail: string, recoveryKey: string) {
   const lines = [
-    'ZiNC Decor & Festas — Chave Mestra de Recuperação',
-    `Empresa: ${companyName || 'ZiNC'}`,
+    `${BRAND_CONFIG.productName} — Chave Mestra de Recuperação`,
+    `Empresa: ${companyName || 'Sua empresa'}`,
     `Administrador: ${adminEmail}`,
     `Gerada em: ${new Date().toLocaleString('pt-BR')}`,
     '',
@@ -94,7 +106,7 @@ function downloadRecoveryKeyTxt(companyName: string, adminEmail: string, recover
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `chave-recuperacao-zinc.txt`;
+  a.download = `chave-recuperacao-locadecora.txt`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -138,7 +150,6 @@ export const LoginOverlay: React.FC<{
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [emblemFailed, setEmblemFailed] = useState(false);
 
   // First admin / Claim legacy admin state — senhas SEMPRE vazias
   const [setupName, setSetupName] = useState(() =>
@@ -276,7 +287,7 @@ export const LoginOverlay: React.FC<{
       className="fixed inset-0 z-[75] flex items-center justify-center p-4 overflow-hidden zinc-login-backdrop select-none"
       role="dialog"
       aria-modal="true"
-      aria-label="Autenticação obrigatória no ZiNC"
+      aria-label={`Autenticação obrigatória no ${BRAND_CONFIG.productName}`}
     >
       {/* Art-Deco geometric arches, gold lines, flowing satin ribbons & 4-point sparkles */}
       <svg
@@ -439,25 +450,14 @@ export const LoginOverlay: React.FC<{
         {/* Centered emblem, title & ornate divider */}
         <div className="relative z-10 flex flex-col items-center text-center">
           <div className="relative mb-2 flex items-center justify-center">
-            {!emblemFailed ? (
-              <div className="w-[4.7rem] h-[4.7rem] rounded-[1.15rem] overflow-hidden ring-1 ring-[#E8CB83]/60 shadow-[0_12px_28px_rgba(4,12,54,0.58),0_0_24px_rgba(223,188,114,0.18)] bg-[#0E2B5C]">
-                <img
-                  src={crownEmblemSrc}
-                  alt="Emblema coroa ZiNC Decor & Festas"
-                  onError={() => setEmblemFailed(true)}
-                  className="w-full h-full object-cover scale-[1.35] select-none pointer-events-none"
-                />
-              </div>
-            ) : (
-              <CrownFallbackSvg />
-            )}
+            <LocaDecoraEmblemSvg />
           </div>
 
-          <h1 className="zinc-gold-title font-serif font-bold text-[2.25rem] leading-none tracking-[0.06em]">
-            ZINC
+          <h1 className="zinc-gold-title font-serif font-bold text-[1.65rem] sm:text-[1.85rem] leading-tight tracking-[0.03em]">
+            {BRAND_CONFIG.productName}
           </h1>
-          <p className="font-serif text-[1rem] text-[#F5ECD4] leading-tight mt-0.5 tracking-[0.03em]">
-            Decor &amp; Festas
+          <p className="font-serif text-[0.82rem] text-[#F5ECD4]/95 leading-snug mt-0.5 tracking-[0.015em] max-w-[22rem]">
+            {BRAND_CONFIG.tagline}
           </p>
           <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-[#E6CE96]/90 uppercase mt-1.5">
             {subtitleText}
@@ -488,7 +488,7 @@ export const LoginOverlay: React.FC<{
               <div>
                 <p className="font-bold">Arquivo de usuários local corrompido</p>
                 <p className="mt-1 text-[#FECACA]">
-                  Para não apagar seus registros automaticamente, o ZiNC manteve o arquivo original intacto. Se você tiver um backup salvo, restaure-o antes ou reinicie apenas o cadastro de acesso abaixo para criar um novo Administrador.
+                  Para não apagar seus registros automaticamente, o {BRAND_CONFIG.shortName} manteve o arquivo original intacto. Se você tiver um backup salvo, restaure-o antes ou reinicie apenas o cadastro de acesso abaixo para criar um novo Administrador.
                 </p>
               </div>
             </div>
@@ -576,7 +576,7 @@ export const LoginOverlay: React.FC<{
               onClick={() => {
                 setGeneratedRecoveryKey(null);
                 confirmRecoveryKeySaved();
-                onNotify('Bem-vindo ao ZiNC! Acesso de Administrador liberado.', 'success');
+                onNotify(`Bem-vindo ao ${BRAND_CONFIG.productName}! Acesso de Administrador liberado.`, 'success');
               }}
               className="zinc-gold-btn w-full py-2.5 px-4 rounded-[0.55rem] font-bold text-[0.86rem] disabled:opacity-45 flex items-center justify-center gap-2 cursor-pointer"
             >

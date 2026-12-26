@@ -25,6 +25,7 @@ import {
   ZincStatusTag,
   ZincTabs,
 } from '../../shared/ui';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { useAccessStore } from './accessStore';
 import { evaluatePasswordStrength } from './crypto';
 import type { RoleId, TeamUser } from './types';
@@ -189,8 +190,8 @@ export const TeamUsersView: React.FC<{
 
   const handleDownloadRecoveryKey = (keyText: string) => {
     const lines = [
-      'ZiNC Decor & Festas — Chave Mestra de Recuperação',
-      `Empresa: ${company.nomeFantasia || 'ZiNC'}`,
+      `${BRAND_CONFIG.productName} — Chave Mestra de Recuperação`,
+      `Empresa: ${company.nomeFantasia || 'Sua empresa'}`,
       `Administrador: ${currentUser?.email ?? ''}`,
       `Gerada em: ${new Date().toLocaleString('pt-BR')}`,
       '',
@@ -200,7 +201,7 @@ export const TeamUsersView: React.FC<{
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'chave-recuperacao-zinc.txt';
+    a.download = 'chave-recuperacao-locadecora.txt';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

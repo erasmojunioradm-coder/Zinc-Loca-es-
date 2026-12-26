@@ -1,3 +1,4 @@
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
 import { detectRuntimeMode } from '../../data/repository';
 import { maskTextSensitive, sanitizeValue } from './sanitizer';
@@ -42,7 +43,7 @@ function readEnvironmentInfo(dbVersion?: number) {
 export function buildShortErrorSummary(record: ErrorRecord, maskPersonalData = true): string {
   const safeMsg = maskTextSensitive(record.message, maskPersonalData);
   return [
-    `[ZiNC v${ZINC_VERSION}] Erro ${record.id} (${record.severity})`,
+    `[${BRAND_CONFIG.shortName} v${ZINC_VERSION}] Erro ${record.id} (${record.severity})`,
     `Nome: ${record.name}`,
     `Mensagem: ${safeMsg}`,
     `Módulo/tela: ${record.moduleName} (${record.route})`,
@@ -115,10 +116,10 @@ export function buildFullErrorReportMarkdown(
           .join('\n')
       : '1. Abrir a tela "' + record.moduleName + '".\n2. Repetir a ação que originou o erro.';
 
-  return `# RELATÓRIO DE ERRO — ZiNC Decor & Festas
+  return `# RELATÓRIO DE ERRO — ${BRAND_CONFIG.productName}
 
 ## Instrução para a IA
-Você é o engenheiro responsável pelo ZiNC. Corrija o erro abaixo SEM remover nenhuma função existente. Entregue: (1) causa raiz em português simples, (2) arquivos alterados COMPLETOS, (3) como testar, (4) nova versão (aumente package.json), CHANGELOG.md e RELEASE_NOTES.md. Se faltar informação, me diga exatamente qual.
+Você é o engenheiro responsável pelo ${BRAND_CONFIG.shortName}. Corrija o erro abaixo SEM remover nenhuma função existente. Entregue: (1) causa raiz em português simples, (2) arquivos alterados COMPLETOS, (3) como testar, (4) nova versão (aumente package.json), CHANGELOG.md e RELEASE_NOTES.md. Se faltar informação, me diga exatamente qual.
 
 ## Resumo
 - **ID do erro:** ${record.id}
@@ -130,7 +131,7 @@ Você é o engenheiro responsável pelo ZiNC. Corrija o erro abaixo SEM remover 
 - **Recorrência:** ${record.occurrences} vez(es) (primeiro registro: ${formatHour(record.firstSeenIso)})
 
 ## Ambiente
-- **Versão do ZiNC:** v${ZINC_VERSION}
+- **Versão do ${BRAND_CONFIG.shortName}:** v${ZINC_VERSION}
 - **Modo:** ${env.mode}
 - **Sistema / Plataforma:** ${env.os}
 - **Resolução e escala:** ${env.resolution}
@@ -184,7 +185,7 @@ export function buildSystemDiagnosticsMarkdown(
 ): string {
   const env = readEnvironmentInfo(dbVersion);
   const recent = errors.slice(0, 10);
-  return `# DIAGNÓSTICO DO SISTEMA — ZiNC Decor & Festas
+  return `# DIAGNÓSTICO DO SISTEMA — ${BRAND_CONFIG.productName}
 - **Versão:** v${ZINC_VERSION}
 - **Modo:** ${env.mode}
 - **Sistema / Plataforma:** ${env.os}

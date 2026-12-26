@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { BRAND_CONFIG } from '../config/brand.config';
 import { FACTORY_DEMO_RELATIONAL_IDS } from './relationalExtractor';
 import { ZINC_TABLES, type ZincTableName } from './schema';
 import {
@@ -328,7 +329,7 @@ export class DexieRepository implements ZincRepository {
         criado_por: 'autoteste',
         demonstracao: true,
         dados: {
-          titulo: 'Autoteste da base ZiNC',
+          titulo: `Autoteste da base ${BRAND_CONFIG.shortName}`,
           executado_em: new Date().toISOString(),
         },
       });

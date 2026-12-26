@@ -1,3 +1,4 @@
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { addDaysLocal, formatDateBR, parseLocalDateToUtcMs, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, percentageOfCents, roundHalfUp, type Cents } from '../../shared/utils/money';
 import type { CatalogItem } from '../catalogo/types';
@@ -391,7 +392,7 @@ export function answerOfflineQuestion(
     return {
       question: q,
       headline: 'Digite ou escolha uma pergunta rápida abaixo.',
-      details: ['Todas as análises rodam 100% offline sobre o banco local do ZiNC.'],
+      details: [`Todas as análises rodam 100% offline sobre o banco local do ${BRAND_CONFIG.shortName}.`],
     };
   }
 

@@ -139,10 +139,27 @@ describe('Agenda (Prompt 15)', () => {
     const ics = buildIcsContent(items);
     expect(ics).toContain('BEGIN:VCALENDAR');
     expect(ics).toContain('VERSION:2.0');
+    expect(ics).toContain('PRODID:-//LocaDecora//Agenda//PT-BR');
+    expect(ics).toContain('@locadecora');
     expect(ics).toContain('BEGIN:VEVENT');
     expect(ics).toContain('END:VEVENT');
     expect(ics).toContain('END:VCALENDAR');
     expect(ics).not.toContain('Feriado: Natal');
+
+    const escapedIcs = buildIcsContent([
+      {
+        ...items[0],
+        id: 'evt-esc-1',
+        kind: 'evento',
+        title: 'Casamento Silva, Souza; VIP',
+        detailText: 'Linha 1\nLinha 2; detalhe, final',
+        localEvento: 'Salão A, Bloco B; Centro',
+      },
+    ]);
+    expect(escapedIcs).toContain('UID:evt-esc-1@locadecora');
+    expect(escapedIcs).toContain('SUMMARY:Casamento Silva\\, Souza\\; VIP');
+    expect(escapedIcs).toContain('DESCRIPTION:Linha 1\\nLinha 2\\; detalhe\\, final');
+    expect(escapedIcs).toContain('LOCATION:Salão A\\, Bloco B\\; Centro');
   });
 
   it('permite cadastrar compromisso ou bloqueio manual na agenda', () => {

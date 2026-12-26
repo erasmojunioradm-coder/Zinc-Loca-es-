@@ -1,3 +1,4 @@
+import { BRAND_CONFIG } from '../../config/brand.config';
 import type { NavRouteId } from '../../design/tokens';
 
 export type HelpCategoryId =
@@ -60,7 +61,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: 'art-02',
     category: 'primeiros_passos',
     categoryLabel: 'Primeiros passos',
-    title: 'Atalhos rápidos do teclado no ZiNC',
+    title: `Atalhos rápidos do teclado no ${BRAND_CONFIG.shortName}`,
     summary: 'Ganhe agilidade no balcão usando atalhos globais e do PDV sem tirar a mão do teclado.',
     steps: [
       'F1 abre esta Central de Ajuda e o Modo Treinamento em qualquer tela.',
@@ -119,7 +120,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: 'locacao_contratos',
     categoryLabel: 'Locação & Contratos',
     title: 'Regra de valor único por locação (sem diária)',
-    summary: 'Entenda por que o ZiNC cobra valor fechado por evento e nunca multiplica preços por dias.',
+    summary: `Entenda por que o ${BRAND_CONFIG.shortName} cobra valor fechado por evento e nunca multiplica preços por dias.`,
     steps: [
       'Cada item locado cobra exatamente o valor unitário × quantidade para o contrato inteiro.',
       'O prazo de devolução sugerido segue a regra (ex.: evento + 2 dias), podendo ser ajustado manualmente.',
@@ -165,7 +166,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     steps: [
       'Abra o contrato da locação e clique em Assinar na tela ou anexar PDF/imagem assinado (até 15 MB).',
       'O documento recebe um hash SHA-256 único salvo em arquivo e no banco local.',
-      'Ao abrir ou baixar o anexo posteriormente, o ZiNC valida novamente o SHA-256 contra alterações externas.',
+      `Ao abrir ou baixar o anexo posteriormente, o ${BRAND_CONFIG.shortName} valida novamente o SHA-256 contra alterações externas.`,
     ],
     route: 'locacao',
     routeLabel: 'Ver Contratos',
@@ -248,7 +249,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: 'Monte combos com desconto automático sem risco de vender mais kits que o componente mais escasso.',
     steps: [
       'Em Kits (Tema), selecione os componentes e defina o preço promocional do combo.',
-      'O ZiNC calcula a economia automática frente aos itens avulsos e trava o saldo pelo componente limitante.',
+      `O ${BRAND_CONFIG.shortName} calcula a economia automática frente aos itens avulsos e trava o saldo pelo componente limitante.`,
     ],
     route: 'kits',
     routeLabel: 'Gerenciar Kits',
@@ -500,7 +501,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: 'clientes_comercial',
     categoryLabel: 'Clientes & Vitrine',
     title: 'Caixa de entrada do WhatsApp API Oficial (Etapa B)',
-    summary: 'Receba respostas de clientes dentro do ZiNC, responda rápido e transforme conversas em leads do funil em 1 clique.',
+    summary: `Receba respostas de clientes dentro do ${BRAND_CONFIG.shortName}, responda rápido e transforme conversas em leads do funil em 1 clique.`,
     steps: [
       'Configure no servidor as variáveis de ambiente da Meta Cloud API seguindo o guia docs/COMO_LIGAR_WHATSAPP_API.md.',
       'No módulo WhatsApp, abra a aba Caixa de entrada e clique em Sincronizar para buscar as novas mensagens recebidas.',

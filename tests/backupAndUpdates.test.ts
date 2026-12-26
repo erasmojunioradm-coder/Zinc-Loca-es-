@@ -73,7 +73,7 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
     expect(encoded.encrypted).toBe(false);
 
     const zipBytes = buildBackupZipBytes({
-      fileNameBase: `ZiNC_backup_2026-12-20_10-00_v${ZINC_VERSION}.zip`,
+      fileNameBase: `LocaDecora_backup_2026-12-20_10-00_v${ZINC_VERSION}.zip`,
       envelopeJson: encoded.envelopeJson,
       zincVersion: ZINC_VERSION,
       schemaVersion: ZINC_SCHEMA_VERSION,

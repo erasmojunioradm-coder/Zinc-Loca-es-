@@ -73,7 +73,7 @@ describe('Central de Erros (Prompt 3)', () => {
     const updated = useErrorStore.getState().errors.find((e) => e.id === record.id)!;
     const md = buildFullErrorReportMarkdown(updated, { maskPersonalData: true });
 
-    expect(md).toContain('# RELATÓRIO DE ERRO — ZiNC Decor & Festas');
+    expect(md).toContain('# RELATÓRIO DE ERRO — LocaDecora Er. Jr');
     expect(md).toContain('## Instrução para a IA');
     expect(md).toContain('## Resumo');
     expect(md).toContain('## Ambiente');

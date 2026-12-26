@@ -1,4 +1,5 @@
 import React from 'react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 
 interface HeroBannerArtProps {
   activeTab: 'visao' | 'hoje';
@@ -9,7 +10,7 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
   return (
     <section
       className="relative w-full h-full rounded-[1.125rem] overflow-hidden zinc-banner-bg flex items-center justify-between px-7 select-none"
-      aria-label="Destaque ZiNC Decor & Festas"
+      aria-label={`Destaque ${BRAND_CONFIG.productName}`}
     >
       {/* Subtle Art-Deco geometric gold lines & corner flare (no bubble bokeh) */}
       <svg

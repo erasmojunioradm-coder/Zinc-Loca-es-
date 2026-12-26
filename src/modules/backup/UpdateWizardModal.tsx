@@ -8,6 +8,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { getLatestMigrationVersion } from '../../data/migrations';
 import { ZincButton, ZincModal } from '../../shared/ui';
 import { ZINC_VERSION } from '../../version';
@@ -176,8 +177,8 @@ export const UpdateWizardModal: React.FC<{
         if (res.mode === 'windows_updater' || res.mode === 'windows_silent') {
           setInstallStatusText(
             res.mode === 'windows_updater'
-              ? 'Atualização baixada pelo electron-updater! Reiniciando o ZiNC para concluir...'
-              : 'Instalador silencioso (/S) iniciado no Windows! Fechando o ZiNC para substituir a versão...'
+              ? `Atualização baixada pelo electron-updater! Reiniciando o ${BRAND_CONFIG.shortName} para concluir...`
+              : `Instalador silencioso (/S) iniciado no Windows! Fechando o ${BRAND_CONFIG.shortName} para substituir a versão...`
           );
           onNotify(
             `Atualização v${availableRelease.version} iniciada no Windows! Reiniciando...`,
@@ -185,10 +186,10 @@ export const UpdateWizardModal: React.FC<{
           );
         } else {
           setInstallStatusText(
-            `Pacote .deb instalado via pkexec dpkg -i (${res.downloadedPath ?? matchingAsset.name}). Reiniciando o ZiNC na nova versão...`
+            `Pacote .deb instalado via pkexec dpkg -i (${res.downloadedPath ?? matchingAsset.name}). Reiniciando o ${BRAND_CONFIG.shortName} na nova versão...`
           );
           onNotify(
-            `Pacote v${availableRelease.version} instalado com sucesso! Reiniciando o ZiNC...`,
+            `Pacote v${availableRelease.version} instalado com sucesso! Reiniciando o ${BRAND_CONFIG.shortName}...`,
             'success'
           );
         }
@@ -235,7 +236,7 @@ export const UpdateWizardModal: React.FC<{
   return (
     <ZincModal
       open={wizardOpen}
-      title={`Assistente de Atualização — ZiNC ${availableRelease.tagName}`}
+      title={`Assistente de Atualização — ${BRAND_CONFIG.shortName} ${availableRelease.tagName}`}
       subtitle={`Versão instalada: v${installedVersion || ZINC_VERSION} · ${availableRelease.publishedAtLabel} · ${formatBytesReadable(availableRelease.totalSizeBytes)}`}
       onClose={resetAndClose}
       maxWidthClass="max-w-2xl"
@@ -293,7 +294,7 @@ export const UpdateWizardModal: React.FC<{
             )}
 
             <p className="text-[0.8rem] text-[#2E3D66]">
-              O ZiNC criará um <strong>backup completo e verificado</strong> antes de baixar e instalar a nova versão. Se algo falhar, seus dados permanecem intactos.
+              O {BRAND_CONFIG.shortName} criará um <strong>backup completo e verificado</strong> antes de baixar e instalar a nova versão. Se algo falhar, seus dados permanecem intactos.
             </p>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
@@ -371,8 +372,8 @@ export const UpdateWizardModal: React.FC<{
                 </div>
                 <p className="text-[0.74rem] text-[#526082]">
                   {clientOs === 'windows'
-                    ? 'No Windows, o ZiNC aplica via electron-updater (ou baixa o .exe e executa em modo silencioso /S) e reinicia.'
-                    : 'No Linux (Pop!_OS / Ubuntu), o ZiNC baixa o pacote .deb oficial, executa pkexec dpkg -i pedindo sua senha do sistema e reinicia automaticamente.'}
+                    ? `No Windows, o ${BRAND_CONFIG.shortName} aplica via electron-updater (ou baixa o .exe e executa em modo silencioso /S) e reinicia.`
+                    : `No Linux (Pop!_OS / Ubuntu), o ${BRAND_CONFIG.shortName} baixa o pacote .deb oficial, executa pkexec dpkg -i pedindo sua senha do sistema e reinicia automaticamente.`}
                 </p>
                 <div className="flex justify-end gap-2 pt-1">
                   {!availableRelease.isSimulatedTest && (
@@ -442,7 +443,7 @@ export const UpdateWizardModal: React.FC<{
                   resetAndClose();
                 }}
               >
-                Concluir e continuar no ZiNC
+                Concluir e continuar no {BRAND_CONFIG.shortName}
               </ZincButton>
             </div>
           </div>

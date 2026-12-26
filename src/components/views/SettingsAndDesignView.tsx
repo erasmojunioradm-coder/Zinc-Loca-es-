@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Moon, Palette, SlidersHorizontal, Sun } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import {
   DESIGN_COLOR_TOKENS,
   type SidebarTheme,
@@ -75,7 +76,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
               Configurações &amp; Design System
             </h1>
             <p className="text-[0.8rem] text-[#526082]">
-              Alterne o tema do menu, alertas, atualizações via GitHub e diagnóstico do ZiNC.
+              Alterne o tema do menu, alertas, atualizações via GitHub e diagnóstico do {BRAND_CONFIG.shortName}.
             </p>
           </div>
         </div>
@@ -166,7 +167,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                     Títulos &amp; Logotipo · Playfair Display
                   </p>
                   <p className="font-serif text-[1.5rem] font-bold text-[#F3DC9F] leading-tight">
-                    ZiNC Decor &amp; Festas
+                    {BRAND_CONFIG.productName}
                   </p>
                 </div>
               </div>
@@ -236,7 +237,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
                 Salvar locação
               </ZincButton>
               <ZincButton variant="gold" onClick={() => onNotify('Destaque dourado da marca!', 'info')}>
-                Destaque ZiNC
+                Destaque {BRAND_CONFIG.shortName}
               </ZincButton>
               <ZincButton variant="secondary" onClick={() => onNotify('Ação secundária.', 'info')}>
                 Secundário
@@ -398,7 +399,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
 
       <ZincModal
         open={demoModalOpen}
-        title="Prévia de Modal ZiNC"
+        title={`Prévia de Modal ${BRAND_CONFIG.shortName}`}
         subtitle="Exemplo compacto sem barras de rolagem e com foco acessível."
         onClose={() => setDemoModalOpen(false)}
       >

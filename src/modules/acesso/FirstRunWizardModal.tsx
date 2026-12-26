@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { ZincLogo } from '../../components/brand/ZincLogo';
 import { ZincButton, ZincInput, ZincSelect } from '../../shared/ui';
 import { useAccessStore } from './accessStore';
@@ -143,7 +144,7 @@ export const FirstRunWizardModal: React.FC<{
             <p className="text-[0.68rem] uppercase tracking-wider text-[#F3DC9F] font-semibold">
               Passo {step + 1} de {STEP_LABELS.length} · {STEP_LABELS[step]}
             </p>
-            <h2 className="text-[1.05rem] font-bold">Assistente de Primeiro Uso — ZiNC</h2>
+            <h2 className="text-[1.05rem] font-bold">Assistente de Primeiro Uso — {BRAND_CONFIG.shortName}</h2>
           </div>
           <button
             type="button"
@@ -177,7 +178,7 @@ export const FirstRunWizardModal: React.FC<{
                 <ZincLogo theme="dark" compact />
               </div>
               <h3 className="text-[1.15rem] font-bold text-[#0E1A3B]">
-                Bem-vindo ao ZiNC Decor &amp; Festas!
+                Bem-vindo ao {BRAND_CONFIG.productName}!
               </h3>
               <p className="text-[0.82rem] text-[#526082] max-w-[30rem] leading-relaxed">
                 Em menos de 2 minutos vamos configurar os dados da sua locadora, criar o acesso do Administrador e ajustar as regras iniciais da locação.
@@ -318,7 +319,7 @@ export const FirstRunWizardModal: React.FC<{
                   options={[
                     {
                       value: 'unico',
-                      label: 'Valor único por locação (sem diária — padrão ZiNC)',
+                      label: `Valor único por locação (sem diária — padrão ${BRAND_CONFIG.shortName})`,
                     },
                   ]}
                 />
@@ -484,7 +485,7 @@ export const FirstRunWizardModal: React.FC<{
             </ZincButton>
           ) : (
             <ZincButton size="sm" disabled={isFinishing} onClick={handleRequestFinish}>
-              {isFinishing ? 'Concluindo...' : 'Concluir e abrir ZiNC'}
+              {isFinishing ? 'Concluindo...' : `Concluir e abrir ${BRAND_CONFIG.shortName}`}
             </ZincButton>
           )}
         </div>

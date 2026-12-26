@@ -1,3 +1,4 @@
+import { BRAND_CONFIG } from '../../config/brand.config';
 import {
   addDaysLocal,
   getBrazilianHolidays,
@@ -303,11 +304,19 @@ export function computeDailyLoad(
   return { eventsCount, deliveriesCount, itemsOut, overloaded };
 }
 
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
 export function buildIcsContent(items: AgendaItem[]): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//ZiNC Decor & Festas//Agenda//PT-BR',
+    `PRODID:-//${BRAND_CONFIG.shortName}//Agenda//PT-BR`,
     'CALSCALE:GREGORIAN',
   ];
   for (const item of items.filter((i) => i.kind !== 'feriado')) {
@@ -315,11 +324,11 @@ export function buildIcsContent(items: AgendaItem[]): string {
     const hhmm = item.time.replace(':', '').padEnd(4, '0').slice(0, 4);
     lines.push(
       'BEGIN:VEVENT',
-      `UID:${item.id}@zincdecorfestas`,
+      `UID:${item.id}@locadecora`,
       `DTSTART:${dt}T${hhmm}00`,
-      `SUMMARY:${item.title.replace(/\n/g, ' ')}`,
-      `DESCRIPTION:${item.detailText.replace(/\n/g, ' ')}`,
-      `LOCATION:${(item.localEvento ?? '').replace(/\n/g, ' ')}`,
+      `SUMMARY:${escapeIcsText(item.title)}`,
+      `DESCRIPTION:${escapeIcsText(item.detailText)}`,
+      `LOCATION:${escapeIcsText(item.localEvento ?? '')}`,
       'END:VEVENT'
     );
   }

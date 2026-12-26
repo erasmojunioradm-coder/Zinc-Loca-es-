@@ -14,6 +14,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
 import {
   ZincButton,
@@ -130,7 +131,7 @@ export const BackupAndUpdatePanel: React.FC<{
       if (res.zipBytes) {
         triggerFileDownload(
           res.zipBytes,
-          `ZiNC_backup_emergencia_v${ZINC_VERSION}.zip`,
+          `${BRAND_CONFIG.shortName}_backup_emergencia_v${ZINC_VERSION}.zip`,
           'application/zip'
         );
       }
@@ -175,7 +176,7 @@ export const BackupAndUpdatePanel: React.FC<{
       return;
     }
     onNotify(
-      'No navegador, os backups são baixados como arquivo .zip. A gravação direta em pasta escolhida está disponível no app desktop (ZiNC Desktop).',
+      `No navegador, os backups são baixados como arquivo .zip. A gravação direta em pasta escolhida está disponível no app desktop (${BRAND_CONFIG.shortName} Desktop).`,
       'info'
     );
   };
@@ -218,7 +219,7 @@ export const BackupAndUpdatePanel: React.FC<{
         const buf = new Uint8Array(await file.arrayBuffer());
         const extracted = extractSnapshotJsonFromStoredZip(buf);
         if (!extracted) {
-          onNotify('Este arquivo .zip não contém um backup válido do ZiNC.', 'warning');
+          onNotify(`Este arquivo .zip não contém um backup válido do ${BRAND_CONFIG.shortName}.`, 'warning');
           setRestoringBusy(false);
           return;
         }
@@ -247,7 +248,7 @@ export const BackupAndUpdatePanel: React.FC<{
       e.target.value = '';
     }
     onNotify(
-      `Importação concluída (${restoredKeys} módulos). Recarregando o ZiNC...`,
+      `Importação concluída (${restoredKeys} módulos). Recarregando o ${BRAND_CONFIG.shortName}...`,
       'success'
     );
     window.location.reload();
@@ -277,7 +278,7 @@ export const BackupAndUpdatePanel: React.FC<{
     setConfirmRestoreId(null);
     setRestorePassword('');
     onNotify(
-      `Backup restaurado com cópia de segurança prévia salva (${restoredKeys} módulos). Recarregando o ZiNC...`,
+      `Backup restaurado com cópia de segurança prévia salva (${restoredKeys} módulos). Recarregando o ${BRAND_CONFIG.shortName}...`,
       'success'
     );
     window.location.reload();
@@ -309,7 +310,7 @@ export const BackupAndUpdatePanel: React.FC<{
                   : 'Nenhum backup criado neste computador ainda'}
               </p>
               <p className="text-[0.72rem] text-[#526082] truncate">
-                ZiNC v{ZINC_VERSION} · Banco #00{ZINC_SCHEMA_VERSION} · Mantém últimos {settings.maxKeepCount} backups
+                {BRAND_CONFIG.shortName} v{ZINC_VERSION} · Banco #00{ZINC_SCHEMA_VERSION} · Mantém últimos {settings.maxKeepCount} backups
               </p>
             </div>
           </div>
@@ -530,7 +531,7 @@ export const BackupAndUpdatePanel: React.FC<{
                 Histórico de Backups Locais ({backups.length}/{settings.maxKeepCount})
               </h3>
               <p className="text-[0.72rem] text-[#526082]">
-                Antes de restaurar qualquer ponto, o ZiNC cria um backup de segurança do estado atual.
+                Antes de restaurar qualquer ponto, o {BRAND_CONFIG.shortName} cria um backup de segurança do estado atual.
               </p>
             </div>
           </div>

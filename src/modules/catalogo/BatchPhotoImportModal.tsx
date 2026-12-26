@@ -150,7 +150,7 @@ export const BatchPhotoImportModal: React.FC<{
             onChange={(e) => setApplyWatermark(e.target.checked)}
             className="accent-[#163BB8]"
           />
-          Aplicar marca d&apos;água ZiNC nas fotos importadas
+          Aplicar marca d&apos;água da empresa nas fotos importadas
         </label>
 
         {matches.length > 0 && (

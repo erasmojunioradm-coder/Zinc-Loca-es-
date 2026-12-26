@@ -46,6 +46,7 @@ import { isRemoteVersionNewer } from '../../modules/backup/githubUpdateService';
 import { useAlertsStore } from '../../modules/painel/dashboardEngine';
 import { triggerFileDownload } from '../../modules/relatorios/exportHelpers';
 import { formatBRL } from '../../shared/utils/money';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { ZINC_VERSION } from '../../version';
 import { HeroBannerArt } from '../brand/HeroBannerArt';
 import { ProductThumbSvg } from '../brand/ProductThumbSvg';
@@ -701,7 +702,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             ) : (
               <ZincCard className="p-4 flex flex-col items-center justify-center text-center gap-2">
                 <p className="text-[0.82rem] font-bold text-[#0E1A3B]">
-                  ZiNC v{ZINC_VERSION}
+                  {BRAND_CONFIG.shortName} v{ZINC_VERSION}
                 </p>
                 <p className="text-[0.72rem] text-[#526082]">
                   Cartão de atualização recolhido.

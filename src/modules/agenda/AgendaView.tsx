@@ -12,6 +12,7 @@ import {
   Send,
   X,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import {
   ZincButton,
   ZincCard,
@@ -74,7 +75,7 @@ export const AgendaView: React.FC<{
   const [newTitle, setNewTitle] = useState('');
   const [newTime, setNewTime] = useState('09:00');
   const [newKind, setNewKind] = useState<'compromisso' | 'bloqueio'>('compromisso');
-  const [newResp, setNewResp] = useState('Equipe ZiNC');
+  const [newResp, setNewResp] = useState('Equipe');
 
   const canDragAgendaItem = (ev: AgendaItem): boolean =>
     ev.kind === 'compromisso' ||
@@ -174,10 +175,11 @@ export const AgendaView: React.FC<{
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'ZiNC_Agenda.ics';
+    const fileName = `${BRAND_CONFIG.shortName}_Agenda.ics`;
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify('Arquivo ZiNC_Agenda.ics exportado!', 'success');
+    onNotify(`Arquivo ${fileName} exportado!`, 'success');
   };
 
   // Agrupamento "Quem faz o quê hoje"

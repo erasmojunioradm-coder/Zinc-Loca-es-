@@ -1,3 +1,4 @@
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { sha256HexBytesSync } from './contractHash';
 
 export const SIGNED_ATTACHMENT_MAX_BYTES = 15 * 1024 * 1024; // 15 MB
@@ -263,7 +264,7 @@ function verifyAttachmentIntegrity(
     return {
       ok: false,
       error:
-        'Alerta de integridade: o arquivo assinado foi modificado fora do ZiNC (SHA-256 divergente). Anexe novamente ou restaure de um backup válido.',
+        `Alerta de integridade: o arquivo assinado foi modificado fora do ${BRAND_CONFIG.shortName} (SHA-256 divergente). Anexe novamente ou restaure de um backup válido.`,
     };
   }
   return { ok: true, attachment: normalized };

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { APP_UPDATE_CONFIG } from '../../config/app.config';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { ZINC_SCHEMA_VERSION, ZINC_VERSION } from '../../version';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
@@ -221,7 +222,7 @@ async function resolveBackupEnvelopeJson(
       return {
         ok: false,
         error:
-          'Este backup está salvo em arquivo local. Abra o ZiNC Desktop ou use "Importar arquivo (.zip / .json)".',
+          `Este backup está salvo em arquivo local. Abra o ${BRAND_CONFIG.shortName} Desktop ou use "Importar arquivo (.zip / .json)".`,
       };
     }
     try {
@@ -237,7 +238,7 @@ async function resolveBackupEnvelopeJson(
       if (!extracted) {
         return {
           ok: false,
-          error: 'O arquivo .zip na pasta de backup está corrompido ou não pertence ao ZiNC.',
+          error: `O arquivo .zip na pasta de backup está corrompido ou não pertence ao ${BRAND_CONFIG.shortName}.`,
         };
       }
       const zipAttachments = extractAttachmentsFromStoredZip(zipBytes);
@@ -598,8 +599,8 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       }
 
       const fileName = isTrainingBackup
-        ? `ZiNC_TREINAMENTO_backup_${fileStamp}_v${ZINC_VERSION}.zip`
-        : `ZiNC_backup_${fileStamp}_v${ZINC_VERSION}.zip`;
+        ? `${BRAND_CONFIG.shortName}_TREINAMENTO_backup_${fileStamp}_v${ZINC_VERSION}.zip`
+        : `${BRAND_CONFIG.shortName}_backup_${fileStamp}_v${ZINC_VERSION}.zip`;
       const zipBytes = buildBackupZipBytes({
         fileNameBase: fileName,
         envelopeJson,
@@ -789,7 +790,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
     if (restorableCount === 0) {
       return {
         ok: false,
-        error: 'O backup selecionado não contém dados válidos do ZiNC para restaurar.',
+        error: `O backup selecionado não contém dados válidos do ${BRAND_CONFIG.shortName} para restaurar.`,
       };
     }
 
@@ -886,7 +887,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
     if (restorableCount === 0) {
       return {
         ok: false,
-        error: 'O arquivo informado não contém dados válidos do ZiNC para importar.',
+        error: `O arquivo informado não contém dados válidos do ${BRAND_CONFIG.shortName} para importar.`,
       };
     }
 

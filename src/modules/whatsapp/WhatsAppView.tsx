@@ -16,6 +16,7 @@ import {
   UserPlus,
   Zap,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import {
   ZincButton,
   ZincCard,
@@ -900,7 +901,7 @@ export const WhatsAppView: React.FC<{
           <div className="rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] p-4 space-y-1.5">
             <h4 className="font-bold text-[#15803D] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
-              O que a Central de WhatsApp do ZiNC já faz
+              O que a Central de WhatsApp do {BRAND_CONFIG.shortName} já faz
             </h4>
             <p>• Alterna entre <strong>Link oficial wa.me</strong> e <strong>API Oficial Meta Cloud</strong> na mesma interface.</p>
             <p>• Valida horário permitido, limite diário e marcação <strong>Não perturbe (LGPD)</strong> antes de qualquer envio.</p>

@@ -8,6 +8,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { ZincButton, ZincPagination, ZincStatusTag } from '../../shared/ui';
 import { useErrorStore } from './errorStore';
 import {
@@ -88,7 +89,7 @@ export const ErrorCenterModal: React.FC<{
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ZiNC_${activeError.id}_relatorio.txt`;
+    a.download = `${BRAND_CONFIG.shortName}_${activeError.id}_relatorio.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

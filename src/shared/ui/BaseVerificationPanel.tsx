@@ -9,6 +9,7 @@ import {
   Play,
   ShieldCheck,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { ZINC_VERSION } from '../../version';
 import { ZINC_TABLES } from '../../data/schema';
 import { useRepositoryStatus } from '../hooks/useRepositoryStatus';
@@ -139,7 +140,7 @@ export const BaseVerificationPanel: React.FC<{
               </div>
               <div>
                 <h2 className="text-[1.02rem] font-bold text-[#0E1A3B] leading-tight">
-                  {status.error ? 'Atenção na base' : 'ZiNC base OK'}
+                  {status.error ? 'Atenção na base' : `${BRAND_CONFIG.shortName}: base OK`}
                 </h2>
                 <p className="text-[0.72rem] text-[#526082]">
                   Versão v{ZINC_VERSION} · Migração #{String(status.schemaVersion || 1).padStart(3, '0')} · {status.engineLabel}

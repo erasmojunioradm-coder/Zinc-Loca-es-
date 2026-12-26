@@ -337,7 +337,7 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
       expect(taggedRes.ok).toBe(true);
       expect(taggedRes.record?.reason).toBe('treinamento');
       expect(taggedRes.record?.isTrainingBackup).toBe(true);
-      expect(taggedRes.record?.fileName).toContain('ZiNC_TREINAMENTO_');
+      expect(taggedRes.record?.fileName).toContain('LocaDecora_TREINAMENTO_');
       // Não deve atualizar o horário do último backup real
       expect(useBackupStore.getState().settings.lastBackupAtIso).toBe(realLastBackupIso);
 

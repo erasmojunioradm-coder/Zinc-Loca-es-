@@ -1,3 +1,4 @@
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { createStoredZip } from '../relatorios/exportHelpers';
 
 export interface BackupEnvelope {
@@ -133,7 +134,7 @@ export async function decodeAndVerifyBackupEnvelope(input: {
     if (env.schemaVersion > input.currentSchemaVersion) {
       return {
         ok: false,
-        error: `Este backup pertence a uma estrutura mais nova (#${env.schemaVersion}) que a versão instalada (#${input.currentSchemaVersion}). Atualize o ZiNC antes de restaurar.`,
+        error: `Este backup pertence a uma estrutura mais nova (#${env.schemaVersion}) que a versão instalada (#${input.currentSchemaVersion}). Atualize o ${BRAND_CONFIG.shortName} antes de restaurar.`,
       };
     }
 
@@ -220,7 +221,7 @@ export function buildBackupZipBytes(input: {
     null,
     2
   );
-  const readme = `Backup ZiNC Decor & Festas\nGerado em: ${input.createdAtIso}\nVersão: v${input.zincVersion}\nAnexos de contratos incluídos: ${attachments.length}\nPara restaurar, abra Administração > Backup e escolha Importar backup.\n`;
+  const readme = `Backup ${BRAND_CONFIG.productName}\nGerado em: ${input.createdAtIso}\nVersão: v${input.zincVersion}\nAnexos de contratos incluídos: ${attachments.length}\nPara restaurar, abra Administração > Backup e escolha Importar backup.\n`;
   const zipEntries: Array<{ name: string; content: string | Uint8Array }> = [
     { name: 'manifest.json', content: manifest },
     { name: 'zinc-database-snapshot.json', content: input.envelopeJson },

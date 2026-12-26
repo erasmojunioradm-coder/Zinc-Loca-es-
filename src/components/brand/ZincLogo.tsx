@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import type { SidebarTheme } from '../../design/tokens';
 
 interface ZincLogoProps {
@@ -7,8 +8,96 @@ interface ZincLogoProps {
   customImageUrl?: string | null;
 }
 
-const LOGO_LUXURY_DARK = './src/assets/images/zinc_logo_3d_dark_1797788304542.jpg';
-const LOGO_LUXURY_LIGHT = './src/assets/images/zinc_logo_3d_light_1797788303638.jpg';
+const ProvisionalLdLogo: React.FC<{ isLight: boolean; compact: boolean }> = ({
+  isLight,
+  compact,
+}) => {
+  const badgeBg = isLight ? '#0D2275' : '#0A1A5C';
+  const ringStroke = isLight ? '#C9A24D' : '#E6C983';
+  const monogramFill = isLight ? '#F8E3A3' : '#FFF0C4';
+  const titleColor = isLight ? '#0E1A3B' : '#FFF2CC';
+  const subtitleColor = isLight ? '#163BB8' : '#DFBC72';
+
+  return (
+    <div
+      className={`w-full flex items-center justify-center gap-2.5 ${
+        compact ? 'py-1.5' : 'py-2'
+      }`}
+      aria-label={BRAND_CONFIG.productName}
+    >
+      <svg
+        viewBox="0 0 64 64"
+        className={`shrink-0 drop-shadow-sm ${compact ? 'w-10 h-10' : 'w-12 h-12'}`}
+        role="img"
+        aria-label="Monograma LD"
+      >
+        <defs>
+          <linearGradient id="ldBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={isLight ? '#163BB8' : '#122E92'} />
+            <stop offset="100%" stopColor={badgeBg} />
+          </linearGradient>
+          <linearGradient id="ldGoldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FFF0C4" />
+            <stop offset="50%" stopColor={ringStroke} />
+            <stop offset="100%" stopColor="#B88E3B" />
+          </linearGradient>
+        </defs>
+        <rect
+          x="3"
+          y="3"
+          width="58"
+          height="58"
+          rx="14"
+          fill="url(#ldBadgeGrad)"
+          stroke="url(#ldGoldStroke)"
+          strokeWidth="2.5"
+        />
+        <rect
+          x="8"
+          y="8"
+          width="48"
+          height="48"
+          rx="10"
+          fill="none"
+          stroke="url(#ldGoldStroke)"
+          strokeOpacity="0.45"
+          strokeWidth="1"
+        />
+        <text
+          x="32"
+          y="41"
+          textAnchor="middle"
+          fill={monogramFill}
+          fontFamily="Playfair Display, Georgia, serif"
+          fontWeight="700"
+          fontSize="26"
+          letterSpacing="1"
+        >
+          LD
+        </text>
+      </svg>
+
+      <div className="flex flex-col items-start text-left leading-none min-w-0">
+        <span
+          className={`font-serif font-bold tracking-tight truncate ${
+            compact ? 'text-[1.15rem]' : 'text-[1.32rem]'
+          }`}
+          style={{ color: titleColor }}
+        >
+          {BRAND_CONFIG.shortName}
+        </span>
+        <span
+          className={`font-semibold uppercase tracking-[0.18em] mt-1 ${
+            compact ? 'text-[0.58rem]' : 'text-[0.64rem]'
+          }`}
+          style={{ color: subtitleColor }}
+        >
+          Er. Jr
+        </span>
+      </div>
+    </div>
+  );
+};
 
 export const ZincLogo: React.FC<ZincLogoProps> = ({
   theme = 'light',
@@ -18,17 +107,15 @@ export const ZincLogo: React.FC<ZincLogoProps> = ({
   const isLight = theme === 'light';
   const [imgFailed, setImgFailed] = useState(false);
 
-  const src = customImageUrl ?? (isLight ? LOGO_LUXURY_LIGHT : LOGO_LUXURY_DARK);
-
   useEffect(() => {
     setImgFailed(false);
-  }, [src]);
+  }, [customImageUrl]);
 
-  const isCustomLogo = Boolean(customImageUrl);
+  const showCustomLogo = Boolean(customImageUrl) && !imgFailed;
 
   return (
     <div className="w-full flex flex-col items-center justify-center text-center select-none px-2">
-      {!imgFailed ? (
+      {showCustomLogo ? (
         <div
           className={`w-full overflow-hidden rounded-lg flex items-center justify-center ${
             compact ? 'max-w-[12.5rem]' : 'max-w-[14.5rem]'
@@ -45,37 +132,16 @@ export const ZincLogo: React.FC<ZincLogoProps> = ({
           }
         >
           <img
-            src={src}
-            alt="ZiNC Decor & Festas"
+            src={customImageUrl!}
+            alt={BRAND_CONFIG.productName}
             onError={() => setImgFailed(true)}
             className={`w-full aspect-[4/3] object-contain block mx-auto transition-transform duration-200 ${
-              isCustomLogo ? '' : 'scale-[1.54]'
-            } ${isLight ? 'mix-blend-multiply' : ''}`}
+              isLight ? 'mix-blend-multiply' : ''
+            }`}
           />
         </div>
       ) : (
-        /* Graceful fallback typography if image cannot load */
-        <div className="flex flex-col items-center py-2">
-          <div
-            className="font-serif font-bold tracking-tight leading-none text-[2.2rem]"
-            style={{
-              background: isLight
-                ? 'linear-gradient(135deg, #B9913F 0%, #8E6A22 100%)'
-                : 'linear-gradient(180deg, #FFF0C4 0%, #DFBC72 52%, #B9913F 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
-          >
-            Z<span className="text-[0.88em] font-semibold">i</span>NC
-          </div>
-          <div
-            className={`font-serif font-medium tracking-[0.06em] mt-0.5 text-[0.8rem] ${
-              isLight ? 'text-[#0E1A3B]' : 'text-[#F5ECD4]'
-            }`}
-          >
-            Decor &amp; Festas
-          </div>
-        </div>
+        <ProvisionalLdLogo isLight={isLight} compact={compact} />
       )}
     </div>
   );

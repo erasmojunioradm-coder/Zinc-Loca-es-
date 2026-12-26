@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GraduationCap, RotateCcw, Search } from 'lucide-react';
+import { BRAND_CONFIG } from './config/brand.config';
 import {
   NAV_ITEMS,
   type NavRouteId,
@@ -136,11 +137,11 @@ export default function App() {
       <div className="w-screen h-screen flex flex-col items-center justify-center bg-[#071342] text-white">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2554E8] to-[#122B88] flex items-center justify-center shadow-lg border border-white/20">
-            <span className="text-white font-black tracking-wider text-sm font-['Playfair_Display']">Z</span>
+            <span className="text-white font-black tracking-wider text-sm font-['Playfair_Display']">LD</span>
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-white font-['Playfair_Display']">
-              ZiNC Decor &amp; Festas
+              {BRAND_CONFIG.productName}
             </h1>
             <p className="text-[0.7rem] text-[#8EA3D8] tracking-widest uppercase">
               Inicializando banco de dados local...
@@ -167,7 +168,7 @@ export default function App() {
                 Sessão de Treinamento interrompida
               </h1>
               <p className="text-[0.8rem] text-[#526082] leading-relaxed">
-                O ZiNC foi fechado enquanto o Modo Treinamento estava ativo
+                O {BRAND_CONFIG.productName} foi fechado enquanto o Modo Treinamento estava ativo
                 {trainingRecovery.startedAtIso
                   ? ` (iniciado em ${new Date(trainingRecovery.startedAtIso).toLocaleString('pt-BR')})`
                   : ''}
@@ -666,12 +667,12 @@ const AuthenticatedAppShell: React.FC<{
             {activeRoute === 'clientes' && <CustomersView onNotify={notify} />}
 
             {activeRoute === 'locacao' && (
-              <RentalsView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+              <RentalsView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
 
             {activeRoute === 'orcamentos' && (
               <QuotesView
-                actorName={currentUser?.nome ?? 'Equipe ZiNC'}
+                actorName={currentUser?.nome ?? 'Equipe'}
                 onOpenRentals={() => handleSelectRoute('locacao')}
                 onNotify={notify}
               />
@@ -683,7 +684,7 @@ const AuthenticatedAppShell: React.FC<{
 
             {activeRoute === 'calculadora' && (
               <CalculatorView
-                actorName={currentUser?.nome ?? 'Equipe ZiNC'}
+                actorName={currentUser?.nome ?? 'Equipe'}
                 onOpenQuotes={() => handleSelectRoute('orcamentos')}
                 onNotify={notify}
               />
@@ -692,16 +693,16 @@ const AuthenticatedAppShell: React.FC<{
             {activeRoute === 'salao2d' && <SalonLayoutView onNotify={notify} />}
 
             {activeRoute === 'pdv' && (
-              <PdvView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+              <PdvView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
 
             {activeRoute === 'whatsapp' && (
-              <WhatsAppView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+              <WhatsAppView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
 
             {activeRoute === 'etapas' && (
               <OperationsView
-                actorName={currentUser?.nome ?? 'Equipe ZiNC'}
+                actorName={currentUser?.nome ?? 'Equipe'}
                 onOpenStock={() => handleSelectRoute('estoque')}
                 onNotify={notify}
               />
@@ -711,16 +712,16 @@ const AuthenticatedAppShell: React.FC<{
 
             {activeRoute === 'logistica' && <LogisticsView onNotify={notify} />}
             {activeRoute === 'compras' && (
-              <PurchasesView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+              <PurchasesView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
             {activeRoute === 'fidelizacao' && <LoyaltyView onNotify={notify} />}
 
             {activeRoute === 'estoque' && (
-              <StockView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+              <StockView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
 
             {activeRoute === 'produtos' && (
-              <CatalogView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+              <CatalogView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
 
             {activeRoute === 'kits' && <KitsView onNotify={notify} />}
@@ -741,17 +742,17 @@ const AuthenticatedAppShell: React.FC<{
             )}
 
             {activeRoute === 'financeiro' && (
-              <FinanceView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+              <FinanceView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
 
             {activeRoute === 'precificacao' && <PricingSimulatorView onNotify={notify} />}
 
             {activeRoute === 'relatorios' && (
-              <ReportsView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+              <ReportsView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
 
             {activeRoute === 'vitrine' && (
-              <VitrineView actorName={currentUser?.nome ?? 'Equipe ZiNC'} onNotify={notify} />
+              <VitrineView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
 
             {activeRoute !== 'painel' &&

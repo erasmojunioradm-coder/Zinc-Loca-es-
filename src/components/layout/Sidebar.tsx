@@ -5,6 +5,7 @@ import {
   type NavRouteId,
   type SidebarTheme,
 } from '../../design/tokens';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import { ZincLogo } from '../brand/ZincLogo';
 
 interface SidebarProps {
@@ -134,7 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           isLight ? 'text-[#7C88A8]' : 'text-[#DFBC72]/65'
         }`}
       >
-        ZiNC Decor &amp; Festas v{APP_VERSION}
+        {BRAND_CONFIG.productName} v{APP_VERSION}
       </div>
     </aside>
   );

@@ -9,6 +9,7 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import type { NavRouteId } from '../../design/tokens';
 import { ZincButton, ZincModal } from '../../shared/ui';
 import {
@@ -429,7 +430,7 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
                   Ambiente Seguro de Treinamento (Sandbox Isolada)
                 </h3>
                 <p className="text-[0.78rem] text-[#526082] leading-relaxed">
-                  Ao ativar o Modo Treinamento, o ZiNC salva automaticamente uma cópia fechada de todos os dados reais da empresa, carrega registros de prática e libera toda a equipe para testar locações, assinaturas, devoluções, PDV e fechamentos sem qualquer risco de sujar o banco oficial.
+                  Ao ativar o Modo Treinamento, o {BRAND_CONFIG.shortName} salva automaticamente uma cópia fechada de todos os dados reais da empresa, carrega registros de prática e libera toda a equipe para testar locações, assinaturas, devoluções, PDV e fechamentos sem qualquer risco de sujar o banco oficial.
                 </p>
               </div>
             </div>

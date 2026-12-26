@@ -52,7 +52,7 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
 
       const latestBackup = useBackupStore.getState().backups[0];
       expect(latestBackup.extraFolderSynced).toBe(true);
-      expect(latestBackup.fileName).toMatch(/^ZiNC_backup_.*\.zip$/);
+      expect(latestBackup.fileName).toMatch(/^LocaDecora_backup_.*\.zip$/);
     });
 
     it('marca extraFolderSynced como false quando a pasta externa falhar, preservando o backup principal', async () => {
@@ -298,8 +298,8 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
     });
   });
 
-  describe('Item 5 — Imagem de Login Local e CSP Restritiva (Tarefa 28)', () => {
-    it('não referencia /assets/aistudio/ nem URLs externas de imagem em LoginOverlay.tsx e index.html', async () => {
+  describe('Item 5 — Identidade Visual Local e CSP Restritiva (Tarefa 28 / Etapa 3b)', () => {
+    it('não referencia /assets/aistudio/, URLs externas nem imagens antigas removidas em LoginOverlay.tsx, ZincLogo.tsx e index.html', async () => {
       const fs = await import('node:fs');
       const path = await import('node:path');
       const root = path.resolve(import.meta.dirname, '..');
@@ -308,18 +308,35 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
         path.join(root, 'src/modules/acesso/LoginOverlay.tsx'),
         'utf8'
       );
+      const zincLogoCode = fs.readFileSync(
+        path.join(root, 'src/components/brand/ZincLogo.tsx'),
+        'utf8'
+      );
       const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
       const electronMain = fs.readFileSync(path.join(root, 'electron/main.ts'), 'utf8');
 
       expect(loginOverlayCode).not.toContain('/assets/aistudio/');
-      expect(loginOverlayCode).toContain('zinc_crown_emblem.png');
+      expect(loginOverlayCode).not.toContain('zinc_crown_emblem.png');
+      expect(loginOverlayCode).toContain('LocaDecoraEmblemSvg');
       expect(loginOverlayCode).not.toMatch(/src\s*=\s*["'`]https?:\/\//i);
+
+      expect(zincLogoCode).not.toContain('/assets/aistudio/');
+      expect(zincLogoCode).not.toContain('zinc_logo_3d_');
+      expect(zincLogoCode).not.toMatch(/src\s*=\s*["'`]https?:\/\//i);
 
       expect(indexHtml).not.toContain('/assets/aistudio/');
       expect(indexHtml).toContain('href="./favicon.png"');
+      expect(indexHtml).toContain('<title>LocaDecora Er. Jr</title>');
 
-      expect(fs.existsSync(path.join(root, 'src/assets/images/zinc_crown_emblem.png'))).toBe(true);
-      expect(fs.existsSync(path.join(root, 'public/favicon.png'))).toBe(true);
+      // Antigas imagens removidas e favicon.png é um PNG válido (assinatura 89 50 4E 47)
+      expect(fs.existsSync(path.join(root, 'src/assets/images/zinc_crown_emblem.png'))).toBe(false);
+      expect(fs.existsSync(path.join(root, 'src/assets/images/zinc_logo_3d_dark_1797788304542.jpg'))).toBe(false);
+      expect(fs.existsSync(path.join(root, 'src/assets/images/zinc_logo_3d_light_1797788303638.jpg'))).toBe(false);
+
+      const faviconPath = path.join(root, 'public/favicon.png');
+      expect(fs.existsSync(faviconPath)).toBe(true);
+      const faviconBytes = fs.readFileSync(faviconPath);
+      expect(Array.from(faviconBytes.subarray(0, 8))).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
       // Confirma que a CSP do Electron continua bloqueando imagens externas (sem http: ou https: em img-src)
       expect(electronMain).toContain(`"img-src 'self' data: blob:"`);

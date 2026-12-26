@@ -116,7 +116,7 @@ export function printCurrentViewWithTitle(
  */
 export function printHtmlDocument(
   html: string,
-  title = 'Documento ZiNC',
+  title = 'Documento',
   pageMode: ZincPrintPageMode = 'a4-portrait'
 ): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;

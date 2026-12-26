@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
+import { BRAND_CONFIG } from '../src/config/brand.config';
 import { ZINC_MIGRATIONS } from '../src/data/migrations';
 import { FACTORY_DEMO_RELATIONAL_IDS } from '../src/data/relationalExtractor';
 import {
@@ -628,7 +629,7 @@ export class SqliteDatabaseManager {
         criado_por: 'autoteste',
         demonstracao: true,
         dados: {
-          titulo: 'Autoteste SQLite Desktop ZiNC',
+          titulo: `Autoteste SQLite Desktop ${BRAND_CONFIG.shortName}`,
           executado_em: new Date().toISOString(),
         },
       });

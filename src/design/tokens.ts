@@ -490,7 +490,7 @@ export const DESIGN_COLOR_TOKENS = [
   { name: 'Azul Royal Principal', token: '--primary', hex: '#163BB8', usage: 'Item ativo, gráficos e CTAs' },
   { name: 'Azul Royal Claro', token: '--primary-light', hex: '#2553E8', usage: 'Gradientes e estados hover' },
   { name: 'Menu Azul Escuro', token: '--sidebar-start', hex: '#071342', usage: 'Topo do menu lateral escuro' },
-  { name: 'Dourado Champanhe', token: '--gold', hex: '#DFBC72', usage: 'Coroa, tipografia ZiNC e frisos' },
+  { name: 'Dourado Champanhe', token: '--gold', hex: '#DFBC72', usage: 'Emblema, tipografia de destaque e frisos' },
   { name: 'Fundo Gelo Royal', token: '--bg-app', hex: '#F1F5FC', usage: 'Tela principal e respiro' },
   { name: 'Texto Principal', token: '--text-main', hex: '#0E1A3B', usage: 'Títulos e leitura de alta nitidez' },
   { name: 'Texto Suave', token: '--text-muted', hex: '#526082', usage: 'Subtítulos e metadados' },

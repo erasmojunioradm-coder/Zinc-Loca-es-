@@ -5,6 +5,7 @@ import {
   safeReadJson,
   safeWriteJson,
 } from '../../shared/storage/safeLocalStorage';
+import { BRAND_CONFIG } from '../../config/brand.config';
 import type { NavRouteId } from '../../design/tokens';
 import type { RentalRules } from '../acesso/types';
 import { buildAgendaItems } from '../agenda/agendaHelpers';
@@ -461,7 +462,7 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
         }
       : {
           status: 'ok',
-          headline: 'ZiNC base OK!',
+          headline: `${BRAND_CONFIG.shortName}: base OK!`,
           issues: [],
         };
 
