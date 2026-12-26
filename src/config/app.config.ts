@@ -10,12 +10,12 @@ export interface AppRepositoryConfig {
 }
 
 /**
- * Configuração central do repositório oficial de atualizações do ZiNC.
+ * Configuração central do repositório oficial de atualizações do LocaDecora Er. Jr.
  * O dono do sistema também pode ajustar esses dados em Configurações > Atualizações.
  */
 export const APP_UPDATE_CONFIG: AppRepositoryConfig = {
-  githubOwner: 'erasmojunioradm-coder',
-  githubRepo: 'Zinc-Loca-es-',
+  githubOwner: 'usuario',
+  githubRepo: 'LocaDecora',
   defaultPublic: true,
   defaultCheckFrequency: '6h',
   maxBackupsToKeep: 15,

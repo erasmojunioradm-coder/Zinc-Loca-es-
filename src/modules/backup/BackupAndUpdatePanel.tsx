@@ -105,7 +105,7 @@ export const BackupAndUpdatePanel: React.FC<{
   const handleSaveRepoSlug = () => {
     const parts = repoSlug.trim().split('/');
     if (parts.length !== 2 || !parts[0] || !parts[1]) {
-      onNotify('Digite no formato usuário/repositório (ex.: erasmojunioradm-coder/Zinc-Loca-es-).', 'warning');
+      onNotify('Digite no formato usuário/repositório (ex.: usuario/LocaDecora).', 'warning');
       return;
     }
     updateSettings({ githubOwner: parts[0].trim(), githubRepo: parts[1].trim() });
@@ -377,7 +377,7 @@ export const BackupAndUpdatePanel: React.FC<{
                 label="Repositório GitHub (usuário/repositório)"
                 value={repoSlug}
                 onChange={(e) => setRepoSlug(e.target.value)}
-                placeholder="erasmojunioradm-coder/Zinc-Loca-es-"
+                placeholder="usuario/LocaDecora"
               />
               <UiButton variant="outline" size="sm" onClick={handleTestOrCheck}>
                 <RefreshCw

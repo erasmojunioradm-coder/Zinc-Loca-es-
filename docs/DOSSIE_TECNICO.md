@@ -200,7 +200,7 @@ npm run dist           # Gera instaladores finais sem publicar:
    - **Pasta extra / Retenção:** copia o `.zip` via IPC (`zinc:backup:saveExtraFolder`) para pen drive/pasta sincronizada, aplicando retenção configurável (`maxKeepCount`, padrão 15) e alerta após 7 dias sem backup.
    - **Restauração segura:** exige backup prévio obrigatório (`pre_restauracao`), valida `schemaVersion <= ZINC_SCHEMA_VERSION` (impede abrir banco mais novo em app antigo) e ativa `setRestoreWriteLock(true)` (`restoreLock.ts`) até recarregar a página para impedir que stores antigos em memória sobrescrevam os dados recém-restaurados.
 2. **Atualização Assistida (`githubUpdateService.ts` + `UpdateWizardModal.tsx` + `electron/main.ts`):**
-   - Consulta a última Release do GitHub (`erasmojunioradm-coder/Zinc-Loca-es-`) comparando SemVer contra `app.getVersion()`.
+   - Consulta a última Release do GitHub (`usuario/LocaDecora`) comparando SemVer contra `app.getVersion()`.
    - **Assistente em 5 etapas:** verifica pendências (caixa aberto/formulários) → cria e valida backup ZIP completo → baixa o instalador verificando **SHA-256** (digest da API do GitHub) ou **SHA-512** (`latest.yml`) em modo **fail-closed** (exclui e aborta se o hash faltar ou divergir) → instala:
      - **Linux (`.deb`):** executa `pkexec dpkg -i <arquivo>.deb` e reinicia via `app.relaunch()` + `app.exit(0)`.
      - **Windows (`.exe`):** tenta `electron-updater` (`checkForUpdates` + `downloadUpdate` + `quitAndInstall`) e, em caso de indisponibilidade, faz download direto verificado do `ZiNC-Setup-*.exe` executando com `/S` e `app.quit()`.

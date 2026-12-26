@@ -12,8 +12,8 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
     useBackupStore.setState({
       backups: [],
       settings: {
-        githubOwner: 'erasmojunioradm-coder',
-        githubRepo: 'Zinc-Loca-es-',
+        githubOwner: 'usuario',
+        githubRepo: 'LocaDecora',
         isPrivateRepo: false,
         tokenVaultHint: '',
         checkFrequency: 'startup',

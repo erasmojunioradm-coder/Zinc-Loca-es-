@@ -72,6 +72,6 @@ deb:
 
 publish:
   - provider: github
-    owner: erasmojunioradm-coder
-    repo: Zinc-Loca-es-
+    owner: usuario
+    repo: LocaDecora
     releaseType: draft

@@ -187,14 +187,14 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(mainTs).toContain("'/S'");
   });
 
-  it('garante compatibilidade oficial com erasmojunioradm-coder/Zinc-Loca-es-, build Vite 8 e Electron CommonJS', () => {
+  it('garante configuração do repositório usuario/LocaDecora, build Vite 8 e Electron CommonJS', () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
-    expect(pkg.homepage).toContain('erasmojunioradm-coder/Zinc-Loca-es-');
+    expect(pkg.homepage).toContain('usuario/LocaDecora');
     expect(pkg.build?.publish).toEqual([
       {
         provider: 'github',
-        owner: 'erasmojunioradm-coder',
-        repo: 'Zinc-Loca-es-',
+        owner: 'usuario',
+        repo: 'LocaDecora',
         releaseType: 'draft',
       },
     ]);
@@ -213,15 +213,14 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(tsconfigElectron.compilerOptions.module).toBe('CommonJS');
 
     const appConfig = fs.readFileSync(path.resolve(process.cwd(), 'src/config/app.config.ts'), 'utf8');
-    expect(appConfig).toContain("githubOwner: 'erasmojunioradm-coder'");
-    expect(appConfig).toContain("githubRepo: 'Zinc-Loca-es-'");
+    expect(appConfig).toContain("githubOwner: 'usuario'");
+    expect(appConfig).toContain("githubRepo: 'LocaDecora'");
 
     const backupPanel = fs.readFileSync(
       path.resolve(process.cwd(), 'src/modules/backup/BackupAndUpdatePanel.tsx'),
       'utf8'
     );
-    expect(backupPanel).toContain('erasmojunioradm-coder/Zinc-Loca-es-');
-    expect(backupPanel).not.toContain('erasmojunior/zinc-decor-festas');
+    expect(backupPanel).toContain('usuario/LocaDecora');
 
     const updateService = fs.readFileSync(
       path.resolve(process.cwd(), 'src/modules/backup/githubUpdateService.ts'),
@@ -231,7 +230,6 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(updateService).toContain('locadecora_');
     expect(updateService).not.toContain('ZiNC-Setup-');
     expect(updateService).not.toContain('zinc-decor-festas');
-    expect(updateService).not.toContain('erasmojunior/zinc-decor-festas');
 
     const workflowYaml = fs.readFileSync(
       path.resolve(process.cwd(), '.github/workflows/build.yml'),

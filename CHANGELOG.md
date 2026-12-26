@@ -45,11 +45,11 @@
 ## [1.30.2] — 2026-12-20 (Correção de Empacotamento Linux .deb no electron-builder)
 ### Alterado e Corrigido
 - **Nome seguro no Linux (`package.json` e `electron-builder.yml`):** alterado `productName` para `ZiNC Decor e Festas` (removendo `&` dos caminhos de build), definidos `executableName: "zinc-decor-festas"`, `artifactName: "${name}_${version}_${arch}.${ext}"` e `"desktopName": "zinc-decor-festas.desktop"` na raiz do `package.json` para associar corretamente o ícone no Pop!_OS / Ubuntu.
-- **Alvo exclusivo `.deb` no Linux e publicação GitHub-only:** movida a configuração completa de `build` para o `package.json` (sincronizada com `electron-builder.yml`) definindo `linux.target: ["deb"]`, `category: "Office"` e `publish` exclusivo para `erasmojunioradm-coder/Zinc-Loca-es-`, sem snap ou AppImage.
+- **Alvo exclusivo `.deb` no Linux e publicação GitHub-only:** movida a configuração completa de `build` para o `package.json` (sincronizada com `electron-builder.yml`) definindo `linux.target: ["deb"]`, `category: "Office"` e `publish` exclusivo para `usuario/LocaDecora`, sem snap ou AppImage.
 
 ## [1.30.1] — 2026-12-20 (Compatibilidade GitHub Releases, Desktop Preload & Atualizador Real)
 ### Alterado e Corrigido
-- **Repositório oficial unificado (`erasmojunioradm-coder/Zinc-Loca-es-`):** atualizado em `package.json`, `electron-builder.yml`, `src/config/app.config.ts` e na tela/serviço de **Backup & Atualizações**, com migração automática de configurações antigas em `backupStore.ts`.
+- **Repositório oficial unificado (`usuario/LocaDecora`):** atualizado em `package.json`, `electron-builder.yml`, `src/config/app.config.ts` e na tela/serviço de **Backup & Atualizações**.
 - **Dependências e Workflow CI/CD:** adicionados `react-is`, `esbuild` compatível com Vite 8 e `electron-updater` no `package.json`, além de validação contínua de `npm install --legacy-peer-deps`, `scripts/ensure-icons.mjs` e permissões `contents: write` no `.github/workflows/build.yml`.
 - **Botões da janela e Atualização Real no Desktop (`electron/` e `UpdateWizardModal.tsx`):** compilação CommonJS garantida em `tsconfig.electron.json`, resolução segura de `preload.cjs` em apps empacotados (`app.isPackaged`), atualização via `electron-updater` no Windows e download real do `.deb` para `Downloads` + abertura automática via `shell.openPath()` no Linux.
 

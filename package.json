@@ -9,10 +9,10 @@
     "name": "Erasmo Lemos Sousa Júnior",
     "email": "erasmojunior.adm@gmail.com"
   },
-  "homepage": "https://github.com/erasmojunioradm-coder/Zinc-Loca-es-#readme",
+  "homepage": "https://github.com/usuario/LocaDecora#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/erasmojunioradm-coder/Zinc-Loca-es-.git"
+    "url": "https://github.com/usuario/LocaDecora.git"
   },
   "build": {
     "appId": "br.com.locadecora.app",
@@ -97,8 +97,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "erasmojunioradm-coder",
-        "repo": "Zinc-Loca-es-",
+        "owner": "usuario",
+        "repo": "LocaDecora",
         "releaseType": "draft"
       }
     ]

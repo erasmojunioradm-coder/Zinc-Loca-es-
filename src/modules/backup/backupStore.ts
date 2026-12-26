@@ -136,13 +136,6 @@ function loadState(): PersistedBackupState {
   if (res.status === 'ok') {
     const parsed = res.value;
     const mergedSettings: BackupSettings = { ...DEFAULT_SETTINGS, ...parsed.settings };
-    if (
-      mergedSettings.githubOwner === 'erasmojunior' &&
-      mergedSettings.githubRepo === 'zinc-decor-festas'
-    ) {
-      mergedSettings.githubOwner = APP_UPDATE_CONFIG.githubOwner;
-      mergedSettings.githubRepo = APP_UPDATE_CONFIG.githubRepo;
-    }
     // Remove o antigo caminho padrão incompleto, mantendo pastas reais escolhidas pelo usuário
     if (mergedSettings.extraFolderPath === 'Documentos/ZiNC Backups') {
       mergedSettings.extraFolderPath = '';

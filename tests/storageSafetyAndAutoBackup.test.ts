@@ -316,8 +316,8 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
   it('mantém restauração compatível com backups antigos que possuem payloadRaw e limpa pasta padrão legada', async () => {
     const legacyState = {
       settings: {
-        githubOwner: 'erasmojunioradm-coder',
-        githubRepo: 'Zinc-Loca-es-',
+        githubOwner: 'usuario',
+        githubRepo: 'LocaDecora',
         isPrivateRepo: false,
         tokenVaultHint: '',
         checkFrequency: 'startup',
